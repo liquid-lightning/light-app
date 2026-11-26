@@ -1763,10 +1763,11 @@ private fun InvoiceDetailSheet(repository: WalletRepository, sheet: WalletSheet.
 private fun PaymentDetailSheet(repository: WalletRepository, sheet: WalletSheet.PaymentDetail, onClose: () -> Unit) {
     val p = sheet.pay
     val unit = DisplayUnit.from(repository.displayUnit)
+    val assets by repository.assets.collectAsState()
     SheetTitle("Payment", onClose)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text(
-            "−" + formatAmount(p.amountMsat, unit) + " " + unit.label,
+            "−" + app.light.wallet.ui.formatAmountIn(p.amountMsat, p.asset, assets, unit),
             style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp),
             color = app.light.wallet.ui.statusColor(p.status),
             modifier = Modifier.padding(bottom = 12.dp),
@@ -1780,7 +1781,8 @@ private fun PaymentDetailSheet(repository: WalletRepository, sheet: WalletSheet.
             Triple("Status", p.status, false),
             Triple("Description", p.description?.ifBlank { null } ?: "—", !p.description.isNullOrBlank()),
             Triple("Destination", p.destination ?: "—", true),
-            Triple("Fee", formatAmountFull(fee, unit), false),
+            p.asset?.let { Triple("Asset", assetSymbolOf(it, assets) + " · " + it, true) },
+            Triple("Fee", if (fee == null) "—" else app.light.wallet.ui.formatAmountIn(fee, p.asset, assets, unit, full = true), false),
             Triple("Created", formatUnixTime(p.createdAt), false),
             p.completedAt?.let { Triple("Completed", formatUnixTime(it), false) },
             Triple("Payment hash", p.paymentHash, true),

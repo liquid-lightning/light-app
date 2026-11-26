@@ -449,6 +449,11 @@ pub struct ListPaysParams {
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct PayListEntry {
     pub payment_hash: String,
+    /// The issued asset the payment went out in (assetchan-pay or
+    /// payassetinvoice notes it in the datastore under
+    /// assetchan/pay/<payment_hash>); None for L-BTC. Its `*_msat` amounts
+    /// are then that asset's msat (1000 per base unit).
+    pub asset: Option<String>,
     /// pending | failed | complete
     pub status: String,
     pub destination: Option<String>,

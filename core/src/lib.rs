@@ -1086,22 +1086,7 @@ impl LightNode {
         };
         let mut c = self.client.lock().await.clone();
         let r = c.list_invoices(req).await.map_err(rpc_err)?.into_inner();
-        // payment_hash -> asset, for asset invoices. Best effort: a node
-        // without assetchan.py simply has no such entries.
-        let invoice_assets: std::collections::HashMap<String, String> = c
-            .list_datastore(cln::ListdatastoreRequest {
-                key: vec!["assetchan".to_string(), "invoice".to_string()],
-            })
-            .await
-            .map(|r| {
-                r.into_inner()
-                    .datastore
-                    .into_iter()
-                    .filter(|e| e.key.len() == 3)
-                    .filter_map(|e| Some((e.key[2].clone(), e.string?)))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let invoice_assets = noted_assets(&mut c, "invoice").await;
         Ok(r.invoices
             .iter()
             .map(|i| InvoiceEntry {
@@ -1265,10 +1250,15 @@ impl LightNode {
         };
         let mut c = self.client.lock().await.clone();
         let r = c.list_pays(req).await.map_err(rpc_err)?.into_inner();
+        let pay_assets = noted_assets(&mut c, "pay").await;
         Ok(r.pays
             .iter()
             .map(|p| PayListEntry {
                 payment_hash: hexs(&p.payment_hash),
+                asset: pay_assets
+                    .get(&hexs(&p.payment_hash))
+                    .filter(|a| a.as_str() != "lbtc")
+                    .cloned(),
                 // NB: ListpaysPaysStatus has a different order than PayStatus.
                 status: match p.status {
                     0 => "pending",
@@ -1375,4 +1365,26 @@ impl LightNode {
             invoice_amount_msat: msat_of(&r.invoice_amount_msat),
         })
     }
+}
+
+/// payment_hash -> asset that assetchan/assetswap noted for asset invoices
+/// (`kind` "invoice") or payments ("pay") under `assetchan/<kind>/<hash>`.
+/// Best effort: a node without those plugins simply has no such entries.
+async fn noted_assets(
+    c: &mut ember_client::node::ClnClient,
+    kind: &str,
+) -> std::collections::HashMap<String, String> {
+    c.list_datastore(cln::ListdatastoreRequest {
+        key: vec!["assetchan".to_string(), kind.to_string()],
+    })
+    .await
+    .map(|r| {
+        r.into_inner()
+            .datastore
+            .into_iter()
+            .filter(|e| e.key.len() == 3)
+            .filter_map(|e| Some((e.key[2].clone(), e.string?)))
+            .collect()
+    })
+    .unwrap_or_default()
 }

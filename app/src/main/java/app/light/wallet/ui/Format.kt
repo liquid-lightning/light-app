@@ -161,7 +161,7 @@ fun formatAmountIn(
     unit: DisplayUnit,
     full: Boolean = false,
 ): String =
-    if (asset == null || asset == "lbtc") {
+    if (asset == null || normalizeAssetId(asset) == "lbtc") {
         if (full) formatAmountFull(msat, unit) else formatAmount(msat, unit) + " " + unit.label
     } else {
         formatAssetUnits(msat, assetPrecisionOf(asset, assets)) + " " + assetSymbolOf(asset, assets)

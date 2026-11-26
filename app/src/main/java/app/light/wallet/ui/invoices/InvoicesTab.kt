@@ -145,7 +145,7 @@ fun InvoicesTab(
                 // Don't also render the listpays row for a payment we're still
                 // showing as a live in-flight card.
                 items(pays.filter { it.bolt11 !in liveInvstrings && it.bolt12 !in liveInvstrings }) { p ->
-                    PayRow(p, unit) { onOpenSheet(WalletSheet.PaymentDetail(p)) }
+                    PayRow(p, unit, assets) { onOpenSheet(WalletSheet.PaymentDetail(p)) }
                 }
                 if (pays.isEmpty() && pendingCount == 0) item { Empty("No payments yet.") }
             }
@@ -237,7 +237,7 @@ private fun InvoiceRow(inv: InvoiceEntry, unit: DisplayUnit, assets: List<app.li
 }
 
 @Composable
-private fun PayRow(p: PayListEntry, unit: DisplayUnit, onClick: () -> Unit) {
+private fun PayRow(p: PayListEntry, unit: DisplayUnit, assets: List<app.light.wallet.core.AssetInfo>?, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -266,7 +266,8 @@ private fun PayRow(p: PayListEntry, unit: DisplayUnit, onClick: () -> Unit) {
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                "−" + formatAmount(p.amountMsat, unit),
+                // Always with its unit: L-BTC or the asset it went out in.
+                "−" + formatAmountIn(p.amountMsat, p.asset, assets, unit),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold),
             )
             StatusBadge(p.status, statusColor(p.status))

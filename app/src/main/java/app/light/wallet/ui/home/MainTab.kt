@@ -136,7 +136,7 @@ fun MainTab(
             RecentItem(
                 label = p.description?.ifBlank { null } ?: shortId(p.destination, 8),
                 time = relativeTime(p.completedAt ?: p.createdAt),
-                amount = "−" + formatAmount(p.amountMsat, unit),
+                amount = "−" + formatAmountIn(p.amountMsat, p.asset, assets, unit),
                 amountColor = Tokens.Text, iconColor = Tokens.Red,
                 chain = false, sort = p.completedAt ?: p.createdAt ?: 0uL,
                 onClick = { onRecentPay(p) },
@@ -156,7 +156,7 @@ fun MainTab(
             RecentItem(
                 label = if (net >= 0) "Received L-BTC" else "Sent L-BTC",
                 time = if (!confirmed) "confirming…" else relativeTime(ts),
-                amount = (if (net >= 0) "+" else "−") + formatAmount(kotlin.math.abs(net).toULong(), unit),
+                amount = (if (net >= 0) "+" else "−") + formatAmountIn(kotlin.math.abs(net).toULong(), null, assets, unit),
                 amountColor = if (net >= 0) Tokens.Green else Tokens.Text,
                 iconColor = Tokens.Liquid,
                 chain = true, sort = ts,

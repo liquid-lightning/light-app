@@ -185,6 +185,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // QR rendering for receive/invoice sheets
     implementation("com.google.zxing:core:3.5.3")
+    // In-app camera for scanning invoice QR codes (decoded with zxing above)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     // Required by the UniFFI-generated bindings
     implementation("net.java.dev.jna:jna:5.14.0@aar")
     debugImplementation(libs.androidx.ui.tooling)

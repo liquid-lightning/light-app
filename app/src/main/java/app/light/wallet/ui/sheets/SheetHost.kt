@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1174,6 +1175,18 @@ private fun PaySheet(repository: WalletRepository, prefill: String, onPaymentSta
 
     SheetTitle("Pay", onClose, badge = if (isAssetInvoice) "asset swap" else "xpay")
     DesignField(inv, { inv = it }, "lnbc…", mono = true, lines = 3)
+    var scanning by remember { mutableStateOf(false) }
+    app.light.wallet.ui.SoftPillButton(
+        "Scan QR code",
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        icon = androidx.compose.material.icons.Icons.Filled.QrCodeScanner,
+    ) { scanning = true }
+    if (scanning) {
+        app.light.wallet.ui.QrScannerDialog(
+            onResult = { inv = app.light.wallet.ui.invoiceFromQr(it); scanning = false },
+            onDismiss = { scanning = false },
+        )
+    }
 
     if (isAssetInvoice) {
         AssetInvoicePaySection(repository, trimmed, onClose)

@@ -216,3 +216,15 @@ fun invoiceFromQr(raw: String): String {
     if (s.startsWith("lightning:", ignoreCase = true)) s = s.substring("lightning:".length)
     return if (s.startsWith("ln", ignoreCase = true)) s.lowercase() else s
 }
+
+/** Prefixes of case-insensitive (bech32/blech32) strings: bolt11/bolt12, Liquid addresses. */
+private val CASE_INSENSITIVE_PREFIXES = listOf("ln", "lq1", "tlq1", "ex1", "tex1", "el1", "ert1")
+
+/**
+ * What to encode in a QR for [s]: uppercased when [s] is case-insensitive
+ * (a denser QR, alphanumeric mode), as is otherwise - an asset invoice
+ * wrapper is base64 and a legacy Liquid address base58, where changing
+ * the case changes the string.
+ */
+fun qrText(s: String): String =
+    if (CASE_INSENSITIVE_PREFIXES.any { s.startsWith(it, ignoreCase = true) }) s.uppercase() else s

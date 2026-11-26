@@ -279,7 +279,7 @@ private fun ReceiveSheet(repository: WalletRepository, assetSymbol: String?, ass
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         address?.let { addr ->
-            QrBox(addr.uppercase())
+            QrBox(app.light.wallet.ui.qrText(addr))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -859,7 +859,7 @@ private fun InvoiceResultSheet(sheet: WalletSheet.NewInvoiceResult, onClose: () 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        QrBox(payload.uppercase(), sizeDp = 200)
+        QrBox(app.light.wallet.ui.qrText(payload), sizeDp = 200)
         Text(
             shortId(payload, 22),
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = MonoFont, fontSize = 12.5.sp),
@@ -1743,7 +1743,7 @@ private fun InvoiceDetailSheet(repository: WalletRepository, sheet: WalletSheet.
     SheetTitle("Invoice", onClose)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         if (inv.status == "unpaid" && inv.bolt11 != null) {
-            QrBox(inv.bolt11!!.uppercase(), sizeDp = 164)
+            QrBox(app.light.wallet.ui.qrText(inv.bolt11!!), sizeDp = 164)
         }
         Text(
             app.light.wallet.ui.formatAmountIn(inv.amountMsat, inv.asset, assets, unit),

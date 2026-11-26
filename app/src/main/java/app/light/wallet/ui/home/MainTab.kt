@@ -65,6 +65,7 @@ import app.light.wallet.ui.copyToClipboard
 import app.light.wallet.ui.DEFAULT_ASSET_PRECISION
 import app.light.wallet.ui.formatAmount
 import app.light.wallet.ui.formatAmountIn
+import app.light.wallet.ui.assetSymbolOf
 import app.light.wallet.ui.formatAssetUnits
 import app.light.wallet.ui.formatCompactSat
 import app.light.wallet.ui.noRipple
@@ -98,6 +99,7 @@ fun MainTab(
     val invoices by repository.invoices.collectAsState()
     val pays by repository.pays.collectAsState()
     val transactions by repository.transactions.collectAsState()
+    val assetTransactions by repository.assetTransactions.collectAsState()
     val assets by repository.assets.collectAsState()
     val assetBalances by repository.assetBalances.collectAsState()
     val channels by repository.channels.collectAsState()
@@ -119,7 +121,7 @@ fun MainTab(
 
     // Recent activity: paid invoices + lightning payments + on-chain
     // transactions, all derived from the shared flows.
-    val recent = remember(funds, invoices, pays, transactions, connState, unit, assets) {
+    val recent = remember(funds, invoices, pays, transactions, assetTransactions, connState, unit, assets) {
         val now = (System.currentTimeMillis() / 1000).toULong()
         val tip = (connState as? ConnState.Connected)?.info?.blockheight ?: 0u
         val inv = invoices.orEmpty().filter { it.status == "paid" }.map { i ->
@@ -142,25 +144,55 @@ fun MainTab(
                 onClick = { onRecentPay(p) },
             )
         }
-        // On-chain: whole transactions, valued as the net of the inputs and
-        // outputs our node tracks (deposits positive, withdrawals negative).
+        // On-chain: whole transactions from CLN's wallet (L-BTC only) and the
+        // asset wallet (issued assets, plus its L-BTC for fees), merged per
+        // txid like the Transactions tab. CLN's side is valued as the net of
+        // the inputs and outputs it tracks; the asset wallet reports its net
+        // per asset itself. An issued asset that moved is what the row shows.
         val tracked = funds?.outputs.orEmpty().associateBy { it.txid to it.output }
-        val chain = transactions.orEmpty().mapNotNull { tx ->
-            val inSum = tx.inputs.sumOf { i -> (tracked[i.txid to i.index]?.amountMsat ?: 0uL).toLong() }
-            val outSum = tx.outputs.sumOf { o -> (tracked[tx.txid to o.index]?.amountMsat ?: 0uL).toLong() }
-            val net = outSum - inSum
-            if (inSum == 0L && outSum == 0L) return@mapNotNull null
-            val confirmed = tx.blockheight > 0u
-            val ts = if (!confirmed || tip == 0u || tip < tx.blockheight) now
-            else now - ((tip - tx.blockheight).toULong() * 600uL)
+        val clnById = transactions.orEmpty().associateBy { it.txid }
+        val assetById = assetTransactions.orEmpty().associateBy { it.txid }
+        val chain = (clnById.keys + assetById.keys).mapNotNull { txid ->
+            val tx = clnById[txid]
+            val atx = assetById[txid]
+            val ins = tx?.inputs.orEmpty().mapNotNull { i -> tracked[i.txid to i.index] }
+            val outs = tx?.outputs.orEmpty().mapNotNull { o -> tracked[txid to o.index] }
+            val clnNet = outs.sumOf { it.amountMsat.toLong() } - ins.sumOf { it.amountMsat.toLong() }
+            val amounts = atx?.amounts.orEmpty()
+            val issued = amounts.firstOrNull { it.asset != "lbtc" && it.amountMsat != 0L }
+            val elementsLbtc = amounts.filter { it.asset == "lbtc" }.sumOf { it.amountMsat }
+            // Main wallet -> asset wallet (a fee top-up): L-BTC left one and
+            // landed in the other - moved between own wallets, not spent.
+            val topUp = issued == null && clnNet < 0L && elementsLbtc > 0L && elementsLbtc <= -clnNet
+            val (asset, net) = when {
+                issued != null -> issued.asset to issued.amountMsat
+                topUp -> "lbtc" to elementsLbtc
+                clnNet != 0L -> "lbtc" to clnNet
+                elementsLbtc != 0L -> "lbtc" to elementsLbtc
+                else -> return@mapNotNull null
+            }
+            val symbol = if (asset == "lbtc") "L-BTC" else assetSymbolOf(asset, assets)
+            val height = maxOf(tx?.blockheight ?: 0u, atx?.blockheight ?: 0u)
+            val confirmed = height > 0u
+            val ts = when {
+                atx != null && atx.time > 0uL -> atx.time
+                !confirmed || tip == 0u || tip < height -> now
+                else -> now - ((tip - height).toULong() * 600uL)
+            }
+            val abs = kotlin.math.abs(net).toULong()
             RecentItem(
-                label = if (net >= 0) "Received L-BTC" else "Sent L-BTC",
+                label = when {
+                    topUp -> "Fee balance top-up"
+                    net >= 0 -> "Received $symbol"
+                    else -> "Sent $symbol"
+                },
                 time = if (!confirmed) "confirming…" else relativeTime(ts),
-                amount = (if (net >= 0) "+" else "−") + formatAmountIn(kotlin.math.abs(net).toULong(), null, assets, unit),
-                amountColor = if (net >= 0) Tokens.Green else Tokens.Text,
+                amount = (if (topUp) "" else if (net >= 0) "+" else "−") +
+                    formatAmountIn(abs, asset, assets, unit),
+                amountColor = if (topUp) Tokens.Dim else if (net >= 0) Tokens.Green else Tokens.Text,
                 iconColor = Tokens.Liquid,
                 chain = true, sort = ts,
-                onClick = { onRecentTx(tx.txid) },
+                onClick = { onRecentTx(txid) },
             )
         }
         (inv + sent + chain).sortedByDescending { it.sort }.take(4)

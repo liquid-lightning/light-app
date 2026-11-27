@@ -31,12 +31,22 @@ ran the same UI on Blockstream Greenlight.
     <td align="center" width="33%">
       <img src="docs/screenshots/main.png" width="260" alt="Main tab"><br>
       <b>Main</b><br>
-      <sub>On-chain L-BTC and Lightning balances, a card per Liquid asset the
-      node holds with its price and value, live node status (including
+      <sub>On-chain L-BTC and Lightning balances, live node status (including
       “starting” / “waking up” while ember brings the node up), node ID, and
-      recent activity. Auto-refreshes every 30&nbsp;s.</sub>
+      recent activity, each payment shown in its own asset. Auto-refreshes
+      every 30&nbsp;s.</sub>
     </td>
     <td align="center" width="33%">
+      <img src="docs/screenshots/assets.png" width="260" alt="Asset card on the Main tab"><br>
+      <b>Assets</b><br>
+      <sub>Page through every Liquid asset the node holds: on-chain and
+      Lightning balances with their price in sats, the asset ID, and the
+      fee balance (the asset wallet's L-BTC that pays on-chain fees) with a
+      one-tap top-up.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
       <img src="docs/screenshots/invoices-payments.png" width="260" alt="Invoices — payments"><br>
       <b>Invoices &amp; payments</b><br>
       <sub>Created invoices (paid / unpaid / expired) and sent payments,
@@ -44,38 +54,37 @@ ran the same UI on Blockstream Greenlight.
       the Payments segment carries a <b>Check route</b> shortcut for
       dry-running a payment before sending it.</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center">
       <img src="docs/screenshots/transactions.png" width="260" alt="Transactions tab"><br>
       <b>Transactions</b><br>
-      <sub>On-chain history with inline detail: TXID linking out to the
+      <sub>On-chain history in each transfer's own unit, with inline detail:
+      TXID linking out to the
       <a href="https://blockstream.info/liquid">Liquid explorer</a>, confirmation count,
       and the node-tracked inputs and outputs of each transaction.</sub>
     </td>
     <td align="center">
       <img src="docs/screenshots/channels.png" width="260" alt="Channels tab"><br>
       <b>Channels</b><br>
-      <sub>Total outbound / inbound liquidity with per-channel balance bars
-      and state. Channel detail exposes reserves, fees, and HTLC limits;
-      close from the app.</sub>
-    </td>
-    <td align="center">
-      <img src="docs/screenshots/open-channel-sheet.png" width="260" alt="Open channel sheet"><br>
-      <b>Open channel</b><br>
-      <sub>Peer connect string, amount, min conf, feerate presets and the
-      announce toggle — <code>connect</code> then <code>fundchannel</code>
-      in one tap. A switch connects to the deployment’s shared swap service
-      instead, for asset payments.</sub>
+      <sub>Total outbound / inbound liquidity, in L-BTC and per asset, with
+      per-channel balance bars and state. Channel detail exposes reserves,
+      fees, and HTLC limits; close from the app.</sub>
     </td>
   </tr>
   <tr>
     <td align="center">
+      <img src="docs/screenshots/open-channel-sheet.png" width="260" alt="Open channel sheet"><br>
+      <b>Open channel</b><br>
+      <sub>An L-BTC or asset channel with the deployment's swap service,
+      dual-funded so it matches your amount and you can receive right away.
+      Amount, min conf, feerate presets and the announce toggle, in one
+      tap.</sub>
+    </td>
+    <td align="center">
       <img src="docs/screenshots/utxos.png" width="260" alt="UTXOs tab"><br>
       <b>UTXOs</b><br>
-      <sub>Raw coin control view: every output your node tracks, filtered by
-      confirmed / unconfirmed / spent / immature, with its address and
-      outpoint linking to the explorer.</sub>
+      <sub>Raw coin control view: every output in the L-BTC and asset
+      wallets, filtered by confirmed / unconfirmed / spent / immature, with
+      its address and outpoint linking to the explorer.</sub>
     </td>
     <td align="center">
       <img src="docs/screenshots/receive-sheet.png" width="260" alt="Receive sheet"><br>
@@ -83,17 +92,18 @@ ran the same UI on Blockstream Greenlight.
       <sub>Fresh Liquid address as QR + text (<code>newaddr</code>), one-tap
       copy, and regeneration — a new address after each use.</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center">
       <img src="docs/screenshots/pay-sheet.png" width="260" alt="Pay sheet"><br>
       <b>Pay</b><br>
-      <sub>Paste a bolt11 invoice, bolt12 offer or asset invoice and get a
-      decode preview. Lightning invoices pay via <b>xpay</b> (multi-part)
-      with the full argument set: maxfee, retry_for, maxdelay, partial_msat,
-      askrene layers. Asset invoices show a live quote first. Runs in the
-      background while you keep using the app.</sub>
+      <sub>Paste or scan (in-app camera) a bolt11 invoice, bolt12 offer or
+      asset invoice and get a decode preview. Lightning invoices pay via
+      <b>xpay</b> (multi-part) with the full argument set: maxfee,
+      retry_for, maxdelay, partial_msat, askrene layers. Asset invoices show
+      a live quote first. Runs in the background while you keep using the
+      app.</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center">
       <img src="docs/screenshots/create-invoice.png" width="260" alt="Create invoice sheet"><br>
       <b>Create invoice</b><br>
@@ -108,6 +118,8 @@ ran the same UI on Blockstream Greenlight.
       <sub><code>withdraw</code> with available balance shown, a Send-max
       option, and slow / normal / urgent feerate presets.</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center">
       <img src="docs/screenshots/check-route-sheet.png" width="260" alt="Check route sheet"><br>
       <b>Check route</b><br>
@@ -117,14 +129,28 @@ ran the same UI on Blockstream Greenlight.
       parts askrene would use, with per-hop fees and success
       probability.</sub>
     </td>
+    <td align="center">
+      <img src="docs/screenshots/faucet.png" width="260" alt="Faucet sheet"><br>
+      <b>Faucet</b><br>
+      <sub>On testnet, claim L-BTC (and test assets) from the deployment's
+      faucet straight into the node's wallet, with the faucet's balance and
+      claim interval shown.</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/node-info.png" width="260" alt="Node info sheet"><br>
+      <b>Node info</b><br>
+      <sub>From Settings: node ID, alias, network, block height, CLN
+      version, peer and channel counts, a copyable connect string, and fees
+      collected.</sub>
+    </td>
   </tr>
   <tr>
     <td align="center" colspan="3">
       <img src="docs/screenshots/settings.png" width="260" alt="Settings tab"><br>
       <b>Settings</b><br>
-      <sub>Display unit (sat / msat / L-BTC), reveal the recovery phrase,
-      a link to this repo, and a danger zone that wipes the seed and device
-      certificate from this phone.</sub>
+      <sub>Display unit (sat / msat / L-BTC), node info, reveal the recovery
+      phrase, a link to this repo, and a danger zone that wipes the seed and
+      device certificate from this phone.</sub>
     </td>
   </tr>
 </table>

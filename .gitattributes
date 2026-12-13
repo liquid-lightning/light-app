@@ -1,4 +1,5 @@
 *.aar filter=lfs diff=lfs merge=lfs -text
+**/jniLibs/**/*.so filter=lfs diff=lfs merge=lfs -text
 **/*.xcframework/** filter=lfs diff=lfs merge=lfs -text
 *.tflite filter=lfs diff=lfs merge=lfs -text
 

@@ -69,7 +69,7 @@ framework hook such as `+not-found.tsx`. Implementations live in
 instead of after URL syntax:
 
 ```text
-src/app/(app)/effects/[effectId].tsx   →   src/app-screens/app/screens/Effects/screens/Detail/
+src/app/(local-auth)/set-passcode.tsx   →   src/app-screens/local-auth/screens/SetPasscode/
 ```
 
 Components are placed at the narrowest boundary containing all of their

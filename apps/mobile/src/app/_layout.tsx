@@ -18,7 +18,6 @@ import { useCSSVariable } from 'uniwind'
 import { APIProvider } from '@/api/client'
 import AppInitializationErrorFallback from '@/common/AppInitializationErrorFallback'
 import { initLogging, logger } from '@/core/logging'
-import { authStore } from '@/store/modules/auth'
 import { localAuthStore, UserActionsInLocalAuth } from '@/store/modules/local-auth'
 import Toasts from '@/ui/Toasts'
 
@@ -29,8 +28,8 @@ const log = logger.child({ module: 'app-init' })
 // oxlint-disable-next-line typescript/no-floating-promises
 SplashScreen.preventAutoHideAsync()
 
-// Where a signed-in user who still owes a local-auth step lands. A screen whose
-// guard turns false redirects to its `redirectTo`, or else to the path of the
+// Where a user who still owes a local-auth step lands. A screen whose guard
+// turns false redirects to its `redirectTo`, or else to the path of the
 // navigator's first allowed sibling. For `(local-auth)` that path is the group
 // itself, which has no index route and resolves to +not-found, so the
 // destination has to be a concrete screen.
@@ -62,13 +61,9 @@ export default function RootLayout() {
 }
 
 function AppStack() {
-  const isAuthorized = authStore.useIsAuthorized()
   const isUserNeedToLocalAuth = localAuthStore.useUserNeedToLocalAuth()
   const localAuthAction = localAuthStore.useCurrentLocalAuthAction()
-  // Only while signed in: signed out, `auth` is the destination and the guards'
-  // default fallback already resolves to it.
-  const localAuthHref =
-    isAuthorized && localAuthAction ? LOCAL_AUTH_ROUTES[localAuthAction] : undefined
+  const localAuthHref = localAuthAction ? LOCAL_AUTH_ROUTES[localAuthAction] : undefined
 
   localAuthStore.useAppStateLock()
 
@@ -97,17 +92,11 @@ function AppStack() {
       }}
     >
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={isAuthorized}>
-          <Stack.Protected guard={isUserNeedToLocalAuth}>
-            <Stack.Screen name='(local-auth)' />
-          </Stack.Protected>
-          <Stack.Protected guard={!isUserNeedToLocalAuth} redirectTo={localAuthHref}>
-            <Stack.Screen name='(app)' />
-          </Stack.Protected>
+        <Stack.Protected guard={isUserNeedToLocalAuth}>
+          <Stack.Screen name='(local-auth)' />
         </Stack.Protected>
-
-        <Stack.Protected guard={!isAuthorized} redirectTo={localAuthHref}>
-          <Stack.Screen name='auth' />
+        <Stack.Protected guard={!isUserNeedToLocalAuth} redirectTo={localAuthHref}>
+          <Stack.Screen name='(app)' />
         </Stack.Protected>
       </Stack>
 

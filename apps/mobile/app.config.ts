@@ -6,12 +6,18 @@ import { appVersion, ClientEnv, Env } from './env'
 export default ({ config }: ConfigContext): ExpoConfig => {
   if (!Env) throw new Error('Env is empty')
 
+  // Plain-HTTP chain backends (a regtest Esplora on the LAN, a loopback custom
+  // chain) are a development need; release environments keep ATS and Android's
+  // cleartext block in force.
+  const allowsPlainHttp = Env.APP_ENV === 'dev' || Env.APP_ENV === 'regtest'
+
   return {
     ...config,
     name: Env.NAME,
     description: `${Env.NAME} Mobile App`,
     owner: Env.EXPO_ACCOUNT_OWNER,
-    scheme: Env.SCHEME,
+    // `wc` makes the app a handler for WalletConnect pairing URIs.
+    scheme: [Env.SCHEME, 'wc'],
     slug: Env.SLUG,
     // Digits only, as the stores require; build numbers come from EAS
     // (`appVersionSource: remote` in eas.json).
@@ -35,9 +41,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       supportsTablet: true,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
+        NSCameraUsageDescription: 'Allow $(PRODUCT_NAME) to use the camera to scan QR codes.',
+        ...(allowsPlainHttp && {
+          NSAppTransportSecurity: { NSAllowsArbitraryLoads: true },
+          NSLocalNetworkUsageDescription:
+            'Allow $(PRODUCT_NAME) to reach blockchain backends on your local network.',
+        }),
       },
     },
     android: {
+      permissions: ['android.permission.CAMERA'],
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#2E3C4B',
@@ -77,6 +90,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           android: {
             minSdkVersion: 26,
+            usesCleartextTraffic: allowsPlainHttp,
           },
         },
       ],
@@ -129,6 +143,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID."
         }
       ],
+      // Local notifications only: APNs and FCM arrive with a push server.
+      ['expo-notifications', { enableRemoteNotifications: false }],
     ],
     extra: {
       ...ClientEnv,

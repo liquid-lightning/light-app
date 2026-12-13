@@ -23,10 +23,6 @@ export default function AppLayout() {
         <NativeTabs.Trigger.Label>{t('Home')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf='house.fill' />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name='effects'>
-        <NativeTabs.Trigger.Icon sf='sparkles' />
-        <NativeTabs.Trigger.Label>{t('Effects')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name='profile'>
         <NativeTabs.Trigger.Icon sf='person.fill' />
         <NativeTabs.Trigger.Label>{t('Profile')}</NativeTabs.Trigger.Label>

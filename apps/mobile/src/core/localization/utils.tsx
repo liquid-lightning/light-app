@@ -1,7 +1,7 @@
 import * as Updates from 'expo-updates'
 import i18n from 'i18next'
 import { useCallback } from 'react'
-import { I18nManager, NativeModules, Platform } from 'react-native'
+import { NativeModules, Platform } from 'react-native'
 import { useMMKVString } from 'react-native-mmkv'
 
 import { storage } from '@/core/storage'
@@ -15,13 +15,6 @@ export const getLanguage = (): Language => (storage.getString(LOCAL) as Language
 
 export const changeLanguage = (lang: Language) => {
   void i18n.changeLanguage(lang)
-  if (lang === 'ar') {
-    I18nManager.allowRTL(true)
-    I18nManager.forceRTL(true)
-  } else {
-    I18nManager.allowRTL(false)
-    I18nManager.forceRTL(false)
-  }
 
   setDayjsLocale(lang)
 

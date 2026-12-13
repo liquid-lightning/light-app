@@ -43,7 +43,6 @@ message naming the file to fix, rather than surfacing as `undefined` at runtime.
 const client = z.object({
   APP_ENV: z.enum(['dev', 'regtest', 'staging', 'production']),
   RELEASE: z.string().regex(RELEASE_TAG).optional(),
-  API_URL: z.url(),
   // Add your runtime variables here
 })
 ```

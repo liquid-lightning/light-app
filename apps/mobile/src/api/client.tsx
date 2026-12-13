@@ -10,7 +10,6 @@ import {
 import axios from 'axios'
 import type { PropsWithChildren } from 'react'
 
-import { Config } from '@/config'
 import { logger } from '@/core/logging'
 
 const queryLog = logger.child({ module: 'query' })
@@ -35,13 +34,6 @@ function transportFields(error: unknown): LogFields {
     ...(error.response === undefined ? {} : { status: error.response.status }),
   }
 }
-
-export const apiClient = axios.create({
-  baseURL: Config.API_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({

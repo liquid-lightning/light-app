@@ -13,7 +13,6 @@ import { SettingsMenuItem } from './SettingsMenuItem'
 // these are proper nouns rather than translatable copy.
 const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English',
-  ar: 'العربية',
   uk: 'Українська',
 }
 

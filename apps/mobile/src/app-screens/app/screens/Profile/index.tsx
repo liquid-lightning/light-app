@@ -5,12 +5,11 @@ import {
   InfoIcon,
   CpuIcon,
   KeyRoundIcon,
-  LogOutIcon,
   ScrollTextIcon,
   ShieldIcon,
 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { Alert, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCSSVariable } from 'uniwind'
@@ -23,8 +22,6 @@ import { runCryptoSmokeTest } from '@/core/crypto/smoke-test'
 import { runGpuSmokeTest } from '@/core/gpu/smoke-test'
 import { logger } from '@/core/logging'
 import { shareLogs } from '@/core/logging/share'
-import { authStore } from '@/store/modules/auth'
-import { localAuthStore } from '@/store/modules/local-auth'
 import { useAppPaddings, useBottomBarOffset } from '@/theme/utils'
 import { UiText } from '@/ui/UiText'
 
@@ -44,22 +41,6 @@ export default function ProfileScreen() {
 
   const accentColor = useCSSVariable('--accent')
   const backgroundColor = useCSSVariable('--background')
-
-  const signOut = authStore.useSignOut()
-  const resetLocalAuth = localAuthStore.useResetLocalAuth()
-
-  const performLogout = async () => {
-    try {
-      await signOut()
-      // Local auth is per-session: leaving it configured would let the next
-      // sign-in inherit the previous user's passcode and unlocked state.
-      await resetLocalAuth()
-    } catch (error) {
-      log.error('Sign out failed', error)
-
-      void emitter.emit('error', { message: t('Could not sign out. Please try again.') })
-    }
-  }
 
   const runGpuCheck = async () => {
     const result = await runGpuSmokeTest()
@@ -93,21 +74,6 @@ export default function ProfileScreen() {
 
       void emitter.emit('error', { message: t('Unable to share diagnostics') })
     }
-  }
-
-  const logout = () => {
-    Alert.alert(
-      t('Sign Out'),
-      t('Are you sure you want to sign out? All your local data will be deleted.'),
-      [
-        { text: t('Cancel'), style: 'cancel' },
-        {
-          text: t('Sign Out'),
-          style: 'destructive',
-          onPress: () => performLogout(),
-        },
-      ],
-    )
   }
 
   return (
@@ -246,18 +212,6 @@ export default function ProfileScreen() {
               trailingContent={null}
             />
           </SettingsGroup>
-        </Animated.View>
-
-        {/* Logout */}
-        <Animated.View entering={FadeInDown.duration(400).delay(500).springify()} className='mt-4'>
-          <SettingsMenuItem
-            icon={LogOutIcon}
-            iconColor='#EF4444'
-            title={t('Sign Out')}
-            variant='danger'
-            showChevron={false}
-            onPress={() => logout()}
-          />
         </Animated.View>
 
         {/* Footer */}

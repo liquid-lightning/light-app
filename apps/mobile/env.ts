@@ -43,17 +43,16 @@ const client = z.object({
   APP_ENV: z.enum(['dev', 'regtest', 'staging', 'production']),
   /** Release tag; unset in local development and local builds. */
   RELEASE: z.string().regex(RELEASE_TAG).optional(),
-  API_URL: z.url(),
 })
 
 const buildTime = z.object({
   BUNDLE_ID: z.string().default('com.lukachi.templateapp'), // ios bundle id
   PACKAGE: z.string().default('com.lukachi.templateapp'), // android package name
-  NAME: z.string().default('Template App'), // app name
-  SLUG: z.string().default('template'), // app slug
+  NAME: z.string().default('Lightspear'), // app name
+  SLUG: z.string().default('lightspear'), // app slug
   EXPO_ACCOUNT_OWNER: z.string().default('lukachi'), // expo account owner
   EAS_PROJECT_ID: z.string().default('40c83c51-180e-486a-bb1e-290cd69e8fe3'), // eas project id
-  SCHEME: z.string().default('templateapp'), // app scheme
+  SCHEME: z.string().default('lightspear'), // app scheme
 })
 
 const parsed = buildTime.and(client).safeParse(source)

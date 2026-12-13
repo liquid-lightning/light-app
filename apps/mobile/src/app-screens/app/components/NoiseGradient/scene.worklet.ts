@@ -9,8 +9,8 @@ import {
 // Babel forwards this file's relative imports to the scene worker (see
 // `relativePaths` in babel.config.js), so the worker loads `scene.ts` with its
 // shaders instead of receiving copies of them. The import is renamed so this
-// worklet's code, and so its Bundle Mode file, differs from every other
-// scene's (see `Effects/components/FlowField/scene.worklet.ts`).
+// worklet's code, and so its Bundle Mode file, differs from any other scene's
+// worklet that wraps a `createScene` import.
 export const noiseGradientScene: typeof createNoiseGradientScene = (root, surface, initial) => {
   'worklet'
   return createNoiseGradientScene(root, surface, initial)

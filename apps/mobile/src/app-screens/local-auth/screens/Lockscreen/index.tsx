@@ -4,7 +4,7 @@ import {
   AlertTriangleIcon,
   FingerprintIcon,
   LockKeyholeIcon,
-  LogOutIcon,
+  RotateCcwIcon,
   ScanFaceIcon,
   ShieldOffIcon,
   TimerIcon,
@@ -16,7 +16,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
-import { authStore } from '@/store/modules/auth'
 import {
   BiometricStatuses,
   localAuthStore,
@@ -87,7 +86,6 @@ export default function Lockscreen() {
   const resetLocalAuthStore = localAuthStore.useResetLocalAuth()
   const checkLockDeadline = localAuthStore.useCheckLockDeadline()
   const tryUnlockWithPasscode = localAuthStore.useTryUnlockWithPasscode()
-  const signOut = authStore.useSignOut()
 
   const insets = useSafeAreaInsets()
   const appPaddings = useAppPaddings()
@@ -112,7 +110,7 @@ export default function Lockscreen() {
         log.error('Verifying the stored passcode failed', error)
 
         void emitter.emit('error', {
-          message: t('Your passcode could not be verified. Please log out and sign in again.'),
+          message: t('Your passcode could not be verified. Reset the app to set it up again.'),
         })
 
         setPasscode('')
@@ -128,13 +126,13 @@ export default function Lockscreen() {
     [t, tryUnlockWithPasscode],
   )
 
-  // Sign out first: resetStore clears isPermanentlyLocked and sends the user
-  // back to passcode enrollment, so running it before the session is actually
-  // gone is what would turn this button into a way around the lock.
-  const tryLogout = useCallback(async () => {
-    await signOut()
+  // The escape out of a lock. Resetting clears isPermanentlyLocked and sends the
+  // user back to enrollment, so it is a way around the lock unless it also
+  // destroys everything the lock protects. Local auth is all the app holds
+  // today; the wallet's data joins this reset when the wallet lands.
+  const tryReset = useCallback(async () => {
     await resetLocalAuthStore()
-  }, [resetLocalAuthStore, signOut])
+  }, [resetLocalAuthStore])
 
   const handleSetPasscode = useCallback(
     async (value: string) => {
@@ -163,13 +161,13 @@ export default function Lockscreen() {
   const hasPasscodeFallback = passcodeStatus === PasscodeStatuses.Enabled
   const showBiometricsOption = usePasscodeFallback && biometricStatus === BiometricStatuses.Enabled
 
-  // Permanent lock — only "Log Out" is available
+  // Permanent lock — only "Reset App" is available
   if (isPermanentlyLocked) {
     return (
       <LockedScreen
         isPermanentlyLocked
         lockDeadline={null}
-        onLogout={tryLogout}
+        onReset={tryReset}
         onLockExpired={checkLockDeadline}
       />
     )
@@ -181,7 +179,7 @@ export default function Lockscreen() {
       <LockedScreen
         isPermanentlyLocked={false}
         lockDeadline={lockDeadline}
-        onLogout={tryLogout}
+        onReset={tryReset}
         onLockExpired={checkLockDeadline}
       />
     )
@@ -196,7 +194,7 @@ export default function Lockscreen() {
       <BiometricsLockScreen
         canUsePasscode={hasPasscodeFallback}
         onFallbackToPasscode={handleFallbackToPasscode}
-        onLogout={tryLogout}
+        onReset={tryReset}
       />
     )
   }
@@ -256,10 +254,10 @@ export default function Lockscreen() {
           }
         />
 
-        <Pressable onPress={tryLogout} className='flex-row items-center justify-center gap-2 py-3'>
-          <UiLucideIcon as={LogOutIcon} className='text-muted' size={18} />
+        <Pressable onPress={tryReset} className='flex-row items-center justify-center gap-2 py-3'>
+          <UiLucideIcon as={RotateCcwIcon} className='text-muted' size={18} />
           <UiText variant='button-small' className='text-muted'>
-            {t('Forgot passcode? Log out')}
+            {t('Forgot passcode? Reset app')}
           </UiText>
         </Pressable>
       </View>
@@ -291,13 +289,13 @@ function BiometricButton({ onPress }: BiometricButtonProps) {
 type BiometricsLockScreenProps = {
   canUsePasscode: boolean
   onFallbackToPasscode: () => void
-  onLogout: () => void
+  onReset: () => void
 }
 
 function BiometricsLockScreen({
   canUsePasscode,
   onFallbackToPasscode,
-  onLogout,
+  onReset,
 }: BiometricsLockScreenProps) {
   const { t } = useTranslation()
   const { isAttemptFailed, unlockWithBiometrics } = useUnlockWithBiometrics()
@@ -383,10 +381,10 @@ function BiometricsLockScreen({
           )
         )}
 
-        <Pressable onPress={onLogout} className='flex-row items-center justify-center gap-2 py-3'>
-          <UiLucideIcon as={LogOutIcon} className='text-muted' size={18} />
+        <Pressable onPress={onReset} className='flex-row items-center justify-center gap-2 py-3'>
+          <UiLucideIcon as={RotateCcwIcon} className='text-muted' size={18} />
           <UiText variant='button-small' className='text-muted'>
-            {t('Can’t authenticate? Log out')}
+            {t('Can’t authenticate? Reset app')}
           </UiText>
         </Pressable>
       </View>
@@ -397,14 +395,14 @@ function BiometricsLockScreen({
 type LockedScreenProps = {
   isPermanentlyLocked: boolean
   lockDeadline: number | null
-  onLogout: () => void
+  onReset: () => void
   onLockExpired: () => void
 }
 
 function LockedScreen({
   isPermanentlyLocked,
   lockDeadline,
-  onLogout,
+  onReset,
   onLockExpired,
 }: LockedScreenProps) {
   const { t } = useTranslation()
@@ -438,7 +436,7 @@ function LockedScreen({
         <UiText variant='body-medium' className='text-muted max-w-70 text-center'>
           {isPermanentlyLocked
             ? t(
-                'Your app has been locked due to too many failed attempts. Please log out to continue.',
+                'Your app has been locked due to too many failed attempts. Reset the app to continue.',
               )
             : t('Please wait before trying again')}
         </UiText>
@@ -456,10 +454,10 @@ function LockedScreen({
       {/* Bottom Actions */}
       <View className='pb-2'>
         {isPermanentlyLocked ? (
-          <Button size='lg' variant='danger' onPress={onLogout}>
+          <Button size='lg' variant='danger' onPress={onReset}>
             <View className='flex-row items-center gap-2'>
-              <UiLucideIcon as={LogOutIcon} className='text-danger-foreground' size={20} />
-              <UiText className='text-danger-foreground'>{t('Log Out')}</UiText>
+              <UiLucideIcon as={RotateCcwIcon} className='text-danger-foreground' size={20} />
+              <UiText className='text-danger-foreground'>{t('Reset App')}</UiText>
             </View>
           </Button>
         ) : (

@@ -42,6 +42,13 @@ coverage/
 # local env files: EAS uploads the working tree filtered by this file only
 apps/mobile/envs/local.env
 
+# The UniFFI library is built on the EAS builder from its sources; local build
+# output and binaries stay behind
+packages/liquid-native/rust/target
+packages/liquid-native/ios/liquid_native.xcframework
+packages/liquid-native/android/src/main/jniLibs
+packages/liquid-native/test/generated
+
 .expo
 /apps/*/android
 /apps/*/ios

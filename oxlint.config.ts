@@ -39,6 +39,11 @@ export default defineConfig({
     ".expo/",
     ".expo-shared/",
     "**/*.d.ts",
+    "packages/liquid-native/vendor/",
+    "packages/liquid-native/rust/target/",
+    "packages/liquid-native/src/generated/",
+    "packages/liquid-native/src/index.tsx",
+    "packages/liquid-native/test/generated/",
   ],
   overrides: [
     {

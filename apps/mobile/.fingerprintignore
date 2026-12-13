@@ -12,3 +12,16 @@
 **/node_modules/react-native-webgpu-dawn/libs/**/*
 **/node_modules/react-native-skia-graphite-*/libs/**/*
 **/node_modules/react-native-quick-crypto/ios/openssl/**/*
+
+# The Rust UniFFI library: build output only. Its sources (rust/src,
+# Cargo.toml, Cargo.lock, the vendor submodules) stay fingerprinted, so a Rust
+# change still bumps the runtime version. The Cargo target directory runs to
+# many GB; the xcframework and jniLibs are derived from those sources and
+# differ between machines.
+**/packages/liquid-native/rust/target/**/*
+**/packages/liquid-native/ios/liquid_native.xcframework/**/*
+**/packages/liquid-native/android/src/main/jniLibs/**/*
+**/packages/liquid-native/android/build/**/*
+**/packages/liquid-native/android/.cxx/**/*
+**/packages/liquid-native/test/generated/**/*
+**/packages/liquid-native/node_modules/**/*

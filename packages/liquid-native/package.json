@@ -1,0 +1,33 @@
+{
+  "name": "@repo/liquid-native",
+  "version": "0.0.0",
+  "private": true,
+  "description": "LWK and Simplex for React Native: a UniFFI library loaded by the ubrn jsi2 player",
+  "homepage": ".",
+  "license": "MIT",
+  "author": "Lightspear",
+  "repository": {
+    "type": "git",
+    "url": "."
+  },
+  "main": "src/index.tsx",
+  "react-native": "src/index.tsx",
+  "scripts": {
+    "build:android": "ubrn build jsi2 android --and-generate --release",
+    "build:ios": "ubrn build jsi2 ios --and-generate --release",
+    "test:host": "cd rust && cargo build && ubrn generate napi bindings --library --lib-absolute --no-format --ts-dir ../test/generated \"$PWD/target/debug/libliquid_native.dylib\" && cd .. && bun test ./test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ubjs/core": "^0.31.0-8"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@ubjs/node": "0.31.0-8",
+    "@ubjs/react-native": "^0.31.0-8",
+    "uniffi-bindgen-react-native": "0.31.0-8"
+  },
+  "peerDependencies": {
+    "@ubjs/react-native": "^0.31.0-8"
+  }
+}

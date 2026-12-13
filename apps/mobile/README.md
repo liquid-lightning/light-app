@@ -9,12 +9,18 @@ Expo SDK 58 · React Native 0.88 · React 19
 ## Quickstart
 
 ```bash
-bun install          # from the repository root
+git submodule update --init                     # from the repository root, after a fresh clone
+bun install                                     # from the repository root
+bun run --cwd packages/liquid-native build:ios  # required: the Rust library, or build:android
 cd apps/mobile
 bun run prebuild     # generate native projects, install pods
 bun run start        # Metro
 bun run ios          # or: bun run android
 ```
+
+The Rust library step is not optional: its binaries are built from source and
+never committed. Rebuild it whenever `packages/liquid-native/rust` or its
+submodules change — see [docs/setup.md](docs/setup.md#rust-library).
 
 First time on this machine, or setting the template up for your own app, start
 with [docs/setup.md](docs/setup.md) — it covers the toolchain, device

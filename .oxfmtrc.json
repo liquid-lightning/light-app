@@ -53,6 +53,11 @@
     "**/*.d.ts",
     "**/modules/**/*.js",
     "**/assets/nanoicons/**",
+    "packages/liquid-native/vendor/**",
+    "packages/liquid-native/rust/target/**",
+    "packages/liquid-native/src/generated/**",
+    "packages/liquid-native/src/index.tsx",
+    "packages/liquid-native/test/generated/**",
     "bun.lock"
   ]
 }

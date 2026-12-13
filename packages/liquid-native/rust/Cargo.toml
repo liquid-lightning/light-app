@@ -1,0 +1,47 @@
+[package]
+name = "liquid_native"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "UniFFI surface of LWK and Simplex for the Lightspear app"
+
+[lib]
+# `cdylib` is what ubrn's jsi2 player loads; `lib` keeps the crate testable.
+crate-type = ["lib", "cdylib"]
+name = "liquid_native"
+
+[dependencies]
+lwk_common = { version = "0.21.0" }
+lwk_signer = { version = "0.21.0", default-features = false }
+lwk_wollet = { version = "0.21.0", default-features = false, features = ["esplora"] }
+smplx-sdk = { path = "../vendor/smplx/crates/sdk", default-features = false }
+simplicityhl = { version = "0.10.0" }
+# Validates mnemonics before `smplx-sdk` (which panics on invalid ones) sees them.
+bip39 = { version = "3.0.0" }
+
+elements = { version = "0.27.0", features = ["base64", "serde"] }
+elements-miniscript = { version = "0.5", features = ["base64", "serde"] }
+hex = { version = "0.4.3" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0" }
+thiserror = { version = "2.0.18" }
+tokio = { version = "1.36.0", features = ["rt-multi-thread", "time", "net"] }
+uniffi = { version = "=0.31.2" }
+
+# The lwk crates depend on each other by crates.io version; LWK's own workspace
+# patches them to local paths, and so must every workspace that builds them.
+[patch.crates-io]
+lwk_common = { path = "../vendor/lwk/lwk_common" }
+lwk_signer = { path = "../vendor/lwk/lwk_signer" }
+lwk_wollet = { path = "../vendor/lwk/lwk_wollet" }
+lwk_registry = { path = "../vendor/lwk/lwk_registry" }
+
+[profile.release]
+# The jsi2 player reads UniFFI metadata from the library, so it must not be
+# stripped; size comes from LTO instead.
+lto = true
+codegen-units = 1
+strip = "none"
+
+[workspace]

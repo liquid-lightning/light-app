@@ -60,6 +60,18 @@ lives there too.
   brew install watchman
   ```
 
+- **Rust** (for the wallet's native library — see [Rust Library](#rust-library))
+
+  ```bash
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+  cargo install cargo-ndk
+  ```
+
+  The toolchain version and its iOS and Android targets are pinned in
+  `packages/liquid-native/rust/rust-toolchain.toml`; rustup installs them on
+  first use. Android also needs the **NDK** (Android Studio → SDK Manager → SDK
+  Tools → NDK).
+
 ## Expo Account
 
 Create an account on [Expo](https://expo.dev/) if you haven't already, then log in:
@@ -102,9 +114,38 @@ const buildTime = z.object({
 })
 ```
 
+## Rust Library
+
+The wallet core — LWK and Simplex — is Rust, exposed to the app through UniFFI
+by [`packages/liquid-native`](../../../packages/liquid-native). Its binaries are
+**built from source and never committed**, so building it is a required step:
+
+```bash
+git submodule update --init                       # the LWK and Simplex sources
+bun run --cwd packages/liquid-native build:ios    # ios/liquid_native.xcframework
+bun run --cwd packages/liquid-native build:android # android/src/main/jniLibs
+```
+
+Run them from the repository root, for each platform you build:
+
+- after a fresh clone, before the first `prebuild`;
+- whenever `packages/liquid-native/rust` or the submodules under
+  `packages/liquid-native/vendor` change.
+
+Each build also regenerates the TypeScript bindings in
+`packages/liquid-native/src/generated`. A release build takes a few minutes
+the first time and much less afterwards.
+
+EAS builds do the same on the builder: the `eas-build-pre-install` hook runs
+[`scripts/eas-build-liquid-native.sh`](../scripts/eas-build-liquid-native.sh),
+which installs the pinned Rust toolchain (and `cargo-ndk` on Android) and
+builds the library before dependencies and pods are installed. It compiles from
+scratch on every build, which adds several minutes.
+
 ## Run The App
 
-Native code must be generated before the first run, and again whenever native
+Build the [Rust library](#rust-library) for the platform first. Native code
+must then be generated before the first run, and again whenever native
 dependencies change:
 
 ```bash

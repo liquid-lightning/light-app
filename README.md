@@ -12,22 +12,35 @@ packages/
 ## Quickstart
 
 ```bash
-bun install          # installs every workspace from the root bun.lock
-bun run prebuild     # generate the app's native projects, install pods
-bun run start        # Metro
-bun run ios          # or: bun run android
+git submodule update --init                     # LWK and Simplex sources (after a fresh clone)
+bun install                                     # installs every workspace from the root bun.lock
+bun run --cwd packages/liquid-native build:ios  # or build:android — required, see below
+bun run prebuild                                # generate the app's native projects, install pods
+bun run start                                   # Metro
+bun run ios                                     # or: bun run android
 ```
+
+**The Rust library is a required build step.** `packages/liquid-native` (LWK
+and Simplex through UniFFI) is compiled from source and its binaries are never
+committed, so `prebuild` has nothing to link until it is built. Build it for
+the platform you run: after a fresh clone, and again whenever
+`packages/liquid-native/rust` or its submodules change. It needs the Rust
+toolchain, plus `cargo-ndk` and the Android NDK for Android — see the
+[setup guide](apps/mobile/docs/setup.md#rust-library).
 
 Start with the app's [README](apps/mobile/README.md) and
 [setup guide](apps/mobile/docs/setup.md).
 
 ## Workspaces
 
-| Workspace                            | Contents                                                                      |
-| ------------------------------------ | ----------------------------------------------------------------------------- |
-| [`apps/mobile`](apps/mobile)         | Expo app — `app.config.ts`, `eas.json`, `.eas/workflows`, `envs/`, docs       |
-| [`packages/logger`](packages/logger) | Logger contract, `createLogging`, console transport; runtime-free, Bun-tested |
-| [`tools/release`](tools/release)     | Dev tool behind `bun run release`: change entries, notes, tags, builds        |
+| Workspace                                          | Contents                                                                      |
+| -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [`apps/mobile`](apps/mobile)                       | Expo app — `app.config.ts`, `eas.json`, `.eas/workflows`, `envs/`, docs       |
+| [`packages/logger`](packages/logger)               | Logger contract, `createLogging`, console transport; runtime-free, Bun-tested |
+| [`packages/liquid-native`](packages/liquid-native) | LWK and Simplex as a UniFFI library for React Native; built from source       |
+| [`packages/wallet-rpc`](packages/wallet-rpc)       | Wallet RPC wire constants and types (CAIP-25, Liquid methods)                 |
+| [`packages/tx-manifest`](packages/tx-manifest)     | Tx Manifest parser, reviewer and planner; Bun-tested                          |
+| [`tools/release`](tools/release)                   | Dev tool behind `bun run release`: change entries, notes, tags, builds        |
 
 Workspace packages are consumed as TypeScript source (`"exports"` point at
 `src/`), so Metro and `tsc` read them directly with no build step. Depend on one

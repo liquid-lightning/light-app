@@ -4,9 +4,10 @@ import type { TransactionLike } from '@repo/liquid-native'
 
 import { loadLiquidNativeHost } from '../../../../../../testing/liquidNativeHost'
 import { WALLET_RPC_ERROR_REASONS } from '../../../../../../wallet-rpc/errors'
+import { LIQUID_MAINNET_CHAIN_ID, LIQUID_TESTNET_CHAIN_ID } from '../../../../domain/LiquidChain'
 import { loadHostFixtures } from '../../testing/hostFixtures'
 import { SentTransactions } from '../sentTransactions'
-import { quoteTransfer, sendTransfer } from './index'
+import { inspectTransfer, parseAddress, quoteTransfer, sendTransfer } from './index'
 
 async function rejection(pending: Promise<unknown>): Promise<unknown> {
   try {
@@ -88,7 +89,7 @@ function makeBuilder() {
           { amount: () => 5000n, scriptPubkey: () => ({ bytes: () => new Uint8Array(22) }) },
           { amount: () => FEE_SATS, scriptPubkey: () => ({ bytes: () => new Uint8Array() }) },
         ],
-        extractTx: async () => ({ toString: () => 'tx' }),
+        extractTx: async () => ({ toString: () => 'tx', txid: () => 'tx-id' }),
         toString: () => 'pset',
       }
     },
@@ -257,6 +258,64 @@ describe('a transfer the wallet cannot pay', () => {
     } finally {
       insufficient = false
     }
+  })
+})
+
+describe('checking a recipient address', () => {
+  const MNEMONIC =
+    'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+  const testnet = new host.SmplxSigner(MNEMONIC, 'liquidtestnet')
+  const mainnet = new host.SmplxSigner(MNEMONIC, 'liquid')
+  const onChain = (chainId: string) => ({ chainId, implementation: { lwk: host } }) as never
+  const testnetAccount = onChain(LIQUID_TESTNET_CHAIN_ID)
+
+  test('a confidential address is valid and confidential', () => {
+    const address = testnet.confidentialAddress()
+
+    expect(parseAddress(testnetAccount, address)).toEqual({
+      address,
+      isConfidential: true,
+      status: 'valid',
+    })
+  })
+
+  test('an explicit address is valid and not confidential', () => {
+    const address = testnet.address()
+
+    expect(parseAddress(testnetAccount, address)).toEqual({
+      address,
+      isConfidential: false,
+      status: 'valid',
+    })
+  })
+
+  test('text that is no address is invalid', () => {
+    for (const value of ['', 'not an address', `${testnet.address()}x`]) {
+      expect(parseAddress(testnetAccount, value)).toEqual({ status: 'invalid' })
+    }
+  })
+
+  test("another network's address is refused either way round", () => {
+    expect(parseAddress(testnetAccount, mainnet.confidentialAddress())).toEqual({
+      status: 'wrong-network',
+    })
+    expect(parseAddress(onChain(LIQUID_MAINNET_CHAIN_ID), testnet.address())).toEqual({
+      status: 'wrong-network',
+    })
+  })
+
+  test('a transfer review refuses the same addresses as request errors', async () => {
+    const review = (recipientAddress: string) =>
+      inspectTransfer(testnetAccount, { amount: '1', recipientAddress } as never, POLICY)
+
+    expect(await rejection(review('not an address'))).toMatchObject({
+      data: { reason: WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST },
+      message: 'Invalid Liquid recipient address.',
+    })
+    expect(await rejection(review(mainnet.address()))).toMatchObject({
+      data: { reason: WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST },
+      message: 'Liquid recipient address network does not match the connected chain.',
+    })
   })
 })
 

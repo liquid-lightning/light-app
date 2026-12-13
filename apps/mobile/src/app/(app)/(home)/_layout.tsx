@@ -16,6 +16,8 @@ export default function HomeLayout() {
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
         <Stack.Screen name='index' options={{ headerShown: false }} />
         <Stack.Screen name='activity' options={{ title: t('Activity') }} />
+        <Stack.Screen name='receive' options={{ title: t('Receive') }} />
+        <Stack.Screen name='send' options={{ title: t('Send') }} />
         {/* The asset screen titles itself with the asset's name. */}
         <Stack.Screen name='asset/[assetId]' options={{ title: '' }} />
       </Stack>

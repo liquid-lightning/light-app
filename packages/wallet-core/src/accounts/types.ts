@@ -68,10 +68,23 @@ export type TransferQuote = TransferFee & {
 export type SendTransferInput = {
   amount: string
   fee?: TransferFee
+  /**
+   * One per transfer the user confirms: a repeat with a key in flight or already sent resolves to
+   * that send instead of paying again.
+   */
+  idempotencyKey: string
   rawAssetId?: string
   recipientAddress: string
   sendAll?: boolean
 }
+
+export type InspectTransferInput = Omit<SendTransferInput, 'fee' | 'idempotencyKey'>
+
+/** A recipient address as a transfer would read it: `address` is its normalized form. */
+export type ParseAddressResult =
+  | { address: string; isConfidential: boolean; status: 'valid' }
+  | { status: 'invalid' }
+  | { status: 'wrong-network' }
 
 export type EstimateMaxSendInput = {
   rawAssetId?: string
@@ -94,6 +107,13 @@ export type TransferReview = {
 export type SendTransferResult = {
   txid: string
 }
+
+/**
+ * The step of a send a `WalletRpcError` from `sendTransfer` came from (its `data.stage`). A
+ * `broadcast` failure other than a `TransactionRefusedError` may have reached the network: a
+ * retry with the same idempotency key sends that same transaction again.
+ */
+export type SendTransferStage = 'broadcast' | 'build' | 'sign'
 
 export type PortfolioAsset = {
   amountSats: string

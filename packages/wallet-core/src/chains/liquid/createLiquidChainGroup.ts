@@ -1,5 +1,11 @@
+import type { SendTransferStage } from '../../accounts/types'
 import type { Clock, CryptoPort, Http, LiquidNative, Logger } from '../../ports'
 import { createKeyedSerialQueue } from '../../shared/keyedSerialQueue'
+import {
+  WALLET_RPC_ERROR_REASONS,
+  WalletRpcError,
+  WalletRpcResourceUnavailableError,
+} from '../../wallet-rpc/errors'
 import { createLiquidAccountRegistry } from './accounts/createLiquidAccountRegistry'
 import { createLwkWalletBackend } from './adapters/lwk/createLwkWalletBackend'
 import { createLwkLiquidIdentityBackend } from './adapters/lwk/identity/createLwkLiquidIdentityBackend'
@@ -22,6 +28,30 @@ export type LiquidChainGroupDependencies = {
   lwk: LiquidNative
   /** Shared with the services that list and release held transactions. */
   sentTransactions: SentTransactions
+}
+
+/** Runs one step of a send: what it rejects with is a `WalletRpcError` naming the step. */
+async function atStage<T>(stage: SendTransferStage, step: () => Promise<T>): Promise<T> {
+  try {
+    return await step()
+  } catch (error) {
+    if (error instanceof WalletRpcError) {
+      // Made for this send, so tagging it in place keeps its class (a refusal stays one).
+      error.data.stage = stage
+
+      throw error
+    }
+
+    const failure = new WalletRpcResourceUnavailableError(
+      'Could not send the transfer.',
+      { stage },
+      WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED,
+    )
+
+    failure.cause = error
+
+    throw failure
+  }
 }
 
 /** One wallet per chain and descriptor. */
@@ -101,6 +131,9 @@ export function createLiquidChainGroup({
 
         return { ...review, quotes }
       },
+      async parseAddress(input, value) {
+        return walletBackend.parseAddress(await walletBackend.resolveAccount(input), value)
+      },
       async resolveAccountIdentifier(input) {
         const account = await walletBackend.resolveAccount(input)
 
@@ -118,14 +151,30 @@ export function createLiquidChainGroup({
 
         return { assets: snapshot.assets, utxos: snapshot.utxos }
       },
-      async sendTransfer(input, transfer) {
-        const account = await walletBackend.resolveAccount(input)
+      async rebroadcastTransfer(input, hex) {
+        return atStage('broadcast', async () => {
+          const account = await walletBackend.resolveAccount(input)
+
+          return { txid: await walletBackend.broadcastTransfer(account, hex) }
+        })
+      },
+      async sendTransfer(input, transfer, onSigned) {
+        const account = await atStage('build', () => walletBackend.resolveAccount(input))
         const rawAssetId = transfer.rawAssetId ?? account.rawPolicyAssetId
 
         return perWallet.run(walletKey(account), async () => {
-          await walletBackend.syncAccount(account)
+          const unsigned = await atStage('build', async () => {
+            await walletBackend.syncAccount(account)
 
-          return walletBackend.sendTransfer(account, transfer, rawAssetId, transfer.fee)
+            return walletBackend.buildTransfer(account, transfer, rawAssetId, transfer.fee)
+          })
+          const signed = await atStage('sign', () => walletBackend.signTransfer(account, unsigned))
+
+          onSigned(signed)
+
+          return atStage('broadcast', async () => ({
+            txid: await walletBackend.broadcastTransfer(account, signed.hex),
+          }))
         })
       },
     },

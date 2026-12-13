@@ -3,10 +3,14 @@ import {
   type AccountGroupId,
   type ActivityPage,
   type ChainId,
+  type EstimateMaxSendInput,
+  type InspectTransferInput,
   type PortfolioSnapshot,
   type RenameAccountInput,
+  type SendTransferInput,
   type SetSelectedAccountInput,
   type SetSelectedChainInput,
+  type TransferQuote,
 } from '@repo/wallet-core'
 import {
   type InfiniteData,
@@ -51,14 +55,27 @@ export const walletKeys = {
   pendingTransferLists: () => [...walletKeys.all, 'pending-transfers'] as const,
   pendingTransfers: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.pendingTransferLists(), accountGroupId, chainId] as const,
+  receiveAddresses: () => [...walletKeys.all, 'receive-address'] as const,
+  receiveAddress: ({ accountGroupId, chainId }: WalletScope) =>
+    [...walletKeys.receiveAddresses(), accountGroupId, chainId] as const,
   mutations: () => [...walletKeys.all, 'mutation'] as const,
 }
 
-// A finished sync changes what the scan holds: the activity read from it and
-// the held transactions it no longer counts.
+// A finished sync changes what the scan holds: the activity read from it, the
+// held transactions it no longer counts and the receive address, which moves
+// on once the scan sees it used.
 function invalidateSyncedData(scope: WalletScope) {
   void queryClient.invalidateQueries({ queryKey: walletKeys.scopeActivities(scope) })
   void queryClient.invalidateQueries({ queryKey: walletKeys.heldTransactions(scope) })
+  void queryClient.invalidateQueries({ queryKey: walletKeys.receiveAddress(scope) })
+}
+
+/**
+ * Checks a recipient address against the selected network. Form validation
+ * calls it on every edit, so it is a plain operation rather than a cached query.
+ */
+export function parseRecipientAddress(value: string) {
+  return walletCore.liquid.wallet.parseAddress(value)
 }
 
 export const walletQueries = {
@@ -120,6 +137,13 @@ export const walletQueries = {
         ),
       staleTime: Infinity,
     }),
+  // The first unused address of the last scan, so it changes only when a sync finishes.
+  receiveAddress: (scope: WalletScope) =>
+    queryOptions({
+      queryKey: walletKeys.receiveAddress(scope),
+      queryFn: () => walletCore.liquid.wallet.getReceiveAddress(),
+      staleTime: Infinity,
+    }),
 }
 
 export const walletMutations = {
@@ -170,6 +194,47 @@ export const walletMutations = {
 
         queryClient.setQueryData(walletKeys.portfolio(scope), snapshot)
         invalidateSyncedData(scope)
+      },
+    }),
+  // Syncs and quotes the transfer at every fee speed; a review, nothing to cache.
+  inspectTransfer: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'inspect-transfer'] as const,
+      mutationFn: (input: InspectTransferInput) => walletCore.liquid.wallet.inspectTransfer(input),
+    }),
+  // Syncs and estimates what a send-all leaves after the fee; nothing to cache.
+  estimateMaxSend: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'estimate-max-send'] as const,
+      mutationFn: (input: EstimateMaxSendInput) => walletCore.liquid.wallet.estimateMaxSend(input),
+    }),
+  // The core sends once per `input.idempotencyKey`, so a retried mutation cannot
+  // pay twice. The transfer stays pending, at the confirmed quote's amount,
+  // until the scanned activity shows its txid. Balances are refetched however
+  // the send ended: a failed broadcast may still have reached the network.
+  sendTransfer: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'send-transfer'] as const,
+      mutationFn: ({
+        input,
+      }: {
+        scope: WalletScope
+        input: SendTransferInput
+        quote: TransferQuote
+        rawAssetId: string
+      }) => walletCore.liquid.wallet.sendTransfer(input),
+      onSuccess: async ({ txid }, { quote, rawAssetId, scope }) => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        await walletCore.pendingTransfers.add(
+          pendingTransfersStorageKey(scope.accountGroupId, scope.chainId),
+          { amountSats: quote.amount, createdAt: Date.now(), rawAssetId, txid },
+        )
+      },
+      onSettled: (_data, _error, { scope }) => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        void queryClient.invalidateQueries({ queryKey: walletKeys.portfolio(scope) })
       },
     }),
   releaseHeldTransaction: () =>

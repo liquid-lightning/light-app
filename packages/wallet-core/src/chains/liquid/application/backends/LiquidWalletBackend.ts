@@ -44,6 +44,12 @@ export type LiquidWalletAccount = {
   rawPolicyAssetId: string
 }
 
+/** A transfer signed and finalized, ready to broadcast as is. */
+export type LiquidSignedTransfer = {
+  hex: string
+  txid: string
+}
+
 export type ResolveLiquidWalletAccountInput = {
   accountGroupId?: AccountGroupId
   accountGroupIndex?: number
@@ -108,6 +114,12 @@ export type LiquidWalletSnapshot = {
   utxos: LiquidUtxoSnapshot[]
 }
 
+/** A recipient address as a transfer would read it: `address` is its normalized form. */
+export type LiquidAddressCheck =
+  | { address: string; isConfidential: boolean; status: 'valid' }
+  | { status: 'invalid' }
+  | { status: 'wrong-network' }
+
 export type LiquidWalletBackend = {
   estimateMaxSend: (
     account: LiquidWalletAccount,
@@ -140,6 +152,7 @@ export type LiquidWalletBackend = {
     account: LiquidWalletAccount,
     params: ParsedLiquidSignMessageParams,
   ) => Promise<LiquidSignMessageReview>
+  parseAddress: (account: LiquidWalletAccount, value: string) => LiquidAddressCheck
   resolveAccount: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidWalletAccount>
   quoteTransfer: (
     account: LiquidWalletAccount,
@@ -147,6 +160,7 @@ export type LiquidWalletBackend = {
     rawAssetId: string,
     feeRateSatsPerKvb: number,
   ) => Promise<LiquidTransferQuote>
+  /** Builds, signs and broadcasts in one step (a dapp's send). */
   sendTransfer: (
     account: LiquidWalletAccount,
     params: ParsedLiquidSendTransferParams,
@@ -154,6 +168,20 @@ export type LiquidWalletBackend = {
     fee?: LiquidTransferFee,
     note?: TransactionNote,
   ) => Promise<LiquidSendTransferResult>
+  /** The unsigned transfer (PSET, base64) at the reviewed fee; refused if the fee moved. */
+  buildTransfer: (
+    account: LiquidWalletAccount,
+    params: ParsedLiquidSendTransferParams,
+    rawAssetId: string,
+    fee?: LiquidTransferFee,
+  ) => Promise<string>
+  signTransfer: (account: LiquidWalletAccount, psetBase64: string) => Promise<LiquidSignedTransfer>
+  /**
+   * Broadcasts a signed transfer, again or for the first time; a transaction the backend
+   * already has counts as sent. A `TransactionRefusedError` means it was not sent; after any
+   * other failure it may have been, and its coins stay held as if it was.
+   */
+  broadcastTransfer: (account: LiquidWalletAccount, hex: string) => Promise<string>
   signMessage: (
     account: LiquidWalletAccount,
     params: ParsedLiquidSignMessageParams,

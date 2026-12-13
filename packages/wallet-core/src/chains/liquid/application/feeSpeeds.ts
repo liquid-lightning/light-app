@@ -5,8 +5,10 @@ import type { LiquidChainRecord } from '../chains/LiquidChainRecord'
 import type { LiquidTransferQuote, ParsedLiquidSendTransferParams } from '../domain/LiquidRpc'
 import type { LiquidWalletAccount, LiquidWalletBackend } from './backends/LiquidWalletBackend'
 
-export const FEE_TARGET_BLOCKS = [60, 10, 1]
-export const DEFAULT_TARGET_BLOCKS = 1
+/** The fee speeds every transfer is quoted at, slowest first, in blocks to confirmation. */
+export const LIQUID_FEE_TARGET_BLOCKS = [60, 10, 1] as const
+/** The speed a transfer goes at unless another is chosen. */
+export const LIQUID_DEFAULT_TARGET_BLOCKS = 1
 export const DEFAULT_FEE_RATE_SATS_PER_KVB = 100
 
 export type SpeedRate = { feeRateSatsPerKvb: number; targetBlocks: number }
@@ -23,7 +25,7 @@ export function liquidFeeRateReader(chain: LiquidChainRecord, http: Http): ReadF
 
 export function readSpeedRates(readFeeRate: ReadFeeRate): Promise<SpeedRate[]> {
   return Promise.all(
-    FEE_TARGET_BLOCKS.map(async targetBlocks => ({
+    LIQUID_FEE_TARGET_BLOCKS.map(async targetBlocks => ({
       feeRateSatsPerKvb: await readFeeRate(targetBlocks).catch(() => DEFAULT_FEE_RATE_SATS_PER_KVB),
       targetBlocks,
     })),
@@ -51,7 +53,8 @@ export function chosenTargetBlocks(choice: unknown): number {
       ? (choice as { targetBlocks?: unknown }).targetBlocks
       : undefined
 
-  return typeof targetBlocks === 'number' && FEE_TARGET_BLOCKS.includes(targetBlocks)
+  return typeof targetBlocks === 'number' &&
+    (LIQUID_FEE_TARGET_BLOCKS as readonly number[]).includes(targetBlocks)
     ? targetBlocks
-    : DEFAULT_TARGET_BLOCKS
+    : LIQUID_DEFAULT_TARGET_BLOCKS
 }

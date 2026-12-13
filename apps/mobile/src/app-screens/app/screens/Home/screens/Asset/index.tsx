@@ -1,6 +1,6 @@
 import { isLiquidAssetMetadata, type PortfolioAsset } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
+import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router'
 import { BottomSheet, type BottomSheetRef, Button } from 'heroui-native'
 import { InfoIcon } from 'lucide-react-native'
 import { useRef } from 'react'
@@ -79,6 +79,18 @@ function AssetView({ asset }: { asset: PortfolioAsset }) {
               amountSats={asset.amountSats}
               decimals={asset.decimals}
             />
+            <View className='flex-row gap-3'>
+              <Link href='/receive' asChild>
+                <Button variant='secondary' className='flex-1'>
+                  <Button.Label>{t('Receive')}</Button.Label>
+                </Button>
+              </Link>
+              <Link href={{ pathname: '/send', params: { asset: asset.rawAssetId } }} asChild>
+                <Button variant='secondary' className='flex-1'>
+                  <Button.Label>{t('Send')}</Button.Label>
+                </Button>
+              </Link>
+            </View>
             <SheetCopyCard
               label={t('Asset ID')}
               value={asset.rawAssetId}

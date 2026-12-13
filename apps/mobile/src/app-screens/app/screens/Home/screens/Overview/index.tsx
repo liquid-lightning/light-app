@@ -43,16 +43,28 @@ export default function Overview() {
 
       <BalanceSection portfolio={portfolio} isRefreshing={refreshPortfolio.isPending} />
 
-      <Link href='/activity' asChild>
-        <Button variant='secondary'>
-          <Button.Label>{t('Activity')}</Button.Label>
-          {waitingCount > 0 && (
-            <Chip size='sm' accessibilityLabel={t('{{count}} pending', { count: waitingCount })}>
-              {String(waitingCount)}
-            </Chip>
-          )}
-        </Button>
-      </Link>
+      <View className='flex-row gap-3'>
+        <Link href='/receive' asChild>
+          <Button variant='secondary' className='flex-1'>
+            <Button.Label>{t('Receive')}</Button.Label>
+          </Button>
+        </Link>
+        <Link href='/send' asChild>
+          <Button variant='secondary' className='flex-1'>
+            <Button.Label>{t('Send')}</Button.Label>
+          </Button>
+        </Link>
+        <Link href='/activity' asChild>
+          <Button variant='secondary' className='flex-1'>
+            <Button.Label>{t('Activity')}</Button.Label>
+            {waitingCount > 0 && (
+              <Chip size='sm' accessibilityLabel={t('{{count}} pending', { count: waitingCount })}>
+                {String(waitingCount)}
+              </Chip>
+            )}
+          </Button>
+        </Link>
+      </View>
 
       <TokenList portfolio={portfolio} />
     </ScrollView>

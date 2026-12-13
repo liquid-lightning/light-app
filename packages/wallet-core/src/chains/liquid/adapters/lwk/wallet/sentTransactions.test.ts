@@ -46,9 +46,9 @@ function answering(status: number, body: string) {
   answer = new Response(body, { status })
 }
 
-function refusing(body: string) {
+function refusing(body: string, status = 400) {
   broadcastAnswer = () => {
-    throw new LwkError.EsploraHttp({ body, status: 400, url: 'http://esplora/tx' })
+    throw new LwkError.EsploraHttp({ body, status, url: 'http://esplora/tx' })
   }
 }
 
@@ -111,16 +111,27 @@ describe('a broadcast the network refuses', () => {
   })
 
   test('carries the reason when the node words it as plain text', async () => {
-    expect(
-      await rejection(
-        refusal('sendrawtransaction RPC error -27: Transaction already in block chain'),
-      ),
-    ).toHaveProperty(
+    expect(await rejection(refusal('sendrawtransaction RPC error -26: dust'))).toHaveProperty(
       'message',
-      expect.stringContaining(
-        'The network refused the transaction: Transaction already in block chain',
-      ),
+      expect.stringContaining('The network refused the transaction: dust'),
     )
+  })
+
+  test('does not hold the coins of the transaction', async () => {
+    const wallet = walletScanning([])
+
+    refusing('sendrawtransaction RPC error -26: dust')
+
+    try {
+      expect(await rejection(sentTransactions.broadcast(wallet.account, 'dead'))).toBeInstanceOf(
+        TransactionRefusedError,
+      )
+    } finally {
+      broadcastAnswer = () => TXID
+    }
+
+    await sentTransactions.applyTo(wallet.account)
+    expect(wallet.applied).toEqual([])
   })
 
   test('says when a coin it spends is already spent', async () => {
@@ -134,6 +145,58 @@ describe('a broadcast the network refuses', () => {
       'message',
       expect.stringContaining('the backend answered 400'),
     )
+  })
+
+  test('is no refusal when the node already has the transaction', async () => {
+    for (const answer of [
+      'sendrawtransaction RPC error -27: Transaction already in block chain',
+      'sendrawtransaction RPC error: {"code":-27,"message":"Transaction outputs already in utxo set"}',
+      'sendrawtransaction RPC error: {"code":-26,"message":"txn-already-in-mempool"}',
+    ]) {
+      expect(await refusal(answer)).toBe('id of 00')
+    }
+  })
+
+  test('is no refusal when the backend already shows the transaction', async () => {
+    answering(200, '{}')
+
+    try {
+      expect(
+        await refusal('sendrawtransaction RPC error -25: bad-txns-inputs-missingorspent'),
+      ).toBe('id of 00')
+    } finally {
+      answering(404, '')
+    }
+  })
+
+  test('a server error is no refusal, and the coins stay held as if it was sent', async () => {
+    const wallet = walletScanning([])
+
+    refusing('', 503)
+
+    try {
+      const failure = await rejection(sentTransactions.broadcast(wallet.account, 'babe'))
+
+      expect(failure).not.toBeInstanceOf(TransactionRefusedError)
+      expect(failure).toMatchObject({ inner: { status: 503 } })
+    } finally {
+      broadcastAnswer = () => TXID
+    }
+
+    await sentTransactions.applyTo(wallet.account)
+    expect(wallet.applied).toEqual(['babe'])
+
+    // Sent again, it is still held once.
+    broadcastAnswer = () => 'id of babe'
+
+    try {
+      await sentTransactions.broadcast(wallet.account, 'babe')
+    } finally {
+      broadcastAnswer = () => TXID
+    }
+
+    await sentTransactions.applyTo(wallet.account)
+    expect(wallet.applied).toEqual(['babe', 'babe'])
   })
 
   test('but a backend that cannot be reached is not reported as a refusal', async () => {
@@ -219,6 +282,8 @@ describe('a transaction the wallet sent', () => {
 
 describe.if(process.env.LIQUID_NATIVE_NETWORK_TESTS === '1')('a testnet broadcast', () => {
   test('a transaction the node refuses carries its reason', async () => {
+    answering(404, '')
+
     const host = await loadLiquidNativeHost()
     const { FUNDING_TX_HEX } = await loadHostFixtures()
     const network = host.Network.testnet()

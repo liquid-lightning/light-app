@@ -50,9 +50,13 @@ export { liquidExplorerAssetUrl } from './chains/liquid/presentation/liquidExplo
 export { liquidExplorerTxUrl } from './chains/liquid/presentation/liquidExplorerTxUrl'
 export { LIQUID_SEND_TRANSFER_ACTION } from './chains/liquid/application/methods/sendTransfer'
 export { LIQUID_SIGN_PSET_ACTION } from './chains/liquid/application/methods/signPset'
+export {
+  LIQUID_DEFAULT_TARGET_BLOCKS,
+  LIQUID_FEE_TARGET_BLOCKS,
+} from './chains/liquid/application/feeSpeeds'
 
 // Presentation helpers
-export { formatUnits, hostOf } from './shared/formatters'
+export { formatUnits, hostOf, parseUnits } from './shared/formatters'
 
 // Errors the services reject with
 export {

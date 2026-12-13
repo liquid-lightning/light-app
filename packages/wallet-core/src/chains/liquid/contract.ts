@@ -1,7 +1,9 @@
 import type { ChainGroup } from '../ChainGroup'
 import type {
   LiquidActivityPage,
+  LiquidAddressCheck,
   LiquidAssetBalance,
+  LiquidSignedTransfer,
   LiquidUtxoSnapshot,
   ResolveLiquidWalletAccountInput,
 } from './application/backends/LiquidWalletBackend'
@@ -63,12 +65,26 @@ export type LiquidAccountRuntime = {
     input: ResolveLiquidWalletAccountInput,
     transfer: LiquidPopupTransferInput,
   ) => Promise<LiquidPopupTransferReview>
+  parseAddress: (
+    input: ResolveLiquidWalletAccountInput,
+    value: string,
+  ) => Promise<LiquidAddressCheck>
   resolveAccountIdentifier: (input: ResolveLiquidWalletAccountInput) => Promise<string>
   resolveScanTarget: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidScanTarget>
   scanPortfolio: (target: LiquidScanTarget) => Promise<LiquidPortfolio>
+  /**
+   * Builds, signs and broadcasts, handing the signed transaction to `onSigned` before
+   * broadcasting it. It rejects with a `WalletRpcError` whose `data.stage` names the failed step.
+   */
   sendTransfer: (
     input: ResolveLiquidWalletAccountInput,
     transfer: LiquidPopupTransferInput,
+    onSigned: (signed: LiquidSignedTransfer) => void,
+  ) => Promise<LiquidSendTransferResult>
+  /** Broadcasts a transaction `sendTransfer` signed; it rejects at stage `broadcast`. */
+  rebroadcastTransfer: (
+    input: ResolveLiquidWalletAccountInput,
+    hex: string,
   ) => Promise<LiquidSendTransferResult>
 }
 

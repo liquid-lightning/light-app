@@ -4,6 +4,7 @@ import type { NetworkLike, TransactionLike, UpdateLike, WolletLike } from '@repo
 import type { Logger } from '@repo/logger'
 
 import { pendingTransfersStorageKey } from './accounts/pending-transfers/pendingTransfersStore'
+import { TransactionRefusedError } from './chains/liquid/adapters/lwk/wallet/sentTransactions'
 import {
   LIQUID_REGTEST_CHAIN_ID,
   LIQUID_TESTNET_CHAIN_ID,
@@ -19,6 +20,7 @@ import {
 } from './testing/memoryPorts'
 import { rejectionOf } from './testing/rejection'
 import { SECURE_VAULT_STORAGE_PREFIX } from './vault/records'
+import { WALLET_RPC_ERROR_CODES, WALLET_RPC_ERROR_REASONS } from './wallet-rpc/errors'
 
 /** The parts of `packages/liquid-native/test/fixtures.ts` this scenario uses. */
 type ScenarioFixtures = {
@@ -52,12 +54,14 @@ const silent: Logger = {
 
 /**
  * The host LWK module with an offline regtest chain behind its Esplora client: every scan finds
- * the abandon wallet's funding transaction, and broadcasts are recorded instead of sent. Each scan
- * takes a few milliseconds so overlapping scans of one wallet would be seen.
+ * the abandon wallet's funding transaction, and broadcasts are recorded instead of sent (failing
+ * as `failNextBroadcast` says, once recorded). Each scan takes a few milliseconds so overlapping
+ * scans of one wallet would be seen.
  */
 function offlineRegtestLwk() {
   const funded = fixtures.fundedRegtestWallet()
   const broadcasts: string[] = []
+  const broadcastFailures: unknown[] = []
   const scanning = new Map<string, number>()
   let mostConcurrentScansOfOneWallet = 0
 
@@ -83,6 +87,8 @@ function offlineRegtestLwk() {
     async broadcast(tx: TransactionLike) {
       broadcasts.push(tx.toString())
 
+      if (broadcastFailures.length > 0) throw broadcastFailures.shift()
+
       return tx.txid()
     }
   }
@@ -104,6 +110,9 @@ function offlineRegtestLwk() {
 
   return {
     broadcasts,
+    failNextBroadcast: (error: unknown) => {
+      broadcastFailures.push(error)
+    },
     funded,
     lwk: { ...host, EsploraClientBuilder: OfflineEsploraClientBuilder } as unknown as LiquidNative,
     mostConcurrentScansOfOneWallet: () => mostConcurrentScansOfOneWallet,
@@ -187,18 +196,22 @@ describe('a wallet driven only through createWalletCore', () => {
     expect(review).toMatchObject({ amount, recipientAddress, recipientConfidential: true })
     expect(quote.amount).toBe(amount)
 
+    const transfer = {
+      amount,
+      fee: { feeRateSatsPerKvb: quote.feeRateSatsPerKvb, feeSats: quote.feeSats },
+      idempotencyKey: 'send-1',
+      recipientAddress,
+    }
     // The app refreshes while the send scans, builds and signs the same wallet.
     const [sent, refreshed] = await Promise.all([
-      core.liquid.wallet.sendTransfer({
-        amount,
-        fee: { feeRateSatsPerKvb: quote.feeRateSatsPerKvb, feeSats: quote.feeSats },
-        recipientAddress,
-      }),
+      core.liquid.wallet.sendTransfer(transfer),
       core.liquid.portfolio.refreshPortfolio(),
     ])
 
     expect(refreshed.error).toBeNull()
     expect(offline.mostConcurrentScansOfOneWallet()).toBe(1)
+    // A repeated confirmation of the same transfer does not pay twice.
+    expect(await core.liquid.wallet.sendTransfer(transfer)).toEqual(sent)
     expect(offline.broadcasts).toHaveLength(1)
     expect(host.Transaction.fromString(offline.broadcasts[0]!).txid().toString()).toBe(sent.txid)
 
@@ -233,6 +246,113 @@ describe('a wallet driven only through createWalletCore', () => {
       [...kv.entries.keys()].filter(key => key.startsWith(SECURE_VAULT_STORAGE_PREFIX)),
     ).toEqual([])
     expect(secureKeys.entries.size).toBe(0)
+  }, 30_000)
+})
+
+describe('a send from a funded regtest wallet', () => {
+  const AMOUNT = 10_000n
+
+  async function funded() {
+    const offline = offlineRegtestLwk()
+    const { core } = setup(offline.lwk)
+
+    await core.session.create({ seedMaterial: fixtures.ABANDON, idempotencyKey: 'create-abandon' })
+    await core.chains.setSelected({ chainId: LIQUID_REGTEST_CHAIN_ID })
+    await core.liquid.portfolio.refreshPortfolio()
+
+    const recipientAddress = fixtures.foreignAddress(offline.funded.network).toString()
+    const balance = offline.funded.wollet.balance().get(offline.funded.network.policyAsset())!
+
+    return {
+      balance,
+      core,
+      offline,
+      recipientAddress,
+      transfer: { amount: AMOUNT.toString(), idempotencyKey: 'send-1', recipientAddress },
+    }
+  }
+
+  test('whose broadcast may have reached the network keeps its coins held, and a retry sends the same transaction', async () => {
+    const { balance, core, offline, recipientAddress, transfer } = await funded()
+
+    offline.failNextBroadcast(new Error('connection reset'))
+
+    expect(await rejectionOf(core.liquid.wallet.sendTransfer(transfer))).toMatchObject({
+      code: WALLET_RPC_ERROR_CODES.RESOURCE_UNAVAILABLE,
+      data: { reason: WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED, stage: 'broadcast' },
+    })
+
+    // Another send cannot spend its coins meanwhile: they count as spent.
+    const max = await core.liquid.wallet.estimateMaxSend({ recipientAddress })
+
+    expect(BigInt(max.maxAmount) + BigInt(max.feeSats)).toBeLessThan(balance - AMOUNT)
+
+    const sent = await core.liquid.wallet.sendTransfer(transfer)
+
+    expect(offline.broadcasts).toHaveLength(2)
+    expect(offline.broadcasts[1]).toBe(offline.broadcasts[0])
+    expect(host.Transaction.fromString(offline.broadcasts[0]!).txid().toString()).toBe(sent.txid)
+  }, 30_000)
+
+  test('refused by the network forgets its transaction: a retry builds and signs anew', async () => {
+    const { core, offline, transfer } = await funded()
+
+    offline.failNextBroadcast(
+      new host.LwkError.EsploraHttp({
+        body: 'sendrawtransaction RPC error -26: min relay fee not met',
+        status: 400,
+        url: 'http://esplora/tx',
+      }),
+    )
+
+    const refused = await rejectionOf(core.liquid.wallet.sendTransfer(transfer))
+
+    expect(refused).toBeInstanceOf(TransactionRefusedError)
+    expect(refused).toMatchObject({
+      data: { reason: WALLET_RPC_ERROR_REASONS.TRANSACTION_REFUSED, stage: 'broadcast' },
+    })
+
+    // Its coins were not held: the wallet's one coin pays the new transaction.
+    const sent = await core.liquid.wallet.sendTransfer(transfer)
+
+    expect(offline.broadcasts).toHaveLength(2)
+    expect(offline.broadcasts[1]).not.toBe(offline.broadcasts[0])
+    expect(host.Transaction.fromString(offline.broadcasts[1]!).txid().toString()).toBe(sent.txid)
+  }, 30_000)
+
+  test('whose transaction the node already has counts as sent', async () => {
+    const { core, offline, transfer } = await funded()
+
+    offline.failNextBroadcast(
+      new host.LwkError.EsploraHttp({
+        body: 'sendrawtransaction RPC error -27: Transaction already in block chain',
+        status: 400,
+        url: 'http://esplora/tx',
+      }),
+    )
+
+    const sent = await core.liquid.wallet.sendTransfer(transfer)
+
+    expect(host.Transaction.fromString(offline.broadcasts[0]!).txid().toString()).toBe(sent.txid)
+    expect(await core.liquid.wallet.sendTransfer(transfer)).toEqual(sent)
+    expect(offline.broadcasts).toHaveLength(1)
+  }, 30_000)
+
+  test('the wallet cannot pay fails at stage build, naming the missing sats', async () => {
+    const { balance, core, transfer } = await funded()
+
+    expect(
+      await rejectionOf(
+        core.liquid.wallet.sendTransfer({ ...transfer, amount: (balance + 1n).toString() }),
+      ),
+    ).toMatchObject({
+      code: WALLET_RPC_ERROR_CODES.INVALID_PARAMS,
+      data: {
+        missingSats: expect.any(String),
+        reason: WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
+        stage: 'build',
+      },
+    })
   }, 30_000)
 })
 

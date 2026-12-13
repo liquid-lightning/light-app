@@ -14,6 +14,14 @@ const HELD_MS = 10 * 60_000
 
 const SPENT_REASONS = ['bad-txns-inputs-missingorspent', 'missing-inputs', 'txn-mempool-conflict']
 
+// What Elements answers for a transaction it already has: in its mempool, or mined.
+const KNOWN_REASONS = [
+  'txn-already-in-mempool',
+  'txn-already-known',
+  'Transaction already in block chain',
+  'Transaction outputs already in utxo set',
+]
+
 export type HeldTransaction = SignedHold & { at: number; txid: string }
 
 type Sent = {
@@ -27,6 +35,9 @@ type Sent = {
 }
 
 export class TransactionRefusedError extends WalletRpcResourceUnavailableError {
+  /** Why the network refused it, as the node or the wallet put it (not localized). */
+  readonly refusal: string
+
   constructor(reason: string) {
     super(
       `The network refused the transaction: ${reason}`,
@@ -34,6 +45,7 @@ export class TransactionRefusedError extends WalletRpcResourceUnavailableError {
       WALLET_RPC_ERROR_REASONS.TRANSACTION_REFUSED,
     )
     this.name = 'TransactionRefusedError'
+    this.refusal = reason
   }
 }
 
@@ -59,12 +71,30 @@ export class SentTransactions {
     this.#deps = deps
   }
 
+  /**
+   * Sends `hex`, again or for the first time: a transaction the backend already has counts as
+   * sent. A `TransactionRefusedError` means it was not sent; on any other failure it may have
+   * been, so its coins stay held as if it was.
+   */
   async broadcast(
     account: LiquidWalletAccount,
     hex: string,
     note?: TransactionNote,
   ): Promise<string> {
-    const txid = await send(account, hex)
+    let txid: string
+
+    try {
+      txid = await send(account, hex)
+    } catch (error) {
+      txid = getLwkImplementation(account).lwk.Transaction.fromString(hex).txid().toString()
+
+      // A refusal may be of a copy sent before, already mined: the backend knowing it settles it.
+      if (!(await this.#isKnown(account.chain.settings.backend, txid))) {
+        if (!(error instanceof TransactionRefusedError)) this.#hold(account, hex, txid)
+
+        throw error
+      }
+    }
 
     this.#hold(account, hex, txid)
 
@@ -118,6 +148,17 @@ export class SentTransactions {
   }
 
   #hold(account: LiquidWalletAccount, hex: string, txid: string, signed?: SignedHold): void {
+    const held = this.#sent.find(
+      sent => sent.txid === txid && sent.descriptor === account.descriptor,
+    )
+
+    // Sent again: the hold restarts, still for whoever it was signed for.
+    if (held !== undefined) {
+      held.at = this.#deps.clock.now()
+
+      return
+    }
+
     this.#sent.push({
       ...(account.accountGroupId === undefined ? {} : { accountGroupId: account.accountGroupId }),
       at: this.#deps.clock.now(),
@@ -173,13 +214,19 @@ export class SentTransactions {
 
 async function send(account: LiquidWalletAccount, hex: string): Promise<string> {
   const { blockchainClient, lwk } = getLwkImplementation(account)
+  const transaction = lwk.Transaction.fromString(hex)
 
   try {
-    return (await blockchainClient.broadcast(lwk.Transaction.fromString(hex))).toString()
+    return (await blockchainClient.broadcast(transaction)).toString()
   } catch (error) {
+    // A timeout or a server error leaves open whether the node got the transaction.
     if (!lwk.LwkError.EsploraHttp.instanceOf(error)) throw error
 
     const { body, status } = error.inner
+
+    if (status >= 500 || status === 408) throw error
+
+    if (KNOWN_REASONS.some(known => body?.includes(known))) return transaction.txid().toString()
 
     throw new TransactionRefusedError(reasonOf(body ?? '') || `the backend answered ${status}`)
   }

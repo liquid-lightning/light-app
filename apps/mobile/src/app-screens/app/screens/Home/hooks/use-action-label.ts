@@ -9,7 +9,7 @@ export function useActionLabel() {
   const { t } = useTranslation()
 
   return (action: string) => {
-    if (action === LIQUID_SEND_TRANSFER_ACTION) return t('Send')
+    if (action === LIQUID_SEND_TRANSFER_ACTION) return t('Send', { context: 'activity' })
     if (action === LIQUID_SIGN_PSET_ACTION) return t('Signed transaction')
 
     return action

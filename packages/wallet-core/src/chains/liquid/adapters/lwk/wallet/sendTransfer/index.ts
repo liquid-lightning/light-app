@@ -5,7 +5,11 @@ import {
   WalletRpcInvalidParamsError,
   WalletRpcResourceUnavailableError,
 } from '../../../../../../wallet-rpc/errors'
-import type { LiquidWalletAccount } from '../../../../application/backends/LiquidWalletBackend'
+import type {
+  LiquidAddressCheck,
+  LiquidWalletAccount,
+} from '../../../../application/backends/LiquidWalletBackend'
+import type { LiquidSignedTransfer } from '../../../../application/backends/LiquidWalletBackend'
 import { DEFAULT_FEE_RATE_SATS_PER_KVB } from '../../../../application/feeSpeeds'
 import type { TransactionNote } from '../../../../application/signedHold'
 import { LIQUID_MAINNET_CHAIN_ID } from '../../../../domain/LiquidChain'
@@ -36,32 +40,30 @@ export async function inspectTransfer(
     )
   }
 
-  const { lwk } = getLwkImplementation(account)
+  const recipientAddress = requireRecipientAddress(account, params.recipientAddress)
 
-  try {
-    const recipientAddress = new lwk.Address(params.recipientAddress)
-    validateRecipientNetwork(account, recipientAddress)
+  return {
+    accountIdentifier: account.accountIdentifier,
+    amount: params.amount,
+    assetId: toLiquidAssetId(account.chainId, rawAssetId),
+    chainId: account.chainId,
+    memo: params.memo,
+    policyAssetId: account.policyAssetId,
+    recipientAddress: recipientAddress.toString(),
+    recipientConfidential: recipientAddress.isBlinded(),
+  }
+}
 
-    return {
-      accountIdentifier: account.accountIdentifier,
-      amount: params.amount,
-      assetId: toLiquidAssetId(account.chainId, rawAssetId),
-      chainId: account.chainId,
-      memo: params.memo,
-      policyAssetId: account.policyAssetId,
-      recipientAddress: recipientAddress.toString(),
-      recipientConfidential: recipientAddress.isBlinded(),
-    }
-  } catch (error) {
-    if (error instanceof WalletRpcInvalidParamsError) {
-      throw error
-    }
+/** Whether `value` is an address this account's chain can pay, by the rules a transfer applies. */
+export function parseAddress(account: LiquidWalletAccount, value: string): LiquidAddressCheck {
+  const recipient = readRecipientAddress(account, value)
 
-    throw new WalletRpcInvalidParamsError(
-      'Invalid Liquid recipient address.',
-      { recipientAddress: params.recipientAddress },
-      WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
-    )
+  if (recipient.status !== 'valid') return recipient
+
+  return {
+    address: recipient.address.toString(),
+    isConfidential: recipient.address.isBlinded(),
+    status: 'valid',
   }
 }
 
@@ -90,10 +92,24 @@ export async function sendTransfer(
   fee?: LiquidTransferFee,
   note?: TransactionNote,
 ): Promise<LiquidSendTransferResult> {
-  const implementation = getLwkImplementation(account)
-  const unsignedPset = await buildTransfer(account, params, rawAssetId, fee?.feeRateSatsPerKvb)
+  const { hex } = await signBuilt(
+    account,
+    await buildPricedTransfer(account, params, rawAssetId, fee),
+  )
 
-  if (fee !== undefined && feeOf(unsignedPset).toString() !== fee.feeSats) {
+  return { txid: await broadcastTransfer(sentTransactions, account, hex, note) }
+}
+
+/** The transfer built at the fee it was reviewed at; refused if that fee no longer builds it. */
+export async function buildPricedTransfer(
+  account: LiquidWalletAccount,
+  params: ParsedLiquidSendTransferParams,
+  rawAssetId: string,
+  fee?: LiquidTransferFee,
+): Promise<PsetLike> {
+  const pset = await buildTransfer(account, params, rawAssetId, fee?.feeRateSatsPerKvb)
+
+  if (fee !== undefined && feeOf(pset).toString() !== fee.feeSats) {
     throw new WalletRpcInvalidParamsError(
       'The network fee changed. Please review the transfer again.',
       { feeSats: fee.feeSats },
@@ -101,26 +117,59 @@ export async function sendTransfer(
     )
   }
 
-  try {
-    const signedPset = await implementation.signer.sign(unsignedPset)
-    const finalizedPset = await implementation.wollet.finalize(signedPset)
-    const transaction = await finalizedPset.extractTx()
-    const txid = await sentTransactions.broadcast(account, transaction.toString(), note)
+  return pset
+}
 
-    return { txid }
+export async function signTransfer(
+  account: LiquidWalletAccount,
+  psetBase64: string,
+): Promise<LiquidSignedTransfer> {
+  const { lwk } = getLwkImplementation(account)
+
+  return signBuilt(account, new lwk.Pset(psetBase64))
+}
+
+/** Sends a signed transfer; see `SentTransactions.broadcast` for what a failure means. */
+export async function broadcastTransfer(
+  sentTransactions: SentTransactions,
+  account: LiquidWalletAccount,
+  hex: string,
+  note?: TransactionNote,
+): Promise<string> {
+  try {
+    return await sentTransactions.broadcast(account, hex, note)
   } catch (error) {
     if (error instanceof TransactionRefusedError) throw error
 
-    const failure = new WalletRpcResourceUnavailableError(
-      'Could not sign and broadcast the transfer.',
-      undefined,
-      WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED,
-    )
-
-    failure.cause = error
-
-    throw failure
+    throw transferFailure(error)
   }
+}
+
+async function signBuilt(
+  account: LiquidWalletAccount,
+  pset: PsetLike,
+): Promise<LiquidSignedTransfer> {
+  const { signer, wollet } = getLwkImplementation(account)
+
+  try {
+    const transaction = await (await wollet.finalize(await signer.sign(pset))).extractTx()
+
+    return { hex: transaction.toString(), txid: transaction.txid().toString() }
+  } catch (error) {
+    throw transferFailure(error)
+  }
+}
+
+function transferFailure(cause: unknown): WalletRpcResourceUnavailableError {
+  const failure = new WalletRpcResourceUnavailableError(
+    'Could not sign and broadcast the transfer.',
+    undefined,
+    WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED,
+  )
+
+  failure.cause = cause
+
+  return failure
 }
 
 export async function estimateMaxSend(
@@ -153,10 +202,9 @@ async function buildTransfer(
   feeRateSatsPerKvb: number | undefined,
 ): Promise<PsetLike> {
   const { lwk, network, wollet } = getLwkImplementation(account)
+  const recipientAddress = requireRecipientAddress(account, params.recipientAddress)
 
   try {
-    const recipientAddress = new lwk.Address(params.recipientAddress)
-    validateRecipientNetwork(account, recipientAddress)
     const amount = BigInt(params.amount)
     let builder = new lwk.TxBuilder(network)
 
@@ -217,18 +265,46 @@ function isSendAll(
   return params.sendAll === true && rawAssetId === account.rawPolicyAssetId
 }
 
-function validateRecipientNetwork(
-  account: LiquidWalletAccount,
-  recipientAddress: AddressLike,
-): void {
-  if (recipientAddress.isMainnet() !== (account.chainId === LIQUID_MAINNET_CHAIN_ID)) {
+type RecipientAddress =
+  | { address: AddressLike; status: 'valid' }
+  | { status: 'invalid' }
+  | { status: 'wrong-network' }
+
+function readRecipientAddress(account: LiquidWalletAccount, value: string): RecipientAddress {
+  const { lwk } = getLwkImplementation(account)
+  let address: AddressLike
+
+  try {
+    address = new lwk.Address(value)
+  } catch {
+    return { status: 'invalid' }
+  }
+
+  if (address.isMainnet() !== (account.chainId === LIQUID_MAINNET_CHAIN_ID)) {
+    return { status: 'wrong-network' }
+  }
+
+  return { address, status: 'valid' }
+}
+
+function requireRecipientAddress(account: LiquidWalletAccount, value: string): AddressLike {
+  const recipient = readRecipientAddress(account, value)
+
+  if (recipient.status === 'invalid') {
     throw new WalletRpcInvalidParamsError(
-      'Liquid recipient address network does not match the connected chain.',
-      {
-        chainId: account.chainId,
-        recipientAddress: recipientAddress.toString(),
-      },
+      'Invalid Liquid recipient address.',
+      { recipientAddress: value },
       WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
     )
   }
+
+  if (recipient.status === 'wrong-network') {
+    throw new WalletRpcInvalidParamsError(
+      'Liquid recipient address network does not match the connected chain.',
+      { chainId: account.chainId, recipientAddress: value },
+      WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
+    )
+  }
+
+  return recipient.address
 }

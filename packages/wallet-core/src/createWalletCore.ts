@@ -164,6 +164,7 @@ export function createWalletCore({
         accounts: liquidAccounts,
         chainGroup,
         labels,
+        onLocked: session.onLocked,
         sentTransactions,
       }),
     },

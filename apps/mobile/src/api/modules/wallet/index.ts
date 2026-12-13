@@ -1,0 +1,233 @@
+import {
+  pendingTransfersStorageKey,
+  type AccountGroupId,
+  type ActivityPage,
+  type ChainId,
+  type PortfolioSnapshot,
+  type RenameAccountInput,
+  type SetSelectedAccountInput,
+  type SetSelectedChainInput,
+} from '@repo/wallet-core'
+import {
+  type InfiniteData,
+  infiniteQueryOptions,
+  mutationOptions,
+  queryOptions,
+} from '@tanstack/react-query'
+
+import { queryClient } from '@/api/client'
+import { walletCore } from '@/core/wallet'
+
+// `getPortfolio` returns the cached snapshot and starts a sync when one is due,
+// and the core announces no finished sync: polling is how its result arrives.
+const PORTFOLIO_SYNCING_POLL_MS = 2_000
+const PORTFOLIO_IDLE_POLL_MS = 20_000
+// Held transactions disappear once the chain knows them; only the backend can say.
+const HELD_TRANSACTIONS_POLL_MS = 30_000
+
+export type WalletScope = { accountGroupId: AccountGroupId; chainId: ChainId }
+
+/**
+ * Every account and network pair has its own snapshot, activity, held
+ * transactions and pending transfers. The core reads the selected pair itself,
+ * not the pair in the key: switching cancels the fetches in flight on the old
+ * pair, so the key's pair names the data only together with that cancellation.
+ */
+export const walletKeys = {
+  all: ['wallet'] as const,
+  accounts: () => [...walletKeys.all, 'accounts'] as const,
+  chains: () => [...walletKeys.all, 'chains'] as const,
+  portfolios: () => [...walletKeys.all, 'portfolio'] as const,
+  portfolio: ({ accountGroupId, chainId }: WalletScope) =>
+    [...walletKeys.portfolios(), accountGroupId, chainId] as const,
+  activities: () => [...walletKeys.all, 'activity'] as const,
+  scopeActivities: ({ accountGroupId, chainId }: WalletScope) =>
+    [...walletKeys.activities(), accountGroupId, chainId] as const,
+  activity: (scope: WalletScope, rawAssetId: string | null) =>
+    [...walletKeys.scopeActivities(scope), rawAssetId ?? 'all'] as const,
+  heldTransactionLists: () => [...walletKeys.all, 'held-transactions'] as const,
+  heldTransactions: ({ accountGroupId, chainId }: WalletScope) =>
+    [...walletKeys.heldTransactionLists(), accountGroupId, chainId] as const,
+  pendingTransferLists: () => [...walletKeys.all, 'pending-transfers'] as const,
+  pendingTransfers: ({ accountGroupId, chainId }: WalletScope) =>
+    [...walletKeys.pendingTransferLists(), accountGroupId, chainId] as const,
+  mutations: () => [...walletKeys.all, 'mutation'] as const,
+}
+
+// A finished sync changes what the scan holds: the activity read from it and
+// the held transactions it no longer counts.
+function invalidateSyncedData(scope: WalletScope) {
+  void queryClient.invalidateQueries({ queryKey: walletKeys.scopeActivities(scope) })
+  void queryClient.invalidateQueries({ queryKey: walletKeys.heldTransactions(scope) })
+}
+
+export const walletQueries = {
+  // Accounts and networks change only through core events and this module's
+  // mutations, which keep the cache current.
+  accounts: () =>
+    queryOptions({
+      queryKey: walletKeys.accounts(),
+      queryFn: async () => walletCore.accounts.getState(),
+      staleTime: Infinity,
+    }),
+  chains: () =>
+    queryOptions({
+      queryKey: walletKeys.chains(),
+      queryFn: () => walletCore.chains.getState(),
+      staleTime: Infinity,
+    }),
+  portfolio: (scope: WalletScope) =>
+    queryOptions({
+      queryKey: walletKeys.portfolio(scope),
+      queryFn: async () => {
+        const previous = queryClient.getQueryData<PortfolioSnapshot>(walletKeys.portfolio(scope))
+        const snapshot = await walletCore.liquid.portfolio.getPortfolio()
+
+        if (snapshot.syncedAt !== previous?.syncedAt) invalidateSyncedData(scope)
+
+        return snapshot
+      },
+      refetchInterval: query =>
+        query.state.data?.isSyncing || query.state.data?.error
+          ? PORTFOLIO_SYNCING_POLL_MS
+          : PORTFOLIO_IDLE_POLL_MS,
+      // Returning to the app is when balances are expected to catch up.
+      refetchOnWindowFocus: true,
+    }),
+  // Reads the last scan, so it changes only when a sync finishes.
+  activity: (scope: WalletScope, rawAssetId: string | null) =>
+    infiniteQueryOptions({
+      queryKey: walletKeys.activity(scope, rawAssetId),
+      initialPageParam: null as string | null,
+      queryFn: ({ pageParam }) =>
+        walletCore.liquid.wallet.getActivity({ cursor: pageParam, rawAssetId }),
+      getNextPageParam: lastPage => lastPage.nextCursor,
+      staleTime: Infinity,
+    }),
+  heldTransactions: (scope: WalletScope) =>
+    queryOptions({
+      queryKey: walletKeys.heldTransactions(scope),
+      queryFn: () => walletCore.liquid.wallet.listHeldTransactions(),
+      refetchInterval: HELD_TRANSACTIONS_POLL_MS,
+    }),
+  // In memory and announced through the store's own subscription.
+  pendingTransfers: (scope: WalletScope) =>
+    queryOptions({
+      queryKey: walletKeys.pendingTransfers(scope),
+      queryFn: () =>
+        walletCore.pendingTransfers.load(
+          pendingTransfersStorageKey(scope.accountGroupId, scope.chainId),
+        ),
+      staleTime: Infinity,
+    }),
+}
+
+export const walletMutations = {
+  selectAccount: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'select-account'] as const,
+      mutationFn: (input: SetSelectedAccountInput) => walletCore.accounts.setSelected(input),
+      // The core switches its current selection, not the key's pair: fetches in
+      // flight on the old pair would store the new pair's data under the old key.
+      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
+      onSuccess: state => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        queryClient.setQueryData(walletKeys.accounts(), state)
+      },
+    }),
+  // The core emits no event for a rename.
+  renameAccount: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'rename-account'] as const,
+      mutationFn: (input: RenameAccountInput) => walletCore.accounts.rename(input),
+      onSuccess: state => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        queryClient.setQueryData(walletKeys.accounts(), state)
+      },
+    }),
+  selectChain: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'select-chain'] as const,
+      mutationFn: (input: SetSelectedChainInput) => walletCore.chains.setSelected(input),
+      // See selectAccount: the core reads its current selection, not the key's pair.
+      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
+      onSuccess: state => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        queryClient.setQueryData(walletKeys.chains(), state)
+      },
+    }),
+  // Resolves once the forced sync settles; a failed sync is in the snapshot's
+  // `error`, not a rejection.
+  refreshPortfolio: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'refresh-portfolio'] as const,
+      mutationFn: (_scope: WalletScope) => walletCore.liquid.portfolio.refreshPortfolio(),
+      onSuccess: (snapshot, scope) => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        queryClient.setQueryData(walletKeys.portfolio(scope), snapshot)
+        invalidateSyncedData(scope)
+      },
+    }),
+  releaseHeldTransaction: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'release-held-transaction'] as const,
+      mutationFn: ({ txid }: WalletScope & { txid: string }) =>
+        walletCore.liquid.wallet.releaseHeldTransaction(txid),
+      onSettled: (_data, _error, scope) =>
+        queryClient.invalidateQueries({ queryKey: walletKeys.heldTransactions(scope) }),
+    }),
+}
+
+// Core changes the cache cannot observe otherwise. A lock (and a reset) also
+// emits `accountsChanged`, after the session closed: nothing is refetched
+// then, the locked wallet's data leaves the cache instead.
+walletCore.events.on('accountsChanged', () => {
+  if (!walletCore.session.getStatus().isUnlocked) return
+
+  void queryClient.invalidateQueries({ queryKey: walletKeys.accounts() })
+})
+walletCore.events.on('chainChanged', () => {
+  void queryClient.invalidateQueries({ queryKey: walletKeys.chains() })
+})
+// Results that land after a lock must not write the locked wallet's data back.
+walletCore.session.onLocked(() => {
+  queryClient.removeQueries({ queryKey: walletKeys.all })
+
+  const mutationCache = queryClient.getMutationCache()
+
+  for (const mutation of mutationCache.findAll({ mutationKey: walletKeys.all })) {
+    mutationCache.remove(mutation)
+  }
+})
+walletCore.pendingTransfers.subscribe(() => {
+  void queryClient.invalidateQueries({ queryKey: walletKeys.pendingTransferLists() })
+})
+
+// A transfer sent from this app stops being pending once the scan shows its
+// txid. Pruning waits until the activity pages are in the cache: pruned any
+// earlier, the txid would briefly vanish from Pending before the history shows it.
+queryClient.getQueryCache().subscribe(event => {
+  if (event.type !== 'updated' || event.action.type !== 'success') return
+
+  const [, , accountGroupId, chainId] = event.query.queryKey
+  const activityKey = walletKeys.activities()
+
+  if (!activityKey.every((part, index) => event.query.queryKey[index] === part)) return
+
+  const data = event.query.state.data as InfiniteData<ActivityPage> | undefined
+
+  if (!data) return
+
+  const storageKey = pendingTransfersStorageKey(
+    accountGroupId as AccountGroupId,
+    chainId as ChainId,
+  )
+
+  for (const page of data.pages) {
+    for (const entry of page.items) void walletCore.pendingTransfers.remove(storageKey, entry.txid)
+  }
+})

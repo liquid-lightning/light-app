@@ -24,6 +24,9 @@ import type { LiquidRpcMethodContext } from '../../LiquidRpcContext'
 import { resolveRequestedAsset } from '../../requestedAsset'
 import { SEND_TRANSFER_CONFIRMATION_KIND, type SendTransferConfirmationData } from './confirmation'
 
+/** The activity label a transfer sent through this method is stored under. */
+export const LIQUID_SEND_TRANSFER_ACTION = 'Send'
+
 export type LiquidSendTransferContext = LiquidRpcMethodContext & LiquidFeeRateContext
 
 type LiquidSendTransferMethodReview = {
@@ -64,7 +67,7 @@ export const sendLiquidTransfer = createWalletMethod<
       params,
       review.requestedAsset.rawAssetId,
       { feeRateSatsPerKvb: quote.feeRateSatsPerKvb, feeSats: quote.feeSats },
-      { action: 'Send', origin: context.requester?.origin ?? '' },
+      { action: LIQUID_SEND_TRANSFER_ACTION, origin: context.requester?.origin ?? '' },
     )
   },
   id: LIQUID_WALLET_RPC_METHODS.SEND_TRANSFER,

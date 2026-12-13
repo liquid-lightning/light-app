@@ -12,6 +12,20 @@ export type LiquidAssetMetadata = {
   verified: boolean
 }
 
+/** Narrows `PortfolioAsset.metadata`, which a Liquid chain fills with `LiquidAssetMetadata`. */
+export function isLiquidAssetMetadata(value: unknown): value is LiquidAssetMetadata {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'isNative' in value &&
+    typeof value.isNative === 'boolean' &&
+    'verified' in value &&
+    typeof value.verified === 'boolean' &&
+    'issuerDomain' in value &&
+    (value.issuerDomain === null || typeof value.issuerDomain === 'string')
+  )
+}
+
 export type LiquidAssetId = `${LiquidChainId}/elip144:${string}`
 
 export type ParsedLiquidAssetId = {

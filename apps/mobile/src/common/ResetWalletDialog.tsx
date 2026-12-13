@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Button, Dialog, Input, Label, Spinner, TextField } from 'heroui-native'
+import { Button, Dialog, Input, Label, TextField } from 'heroui-native'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
-import { useCSSVariable } from 'uniwind'
 import { z } from 'zod'
 
 import { emitter } from '@/core'
 import { walletSessionStore } from '@/store/modules/wallet-session'
+import UiButtonPending from '@/ui/UiButton/pending'
 
 // Typed by the user, never translated: the confirmation is the same word in
 // every locale, and case matters.
@@ -47,8 +47,6 @@ export default function ResetWalletDialog({ isOpen, onOpenChange }: Props) {
 
 function ResetWalletForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
-  const dangerForeground = useCSSVariable('--danger-foreground')
-
   const resetWallet = useMutation({
     mutationKey: ['wallet', 'reset'],
     mutationFn: walletSessionStore.reset,
@@ -112,10 +110,14 @@ function ResetWalletForm({ onClose }: { onClose: () => void }) {
         <Button variant='ghost' isDisabled={isPending} onPress={onClose}>
           {t('Back')}
         </Button>
-        <Button variant='danger' isDisabled={!isValid || isPending} onPress={() => void onSubmit()}>
-          {isPending && <Spinner size='sm' color={String(dangerForeground)} />}
-          <Button.Label>{t('Reset')}</Button.Label>
-        </Button>
+        <UiButtonPending
+          variant='danger'
+          isPending={isPending}
+          isDisabled={!isValid || isPending}
+          onPress={() => void onSubmit()}
+        >
+          {t('Reset')}
+        </UiButtonPending>
       </View>
     </View>
   )

@@ -2,6 +2,7 @@ import { useReactQueryDevTools } from '@dev-plugins/react-query'
 import { captureTraceOrigin, type LogFields, type TraceOrigin } from '@repo/logger'
 import {
   CancelledError,
+  focusManager,
   MutationCache,
   QueryCache,
   QueryClient,
@@ -9,10 +10,22 @@ import {
 } from '@tanstack/react-query'
 import axios from 'axios'
 import type { PropsWithChildren } from 'react'
+import { AppState } from 'react-native'
 
 import { logger } from '@/core/logging'
 
 const queryLog = logger.child({ module: 'query' })
+
+// React Native has no window focus: the app being in the foreground is the
+// focus that polling pauses without and that `refetchOnWindowFocus` reacts to.
+focusManager.setEventListener(setFocused => {
+  const subscription = AppState.addEventListener('change', state => {
+    setFocused(state === 'active')
+  })
+
+  return () => subscription.remove()
+})
+
 const mutationOrigins = new WeakMap<object, TraceOrigin>()
 
 // Cancellation is ordinary control flow: a superseded or unmounted request is

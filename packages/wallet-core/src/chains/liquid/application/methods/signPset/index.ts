@@ -19,6 +19,9 @@ import type { LiquidRpcMethodContext } from '../../LiquidRpcContext'
 import { heldCoins } from '../../signedHold'
 import { SIGN_PSET_CONFIRMATION_KIND, type SignPsetConfirmationData } from './confirmation'
 
+/** The activity label a transaction signed through this method is stored under. */
+export const LIQUID_SIGN_PSET_ACTION = 'Signed transaction'
+
 export type LiquidSignPsetContext = LiquidRpcMethodContext
 
 type LiquidSignPsetMethodReview = {
@@ -59,7 +62,7 @@ export const signLiquidPset = createWalletMethod<
         signInputs: params.signInputs,
       },
       {
-        action: 'Signed transaction',
+        action: LIQUID_SIGN_PSET_ACTION,
         holding: heldCoins(review.transaction.inputs.filter(({ owned }) => owned)),
         origin: context.requester?.origin ?? '',
       },

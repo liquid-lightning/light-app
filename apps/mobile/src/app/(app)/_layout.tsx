@@ -19,7 +19,7 @@ export default function AppLayout() {
       tintColor={String(accentColor)}
       backgroundColor={String(backgroundColor)}
     >
-      <NativeTabs.Trigger name='index'>
+      <NativeTabs.Trigger name='(home)'>
         <NativeTabs.Trigger.Label>{t('Home')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf='house.fill' />
       </NativeTabs.Trigger>

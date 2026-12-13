@@ -44,6 +44,15 @@ export type {
   LiquidChainSettings,
   LiquidNetworkKind,
 } from './chains/liquid/chains/LiquidChainRecord'
+export { isLiquidAssetMetadata } from './chains/liquid/domain/LiquidAsset'
+export type { LiquidAssetMetadata } from './chains/liquid/domain/LiquidAsset'
+export { liquidExplorerAssetUrl } from './chains/liquid/presentation/liquidExplorerAssetUrl'
+export { liquidExplorerTxUrl } from './chains/liquid/presentation/liquidExplorerTxUrl'
+export { LIQUID_SEND_TRANSFER_ACTION } from './chains/liquid/application/methods/sendTransfer'
+export { LIQUID_SIGN_PSET_ACTION } from './chains/liquid/application/methods/signPset'
+
+// Presentation helpers
+export { formatUnits, hostOf } from './shared/formatters'
 
 // Errors the services reject with
 export {

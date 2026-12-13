@@ -1,0 +1,39 @@
+name: Release
+
+# Run by hand: Actions → Release → Run workflow, and pick the release tag under
+# "Use workflow from". Does the same as `bun run release build <tag>` locally:
+# publishes the GitHub release with the tag's notes and starts the EAS build
+# workflow for each environment of the tag's channel.
+
+# 🚨 GITHUB SECRETS REQUIRED: EXPO_TOKEN
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📦 Checkout project repo
+        uses: actions/checkout@v4
+        with:
+          # Release notes compare the tag with earlier tags.
+          fetch-depth: 0
+
+      - name: 📦 Setup Node + Bun + install deps
+        uses: ./.github/actions/setup-node-bun-install
+
+      - name: 🔧 Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: 🚀 Publish release and start EAS builds
+        run: bun run release build "${{ github.ref_name }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

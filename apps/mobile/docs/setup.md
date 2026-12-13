@@ -1,0 +1,152 @@
+# Setup
+
+Everything required to get the app building on your machine, once per developer.
+
+The app lives in `apps/mobile/` of a Bun workspace. Install dependencies from
+the repository root with `bun install`; run every other command in these guides,
+including all `eas` commands, from `apps/mobile/`. The root `package.json`
+proxies the everyday scripts (`start`, `ios`, `android`, `prebuild`, `doctor`)
+to the app; `bun run release` (change entries, release notes, release builds)
+lives there too.
+
+## Prerequisites
+
+- **Node.js** (>= 20.15.0)
+  - [Download Node.js](https://nodejs.org/en/download/) or use a version manager like [nvm](https://github.com/nvm-sh/nvm).
+
+- **Bun** — the package manager and script runner used throughout this repository.
+  - [Install Bun](https://bun.sh/docs/installation).
+
+- **Android Studio**
+  - [Download Android Studio](https://developer.android.com/studio/install) and install the latest stable version.
+  - Install the Android SDK and set up environment variables as per the [React Native environment setup guide](https://reactnative.dev/docs/environment-setup).
+
+- **Xcode** (macOS only)
+  - Install from the [Mac App Store](https://apps.apple.com/us/app/xcode/id497799835?mt=12).
+  - Ensure command-line tools are installed:
+
+    ```bash
+    xcode-select --install
+    ```
+
+- **EAS CLI**
+
+  ```bash
+  npm install -g eas-cli
+  ```
+
+  See the [EAS CLI documentation](https://docs.expo.dev/eas-update/getting-started/).
+
+- **Fastlane**
+
+  ```bash
+  sudo gem install fastlane -NV
+  ```
+
+  See the [Fastlane getting started guide](https://docs.fastlane.tools/getting-started/ios/setup/).
+
+- **Git LFS**
+
+  ```bash
+  brew install git-lfs
+  git lfs install
+  ```
+
+  See the [Git LFS website](https://git-lfs.github.com/).
+
+- **Watchman** (macOS and Linux)
+
+  ```bash
+  brew install watchman
+  ```
+
+## Expo Account
+
+Create an account on [Expo](https://expo.dev/) if you haven't already, then log in:
+
+```bash
+eas login
+```
+
+## Register Devices
+
+### Android
+
+No additional requirements.
+
+### iOS
+
+- Enroll in the [Apple Developer Program](https://developer.apple.com/programs/enroll/).
+- Register your device with Expo:
+
+  ```bash
+  eas device:create
+  ```
+
+- Configure **Signing & Capabilities** in Xcode (optional — the CLI may prompt you to choose a signing team).
+- Enable **Developer Mode** on your iOS device.
+
+## Configure App Identifiers
+
+Edit the defaults in [`env.ts`](../env.ts) to match your app:
+
+```typescript
+const buildTime = z.object({
+  BUNDLE_ID: z.string().default('com.yourcompany.yourapp'), // iOS bundle id
+  PACKAGE: z.string().default('com.yourcompany.yourapp'), // Android package name
+  NAME: z.string().default('Your App'), // App display name
+  SLUG: z.string().default('your-app'), // App slug
+  EXPO_ACCOUNT_OWNER: z.string().default('your-expo-username'),
+  EAS_PROJECT_ID: z.string().default(''), // Set after running `eas init`
+  SCHEME: z.string().default('yourapp'), // Deep link scheme
+})
+```
+
+## Run The App
+
+Native code must be generated before the first run, and again whenever native
+dependencies change:
+
+```bash
+bun run prebuild
+```
+
+Then start the Metro development server:
+
+```bash
+bun run start
+```
+
+And run on a connected device or emulator:
+
+```bash
+bun run ios
+bun run android
+```
+
+Both `ios` and `android` scripts pass `--device`, so a simulator or device must
+be available.
+
+The app reads `envs/local.env`, or `envs/dev.env` until you create one. To
+point it at another backend, copy any file in `envs/` to `envs/local.env`, edit
+it, and restart Metro — see [environments.md](environments.md#local-development).
+
+## Adding Native Dependencies
+
+When a new dependency ships native modules:
+
+1. **Update [`app.config.ts`](../app.config.ts)** with any config plugin or setting the
+   dependency requires.
+2. **Modify native code if required** — the `Podfile` for iOS, `build.gradle` for
+   Android. Prefer a config plugin over editing generated projects, since
+   `prebuild --clean` discards them.
+3. **Regenerate and run:**
+
+   ```bash
+   bun run prebuild
+   bun run ios    # or bun run android
+   ```
+
+A native dependency also changes the app's fingerprint, which means the next
+release produces a new binary rather than an OTA update — see
+[releasing.md](releasing.md#the-build-workflow).

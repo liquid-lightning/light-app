@@ -1,0 +1,25 @@
+name: Changelog
+
+# Fails a pull request that changes the app without adding, editing, or
+# deleting a change entry in .changelog/entries/ — see .changelog/README.md.
+
+# 🚨 GITHUB SECRETS REQUIRED: NONE
+
+on:
+  pull_request:
+
+jobs:
+  check:
+    name: Change entry
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📦 Checkout project repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 📦 Setup Node + Bun + install deps
+        uses: ./.github/actions/setup-node-bun-install
+
+      - name: 🔍 Check change entries
+        run: bun run release check --compare-with "origin/${{ github.base_ref }}"

@@ -1,0 +1,20 @@
+{
+  "name": "@repo/logger",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Platform-neutral structured logging facade and console transport",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "superjson": "^2.2.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5"
+  }
+}

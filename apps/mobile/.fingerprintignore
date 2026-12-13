@@ -1,0 +1,14 @@
+# Prebuilt native binaries. Their content is fixed by each package's version,
+# which the fingerprint already covers through the package itself.
+#
+# They are excluded for speed: the dev server computes the fingerprint
+# (`runtimeVersion.policy: 'fingerprint'`) on every manifest request, and
+# hashing these ~900 MB pushed the response past expo-dev-launcher's 10 s
+# request timeout, so the app failed with "Could not reach <dev server>".
+#
+# Patterns start with `**/` because dependencies are hoisted to the workspace
+# root: the fingerprint sees them as `../../node_modules/...`, and only `**/`
+# patterns have that parent prefix stripped before matching.
+**/node_modules/react-native-webgpu-dawn/libs/**/*
+**/node_modules/react-native-skia-graphite-*/libs/**/*
+**/node_modules/react-native-quick-crypto/ios/openssl/**/*

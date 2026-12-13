@@ -1,0 +1,40 @@
+diff --git a/cpp/rnwgpu/api/GPUDevice.cpp b/cpp/rnwgpu/api/GPUDevice.cpp
+index c35ced538930e5e21e46ced5df0c7b32a3e3218e..8ddeede066e24c2aed2219ba9a1421b4fa3a4547 100644
+--- a/cpp/rnwgpu/api/GPUDevice.cpp
++++ b/cpp/rnwgpu/api/GPUDevice.cpp
+@@ -227,6 +227,9 @@ void GPUDevice::notifyDeviceLost(wgpu::DeviceLostReason reason,
+   for (auto &entry : toResolve) {
+     auto context = entry.context.lock();
+     if (context == nullptr) {
++      // The runtime that read `lost` is gone: its handle cannot be destroyed
++      // safely any more (see ~GPUDevice).
++      leakWeakObject(std::move(entry.promise));
+       continue;
+     }
+     auto pending = std::make_shared<jsi::WeakObject>(std::move(entry.promise));
+diff --git a/cpp/rnwgpu/api/GPUDevice.h b/cpp/rnwgpu/api/GPUDevice.h
+index bf3b268c100befb46760d3fdbcc2b9c17419bc21..25bc5e907873f2db36b1d4c1f3fd1dfcf5579769 100644
+--- a/cpp/rnwgpu/api/GPUDevice.h
++++ b/cpp/rnwgpu/api/GPUDevice.h
+@@ -80,6 +80,21 @@ public:
+   ~GPUDevice() override {
+     // Unregister from the static registry
+     unregisterDevice(_instance.Get());
++    // The pending `lost` promises are weak references into the runtimes that
++    // read `lost`. This destructor runs wherever the last reference drops: a
++    // Hermes finalizer thread, and on a reload after the runtime that owns
++    // them is gone, where destroying a jsi::WeakObject touches the freed
++    // runtime (SIGSEGV in jsi::Pointer::~Pointer). Leak them instead: one
++    // small handle per runtime that read `lost`, once per device.
++    for (auto &entry : _lostPromises) {
++      leakWeakObject(std::move(entry.promise));
++    }
++  }
++
++  // Releases ownership of `object` without invalidating it, for a handle that
++  // may outlive its runtime. The moved-from handle destroys as a no-op.
++  static void leakWeakObject(jsi::WeakObject &&object) {
++    new jsi::WeakObject(std::move(object));
+   }
+ 
+   // Static registry for looking up GPUDevice from wgpu::Device in callbacks.

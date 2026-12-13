@@ -1,0 +1,53 @@
+{
+  "name": "rn-template",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "tools/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "start": "bun run --cwd apps/mobile start",
+    "ios": "bun run --cwd apps/mobile ios",
+    "android": "bun run --cwd apps/mobile android",
+    "prebuild": "bun run --cwd apps/mobile prebuild",
+    "doctor": "bun run --cwd apps/mobile doctor",
+    "release": "bun tools/release/src/cli.ts",
+    "cleanup": "rm -rf node_modules apps/*/node_modules packages/*/node_modules tools/*/node_modules bun.lock apps/mobile/ios apps/mobile/android apps/mobile/.expo",
+    "lint": "oxlint --max-warnings=0 --report-unused-disable-directives && bun run --filter '*' lint:i18n",
+    "lint:fix": "oxlint --fix --max-warnings=0 --report-unused-disable-directives",
+    "format": "oxfmt --check",
+    "format:fix": "oxfmt --write",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun run --filter '*' test"
+  },
+  "devDependencies": {
+    "lefthook": "^2.2.4",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "~7.0.2"
+  },
+  "overrides": {
+    "@webgpu/types": "^0.1.74",
+    "expo-server": "^58.1.1"
+  },
+  "engines": {
+    "bun": ">=1.4.4"
+  },
+  "packageManager": "bun@1.4.4",
+  "patchedDependencies": {
+    "metro-runtime@0.87.1": "patches/metro-runtime@0.87.1.patch",
+    "react-native-webgpu@0.28.0": "patches/react-native-webgpu@0.28.0.patch",
+    "react-native-worklets@0.14.1": "patches/react-native-worklets@0.14.1.patch",
+    "metro@0.88.2": "patches/metro@0.88.2.patch"
+  },
+  "trustedDependencies": [
+    "esbuild",
+    "lefthook",
+    "msgpackr-extract",
+    "react-native-nitro-modules",
+    "unrs-resolver"
+  ]
+}

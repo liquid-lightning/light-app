@@ -15,7 +15,8 @@
   "scripts": {
     "build:android": "ubrn build jsi2 android --and-generate --release",
     "build:ios": "ubrn build jsi2 ios --and-generate --release",
-    "test:host": "cd rust && cargo build && ubrn generate napi bindings --library --lib-absolute --no-format --ts-dir ../test/generated \"$PWD/target/debug/libliquid_native.dylib\" && cd .. && bun test ./test",
+    "generate:host": "cd rust && cargo build && ubrn generate napi bindings --library --lib-absolute --no-format --ts-dir ../test/generated \"$PWD/target/debug/libliquid_native.dylib\"",
+    "test:host": "bun run generate:host && bun test ./test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

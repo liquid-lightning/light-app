@@ -1,0 +1,29 @@
+{
+  "name": "@repo/wallet-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Platform-neutral wallet core: vault, session, accounts, chains and Liquid.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
+    "@repo/liquid-native": "workspace:*",
+    "@repo/logger": "workspace:*",
+    "@repo/tx-manifest": "workspace:*",
+    "@repo/wallet-rpc": "workspace:*",
+    "@scure/bip32": "^2.0.1",
+    "@scure/bip39": "^2.0.1",
+    "buffer": "^6.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5"
+  }
+}

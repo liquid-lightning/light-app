@@ -1,0 +1,19 @@
+import type { AccountModelState } from '../model/account-model'
+import { type DappSessionRecord, isLiveDappSession } from '../model/dapp-session'
+
+export type FindDappSessionInput = {
+  now: number
+  origin: string
+}
+
+export function findDappSession(
+  accountModel: AccountModelState,
+  input: FindDappSessionInput,
+): DappSessionRecord | null {
+  return (
+    Object.values(accountModel.dappSessions)
+      .filter(session => session.origin === input.origin)
+      .filter(session => isLiveDappSession(session, input.now))
+      .toSorted((left, right) => right.updatedAt - left.updatedAt)[0] ?? null
+  )
+}

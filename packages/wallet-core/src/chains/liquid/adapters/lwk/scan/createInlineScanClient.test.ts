@@ -1,0 +1,89 @@
+import { describe, expect, test } from 'bun:test'
+
+import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import type { LiquidChainRecord } from '../../../chains/LiquidChainRecord'
+import { LIQUID_TESTNET_CHAIN_ID } from '../../../domain/LiquidChain'
+import { createInlineScanClient } from './createInlineScanClient'
+
+const lwk = await loadLiquidNativeHost()
+
+const silent = {
+  debug() {},
+  error() {},
+  event() {},
+  info() {},
+  warn() {},
+  child() {
+    return silent
+  },
+}
+
+const testnet = {
+  chainGroupId: 'liquid',
+  id: LIQUID_TESTNET_CHAIN_ID,
+  name: 'Liquid Testnet',
+  settings: {
+    backend: { concurrency: 4, timeout: 60, url: 'https://blockstream.info/liquidtestnet/api' },
+    network: 'testnet',
+  },
+} as LiquidChainRecord
+
+// A wallet with no history: the abandon wallet's history takes Esplora minutes to scan.
+const descriptor = new lwk.Signer(
+  lwk.Mnemonic.fromEntropy(new Uint8Array(16).fill(0x5a)),
+  lwk.Network.testnet(),
+)
+  .wpkhSlip77Descriptor()
+  .toString()
+
+function client() {
+  return createInlineScanClient({
+    clock: { now: () => Date.now() },
+    http: { fetch },
+    logger: silent,
+    lwk,
+  })
+}
+
+describe('activity of a wallet the client has not scanned', () => {
+  test('is an empty page', async () => {
+    expect(
+      await client().readActivity({
+        chain: testnet,
+        cursor: null,
+        descriptor,
+        limit: 25,
+        rawAssetId: null,
+      }),
+    ).toEqual({ items: [], nextCursor: null })
+  })
+})
+
+describe.if(process.env.LIQUID_NATIVE_NETWORK_TESTS === '1')('a testnet scan', () => {
+  test('reads the balances and pages the activity of the scanned wallet', async () => {
+    const scanner = client()
+    const { assets, utxos } = await scanner.scanAndRead({ chain: testnet, descriptor })
+    const policyAsset = lwk.Network.testnet().policyAsset()
+
+    expect(assets).toMatchObject([{ amountSats: '0', isNative: true, rawAssetId: policyAsset }])
+    expect(utxos).toEqual([])
+
+    const page = await scanner.readActivity({
+      chain: testnet,
+      cursor: null,
+      descriptor,
+      limit: 2,
+      rawAssetId: null,
+    })
+    expect(page).toEqual({ items: [], nextCursor: null })
+  }, 180_000)
+
+  test('a fresh scan gives an update the caller applies to its own wallet', async () => {
+    const { update } = await client().scan({ chain: testnet, descriptor })
+    const wollet = new lwk.Wollet(lwk.Network.testnet(), new lwk.WolletDescriptor(descriptor))
+
+    if (update) wollet.applyUpdate(update)
+
+    expect(wollet.tip().height()).toBeGreaterThan(0)
+  }, 180_000)
+})

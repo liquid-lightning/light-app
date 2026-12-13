@@ -1,0 +1,262 @@
+import { describe, expect, test } from 'bun:test'
+
+import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import { createLwkBlockchainClient } from '../createLwkBlockchainClient'
+import { loadHostFixtures } from '../testing/hostFixtures'
+import { SentTransactions, TransactionRefusedError } from './sentTransactions'
+
+async function rejection(pending: Promise<unknown>): Promise<unknown> {
+  try {
+    await pending
+  } catch (error) {
+    return error
+  }
+  throw new Error('Expected the call to fail.')
+}
+
+const { LwkError } = await loadLiquidNativeHost()
+
+const TXID = 'ab'.repeat(32)
+
+const silent = {
+  debug() {},
+  error() {},
+  event() {},
+  info() {},
+  warn() {},
+  child() {
+    return silent
+  },
+}
+
+let answer: Response = new Response('', { status: 404 })
+let broadcastAnswer: () => string = () => TXID
+
+const labelled: [string, unknown][] = []
+const sentTransactions = new SentTransactions({
+  clock: { now: () => Date.now() },
+  http: { fetch: (async () => answer.clone()) as unknown as typeof fetch },
+  logger: silent,
+  recordLabel: async (txid, note) => {
+    labelled.push([txid, note])
+  },
+})
+
+function answering(status: number, body: string) {
+  answer = new Response(body, { status })
+}
+
+function refusing(body: string) {
+  broadcastAnswer = () => {
+    throw new LwkError.EsploraHttp({ body, status: 400, url: 'http://esplora/tx' })
+  }
+}
+
+// Transaction hexes here are labels: the fake LWK names each transaction after its hex.
+function walletScanning(seen: string[]) {
+  const applied: string[] = []
+  const account = {
+    accountGroupId: 'account-group:1',
+    chain: { id: 'bip122:regtest', settings: { backend: { url: 'http://esplora/' } } },
+    chainId: 'bip122:regtest',
+    descriptor: crypto.randomUUID(),
+    implementation: {
+      blockchainClient: {
+        broadcast: async () => {
+          const txid = broadcastAnswer()
+
+          return { toString: () => txid }
+        },
+      },
+      lwk: {
+        LwkError,
+        Transaction: { fromString: (hex: string) => ({ hex, txid: () => `id of ${hex}` }) },
+      },
+      wollet: {
+        applyTransaction: ({ hex }: { hex: string }) => {
+          applied.push(hex)
+        },
+        transactions: () => seen.map(txid => ({ txid: () => txid })),
+      },
+    },
+  }
+
+  return { account: account as never, applied, seen }
+}
+
+async function refusal(body: string) {
+  refusing(body)
+
+  try {
+    return await sentTransactions.broadcast(walletScanning([]).account, '00')
+  } finally {
+    broadcastAnswer = () => TXID
+  }
+}
+
+describe('a broadcast the network refuses', () => {
+  test("carries the node's reason", async () => {
+    expect(
+      await rejection(
+        refusal(
+          'sendrawtransaction RPC error: {"code":-26,"message":"min relay fee not met, 100 < 120"}',
+        ),
+      ),
+    ).toHaveProperty(
+      'message',
+      expect.stringContaining(
+        'The network refused the transaction: min relay fee not met, 100 < 120',
+      ),
+    )
+  })
+
+  test('carries the reason when the node words it as plain text', async () => {
+    expect(
+      await rejection(
+        refusal('sendrawtransaction RPC error -27: Transaction already in block chain'),
+      ),
+    ).toHaveProperty(
+      'message',
+      expect.stringContaining(
+        'The network refused the transaction: Transaction already in block chain',
+      ),
+    )
+  })
+
+  test('says when a coin it spends is already spent', async () => {
+    expect(
+      await rejection(refusal('sendrawtransaction RPC error -25: bad-txns-inputs-missingorspent')),
+    ).toHaveProperty('message', expect.stringContaining('a coin it spends is already spent'))
+  })
+
+  test('names the status when the backend gives no reason', async () => {
+    expect(await rejection(refusal(''))).toHaveProperty(
+      'message',
+      expect.stringContaining('the backend answered 400'),
+    )
+  })
+
+  test('but a backend that cannot be reached is not reported as a refusal', async () => {
+    broadcastAnswer = () => {
+      throw new LwkError.Generic({ msg: 'error sending request' })
+    }
+
+    try {
+      expect(
+        await rejection(sentTransactions.broadcast(walletScanning([]).account, '00')),
+      ).toMatchObject({ inner: { msg: 'error sending request' } })
+    } finally {
+      broadcastAnswer = () => TXID
+    }
+  })
+})
+
+describe('a transaction the wallet sent', () => {
+  test('counts against each later scan until a scan shows the transaction', async () => {
+    const wallet = walletScanning([])
+
+    expect(await sentTransactions.broadcast(wallet.account, 'beef')).toBe(TXID)
+
+    await sentTransactions.applyTo(wallet.account)
+    expect(wallet.applied).toEqual(['beef'])
+
+    wallet.seen.push(TXID)
+    await sentTransactions.applyTo(wallet.account)
+    wallet.seen.pop()
+    await sentTransactions.applyTo(wallet.account)
+    expect(wallet.applied).toEqual(['beef'])
+  })
+
+  test('counts the same way when signed and handed back unsent', async () => {
+    const wallet = walletScanning([])
+
+    await sentTransactions.remember(wallet.account, 'cafe', {
+      action: 'Pay',
+      holding: [],
+      origin: 'https://dapp.example',
+    })
+    await sentTransactions.applyTo(wallet.account)
+    expect(wallet.applied).toEqual(['cafe'])
+
+    wallet.seen.push('id of cafe')
+    await sentTransactions.applyTo(wallet.account)
+    expect(wallet.applied).toEqual(['cafe'])
+  })
+
+  test('is listed for its account until the chain knows the transaction, or until released', async () => {
+    const wallet = walletScanning([])
+    const { chain } = wallet.account as { chain: never }
+    const signedFor = {
+      action: 'Pay',
+      holding: [{ amountSats: '1000', rawAssetId: 'lbtc' }],
+      origin: 'https://dapp.example',
+    }
+
+    await sentTransactions.remember(wallet.account, 'f00d', signedFor)
+    await sentTransactions.remember(wallet.account, 'd00d', signedFor)
+
+    answering(404, '')
+    expect(
+      (await sentTransactions.signedFor(chain, 'account-group:1')).map(({ txid }) => txid),
+    ).toEqual(['id of f00d', 'id of d00d'])
+    expect(await sentTransactions.signedFor(chain, 'account-group:2')).toEqual([])
+
+    sentTransactions.release('id of f00d')
+    answering(200, '{}')
+    expect(await sentTransactions.signedFor(chain, 'account-group:1')).toEqual([])
+  })
+
+  test('is labelled with the dapp and action that asked for the transaction', async () => {
+    const wallet = walletScanning([])
+    const note = { action: 'Pay', origin: 'https://dapp.example' }
+
+    await sentTransactions.broadcast(wallet.account, 'beef', note)
+    await sentTransactions.broadcast(wallet.account, 'feed')
+
+    expect(labelled.filter(([txid]) => txid === TXID)).toEqual([[TXID, note]])
+  })
+})
+
+describe.if(process.env.LIQUID_NATIVE_NETWORK_TESTS === '1')('a testnet broadcast', () => {
+  test('a transaction the node refuses carries its reason', async () => {
+    const host = await loadLiquidNativeHost()
+    const { FUNDING_TX_HEX } = await loadHostFixtures()
+    const network = host.Network.testnet()
+    const chain = {
+      id: 'bip122:liquid-testnet',
+      settings: { backend: { timeout: 60, url: 'https://blockstream.info/liquidtestnet/api' } },
+    }
+    const account = {
+      chainId: chain.id,
+      descriptor: 'testnet',
+      implementation: {
+        blockchainClient: createLwkBlockchainClient(host, chain as never, network, silent),
+        lwk: host,
+      },
+    } as never
+
+    // A regtest transaction spends nothing that exists on testnet.
+    expect(await rejection(sentTransactions.broadcast(account, FUNDING_TX_HEX))).toBeInstanceOf(
+      TransactionRefusedError,
+    )
+  }, 60_000)
+})
+
+describe('held transactions', () => {
+  test('stop counting against scans once the hold expires', async () => {
+    let now = 0
+    const held = new SentTransactions({
+      clock: { now: () => now },
+      http: { fetch: (async () => new Response('', { status: 404 })) as unknown as typeof fetch },
+      logger: silent,
+      recordLabel: async () => {},
+    })
+    const wallet = walletScanning([])
+
+    await held.broadcast(wallet.account, 'beef')
+    now = 10 * 60_000
+
+    await held.applyTo(wallet.account)
+    expect(wallet.applied).toEqual([])
+  })
+})

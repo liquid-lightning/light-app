@@ -12,6 +12,8 @@
       "@modules/*": ["./modules/*"],
       "@db": ["./db"]
     },
+    // Hermes lacks ES2023 built-ins (toSorted, toReversed, findLast, ...).
+    "lib": ["ES2022", "DOM"],
     "types": ["@webgpu/types"]
   },
   "include": [

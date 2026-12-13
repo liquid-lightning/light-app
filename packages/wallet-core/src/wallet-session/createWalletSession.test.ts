@@ -14,6 +14,7 @@ import type { WalletSessionHooks } from './types'
 
 const SEED =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
+const KEY = 'create-1'
 
 function setup(hooks: Partial<WalletSessionHooks> = {}) {
   const kv = createMemoryKeyValueStore()
@@ -45,7 +46,7 @@ describe('wallet session lifecycle', () => {
   test('create, lock and unlock round-trip the hook-written state', async () => {
     const { events, session } = setup()
 
-    expect(await session.create({ seedMaterial: SEED })).toMatchObject({
+    expect(await session.create({ seedMaterial: SEED, idempotencyKey: KEY })).toMatchObject({
       hasVault: true,
       isUnlocked: true,
     })
@@ -64,7 +65,9 @@ describe('wallet session lifecycle', () => {
       },
     })
 
-    expect(await rejectionOf(session.create({ seedMaterial: SEED }))).toMatchObject({
+    expect(
+      await rejectionOf(session.create({ seedMaterial: SEED, idempotencyKey: KEY })),
+    ).toMatchObject({
       message: 'chain store failed',
     })
 
@@ -81,7 +84,7 @@ describe('wallet session lifecycle', () => {
       },
     })
 
-    await session.create({ seedMaterial: SEED })
+    await session.create({ seedMaterial: SEED, idempotencyKey: KEY })
     session.lock()
     events.length = 0
     failLoad = true
@@ -92,10 +95,94 @@ describe('wallet session lifecycle', () => {
     expect(events).toEqual(['cleared'])
   })
 
+  test('concurrent creates with one key create one wallet and share its outcome', async () => {
+    let creates = 0
+    const { events, session } = setup({
+      onCreate: async () => {
+        creates += 1
+      },
+    })
+
+    const [first, second] = await Promise.all([
+      session.create({ seedMaterial: SEED, idempotencyKey: KEY }),
+      session.create({ seedMaterial: SEED, idempotencyKey: KEY }),
+    ])
+
+    expect(first).toMatchObject({ hasVault: true, isUnlocked: true })
+    expect(second).toEqual(first)
+    expect(creates).toBe(1)
+    expect(events).toEqual(['unlocked'])
+  })
+
+  test('repeating a succeeded key reports the current status instead of failing', async () => {
+    const { session } = setup()
+
+    await session.create({ seedMaterial: SEED, idempotencyKey: KEY })
+    session.lock()
+
+    expect(await session.create({ seedMaterial: SEED, idempotencyKey: KEY })).toMatchObject({
+      hasVault: true,
+      isUnlocked: false,
+    })
+  })
+
+  test('another key cannot create over an existing wallet', async () => {
+    const { session } = setup()
+
+    await session.create({ seedMaterial: SEED, idempotencyKey: KEY })
+
+    expect(
+      await rejectionOf(session.create({ seedMaterial: SEED, idempotencyKey: 'create-2' })),
+    ).toMatchObject({ code: 'vault-exists' })
+  })
+
+  test('a failed key may try again', async () => {
+    let failCreate = true
+    const { session } = setup({
+      onCreate: async () => {
+        if (failCreate) throw new Error('chain store failed')
+      },
+    })
+
+    expect(
+      await rejectionOf(session.create({ seedMaterial: SEED, idempotencyKey: KEY })),
+    ).toMatchObject({ message: 'chain store failed' })
+
+    failCreate = false
+
+    expect(await session.create({ seedMaterial: SEED, idempotencyKey: KEY })).toMatchObject({
+      hasVault: true,
+      isUnlocked: true,
+    })
+  })
+
+  test('reset forgets succeeded keys', async () => {
+    const { session } = setup()
+
+    await session.create({ seedMaterial: SEED, idempotencyKey: KEY })
+    await session.reset()
+
+    expect(await session.create({ seedMaterial: SEED, idempotencyKey: KEY })).toMatchObject({
+      hasVault: true,
+      isUnlocked: true,
+    })
+  })
+
+  test('an empty idempotency key creates nothing', async () => {
+    const { session } = setup()
+
+    expect(
+      await rejectionOf(session.create({ seedMaterial: SEED, idempotencyKey: '' })),
+    ).toMatchObject({ message: 'Missing idempotency key' })
+    expect(session.getStatus().hasVault).toBe(false)
+  })
+
   test('an empty seed creates nothing', async () => {
     const { session } = setup()
 
-    expect(await rejectionOf(session.create({ seedMaterial: '' }))).toMatchObject({
+    expect(
+      await rejectionOf(session.create({ seedMaterial: '', idempotencyKey: KEY })),
+    ).toMatchObject({
       message: 'Missing seed material',
     })
     expect(session.getStatus().hasVault).toBe(false)
@@ -104,7 +191,7 @@ describe('wallet session lifecycle', () => {
   test('reset removes the vault and its data key and announces the lock', async () => {
     const { events, kv, secureKeys, session } = setup()
 
-    await session.create({ seedMaterial: SEED })
+    await session.create({ seedMaterial: SEED, idempotencyKey: KEY })
     events.length = 0
 
     expect(await session.reset()).toEqual({ hasVault: false, isUnlocked: false })
@@ -119,7 +206,7 @@ describe('auto-lock', () => {
     const { clock, session } = setup()
 
     session.setAutoLockMinutes(5)
-    await session.create({ seedMaterial: SEED })
+    await session.create({ seedMaterial: SEED, idempotencyKey: KEY })
 
     clock.advance(4 * 60_000)
     session.touchActivity()
@@ -136,7 +223,7 @@ describe('auto-lock', () => {
     const { clock, session } = setup()
 
     expect(session.getAutoLockMinutes()).toBe(15)
-    await session.create({ seedMaterial: SEED })
+    await session.create({ seedMaterial: SEED, idempotencyKey: KEY })
 
     clock.advance(15 * 60_000 - 1)
     expect(await session.enforceAutoLock()).toBe(false)
@@ -148,7 +235,7 @@ describe('auto-lock', () => {
     const { clock, session } = setup()
 
     expect(session.setAutoLockMinutes(0)).toBe(0)
-    await session.create({ seedMaterial: SEED })
+    await session.create({ seedMaterial: SEED, idempotencyKey: KEY })
 
     clock.advance(24 * 60 * 60_000)
     expect(await session.enforceAutoLock()).toBe(false)

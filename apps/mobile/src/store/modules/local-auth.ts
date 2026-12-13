@@ -7,8 +7,7 @@ import {
   SecurityLevel,
   supportedAuthenticationTypesAsync,
 } from 'expo-local-authentication'
-import { useCallback, useEffect, useRef } from 'react'
-import { AppState } from 'react-native'
+import { useCallback } from 'react'
 import { create } from 'zustand'
 import { combine, createJSONStorage, persist } from 'zustand/middleware'
 
@@ -104,6 +103,9 @@ const getRawBiometricStatus = async (): Promise<BiometricStatuses> => {
 // Explicit requests come next, then the first-run resolution, where biometrics
 // is the primary factor and the passcode is its fallback — so the user is
 // never asked to set up both.
+//
+// Local auth is mandatory: it is what gates the wallet's secrets. With no
+// method enabled there is always a setup step, so it cannot be declined.
 function getLocalAuthAction(
   passcodeStatus: PasscodeStatuses,
   biometricStatus: BiometricStatuses,
@@ -125,19 +127,14 @@ function getLocalAuthAction(
     return UserActionsInLocalAuth.NeedToEnablePasscode
   }
 
+  if (isLocalAuthConfigured) return null
+
   // `NotSet` for biometrics only occurs on a device that has them enrolled.
-  if (biometricStatus === BiometricStatuses.NotSet) {
-    return UserActionsInLocalAuth.NeedToEnableBiometrics
-  }
-
-  // Biometrics are unavailable, or were turned down in favour of a passcode.
-  // Declining local auth altogether sets the passcode to Disabled rather than
-  // NotSet, which is what keeps this from becoming a second forced step.
-  if (biometricStatus !== BiometricStatuses.Enabled && passcodeStatus === PasscodeStatuses.NotSet) {
-    return UserActionsInLocalAuth.NeedToEnablePasscode
-  }
-
-  return null
+  // Otherwise biometrics are unavailable or were turned down in favour of a
+  // passcode, which then becomes the required method.
+  return biometricStatus === BiometricStatuses.NotSet
+    ? UserActionsInLocalAuth.NeedToEnableBiometrics
+    : UserActionsInLocalAuth.NeedToEnablePasscode
 }
 
 // ─── Store: state + simple setters only ──────────────────────────────────────
@@ -189,14 +186,6 @@ const useLocalAuthStore = create(
           setState({
             biometricStatus: BiometricStatuses.Disabled,
             setupRequest: LocalAuthSetupRequests.Passcode,
-          }),
-        // Declining local auth outright. Both are set to Disabled so neither
-        // setup step is offered again until the user asks for it.
-        skipLocalAuth: () =>
-          setState({
-            biometricStatus: BiometricStatuses.Disabled,
-            passcodeStatus: PasscodeStatuses.Disabled,
-            setupRequest: null,
           }),
         setBiometricAuthTypes: (biometricAuthTypes: AuthenticationType[]) =>
           setState({ biometricAuthTypes }),
@@ -404,39 +393,9 @@ const useTryUnlockWithPasscode = () => {
   )
 }
 
-// Skipping the biometrics step means different things in different contexts:
-// during first-run setup it declines local auth outright, but reached from a
-// Profile toggle it must leave an existing passcode alone.
-const useSkipBiometricsSetup = () => {
-  const setupRequest = useLocalAuthStore(state => state.setupRequest)
-  const disableBiometrics = useLocalAuthStore(state => state.disableBiometrics)
-  const skipLocalAuth = useLocalAuthStore(state => state.skipLocalAuth)
-
-  return useCallback(async () => {
-    if (setupRequest !== null) {
-      disableBiometrics()
-      return
-    }
-
-    await clearStoredPasscode()
-    skipLocalAuth()
-  }, [disableBiometrics, setupRequest, skipLocalAuth])
-}
-
-const useResetLocalAuth = () => {
-  const resetStore = useLocalAuthStore(state => state.resetStore)
-  const setBiometricStatus = useLocalAuthStore(state => state.setBiometricStatus)
-
-  return useCallback(async () => {
-    await clearStoredPasscode()
-    resetStore()
-
-    // Init runs once per process, so nothing else re-probes after a sign-out.
-    // Leaving resetStore's NotSet in place would offer the biometrics setup
-    // screen on a device that has none.
-    setBiometricStatus(await getRawBiometricStatus())
-  }, [resetStore, setBiometricStatus])
-}
+// Turning biometrics down. Local auth stays mandatory, so without an enabled
+// passcode this leads to the passcode setup rather than out of local auth.
+const useSkipBiometricsSetup = () => useLocalAuthStore(state => state.disableBiometrics)
 
 const useTryUnlockWithBiometrics = () => {
   const setLockState = useLocalAuthStore(state => state.setLockState)
@@ -449,6 +408,28 @@ const useTryUnlockWithBiometrics = () => {
     setLockState(UNLOCKED_STATE)
     return true
   }, [setLockState])
+}
+
+// ─── Commands ─────────────────────────────────────────────────────────────────
+
+/** Requires local auth again; the wallet session locks alongside (wallet-session store). */
+function lockLocalAuth() {
+  useLocalAuthStore.getState().setLockStatus(AppLockStatuses.Locked)
+}
+
+/** Forgets the passcode, the configured methods and the failed-attempt state. */
+async function resetLocalAuth() {
+  // The store resets first: a failed keystore delete must not leave the
+  // passcode marked enabled behind an erased wallet.
+  const state = useLocalAuthStore.getState()
+  state.resetStore()
+
+  await clearStoredPasscode()
+
+  // Init runs once per process, so nothing else re-probes after a reset.
+  // Leaving resetStore's NotSet in place would offer the biometrics setup
+  // screen on a device that has none.
+  state.setBiometricStatus(await getRawBiometricStatus())
 }
 
 // ─── Lifecycle hooks ──────────────────────────────────────────────────────────
@@ -466,48 +447,6 @@ const useInitLocalAuthStore = () => {
   }, [checkBiometricAuthTypes, checkBiometricStatus, checkLockDeadline])
 }
 
-// Re-locks the app whenever it returns to the foreground with an active passcode.
-//
-// We only re-lock if the app was *unlocked* before it went to background.
-// This prevents the biometric prompt — which causes an active→inactive→active
-// AppState cycle while the app is already locked — from re-locking the app and
-// creating an infinite unlock loop.
-const useAppStateLock = () => {
-  const passcodeStatus = useLocalAuthStore(state => state.passcodeStatus)
-  const biometricStatus = useLocalAuthStore(state => state.biometricStatus)
-  const setLockStatus = useLocalAuthStore(state => state.setLockStatus)
-  const appStateRef = useRef(AppState.currentState)
-  // Tracks whether the app was unlocked at the moment it went to background.
-  const wasUnlockedRef = useRef(false)
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', nextAppState => {
-      // Snapshot lock state as the app leaves the foreground (only from 'active'
-      // so we capture the real user-visible state, not intermediate transitions).
-      if (nextAppState.match(/inactive|background/) && appStateRef.current === 'active') {
-        wasUnlockedRef.current =
-          useLocalAuthStore.getState().lockStatus === AppLockStatuses.Unlocked
-      }
-
-      // Re-lock on foreground only if the app was genuinely unlocked before
-      // going to background (i.e. the user explicitly backgrounded it).
-      if (
-        appStateRef.current?.match(/inactive|background/) &&
-        nextAppState === 'active' &&
-        (passcodeStatus === PasscodeStatuses.Enabled ||
-          biometricStatus === BiometricStatuses.Enabled) &&
-        wasUnlockedRef.current
-      ) {
-        setLockStatus(AppLockStatuses.Locked)
-      }
-
-      appStateRef.current = nextAppState
-    })
-
-    return () => subscription.remove()
-  }, [biometricStatus, passcodeStatus, setLockStatus])
-}
-
 // ─── Routing hooks ────────────────────────────────────────────────────────────
 
 const useCurrentLocalAuthAction = (): UserActionsInLocalAuth | null => {
@@ -519,8 +458,6 @@ const useCurrentLocalAuthAction = (): UserActionsInLocalAuth | null => {
   return getLocalAuthAction(passcodeStatus, biometricStatus, isUnlocked, setupRequest)
 }
 
-const useUserNeedToLocalAuth = () => useCurrentLocalAuthAction() !== null
-
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 export const localAuthStore = {
@@ -530,14 +467,14 @@ export const localAuthStore = {
   useSetPasscode,
   useDisablePasscode,
   useSkipBiometricsSetup,
-  useResetLocalAuth,
   useTryUnlockWithPasscode,
   useTryUnlockWithBiometrics,
 
+  lockLocalAuth,
+  resetLocalAuth,
+
   useInitLocalAuthStore,
-  useAppStateLock,
   useCheckLockDeadline,
 
   useCurrentLocalAuthAction,
-  useUserNeedToLocalAuth,
 }

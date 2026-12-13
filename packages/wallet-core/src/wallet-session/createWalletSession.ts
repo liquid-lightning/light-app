@@ -14,6 +14,8 @@ export function createWalletSession(dependencies: CreateWalletSessionDependencie
   const lockedListeners = new Set<() => void>()
   // In memory only: a new process starts locked, so there is nothing to carry over.
   let lastActivityAt: number | null = null
+  // Creation requests by idempotency key: in flight or succeeded. Reset forgets them all.
+  const createRequests = new Map<string, Promise<void>>()
 
   return {
     create,
@@ -42,6 +44,7 @@ export function createWalletSession(dependencies: CreateWalletSessionDependencie
     onLocked: listener => subscribe(lockedListeners, listener),
     onUnlocked: listener => subscribe(unlockedListeners, listener),
     reset: async () => {
+      createRequests.clear()
       endUnlockedPeriod()
 
       const status = await vault.reset()
@@ -74,7 +77,27 @@ export function createWalletSession(dependencies: CreateWalletSessionDependencie
 
   async function create(input: WalletSessionCreateInput): Promise<WalletSessionStatus> {
     if (!input.seedMaterial) throw new Error('Missing seed material')
+    if (!input.idempotencyKey) throw new Error('Missing idempotency key')
 
+    const { idempotencyKey } = input
+    let request = createRequests.get(idempotencyKey)
+
+    if (!request) {
+      request = createOnce(input)
+      createRequests.set(idempotencyKey, request)
+      // A failed request rolled its vault back, so the same key may run again.
+      request.catch(() => {
+        createRequests.delete(idempotencyKey)
+      })
+    }
+
+    await request
+
+    // The current status, not the one at creation: the wallet may have locked since.
+    return vault.getStatus()
+  }
+
+  async function createOnce(input: WalletSessionCreateInput): Promise<void> {
     await vault.create()
 
     try {
@@ -86,7 +109,7 @@ export function createWalletSession(dependencies: CreateWalletSessionDependencie
       throw error
     }
 
-    return startUnlockedPeriod()
+    startUnlockedPeriod()
   }
 
   function lock(): WalletSessionStatus {

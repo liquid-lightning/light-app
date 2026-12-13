@@ -26,7 +26,7 @@ async function rejection(promise: Promise<unknown>): Promise<() => void> {
 }
 
 function assetField(assetId: string): string {
-  return `01${(assetId.match(/../g) ?? []).toReversed().join('')}`
+  return `01${(assetId.match(/../g) ?? []).reverse().join('')}`
 }
 
 function explicit(sats: bigint, scriptHex: string, assetId = POLICY_ASSET): string {

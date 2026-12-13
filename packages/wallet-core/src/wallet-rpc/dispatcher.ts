@@ -4,7 +4,7 @@ import type { WalletRpcDispatcher, WalletRpcMethodMap, WalletRpcRequest } from '
 export function createWalletRpcDispatcher<Context>(
   handlers: WalletRpcMethodMap<Context>,
 ): WalletRpcDispatcher<Context> {
-  const methods = Object.keys(handlers).toSorted()
+  const methods = Object.keys(handlers).sort()
 
   return {
     dispatch: async (request: WalletRpcRequest, context: Context) => {

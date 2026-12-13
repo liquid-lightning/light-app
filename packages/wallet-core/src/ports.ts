@@ -30,7 +30,7 @@ export type VaultSubtle = Pick<
 /** react-native-quick-crypto in the app, Bun's `globalThis.crypto` in tests. */
 export interface CryptoPort {
   subtle: VaultSubtle
-  getRandomValues<T extends Uint8Array>(array: T): T
+  getRandomValues<T extends Uint8Array<ArrayBuffer>>(array: T): T
   randomUUID(): string
 }
 

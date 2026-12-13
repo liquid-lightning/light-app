@@ -17,8 +17,10 @@ import { useCSSVariable } from 'uniwind'
 
 import { APIProvider } from '@/api/client'
 import AppInitializationErrorFallback from '@/common/AppInitializationErrorFallback'
+import WalletSessionGate from '@/common/WalletSessionGate'
 import { initLogging, logger } from '@/core/logging'
 import { localAuthStore, UserActionsInLocalAuth } from '@/store/modules/local-auth'
+import { walletSessionStore } from '@/store/modules/wallet-session'
 import Toasts from '@/ui/Toasts'
 
 initLogging()
@@ -61,11 +63,29 @@ export default function RootLayout() {
 }
 
 function AppStack() {
-  const isUserNeedToLocalAuth = localAuthStore.useUserNeedToLocalAuth()
+  const { hasVault, isUnlocked } = walletSessionStore.useStatus()
+  const hasPendingWallet = walletSessionStore.useHasPendingWallet()
   const localAuthAction = localAuthStore.useCurrentLocalAuthAction()
-  const localAuthHref = localAuthAction ? LOCAL_AUTH_ROUTES[localAuthAction] : undefined
 
-  localAuthStore.useAppStateLock()
+  walletSessionStore.useAutoLock()
+
+  // Onboarding produces the wallet, local auth is set up (or passed) for it,
+  // and only then is the wallet stored or its session unlocked. The wallet
+  // waits in memory until local auth is set up, so a stored wallet always has
+  // a method.
+  const needsOnboarding = !hasVault && !hasPendingWallet
+  const needsLocalAuth = !needsOnboarding && localAuthAction !== null
+  const needsSessionOpen = !needsOnboarding && localAuthAction === null && !isUnlocked
+
+  // Where a blocked branch sends the user: the branch that is allowed right
+  // now. Onboarding is a route of this navigator, so its name replaces the
+  // blocked screen in the same render; none is needed while `(app)` is allowed.
+  const allowedRoute = ((): Href | { name: string } | undefined => {
+    if (needsOnboarding) return { name: 'onboarding' }
+    if (localAuthAction !== null) return LOCAL_AUTH_ROUTES[localAuthAction]
+
+    return undefined
+  })()
 
   useEffect(() => {
     SplashScreen.hide()
@@ -91,14 +111,25 @@ function AppStack() {
         },
       }}
     >
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={isUserNeedToLocalAuth}>
-          <Stack.Screen name='(local-auth)' />
-        </Stack.Protected>
-        <Stack.Protected guard={!isUserNeedToLocalAuth} redirectTo={localAuthHref}>
-          <Stack.Screen name='(app)' />
-        </Stack.Protected>
-      </Stack>
+      {(() => {
+        // The session opens outside the navigator: no route may render
+        // between a passed local auth and an open wallet.
+        if (needsSessionOpen) return <WalletSessionGate />
+
+        return (
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={needsOnboarding} redirectTo={allowedRoute}>
+              <Stack.Screen name='onboarding' />
+            </Stack.Protected>
+            <Stack.Protected guard={needsLocalAuth} redirectTo={allowedRoute}>
+              <Stack.Screen name='(local-auth)' />
+            </Stack.Protected>
+            <Stack.Protected guard={!needsOnboarding && !needsLocalAuth} redirectTo={allowedRoute}>
+              <Stack.Screen name='(app)' />
+            </Stack.Protected>
+          </Stack>
+        )
+      })()}
 
       <Toasts />
     </ThemeProvider>
@@ -133,6 +164,7 @@ function StoresHydratedGuard({ children }: PropsWithChildren) {
     const init = async () => {
       try {
         await initLocalAuthStore()
+        await walletSessionStore.forgetLocalAuthWithoutWallet()
       } catch (error) {
         log.error(
           'Application initialization failed',

@@ -79,10 +79,11 @@ export function createEsploraFeeRateReader(
       throw new Error('Fee estimates came back in a shape this wallet does not understand.')
     }
 
-    const targets = Object.keys(body)
-      .map(Number)
-      .filter(value => Number.isFinite(value))
-      .toSorted((one, other) => one - other)
+    const targets = [
+      ...Object.keys(body)
+        .map(Number)
+        .filter(value => Number.isFinite(value)),
+    ].sort((one, other) => one - other)
     const chosen = targets.find(value => value >= targetBlocks) ?? targets.at(-1)
     const satsPerVbyte = chosen === undefined ? undefined : body[String(chosen)]
 

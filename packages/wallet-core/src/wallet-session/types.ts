@@ -5,6 +5,12 @@ export type WalletSessionStatus = SecureVaultStatus
 
 export type WalletSessionCreateInput = {
   seedMaterial: string
+  /**
+   * Identifies one creation request (non-empty). Repeating it never creates a second wallet: it
+   * joins the request in flight, or resolves with the current status once that request
+   * succeeded. A failed request is forgotten, so its key may try again.
+   */
+  idempotencyKey: string
 }
 
 /** Auto-lock delay in minutes: one of 5, 15, 30, 60, or 0 for never; default 15. */
@@ -35,7 +41,10 @@ export type CreateWalletSessionDependencies = {
  */
 export type WalletSession = {
   getStatus: () => WalletSessionStatus
-  /** Creates the vault for `seedMaterial` (non-empty) and leaves it unlocked; emits onUnlocked. */
+  /**
+   * Creates the vault for `seedMaterial` (non-empty) and leaves it unlocked; emits onUnlocked.
+   * Idempotent per `idempotencyKey` until the next reset.
+   */
   create: (input: WalletSessionCreateInput) => Promise<WalletSessionStatus>
   unlock: () => Promise<WalletSessionStatus>
   lock: () => WalletSessionStatus

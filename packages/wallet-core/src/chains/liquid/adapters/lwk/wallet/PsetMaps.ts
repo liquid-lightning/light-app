@@ -64,7 +64,7 @@ export class InputEntries extends PsetEntries {
     const vout = this.entries.get(PREVIOUS_VOUT)
     if (txid?.length !== 32 || vout?.length !== 4)
       throw invalidPset('PSET input lacks its outpoint.')
-    return `${Buffer.from(txid.toReversed()).toString('hex')}:${vout.readUInt32LE()}`
+    return `${Buffer.from(txid).reverse().toString('hex')}:${vout.readUInt32LE()}`
   }
 
   get hasWitnessUtxo(): boolean {
@@ -75,7 +75,7 @@ export class InputEntries extends PsetEntries {
     const utxo = this.entries.get(WITNESS_UTXO)
     if (!utxo || utxo.length < 44 || utxo[0] !== 1 || utxo[33] !== 1 || utxo[42] !== 0) return
     return {
-      asset: Buffer.from(utxo.subarray(1, 33).toReversed()).toString('hex'),
+      asset: Buffer.from(utxo.subarray(1, 33)).reverse().toString('hex'),
       value: utxo.readBigUInt64BE(34),
     }
   }

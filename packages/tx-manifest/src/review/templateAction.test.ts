@@ -283,7 +283,7 @@ describe('the constructor of the same template', () => {
   test('derives the program it creates from the deployment it worked out', async () => {
     const { compiled, result } = vaultletReview(openVault())
     const { createdInstance } = asReview(await result)
-    const vault = compiled.findLast(call => call.source === SOURCES[VAULT_PATH])
+    const vault = [...compiled].reverse().find(call => call.source === SOURCES[VAULT_PATH])
 
     expect(JSON.parse(vault?.argumentsJson ?? '{}')).toMatchObject({
       RESERVE_COV_HASH: {

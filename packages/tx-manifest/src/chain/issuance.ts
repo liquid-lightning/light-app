@@ -85,9 +85,9 @@ function serialiseOutpoint(outpoint: Outpoint): Uint8Array | undefined {
 function readId(hex: string): Uint8Array | undefined {
   const bytes = decodeHex(hex)
 
-  return bytes?.length === 32 ? bytes.toReversed() : undefined
+  return bytes?.length === 32 ? bytes.slice().reverse() : undefined
 }
 
 function writeId(bytes: Uint8Array): string {
-  return encodeHex(bytes.toReversed())
+  return encodeHex(bytes.slice().reverse())
 }

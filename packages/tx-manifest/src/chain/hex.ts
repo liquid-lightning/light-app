@@ -20,7 +20,7 @@ export function encodeHex(bytes: Uint8Array): string {
 }
 
 export function reverseHex(hex: string): string {
-  return (hex.match(/../g) ?? []).toReversed().join('')
+  return (hex.match(/../g) ?? []).reverse().join('')
 }
 
 export function isHash(hex: string): boolean {

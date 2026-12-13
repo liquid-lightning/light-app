@@ -7,6 +7,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "useUnknownInCatchVariables": true,
+    // Runs on Hermes, which lacks ES2023 built-ins (toSorted, toReversed,
+    // findLast, ...): the library stops at what every runtime here has.
+    "lib": ["ES2022", "DOM"],
     "types": ["bun"]
   },
   "include": ["src"]

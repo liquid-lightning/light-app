@@ -82,7 +82,7 @@ export function removeWallet(input: RemoveWalletInput): RemoveWalletResult {
 }
 
 function pickFallbackSelectedGroupId(survivingGroups: AccountGroupRecord[]): AccountGroupId {
-  const [fallback] = survivingGroups.toSorted(
+  const [fallback] = [...survivingGroups].sort(
     (left, right) =>
       (left.groupIndex ?? 0) - (right.groupIndex ?? 0) || left.createdAt - right.createdAt,
   )

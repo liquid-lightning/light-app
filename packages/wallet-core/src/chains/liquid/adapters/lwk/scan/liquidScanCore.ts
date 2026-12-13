@@ -171,7 +171,7 @@ async function buildAssetBalances(
     assets.push(toAssetBalance(rawPolicyAssetId, 0n, rawPolicyAssetId, undefined))
   }
 
-  return assets.toSorted((a, b) => {
+  return [...assets].sort((a, b) => {
     if (a.isNative !== b.isNative) return a.isNative ? -1 : 1
 
     const diff = BigInt(b.amountSats) - BigInt(a.amountSats)

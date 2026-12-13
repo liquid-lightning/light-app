@@ -12,7 +12,7 @@ export function getSelectedAccountGroup(accountModel: AccountModelState): Accoun
     }
   }
 
-  const [firstAccountGroup] = Object.values(accountModel.accountGroups).toSorted(
+  const [firstAccountGroup] = Object.values(accountModel.accountGroups).sort(
     (left, right) => left.createdAt - right.createdAt,
   )
 

@@ -182,7 +182,7 @@ describe('the deployment a constructor creates', () => {
   test("compiles the guard against the reserve's settled hash, not against the seed", () => {
     const { calls, result } = open()
 
-    const guard = calls.findLast(call => call.source === SOURCES['./guard.simf'])
+    const guard = [...calls].reverse().find(call => call.source === SOURCES['./guard.simf'])
 
     expect(JSON.parse(guard?.argumentsJson ?? '{}')).toEqual({
       RESERVE_COV_HASH: { type: 'u256', value: `0x${result.fields.RESERVE_COV_HASH}` },
@@ -303,7 +303,7 @@ describe('a program hash that names another through the deployment', () => {
   test('and compiles the dependant against the settled hash, not the seed', () => {
     const { calls, result } = settle('instance.RESERVE_COV_HASH')
 
-    const guard = calls.findLast(call => call.source === SOURCES['./guard.simf'])
+    const guard = [...calls].reverse().find(call => call.source === SOURCES['./guard.simf'])
 
     expect(JSON.parse(guard?.argumentsJson ?? '{}')).toEqual({
       RESERVE_COV_HASH: { type: 'u256', value: `0x${result.fields.RESERVE_COV_HASH}` },

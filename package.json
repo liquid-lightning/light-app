@@ -41,7 +41,8 @@
     "metro-runtime@0.87.1": "patches/metro-runtime@0.87.1.patch",
     "react-native-webgpu@0.28.0": "patches/react-native-webgpu@0.28.0.patch",
     "react-native-worklets@0.14.1": "patches/react-native-worklets@0.14.1.patch",
-    "metro@0.88.2": "patches/metro@0.88.2.patch"
+    "metro@0.88.2": "patches/metro@0.88.2.patch",
+    "@ubjs/react-native@0.31.0-8": "patches/@ubjs%2Freact-native@0.31.0-8.patch"
   },
   "trustedDependencies": [
     "esbuild",

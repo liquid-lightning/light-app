@@ -65,7 +65,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       reactCompiler: true
     },
     plugins: [
-      ['expo-router'],
+      ['expo-router', { sitemap: false }],
       ['react-native-webgpu'],
       ['react-native-quick-crypto'],
       [

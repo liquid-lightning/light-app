@@ -5,6 +5,7 @@ import {
   InfoIcon,
   CpuIcon,
   KeyRoundIcon,
+  LockIcon,
   ScrollTextIcon,
   ShieldIcon,
   WalletIcon,
@@ -24,9 +25,11 @@ import { runGpuSmokeTest } from '@/core/gpu/smoke-test'
 import { runLiquidNativeSmokeTest } from '@/core/liquid-native/smoke-test'
 import { logger } from '@/core/logging'
 import { shareLogs } from '@/core/logging/share'
+import { walletSessionStore } from '@/store/modules/wallet-session'
 import { useAppPaddings, useBottomBarOffset } from '@/theme/utils'
 import { UiText } from '@/ui/UiText'
 
+import { AutoLockMenuItem } from './components/AutoLockMenuItem'
 import { LangMenuItem } from './components/LangMenuItem'
 import { LocalAuthMethodMenuItem } from './components/LocalAuthMethodMenuItem'
 import { SettingsGroup } from './components/SettingsGroup'
@@ -155,6 +158,14 @@ export default function ProfileScreen() {
         {/* Security Section */}
         <Animated.View entering={FadeInDown.duration(400).delay(200).springify()}>
           <SettingsGroup title={t('Security')}>
+            <SettingsMenuItem
+              icon={LockIcon}
+              iconColor='#F43F5E'
+              title={t('Lock wallet')}
+              showChevron={false}
+              onPress={walletSessionStore.lock}
+            />
+            <AutoLockMenuItem />
             <LocalAuthMethodMenuItem />
             <SettingsMenuItem
               icon={ShieldIcon}

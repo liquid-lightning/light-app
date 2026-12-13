@@ -65,10 +65,11 @@ export function buildLiquidDappAccountScope(input: {
 }): LiquidDappAccountScope {
   const { accountGroupIds, accountModel, chainId, origin } = input
 
-  const authorizedGroups = accountGroupIds
-    .map(id => accountModel.accountGroups[id as AccountGroupId])
-    .filter((group): group is AccountGroupRecord => Boolean(group))
-    .toSorted((left, right) => (left.groupIndex ?? 0) - (right.groupIndex ?? 0))
+  const authorizedGroups = [
+    ...accountGroupIds
+      .map(id => accountModel.accountGroups[id as AccountGroupId])
+      .filter((group): group is AccountGroupRecord => Boolean(group)),
+  ].sort((left, right) => (left.groupIndex ?? 0) - (right.groupIndex ?? 0))
 
   const toTarget = (group: AccountGroupRecord): LiquidDappAccountTarget => ({
     accountGroupId: group.id,

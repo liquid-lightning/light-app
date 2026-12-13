@@ -23,7 +23,7 @@ describe('the assets a confirmation can name', () => {
       { accountGroupId: 'account-group:1', chainId: 'liquid', rawPolicyAssetId: POLICY } as never,
     )
 
-    expect(Object.keys(known).toSorted()).toEqual([POLICY, LISTED].toSorted())
+    expect(Object.keys(known).sort()).toEqual([POLICY, LISTED].sort())
     expect(known[LISTED]).toEqual({ decimals: 2, ticker: 'USDt' })
   })
 })

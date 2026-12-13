@@ -170,7 +170,7 @@ function refuseConstructs(raw: Record<string, unknown>): void {
 function malformed(error: z.ZodError): Refusal {
   const issue = error.issues[0]
   const path = issue?.path ?? []
-  const key = path.findLast(segment => typeof segment === 'string')
+  const key = [...path].reverse().find(segment => typeof segment === 'string')
 
   const input = issue?.input
   const found =

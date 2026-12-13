@@ -1,8 +1,8 @@
 import { AuthenticationType } from 'expo-local-authentication'
-import { Button } from 'heroui-native'
+import { Button, LinkButton } from 'heroui-native'
 import { FingerprintIcon, ScanFaceIcon, SparklesIcon, ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { emitter } from '@/core'
@@ -11,6 +11,7 @@ import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiIconBadge } from '@/ui/UiIconBadge'
 import { UiText } from '@/ui/UiText'
 
 const log = logger.child({ module: 'enable-biometrics' })
@@ -81,6 +82,12 @@ export default function EnableBiometrics() {
     state => state.switchToPasscodeSetup,
   )
   const skipBiometricsSetup = localAuthStore.useSkipBiometricsSetup()
+  // Set only when Profile asked for biometrics: another method already guards
+  // the app then, so declining is safe. On first run it is the only method on
+  // offer, and the one alternative is a passcode.
+  const isRequestedFromSettings = localAuthStore.useLocalAuthStore(
+    state => state.setupRequest !== null,
+  )
 
   const biometricType = biometricTypes[0] ?? AuthenticationType.FINGERPRINT
   const config = BIOMETRIC_CONFIG[biometricType]
@@ -101,12 +108,6 @@ export default function EnableBiometrics() {
     switchToPasscodeSetup()
   }
 
-  const skipLocalAuthSetup = () => {
-    void skipBiometricsSetup()
-  }
-
-  const BiometricIcon = config.icon
-
   return (
     <View
       style={{
@@ -119,9 +120,7 @@ export default function EnableBiometrics() {
     >
       {/* Header Section */}
       <View className='mt-12 items-center'>
-        <View className='bg-accent/10 mb-6 rounded-3xl p-5'>
-          <UiLucideIcon as={BiometricIcon} className='text-accent' size={40} />
-        </View>
+        <UiIconBadge icon={config.icon} tone='accent' size={40} className='mb-6' />
 
         <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
           {t(config.title)}
@@ -153,17 +152,23 @@ export default function EnableBiometrics() {
           {t(config.buttonText)}
         </Button>
 
-        <Pressable onPress={choosePasscodeInstead} className='mt-4 py-2'>
-          <UiText variant='button-small' className='text-accent text-center'>
-            {t('Use a passcode instead')}
-          </UiText>
-        </Pressable>
+        {(() => {
+          if (isRequestedFromSettings) {
+            return (
+              <LinkButton onPress={skipBiometricsSetup} className='mt-4'>
+                <LinkButton.Label className='text-muted'>{t('Cancel')}</LinkButton.Label>
+              </LinkButton>
+            )
+          }
 
-        <Pressable onPress={skipLocalAuthSetup} className='mt-1 py-2'>
-          <UiText variant='button-small' className='text-muted text-center'>
-            {t('Skip for now')}
-          </UiText>
-        </Pressable>
+          return (
+            <LinkButton onPress={choosePasscodeInstead} className='mt-4'>
+              <LinkButton.Label className='text-accent'>
+                {t('Use a passcode instead')}
+              </LinkButton.Label>
+            </LinkButton>
+          )
+        })()}
       </View>
     </View>
   )

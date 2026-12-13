@@ -9,7 +9,7 @@ const OUTPOINT = { txid: 'c'.repeat(64), vout: 2 }
 const PUBKEY = '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'
 const YES_ENTROPY = 'f8326827828ee2aab3c4d273fb573a8cf89a401bbc6643637d439ff36c60b6b9'
 const YES_ASSET = '3a8b6b466346d9dbfcecd8c8d7b0c1873aee4e00fd5df0d95086a3f7eecd5a39'
-const reversed = (hex: string) => (hex.match(/../g) ?? []).toReversed().join('')
+const reversed = (hex: string) => (hex.match(/../g) ?? []).reverse().join('')
 
 function resolve(
   issuance: Record<string, unknown>,

@@ -36,6 +36,7 @@
     "@reown/walletkit": "^1.7.0",
     "@repo/liquid-native": "workspace:*",
     "@repo/logger": "workspace:*",
+    "@repo/wallet-core": "workspace:*",
     "@rn-primitives/collapsible": "^1.5.2",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/slot": "^1.5.2",

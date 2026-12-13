@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import ResetWalletDialog from '@/common/ResetWalletDialog'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import {
@@ -24,6 +25,7 @@ import {
 } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiIconBadge } from '@/ui/UiIconBadge'
 import UiNumPad from '@/ui/UiNumPad'
 import { UiText } from '@/ui/UiText'
 
@@ -77,13 +79,32 @@ const useUnlockWithBiometrics = () => {
 }
 
 export default function Lockscreen() {
+  const [isResetOpen, setIsResetOpen] = useState(false)
+
+  // The escape out of a lock, including a permanent one. It is a way around
+  // the lock only because it destroys everything the lock protects: the reset
+  // wipes the wallet together with local auth.
+  const openReset = useCallback(() => setIsResetOpen(true), [])
+
+  return (
+    <>
+      <LockscreenContent onReset={openReset} />
+      <ResetWalletDialog isOpen={isResetOpen} onOpenChange={setIsResetOpen} />
+    </>
+  )
+}
+
+type LockscreenContentProps = {
+  onReset: () => void
+}
+
+function LockscreenContent({ onReset }: LockscreenContentProps) {
   const { t } = useTranslation()
   const biometricStatus = localAuthStore.useLocalAuthStore(state => state.biometricStatus)
   const passcodeStatus = localAuthStore.useLocalAuthStore(state => state.passcodeStatus)
   const attemptsLeft = localAuthStore.useLocalAuthStore(state => state.attemptsLeft)
   const lockDeadline = localAuthStore.useLocalAuthStore(state => state.lockDeadline)
   const isPermanentlyLocked = localAuthStore.useLocalAuthStore(state => state.isPermanentlyLocked)
-  const resetLocalAuthStore = localAuthStore.useResetLocalAuth()
   const checkLockDeadline = localAuthStore.useCheckLockDeadline()
   const tryUnlockWithPasscode = localAuthStore.useTryUnlockWithPasscode()
 
@@ -126,14 +147,6 @@ export default function Lockscreen() {
     [t, tryUnlockWithPasscode],
   )
 
-  // The escape out of a lock. Resetting clears isPermanentlyLocked and sends the
-  // user back to enrollment, so it is a way around the lock unless it also
-  // destroys everything the lock protects. Local auth is all the app holds
-  // today; the wallet's data joins this reset when the wallet lands.
-  const tryReset = useCallback(async () => {
-    await resetLocalAuthStore()
-  }, [resetLocalAuthStore])
-
   const handleSetPasscode = useCallback(
     async (value: string) => {
       if (value.length > PASSCODE_LENGTH) return
@@ -167,7 +180,7 @@ export default function Lockscreen() {
       <LockedScreen
         isPermanentlyLocked
         lockDeadline={null}
-        onReset={tryReset}
+        onReset={onReset}
         onLockExpired={checkLockDeadline}
       />
     )
@@ -179,7 +192,7 @@ export default function Lockscreen() {
       <LockedScreen
         isPermanentlyLocked={false}
         lockDeadline={lockDeadline}
-        onReset={tryReset}
+        onReset={onReset}
         onLockExpired={checkLockDeadline}
       />
     )
@@ -194,7 +207,7 @@ export default function Lockscreen() {
       <BiometricsLockScreen
         canUsePasscode={hasPasscodeFallback}
         onFallbackToPasscode={handleFallbackToPasscode}
-        onReset={tryReset}
+        onReset={onReset}
       />
     )
   }
@@ -254,7 +267,7 @@ export default function Lockscreen() {
           }
         />
 
-        <Pressable onPress={tryReset} className='flex-row items-center justify-center gap-2 py-3'>
+        <Pressable onPress={onReset} className='flex-row items-center justify-center gap-2 py-3'>
           <UiLucideIcon as={RotateCcwIcon} className='text-muted' size={18} />
           <UiText variant='button-small' className='text-muted'>
             {t('Forgot passcode? Reset app')}
@@ -421,13 +434,12 @@ function LockedScreen({
     >
       {/* Main Content */}
       <View className='my-auto items-center'>
-        <View className='bg-danger/10 mb-6 rounded-3xl p-5'>
-          <UiLucideIcon
-            as={isPermanentlyLocked ? ShieldOffIcon : TimerIcon}
-            className='text-danger'
-            size={40}
-          />
-        </View>
+        <UiIconBadge
+          icon={isPermanentlyLocked ? ShieldOffIcon : TimerIcon}
+          tone='danger'
+          size={40}
+          className='mb-6'
+        />
 
         <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
           {isPermanentlyLocked ? t('App Locked') : t('Too Many Attempts')}

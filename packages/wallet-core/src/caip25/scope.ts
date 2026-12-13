@@ -34,7 +34,7 @@ export function toCaip25Scopes(
   accountsByChain: Record<string, string[]> = {},
 ): Caip25Scopes {
   const scopes: Caip25Scopes = {}
-  const methods = Object.keys(scope.methods).toSorted()
+  const methods = Object.keys(scope.methods).sort()
 
   for (const scopeString of scope.chains) {
     scopes[scopeString] = {

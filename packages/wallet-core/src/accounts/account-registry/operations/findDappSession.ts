@@ -11,9 +11,10 @@ export function findDappSession(
   input: FindDappSessionInput,
 ): DappSessionRecord | null {
   return (
-    Object.values(accountModel.dappSessions)
-      .filter(session => session.origin === input.origin)
-      .filter(session => isLiveDappSession(session, input.now))
-      .toSorted((left, right) => right.updatedAt - left.updatedAt)[0] ?? null
+    [
+      ...Object.values(accountModel.dappSessions)
+        .filter(session => session.origin === input.origin)
+        .filter(session => isLiveDappSession(session, input.now)),
+    ].sort((left, right) => right.updatedAt - left.updatedAt)[0] ?? null
   )
 }

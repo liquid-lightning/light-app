@@ -108,7 +108,7 @@ function orderBytes(bytes: number[], endian: string | undefined, at: string): nu
   }
 
   if (endian === 'le') {
-    return bytes.toReversed()
+    return bytes.slice().reverse()
   }
 
   throw new Refusal(

@@ -141,7 +141,12 @@ describe('a wallet driven only through createWalletCore', () => {
     const policyAsset = offline.funded.network.policyAsset()
     const funded = offline.funded.wollet.balance().get(policyAsset)!
 
-    expect(await core.session.create({ seedMaterial: fixtures.ABANDON })).toMatchObject({
+    expect(
+      await core.session.create({
+        seedMaterial: fixtures.ABANDON,
+        idempotencyKey: 'create-abandon',
+      }),
+    ).toMatchObject({
       hasVault: true,
       isUnlocked: true,
     })
@@ -235,7 +240,7 @@ describe.if(process.env.LIQUID_NATIVE_NETWORK_TESTS === '1')('a testnet wallet',
   test('reads the abandon wallet’s assets and activity through Waterfalls', async () => {
     const { core } = setup(host)
 
-    await core.session.create({ seedMaterial: fixtures.ABANDON })
+    await core.session.create({ seedMaterial: fixtures.ABANDON, idempotencyKey: 'create-abandon' })
     await core.chains.setSelected({ chainId: LIQUID_TESTNET_CHAIN_ID })
 
     const portfolio = await core.liquid.portfolio.refreshPortfolio()

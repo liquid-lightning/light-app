@@ -1,0 +1,16 @@
+diff --git a/cpp/shim.cpp b/cpp/shim.cpp
+index 1e851cff58f6ac871861f718b1047b3bdab2180c..d5dff491e5d6dc9cbe6a2e4ba78231bce1982a50 100644
+--- a/cpp/shim.cpp
++++ b/cpp/shim.cpp
+@@ -454,8 +454,10 @@ public:
+     // Reachability makes this the runtime's own teardown (see abortModule), but
+     // JSI reserves the right to finalize a host object on any thread, so the
+     // thread is checked and not merely asserted: the shim ships with NDEBUG.
++    // Hermes finalizes host objects on its SerialExecutor thread when a reload
++    // tears the runtime down, so off-thread is a real case, handled below. An
++    // assert here aborts every debug build that does not define NDEBUG.
+     const bool onJsThread = std::this_thread::get_id() == jsThreadId_;
+-    assert(onJsThread && "uniffi player root finalized off the JS thread");
+     for (const auto &info : modules_) {
+       // Per module, because one that fails must not strand the rest still
+       // armed — and because a destructor that throws terminates.

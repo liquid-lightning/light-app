@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router'
-import { Button } from 'heroui-native'
+import { Button, LinkButton } from 'heroui-native'
 import { LockKeyholeIcon, ShieldCheckIcon, SmartphoneIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { localAuthStore } from '@/store/modules/local-auth'
+import { BiometricStatuses, localAuthStore } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiIconBadge } from '@/ui/UiIconBadge'
 import { UiText } from '@/ui/UiText'
 
 type FeatureItemProps = {
@@ -38,6 +39,11 @@ export default function EnablePasscode() {
   const { t } = useTranslation()
   const router = useRouter()
   const disablePasscode = localAuthStore.useDisablePasscode()
+  // Local auth is mandatory: declining the passcode is only possible while
+  // biometrics already guard the app.
+  const canSkip = localAuthStore.useLocalAuthStore(
+    state => state.biometricStatus === BiometricStatuses.Enabled,
+  )
 
   const insets = useSafeAreaInsets()
   const appPaddings = useAppPaddings()
@@ -62,9 +68,7 @@ export default function EnablePasscode() {
     >
       {/* Header Section */}
       <View className='mt-12 items-center'>
-        <View className='bg-accent/10 mb-6 rounded-3xl p-5'>
-          <UiLucideIcon as={LockKeyholeIcon} className='text-accent' size={40} />
-        </View>
+        <UiIconBadge icon={LockKeyholeIcon} tone='accent' size={40} className='mb-6' />
 
         <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
           {t('Secure Your App')}
@@ -98,11 +102,11 @@ export default function EnablePasscode() {
           {t('Set Up Passcode')}
         </Button>
 
-        <Pressable onPress={onSkip} className='mt-4 py-2'>
-          <UiText variant='button-small' className='text-muted text-center'>
-            {t('Skip for now')}
-          </UiText>
-        </Pressable>
+        {canSkip && (
+          <LinkButton onPress={onSkip} className='mt-4'>
+            <LinkButton.Label className='text-muted'>{t('Cancel')}</LinkButton.Label>
+          </LinkButton>
+        )}
       </View>
     </View>
   )

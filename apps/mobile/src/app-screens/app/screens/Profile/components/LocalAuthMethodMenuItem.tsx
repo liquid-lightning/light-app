@@ -36,6 +36,10 @@ export function LocalAuthMethodMenuItem() {
 
   const isBiometricsEnabled = biometricStatus === BiometricStatuses.Enabled
 
+  // Local auth cannot be turned off entirely: the last enabled method stays on.
+  const isOnlyPasscodeEnabled = isPasscodeEnabled && !isBiometricsEnabled
+  const isOnlyBiometricsEnabled = isBiometricsEnabled && !isPasscodeEnabled
+
   // Turning a method on is an explicit request, not an unresolved status: the
   // guard routes to setup off `setupRequest`, and the screens clear it.
   const handleChangePasscodeStatus = useCallback(() => {
@@ -98,6 +102,7 @@ export function LocalAuthMethodMenuItem() {
               </View>
               <Switch
                 isSelected={isPasscodeEnabled}
+                isDisabled={isOnlyPasscodeEnabled}
                 onSelectedChange={handleChangePasscodeStatus}
               />
             </View>
@@ -121,6 +126,7 @@ export function LocalAuthMethodMenuItem() {
               {isBiometricsEnrolled && (
                 <Switch
                   isSelected={isBiometricsEnabled}
+                  isDisabled={isOnlyBiometricsEnabled}
                   onSelectedChange={handleChangeBiometricStatus}
                 />
               )}

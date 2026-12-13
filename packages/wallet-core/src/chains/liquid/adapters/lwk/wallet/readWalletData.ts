@@ -35,7 +35,7 @@ export function readWalletActivity(
     ]
   })
 
-  return entries.toSorted(
+  return [...entries].sort(
     (a, b) => (b.timestamp ?? Number.POSITIVE_INFINITY) - (a.timestamp ?? Number.POSITIVE_INFINITY),
   )
 }

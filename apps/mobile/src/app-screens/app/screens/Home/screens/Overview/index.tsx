@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'expo-router'
 import { Button, Chip } from 'heroui-native'
+import { QrCodeIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, View } from 'react-native'
 
@@ -8,6 +9,7 @@ import { walletMutations, walletQueries } from '@/api/modules/wallet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { useWaitingCount } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
 import { useAppPaddings } from '@/theme/utils'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 
 import { AccountMenu } from './components/AccountMenu'
 import { BalanceSection } from './components/BalanceSection'
@@ -38,7 +40,19 @@ export default function Overview() {
     >
       <View className='flex-row items-center justify-between gap-3'>
         <ChainSelect />
-        <AccountMenu />
+        <View className='flex-row items-center gap-1'>
+          <Link href='/connect-dapp' asChild>
+            <Button
+              variant='ghost'
+              size='sm'
+              isIconOnly
+              accessibilityLabel={t('Connect a dapp with WalletConnect')}
+            >
+              <UiLucideIcon as={QrCodeIcon} size={20} className='text-foreground' />
+            </Button>
+          </Link>
+          <AccountMenu />
+        </View>
       </View>
 
       <BalanceSection portfolio={portfolio} isRefreshing={refreshPortfolio.isPending} />

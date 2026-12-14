@@ -34,7 +34,7 @@ type Props = {
 }
 
 /** A button opening a full-screen QR scanner, asking for the camera first when it can. */
-export function QrScanButton({ isDisabled, onScan }: Props) {
+export function UiQrScanButton({ isDisabled, onScan }: Props) {
   const { t } = useTranslation()
   const permission = useCameraPermission()
   const [isOpen, setIsOpen] = useState(false)

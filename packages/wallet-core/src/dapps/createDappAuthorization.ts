@@ -7,6 +7,7 @@ import type {
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
 import {
   CAIP25_METHODS,
+  type Caip25ScopeObject,
   type Caip25Scopes,
   mergeRequestedScopes,
   toCaip25ScopedProperties,
@@ -94,15 +95,42 @@ export function createDappAuthorization({
     }
   }
 
+  /**
+   * CAIP-25: the session is possible only if every required scope names chains, each owned by a
+   * family that serves all of the scope's methods. Checked before asking, so an impossible request
+   * never reaches the user.
+   */
+  const assertRequiredScopesSupported = async (required: Caip25Scopes): Promise<void> => {
+    for (const [scopeString, scope] of Object.entries(required)) {
+      const chainIds = chainIdsOf(scopeString, scope)
+
+      if (chainIds.length === 0) {
+        throw dappAuthorizationErrors.unsupportedScopes(
+          `The required scope "${scopeString}" names no chain.`,
+          { scope: scopeString },
+        )
+      }
+
+      for (const chainId of chainIds) {
+        const owner = await families.resolveChain(chainId)
+        const served = new Set(owner?.family.methods.map(method => method.id))
+        const unserved = scope.methods.filter(method => !served.has(method))
+
+        if (!owner || unserved.length > 0) {
+          throw dappAuthorizationErrors.unsupportedScopes(
+            `The required chain ${chainId} or some of its methods are not supported.`,
+            { chainId, ...(owner ? { methods: unserved } : {}) },
+          )
+        }
+      }
+    }
+  }
+
   const resolveRequestedChains = async (requested: Caip25Scopes): Promise<RequestedChain[]> => {
     const methodsByChain = new Map<string, Set<string>>()
 
     for (const [scopeString, scope] of Object.entries(requested)) {
-      const chainIds = scopeString.includes(':')
-        ? [scopeString]
-        : (scope.references ?? []).map(reference => `${scopeString}:${reference}`)
-
-      for (const chainId of chainIds) {
+      for (const chainId of chainIdsOf(scopeString, scope)) {
         const methods = methodsByChain.get(chainId) ?? new Set()
 
         for (const method of scope.methods) methods.add(method)
@@ -137,6 +165,9 @@ export function createDappAuthorization({
     const origin = requireHttpOrigin(requester.origin)
     const shownRequester: DappRequester = { ...requester, origin }
     const initialModel = await readUnlocked()
+
+    await assertRequiredScopesSupported(params.requiredScopes ?? {})
+
     const requested = mergeRequestedScopes(params)
     const chains = await resolveRequestedChains(requested)
 
@@ -500,6 +531,13 @@ function resolveGrantedAccountGroupIds(
   const selectedSet = new Set<string>(selected)
 
   return accountGroups.map(group => group.id).filter(id => selectedSet.has(id))
+}
+
+/** The CAIP-2 chains a scope names: the scope string itself, or its namespace with each reference. */
+function chainIdsOf(scopeString: string, scope: Caip25ScopeObject): string[] {
+  return scopeString.includes(':')
+    ? [scopeString]
+    : (scope.references ?? []).map(reference => `${scopeString}:${reference}`)
 }
 
 function asInvalidParams<T>(parse: () => T): T {

@@ -192,7 +192,7 @@ export function createTestDappCore(
     ) => {
       const pending = await authorization.createSession({
         params: {
-          requiredScopes: Object.fromEntries(
+          optionalScopes: Object.fromEntries(
             Object.entries(chains).map(([chainId, methods]) => [
               chainId,
               { methods, notifications: [] },

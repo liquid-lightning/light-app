@@ -21,11 +21,16 @@ import WalletSessionGate from '@/common/WalletSessionGate'
 import { initLogging, logger } from '@/core/logging'
 import { localAuthStore, UserActionsInLocalAuth } from '@/store/modules/local-auth'
 import { walletSessionStore } from '@/store/modules/wallet-session'
+import { walletConnectStore } from '@/store/modules/walletconnect'
 import Toasts from '@/ui/Toasts'
 
 initLogging()
 
 const log = logger.child({ module: 'app-init' })
+
+// Once per process and independent of the lock: a dApp's requests reach the
+// core, which holds them until the wallet is unlocked.
+walletConnectStore.start()
 
 // oxlint-disable-next-line typescript/no-floating-promises
 SplashScreen.preventAutoHideAsync()

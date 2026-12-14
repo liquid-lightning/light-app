@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import type { AccountModelState } from '../accounts/account-registry/model/account-model'
 import { createAccountsService } from '../accounts/service'
-import { JETTY_METHOD_POLICY_PROPERTY } from '../caip25'
+import { type Caip25Scopes, JETTY_METHOD_POLICY_PROPERTY } from '../caip25'
 import { KEY_MANAGER_STATE_VERSION } from '../key-manager/state/constants'
 import type { KeyManagerState } from '../key-manager/types'
 import {
@@ -113,8 +113,11 @@ test('connecting asks once with the chains grouped under their family methods, a
 
   const pending = await core.authorization.createSession({
     params: {
-      optionalScopes: { bip122: { methods: [B_READ.id], notifications: [], references: ['bbbb'] } },
-      requiredScopes: { [A_CHAIN]: { methods: [READ.id, SIGN.id, 'unknown'], notifications: [] } },
+      optionalScopes: {
+        [A_CHAIN]: { methods: ['unknown'], notifications: [] },
+        bip122: { methods: [B_READ.id], notifications: [], references: ['bbbb'] },
+      },
+      requiredScopes: { [A_CHAIN]: { methods: [READ.id, SIGN.id], notifications: [] } },
     },
     requester: TEST_REQUESTER,
     transport: TEST_TRANSPORT,
@@ -147,6 +150,32 @@ test('connecting asks once with the chains grouped under their family methods, a
     [B_CHAIN]: { [JETTY_METHOD_POLICY_PROPERTY]: { [B_READ.id]: false } },
   })
   expect(pending.expiresAt).toBe(core.clock.now() + DAPP_SESSION_TTL_MS)
+})
+
+test('a required scope on an unknown chain, with a method its family lacks, or naming no chain is refused before asking', async () => {
+  const core = setup()
+  const requiredScopes: Caip25Scopes[] = [
+    { 'eip155:1': { methods: ['eth_sendTransaction'], notifications: [] } },
+    { [A_CHAIN]: { methods: [READ.id, 'unknown'], notifications: [] } },
+    { eip155: { methods: [], notifications: [] } },
+  ]
+
+  for (const required of requiredScopes) {
+    expect(
+      await rejectionOf(
+        core.authorization.createSession({
+          params: {
+            optionalScopes: { [A_CHAIN]: { methods: [READ.id], notifications: [] } },
+            requiredScopes: required,
+          },
+          requester: TEST_REQUESTER,
+          transport: TEST_TRANSPORT,
+        }),
+      ),
+    ).toMatchObject({ code: 5100 })
+  }
+
+  expect(core.asked).toEqual([])
 })
 
 test('nothing is stored until the transport commits its session id, and a session id is stored once', async () => {

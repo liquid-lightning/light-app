@@ -22,11 +22,11 @@ import {
 import { logger } from '@/core/logging'
 import { useFormatUnits } from '@/helpers/use-format-units'
 import UiButtonPending from '@/ui/UiButton/pending'
+import { UiQrScanButton } from '@/ui/UiQrScanButton'
 import { UiText } from '@/ui/UiText'
 
 import { SendPage } from '../SendPage'
 import { AssetField } from './components/AssetField'
-import { QrScanButton } from './components/QrScanButton'
 
 const log = logger.child({ module: 'send-form' })
 
@@ -249,7 +249,7 @@ export function SendForm({ assets, draft, onInspected }: Props) {
           <TextField isDisabled={isBusy} isInvalid={!!error}>
             <View className='flex-row items-center justify-between gap-2'>
               <Label>{t('Recipient address')}</Label>
-              <QrScanButton
+              <UiQrScanButton
                 isDisabled={isBusy}
                 onScan={scanned =>
                   setValue('recipient', withoutWhitespace(scanned), {

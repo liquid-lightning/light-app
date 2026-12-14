@@ -1,0 +1,25 @@
+{
+  "name": "@repo/walletconnect-transport",
+  "version": "0.0.0",
+  "private": true,
+  "description": "WalletConnect (Reown WalletKit) transport for the wallet core's dApp authorization.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@reown/walletkit": "^1.7.0",
+    "@repo/logger": "workspace:*",
+    "@repo/wallet-core": "workspace:*",
+    "@repo/wallet-rpc": "workspace:*",
+    "@walletconnect/types": "^2.26.1",
+    "@walletconnect/utils": "^2.26.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5"
+  }
+}

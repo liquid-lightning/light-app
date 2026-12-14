@@ -33,6 +33,7 @@
         "@repo/liquid-native": "workspace:*",
         "@repo/logger": "workspace:*",
         "@repo/wallet-core": "workspace:*",
+        "@repo/walletconnect-transport": "workspace:*",
         "@rn-primitives/collapsible": "^1.5.2",
         "@rn-primitives/portal": "^1.5.3",
         "@rn-primitives/slot": "^1.5.2",
@@ -46,6 +47,7 @@
         "@typegpu/sdf": "^0.12.2",
         "@ubjs/core": "0.31.0-8",
         "@ubjs/react-native": "0.31.0-8",
+        "@walletconnect/core": "2.26.1",
         "@walletconnect/react-native-compat": "^2.26.1",
         "app-icon-badge": "^0.1.2",
         "axios": "^1.21.1",
@@ -208,6 +210,21 @@
     "packages/wallet-rpc": {
       "name": "@repo/wallet-rpc",
       "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "^1.4.5",
+      },
+    },
+    "packages/walletconnect-transport": {
+      "name": "@repo/walletconnect-transport",
+      "version": "0.0.0",
+      "dependencies": {
+        "@reown/walletkit": "^1.7.0",
+        "@repo/logger": "workspace:*",
+        "@repo/wallet-core": "workspace:*",
+        "@repo/wallet-rpc": "workspace:*",
+        "@walletconnect/types": "^2.26.1",
+        "@walletconnect/utils": "^2.26.1",
+      },
       "devDependencies": {
         "@types/bun": "^1.4.5",
       },
@@ -972,6 +989,8 @@
     "@repo/wallet-core": ["@repo/wallet-core@workspace:packages/wallet-core"],
 
     "@repo/wallet-rpc": ["@repo/wallet-rpc@workspace:packages/wallet-rpc"],
+
+    "@repo/walletconnect-transport": ["@repo/walletconnect-transport@workspace:packages/walletconnect-transport"],
 
     "@rn-primitives/collapsible": ["@rn-primitives/collapsible@1.5.2", "", { "dependencies": { "@radix-ui/react-collapsible": "^1.1.12", "@rn-primitives/hooks": "1.5.2", "@rn-primitives/slot": "1.5.2", "@rn-primitives/types": "1.5.2" }, "peerDependencies": { "react": "*", "react-native": "*", "react-native-web": "*" }, "optionalPeers": ["react-native", "react-native-web"] }, "sha512-3DZMwwAsCRqGdTL+D0mFQPuXmZaio0phlo5qNmoZFtxIOp51K343B07+JU6rcQWgSBKn7RTpkviCTJN2gAP3EQ=="],
 

@@ -43,6 +43,10 @@ const client = z.object({
   APP_ENV: z.enum(['dev', 'regtest', 'staging', 'production']),
   /** Release tag; unset in local development and local builds. */
   RELEASE: z.string().regex(RELEASE_TAG).optional(),
+  /** WalletConnect (Reown) project id; without it and the wallet URL WalletConnect does not start. */
+  WALLETCONNECT_PROJECT_ID: z.string().min(1).optional(),
+  /** The wallet's metadata URL that WalletKit shows to dApps. */
+  WALLETCONNECT_WALLET_URL: z.url().optional(),
 })
 
 const buildTime = z.object({

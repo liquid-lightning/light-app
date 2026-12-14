@@ -12,12 +12,12 @@ export type ParameterSources = ProgramHashing & {
   wallet: WalletValues
 }
 
-export function resolveParameters(
+export async function resolveParameters(
   action: Action,
   supplied: Record<string, unknown>,
   instance: Record<string, unknown>,
   sources: ParameterSources,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const params: Record<string, unknown> = { ...supplied }
   const declared = Object.entries(action.params)
 
@@ -40,19 +40,19 @@ export function resolveParameters(
         ),
       )
     } else if (typeof compute === 'object' && compute.type !== 'wallet') {
-      params[name] = computedValue(name, compute, scope, sources)
+      params[name] = await computedValue(name, compute, scope, sources)
     }
   }
 
   return params
 }
 
-function computedValue(
+async function computedValue(
   name: string,
   compute: Compute,
   scope: Scope,
   sources: ParameterSources,
-): string {
+): Promise<string> {
   switch (compute.type) {
     case 'tapleaf': {
       return hashComputedProgram(name, compute, scope, sources)

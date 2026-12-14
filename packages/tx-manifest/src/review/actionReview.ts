@@ -29,8 +29,11 @@ export class ActionReview {
     this.#context = context
   }
 
-  static run(request: ActionRequest, dependencies: ReviewDependencies): Promise<ManifestReview> {
-    const { context, scope } = ReviewContext.prepare(request, dependencies)
+  static async run(
+    request: ActionRequest,
+    dependencies: ReviewDependencies,
+  ): Promise<ManifestReview> {
+    const { context, scope } = await ReviewContext.prepare(request, dependencies)
 
     return new ActionReview(context).#run(scope)
   }
@@ -44,7 +47,7 @@ export class ActionReview {
     const issuances = reserved.identities.map(({ declared, planned }) =>
       resolveIssuedAmounts(planned, declared, hooked),
     )
-    const created = this.#createInstance(hooked)
+    const created = await this.#createInstance(hooked)
     const instanced = created === undefined ? hooked : hooked.withInstance(created.fields)
     const programs = [...spent.findings, ...(await this.#createPrograms(instanced))]
     const programInputs = withWitnessValues(spent.inputs, spent.witnessTypes, action, instanced)
@@ -69,7 +72,7 @@ export class ActionReview {
     return this.#review(settled, { created, feeRateSatsPerKvb, programInputs, programs })
   }
 
-  #createInstance(scope: Scope): CreatedInstance | undefined {
+  async #createInstance(scope: Scope): Promise<CreatedInstance | undefined> {
     const { action, hashProgram, request } = this.#context
 
     return action.create_instance === undefined

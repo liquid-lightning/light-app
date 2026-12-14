@@ -17,6 +17,9 @@ export type DetailsRow = {
   label: string
   /** The row comes from the dapp, not from this account. */
   isProvidedByDapp?: boolean
+  note?: string
+  /** The note is the dapp's words, marked as such. */
+  isNoteByDapp?: boolean
   /** Shown in full, over as many lines as it takes, so every character can be checked. */
   address?: string
   value?: string
@@ -40,6 +43,14 @@ export function DetailsGroup({ title, rows }: { title: string; rows: readonly De
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle>{row.label}</ListGroup.ItemTitle>
               {row.isProvidedByDapp && <DappProvided />}
+              {row.note !== undefined &&
+                (row.isNoteByDapp ? (
+                  <DappProvided>{row.note}</DappProvided>
+                ) : (
+                  <UiText variant='caption2' className='text-muted font-mono' numberOfLines={1}>
+                    {row.note}
+                  </UiText>
+                ))}
               {row.address !== undefined && (
                 <UiText variant='caption2' className='text-muted font-mono' selectable>
                   {row.address}

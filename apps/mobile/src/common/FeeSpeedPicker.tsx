@@ -13,7 +13,7 @@ const FASTEST_FIRST = [...LIQUID_FEE_TARGET_BLOCKS].sort((left, right) => left -
 
 type Props = {
   value: number
-  quotes: readonly TransferQuote[]
+  quotes: readonly Pick<TransferQuote, 'feeSats' | 'targetBlocks'>[]
   isDisabled: boolean
   onChange: (targetBlocks: number) => void
 }

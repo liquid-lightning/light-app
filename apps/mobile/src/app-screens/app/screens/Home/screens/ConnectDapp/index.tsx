@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isWalletConnectUri } from '@repo/walletconnect-transport'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { Alert, FieldError, Label, Spinner, TextArea, TextField } from 'heroui-native'
-import { type PropsWithChildren, type ReactNode, useMemo } from 'react'
+import { type PropsWithChildren, type ReactNode, useCallback, useMemo } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -92,7 +92,8 @@ function Notice({ status, title }: { status: 'warning' | 'danger'; title: string
 const withoutWhitespace = (text: string) => text.replace(/\s/gu, '')
 
 // A deep link starts its pairing where it arrives (`+native-intent`) and opens
-// this form with the URI filled in; the progress comes from the store.
+// this form with the URI filled in; the progress comes from the store, and a
+// pairing that succeeds, by link or by this form, leaves the screen.
 function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
   const { t } = useTranslation()
   const pairing = walletConnectStore.useStore(state => state.pairing)
@@ -124,6 +125,18 @@ function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
   // A link that is not a WalletConnect URI never started a pairing.
   const isLinkInvalid = linkedUri !== undefined && uri === linkedUri && !isWalletConnectUri(uri)
   const fieldError = errors.uri?.message ?? (isLinkInvalid ? invalidLinkMessage : undefined)
+
+  // Paired, the dapp's proposal opens over Home. Only while focused: a
+  // proposal already shown over this screen is not the one to dismiss.
+  const isPaired = shownPairing === 'paired'
+  useFocusEffect(
+    useCallback(() => {
+      if (!isPaired) return
+
+      if (router.canGoBack()) router.back()
+      else router.replace('/')
+    }, [isPaired]),
+  )
 
   const onSubmit = handleSubmit(values => walletConnectStore.pair(values.uri))
 
@@ -179,15 +192,6 @@ function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
           </TextField>
         )}
       />
-
-      {shownPairing === 'paired' && (
-        <Alert status='success'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{t('Connected. Waiting for the dapp’s request…')}</Alert.Title>
-          </Alert.Content>
-        </Alert>
-      )}
 
       {shownPairing === 'failed' && (
         <Alert status='danger'>

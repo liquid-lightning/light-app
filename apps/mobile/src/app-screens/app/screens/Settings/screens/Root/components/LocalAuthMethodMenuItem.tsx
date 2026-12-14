@@ -4,7 +4,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { SettingsMenuItem } from '@/app-screens/app/screens/Settings/components/SettingsMenuItem'
+import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
 import {
   BiometricStatuses,

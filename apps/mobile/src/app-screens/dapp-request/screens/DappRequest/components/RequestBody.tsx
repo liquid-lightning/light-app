@@ -6,6 +6,8 @@ import {
   isSendTransferConfirmationData,
   isSignIdentityConfirmationData,
   isSignMessageConfirmationData,
+  isProcessCtConfirmationData,
+  PROCESS_CT_CONFIRMATION_KIND,
   isSignPsetConfirmationData,
 } from '@repo/wallet-core'
 
@@ -13,6 +15,8 @@ import { DappConnectRequest } from './requests/DappConnectRequest'
 import { DefaultRequest } from './requests/DefaultRequest'
 import { IdentityPublicKeyRequest } from './requests/IdentityPublicKeyRequest'
 import { IdentitySharedKeyRequest } from './requests/IdentitySharedKeyRequest'
+import { ProcessCtRequest } from './requests/ProcessCtRequest'
+import { ProcessCtUnreadable } from './requests/ProcessCtUnreadable'
 import { SendTransferRequest } from './requests/SendTransferRequest'
 import { SignIdentityRequest } from './requests/SignIdentityRequest'
 import { SignMessageRequest } from './requests/SignMessageRequest'
@@ -29,6 +33,20 @@ export function RequestBody({ id, request }: Props) {
   }
   if (isSignPsetConfirmationData(data)) {
     return <SignPsetRequest id={id} request={request} data={data} />
+  }
+  if (isProcessCtConfirmationData(data)) {
+    return <ProcessCtRequest id={id} request={request} data={data} />
+  }
+  // A contract action the wallet cannot read is never confirmed through another page.
+  if (
+    typeof data === 'object' &&
+    data !== null &&
+    'kind' in data &&
+    data.kind === PROCESS_CT_CONFIRMATION_KIND
+  ) {
+    const network = 'network' in data && typeof data.network === 'string' ? data.network : undefined
+
+    return <ProcessCtUnreadable request={request} network={network} />
   }
   if (isSendTransferConfirmationData(data)) {
     return <SendTransferRequest id={id} request={request} data={data} />

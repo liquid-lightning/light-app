@@ -22,7 +22,7 @@ const filling = (supplied: Record<string, unknown>) => {
     {
       contractSources: {},
       declaredTypes: {},
-      hashProgram: () => '',
+      hashProgram: () => Promise.resolve(''),
       readAddress: () => ({ scriptPubKeyHex: '' }),
       wallet: WALLET,
     },
@@ -30,50 +30,55 @@ const filling = (supplied: Record<string, unknown>) => {
 }
 
 describe('a parameter the wallet fills', () => {
-  test("takes the wallet's own key, address and script hash", () => {
-    expect(filling({})).toEqual({
+  test("takes the wallet's own key, address and script hash", async () => {
+    expect(await filling({})).toEqual({
       HASH: WALLET.script_hash,
       KEY: WALLET.key,
       PAYOUT: WALLET.address,
     })
   })
 
-  test("keeps the wallet's value over one the request sent", () => {
-    expect(filling({ KEY: 'cc'.repeat(32) }).KEY).toBe(WALLET.key)
+  test("keeps the wallet's value over one the request sent", async () => {
+    expect((await filling({ KEY: 'cc'.repeat(32) })).KEY).toBe(WALLET.key)
   })
 })
 
 describe('a parameter computed from a script', () => {
-  const computing = (compute: Record<string, unknown>, supplied: Record<string, unknown> = {}) =>
-    resolveParameters(
-      actionOf('Act', {
-        params: {
-          HASH: { compute, type: 'bytes32' },
-          KEY: { compute: { type: 'wallet', wallet: 'key' }, type: 'pubkey' },
-          payee: { type: 'address' },
+  const computing = async (
+    compute: Record<string, unknown>,
+    supplied: Record<string, unknown> = {},
+  ) =>
+    (
+      await resolveParameters(
+        actionOf('Act', {
+          params: {
+            HASH: { compute, type: 'bytes32' },
+            KEY: { compute: { type: 'wallet', wallet: 'key' }, type: 'pubkey' },
+            payee: { type: 'address' },
+          },
+        }),
+        supplied,
+        {},
+        {
+          contractSources: { './vault.simf': 'fn main() {}' },
+          declaredTypes: { KEY: 'pubkey' },
+          hashProgram: ({ argumentsJson }) =>
+            Promise.resolve((argumentsJson.includes(WALLET.key) ? 'dd' : '00').repeat(32)),
+          readAddress: address => ({ scriptPubKeyHex: address === 'el1_payee' ? '51' : '' }),
+          wallet: WALLET,
         },
-      }),
-      supplied,
-      {},
-      {
-        contractSources: { './vault.simf': 'fn main() {}' },
-        declaredTypes: { KEY: 'pubkey' },
-        hashProgram: ({ argumentsJson }) =>
-          (argumentsJson.includes(WALLET.key) ? 'dd' : '00').repeat(32),
-        readAddress: address => ({ scriptPubKeyHex: address === 'el1_payee' ? '51' : '' }),
-        wallet: WALLET,
-      },
+      )
     ).HASH
 
-  test('hashes the script an address pays', () => {
+  test('hashes the script an address pays', async () => {
     expect(
-      computing({ address: 'params.payee', type: 'script_hash' }, { payee: 'el1_payee' }),
+      await computing({ address: 'params.payee', type: 'script_hash' }, { payee: 'el1_payee' }),
     ).toBe('4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260')
   })
 
-  test('hashes a contract built from a value the wallet filled', () => {
+  test('hashes a contract built from a value the wallet filled', async () => {
     expect(
-      computing({
+      await computing({
         params: { PUB_KEY: { type: 'pubkey', value: 'params.KEY' } },
         simf: './vault.simf',
         type: 'tapleaf',

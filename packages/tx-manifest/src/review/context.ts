@@ -42,10 +42,10 @@ export class ReviewContext {
     )
   }
 
-  static prepare(
+  static async prepare(
     request: ActionRequest,
     dependencies: ReviewDependencies,
-  ): { context: ReviewContext; scope: Scope } {
+  ): Promise<{ context: ReviewContext; scope: Scope }> {
     const manifest = Manifest.parse(request.manifest)
     const unsupported = refuseUnsupported(manifest, {
       ...(dependencies.compiler.versions === undefined
@@ -72,7 +72,7 @@ export class ReviewContext {
     const supplied = Object.fromEntries(
       Object.entries(request.params).filter(([name]) => name in action.params || !(name in fields)),
     )
-    const params = resolveParameters(action, supplied, fields, {
+    const params = await resolveParameters(action, supplied, fields, {
       contractSources: request.contractSources,
       declaredTypes: context.declaredTypes,
       hashProgram: context.hashProgram,

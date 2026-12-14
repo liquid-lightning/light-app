@@ -45,15 +45,31 @@ export class Refusal extends Error {
     }
   }
 
-  static amend<T>(run: () => T, amend: (reason: string) => string, reject?: RejectToken): T {
-    try {
-      return run()
-    } catch (error) {
+  static amend<T>(
+    run: () => Promise<T>,
+    amend: (reason: string) => string,
+    reject?: RejectToken,
+  ): Promise<T>
+  static amend<T>(run: () => T, amend: (reason: string) => string, reject?: RejectToken): T
+  static amend<T>(
+    run: () => T | Promise<T>,
+    amend: (reason: string) => string,
+    reject?: RejectToken,
+  ): T | Promise<T> {
+    const amended = (error: unknown): never => {
       if (error instanceof Refusal) {
         throw new Refusal(amend(error.reason), reject ?? error.reject)
       }
 
       throw error
+    }
+
+    try {
+      const result = run()
+
+      return result instanceof Promise ? result.catch(amended) : result
+    } catch (error) {
+      return amended(error)
     }
   }
 }

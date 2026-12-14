@@ -16,9 +16,9 @@ export type { LiquidWalletRpcContext }
 
 export type CreateLiquidRpcRouterDependencies = {
   /**
-   * Methods built from their own dependencies, registered beside `liquidRpcMethods`. A Liquid
-   * method that is not registered (processConfidentialTransaction until it lands) is rejected by
-   * the dispatcher as an unsupported method and is not listed in `methods`.
+   * Methods built from their own dependencies (processConfidentialTransaction), registered beside
+   * `liquidRpcMethods`. A Liquid method that is not registered is rejected by the dispatcher as an
+   * unsupported method and is not listed in `methods`.
    */
   additionalMethods?: readonly LiquidRpcMethod[]
   http: Http

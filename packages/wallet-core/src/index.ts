@@ -83,6 +83,11 @@ export {
 } from './chains/liquid/application/methods/signPset/confirmation'
 export type { SignPsetConfirmationData } from './chains/liquid/application/methods/signPset/confirmation'
 export {
+  isProcessCtConfirmationData,
+  PROCESS_CT_CONFIRMATION_KIND,
+} from './chains/liquid/application/methods/processConfidentialTransaction/confirmation'
+export type { ProcessCtConfirmationData } from './chains/liquid/application/methods/processConfidentialTransaction/confirmation'
+export {
   isSendTransferConfirmationData,
   SEND_TRANSFER_CONFIRMATION_KIND,
 } from './chains/liquid/application/methods/sendTransfer/confirmation'

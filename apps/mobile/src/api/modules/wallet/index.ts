@@ -139,8 +139,8 @@ export const walletQueries = {
       queryFn: () => walletCore.chains.getState(),
       staleTime: Infinity,
     }),
-  // Every connected dapp of every account. The core emits nothing when a dapp
-  // connects, so screens refetch on mount; core events cover the rest.
+  // Every connected dapp of every account. The core's `dappSessionsUpdated`
+  // (a dapp connects, changes or leaves) and `accountsChanged` refetch it.
   dappSessions: () =>
     queryOptions({
       queryKey: walletKeys.dappSessions(),

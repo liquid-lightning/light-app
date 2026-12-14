@@ -6,7 +6,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Uniwind, useUniwind } from 'uniwind'
 
-import { SettingsMenuItem } from '@/app-screens/app/screens/Settings/components/SettingsMenuItem'
+import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import type { TranslationKey } from '@/core/localization/resources'
 import { cn } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'

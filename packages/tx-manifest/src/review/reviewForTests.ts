@@ -221,6 +221,20 @@ export function refusalOf(run: () => unknown): Refusal {
   throw new Error('Ran where a refusal was expected.')
 }
 
+export async function rejectionOf(pending: Promise<unknown>): Promise<Refusal> {
+  try {
+    await pending
+  } catch (error) {
+    if (error instanceof Refusal) {
+      return error
+    }
+
+    throw error
+  }
+
+  throw new Error('Ran where a refusal was expected.')
+}
+
 export function actionOf(name: string, declared: Document, manifest: Document = {}): Action {
   const action = Manifest.parse({
     manifest_version: '0.3.1',

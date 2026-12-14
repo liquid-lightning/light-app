@@ -3,12 +3,13 @@ import { describe, expect, mock, test } from 'bun:test'
 import type { Logger } from '@repo/logger'
 
 import { rejectionOf } from '../../../testing/rejection'
-import { WalletRpcError, WalletRpcMethodNotFoundError } from '../../../wallet-rpc/errors'
+import { WalletRpcError, WalletRpcInvalidParamsError } from '../../../wallet-rpc/errors'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
 import { LIQUID_WALLET_RPC_METHODS } from '../domain/LiquidRpc'
 import type { LiquidWalletAccount } from './backends/LiquidWalletBackend'
 import { createLiquidRpcRouter, type LiquidWalletRpcContext } from './createLiquidRpcRouter'
 import type { LiquidDappAccountScope } from './LiquidRpcContext'
+import { createProcessLiquidConfidentialTransaction } from './methods/processConfidentialTransaction'
 
 const [CHAIN] = createBuiltInLiquidChains()
 const ADDRESS = 'lq1qqconfidential'
@@ -16,6 +17,7 @@ const TARGET = { accountGroupId: 'account-group:1', accountGroupIndex: 0 } as co
 
 function router() {
   return createLiquidRpcRouter({
+    additionalMethods: [createProcessLiquidConfidentialTransaction({} as never)],
     http: { fetch: mock() as unknown as typeof fetch },
     identityBackend: {} as never,
     logger: { warn: mock() } as unknown as Logger,
@@ -68,15 +70,16 @@ describe('the methods the router serves', () => {
   })
 })
 
-describe('a Liquid method the router does not register', () => {
-  test('is refused as unsupported and is not offered', async () => {
+describe('a method registered beside the built-in ones', () => {
+  test('is offered, as one that asks, and serves its requests', async () => {
     const dispatcher = router()
     const method = LIQUID_WALLET_RPC_METHODS.PROCESS_CONFIDENTIAL_TRANSACTION
 
     const refusal = await rejectionOf(dispatcher.dispatch({ method, params: {} }, session()))
 
-    expect(refusal).toBeInstanceOf(WalletRpcMethodNotFoundError)
-    expect((refusal as WalletRpcError).data).toEqual({ method, reason: 'method_not_found' })
-    expect(dispatcher.methods).not.toContain(method)
+    expect(dispatcher.methods).toContain(method)
+    expect(dispatcher.readMethods).not.toContain(method)
+    expect(refusal).toBeInstanceOf(WalletRpcInvalidParamsError)
+    expect((refusal as WalletRpcError).data).toMatchObject({ reason: 'invalid_manifest_request' })
   })
 })

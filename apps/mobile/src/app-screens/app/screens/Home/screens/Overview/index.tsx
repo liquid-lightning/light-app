@@ -14,6 +14,7 @@ import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { AccountMenu } from './components/AccountMenu'
 import { BalanceSection } from './components/BalanceSection'
 import { ChainSelect } from './components/ChainSelect'
+import { ConnectedDappsMenu } from './components/ConnectedDappsMenu'
 import { TokenList } from './components/TokenList'
 
 export default function Overview() {
@@ -51,6 +52,7 @@ export default function Overview() {
               <UiLucideIcon as={QrCodeIcon} size={20} className='text-foreground' />
             </Button>
           </Link>
+          <ConnectedDappsMenu />
           <AccountMenu />
         </View>
       </View>

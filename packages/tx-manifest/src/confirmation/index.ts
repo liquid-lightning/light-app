@@ -4,7 +4,7 @@ import type { Ui } from '../document/schema'
 import { Refusal } from '../refusal'
 import type { ManifestReview } from '../review'
 import type { PlannedInput, ReviewedOutput } from '../review/types'
-import { describeBlinding } from '../transaction/blinding'
+import type { BlindingWord } from '../transaction/blinding'
 import type { PlannedIssuance } from '../transaction/issuance'
 import type { Scope } from '../values/scope'
 import { computed, fromDapp, map, type Origin, type Provenanced, verified } from './provenance'
@@ -15,7 +15,7 @@ export type NetEffect = {
 }
 
 export type BlindedAmount = {
-  decidedBy: Provenanced<string>
+  decidedBy: Provenanced<BlindingWord>
   id: Provenanced<string>
 }
 
@@ -32,7 +32,7 @@ export type FlowRow = {
 
 export type PublishedAmount = {
   id: Provenanced<string>
-  reason: Provenanced<string>
+  reason: Provenanced<BlindingWord>
 }
 
 export type ProgramRow = {
@@ -224,7 +224,7 @@ function blindedAmounts(review: ReviewedPlan): BlindedAmount[] {
   return review.outputs
     .filter(output => output.blinded)
     .map(output => ({
-      decidedBy: computed(describeBlinding(output.decidedBy)),
+      decidedBy: computed(output.decidedBy),
       id: fromDapp(output.id),
     }))
 }
@@ -234,7 +234,7 @@ function publishedAmounts(review: ReviewedPlan): PublishedAmount[] {
     .filter(output => output.decidedBy === 'spendable-change' || output.decidedBy === 'lone-output')
     .map(output => ({
       id: fromDapp(output.id),
-      reason: computed(describeBlinding(output.decidedBy)),
+      reason: computed(output.decidedBy),
     }))
 }
 

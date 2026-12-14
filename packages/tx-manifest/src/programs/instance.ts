@@ -25,14 +25,14 @@ export function resolveStatedFields(action: Action, scope: Scope): Record<string
   return stated
 }
 
-export function resolveCreatedInstance(
+export async function resolveCreatedInstance(
   action: Action,
   input: {
     contractSources: Record<string, string>
     hashProgram: HashProgram
     scope: Scope
   },
-): CreatedInstance {
+): Promise<CreatedInstance> {
   const declared = action.create_instance?.fields
 
   if (!declared) {
@@ -81,7 +81,7 @@ export function resolveCreatedInstance(
     for (const { compute, name } of ordered) {
       const withNewFields = { ...direct, ...settled }
       const scope = input.scope.withInstance(withNewFields).withParams(withNewFields)
-      const hash = hashComputedProgram(name, compute, scope, hashing)
+      const hash = await hashComputedProgram(name, compute, scope, hashing)
 
       next[name] = hash
       settled[name] = hash

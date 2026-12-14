@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Presets } from 'react-native-pulsar'
 
-import { SettingsMenuItem } from '@/app-screens/app/screens/Settings/components/SettingsMenuItem'
+import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { useSelectedLanguage } from '@/core'
 import { Language, resources } from '@/core/localization/resources'
 

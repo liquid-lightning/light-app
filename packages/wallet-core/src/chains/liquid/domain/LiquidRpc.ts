@@ -22,6 +22,8 @@ export type {
   LiquidGetUTXOsResult,
   LiquidGetWalletDescriptorParams,
   LiquidGetWalletDescriptorResult,
+  LiquidProcessConfidentialTransactionIssuance,
+  LiquidProcessConfidentialTransactionResult,
   LiquidSendTransferParams,
   LiquidSendTransferResult,
   LiquidTxOutCommitments,

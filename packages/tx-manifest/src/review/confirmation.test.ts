@@ -196,14 +196,14 @@ describe('what a person is told about a blinded amount', () => {
 
   test('when the protocol asked for it outright', async () => {
     expect(await blinded(saying(true))).toContainEqual({
-      decidedBy: 'this protocol asks for it to be blinded',
+      decidedBy: 'output',
       id: 'received_out',
     })
   })
 
   test("when nobody said anything and this network's own answer is to blind", async () => {
     expect(await blinded(saying(undefined))).toContainEqual({
-      decidedBy: 'nothing says otherwise and this network blinds an output by default',
+      decidedBy: 'chain',
       id: 'received_out',
     })
   })
@@ -212,7 +212,7 @@ describe('what a person is told about a blinded amount', () => {
     expect((await blinded(saying(false))).map(row => row.id)).not.toContain('received_out')
   })
 
-  test("the sentence is the wallet's and the name beside it is the dapp's", async () => {
+  test("the reason is the wallet's and the name beside it is the dapp's", async () => {
     const [row] = (await shown(saying(true))).blindedAmounts
 
     expect(row?.decidedBy.origin).toBe('computed')
@@ -245,21 +245,13 @@ describe('what a person is told about an amount this wallet published', () => {
 
   test('for change nothing sets the blinding of, which is what the whole corpus does', async () => {
     expect(await published(changeSaying(undefined))).toEqual([
-      {
-        id: 'fee_change',
-        reason:
-          'the protocol does not ask for the change to be blinded, so the amount stays explicit for the next action to spend',
-      },
+      { id: 'fee_change', reason: 'spendable-change' },
     ])
   })
 
   test('and for change the document declares none of and lets the wallet add', async () => {
     expect(await published(changeSaying('absent'))).toEqual([
-      {
-        id: 'change',
-        reason:
-          'the protocol does not ask for the change to be blinded, so the amount stays explicit for the next action to spend',
-      },
+      { id: 'change', reason: 'spendable-change' },
     ])
   })
 
@@ -269,7 +261,7 @@ describe('what a person is told about an amount this wallet published', () => {
     expect(model.publishedAmounts).toEqual([])
     expect(model.blindedAmounts.map(row => [row.id.value, row.decidedBy.value])).toContainEqual([
       'fee_change',
-      'this protocol asks for it to be blinded',
+      'output',
     ])
   })
 
@@ -285,7 +277,7 @@ describe('what a person is told about an amount this wallet published', () => {
     expect(model.publishedAmounts).toEqual([])
     expect(model.blindedAmounts.map(row => [row.id.value, row.decidedBy.value])).toContainEqual([
       'fee_change',
-      'every input amount is public, so one blinded output alone could be worked out from the other amounts; blinding the change as well keeps the outputs hidden',
+      'beside-lone-output',
     ])
   })
 })

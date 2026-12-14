@@ -1,13 +1,17 @@
 export type Blinding = 'blinded' | 'open'
 
-export type BlindingWord =
-  | 'beside-lone-output'
-  | 'chain'
-  | 'confidential-input'
-  | 'lone-output'
-  | 'output'
-  | 'spendable-change'
-  | 'unblindable'
+/** Why an output is blinded or left open: a closed set the app words for the person. */
+export const BLINDING_WORDS = [
+  'beside-lone-output',
+  'chain',
+  'confidential-input',
+  'lone-output',
+  'output',
+  'spendable-change',
+  'unblindable',
+] as const
+
+export type BlindingWord = (typeof BLINDING_WORDS)[number]
 
 export type BlindingDecision = {
   blinding: Blinding
@@ -49,40 +53,4 @@ function byPrecedence(input: { declared?: unknown }): BlindingDecision {
   }
 
   return { blinding: 'blinded', decidedBy: 'chain' }
-}
-
-export function describeBlinding(decidedBy: BlindingWord): string {
-  return sentenceFor(decidedBy)
-}
-
-function sentenceFor(word: BlindingWord): string {
-  switch (word) {
-    case 'confidential-input': {
-      return 'this action spends a blinded amount, and the network accepts that only if something it pays out is blinded too'
-    }
-
-    case 'beside-lone-output': {
-      return 'every input amount is public, so one blinded output alone could be worked out from the other amounts; blinding the change as well keeps the outputs hidden'
-    }
-
-    case 'lone-output': {
-      return 'every input amount is public and no other output is blinded, so this amount could be worked out from the other amounts anyway'
-    }
-
-    case 'output': {
-      return 'this protocol asks for it to be blinded'
-    }
-
-    case 'spendable-change': {
-      return 'the protocol does not ask for the change to be blinded, so the amount stays explicit for the next action to spend'
-    }
-
-    case 'unblindable': {
-      return "this output's own contract has to read the amount"
-    }
-
-    default: {
-      return 'nothing says otherwise and this network blinds an output by default'
-    }
-  }
 }

@@ -13,9 +13,11 @@ import { createLwkWalletBackend } from './adapters/lwk/createLwkWalletBackend'
 import { createLwkLiquidIdentityBackend } from './adapters/lwk/identity/createLwkLiquidIdentityBackend'
 import { createInlineScanClient } from './adapters/lwk/scan/createInlineScanClient'
 import type { SentTransactions } from './adapters/lwk/wallet/sentTransactions'
+import { processCtDependencies } from './adapters/processCtDependencies'
 import { createLiquidRpcRouter } from './application/createLiquidRpcRouter'
 import { liquidDappAccountAddress } from './application/dappAccountScope'
 import { liquidFeeRateReader, quoteTransferSpeeds, readSpeedRates } from './application/feeSpeeds'
+import { createProcessLiquidConfidentialTransaction } from './application/methods/processConfidentialTransaction'
 import { createLiquidChainIdentifier } from './chains/createLiquidChainIdentifier'
 import { LIQUID_CHAIN_GROUP_ID, type LiquidChainRecord } from './chains/LiquidChainRecord'
 import type { LiquidChainGroup } from './contract'
@@ -81,6 +83,11 @@ export function createLiquidChainGroup({
     sentTransactions,
   })
   const walletRpcDispatcher = createLiquidRpcRouter({
+    additionalMethods: [
+      createProcessLiquidConfidentialTransaction(
+        processCtDependencies({ http, lwk, sentTransactions }),
+      ),
+    ],
     http,
     identityBackend: createLwkLiquidIdentityBackend({ lwk }),
     logger,

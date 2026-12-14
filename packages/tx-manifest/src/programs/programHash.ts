@@ -10,23 +10,23 @@ export type ScriptHashOf = (input: {
   extraLeavesJson: string
   includeDebugSymbols: boolean
   source: string
-}) => string
+}) => string | Promise<string>
 
 export type HashProgram = (input: {
   argumentsJson: string
   extraLeavesJson: string
   source: string
-}) => string
+}) => Promise<string>
 
 export function createProgramHasher(
   scriptHashOf: ScriptHashOf,
   includeDebugSymbols: boolean,
 ): HashProgram {
-  return ({ argumentsJson, extraLeavesJson, source }) => {
+  return async ({ argumentsJson, extraLeavesJson, source }) => {
     let hash: string
 
     try {
-      hash = scriptHashOf({ argumentsJson, extraLeavesJson, includeDebugSymbols, source })
+      hash = await scriptHashOf({ argumentsJson, extraLeavesJson, includeDebugSymbols, source })
     } catch (error) {
       throw new Refusal(`the contract did not compile: ${String(error)}`)
     }

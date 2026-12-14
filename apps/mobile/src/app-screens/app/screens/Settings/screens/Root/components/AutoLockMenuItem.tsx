@@ -4,7 +4,7 @@ import { TimerIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SettingsMenuItem } from '@/app-screens/app/screens/Settings/components/SettingsMenuItem'
+import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import type { TranslationKey } from '@/core/localization/resources'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 

@@ -58,8 +58,8 @@ const chainGroupCopy = (t: TFunction) => ({
         description: t("Derive a shared secret between this account's identity and another party."),
       },
       processConfidentialTransaction: {
-        label: t('Process confidential transactions'),
-        description: t("Unblind confidential transactions with this account's blinding keys."),
+        label: t('Contract actions'),
+        description: t('Sign and send contract actions that spend from this account.'),
       },
     },
   } satisfies ChainGroupCopy<LiquidWalletRpcMethod>,

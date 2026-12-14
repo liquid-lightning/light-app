@@ -21,9 +21,9 @@ export function hashComputedProgram(
   compute: Compute,
   scope: Scope,
   hashing: ProgramHashing,
-): string {
+): Promise<string> {
   return Refusal.amend(
-    () => {
+    async () => {
       const { simf } = compute
 
       if (simf === undefined) {

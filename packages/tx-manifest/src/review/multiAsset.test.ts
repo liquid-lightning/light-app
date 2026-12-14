@@ -848,14 +848,7 @@ describe('change when the wallet funds an action from a blinded output', () => {
 
   test('blinds the change, because the network refuses a blinded input with no blinded output', async () => {
     expect(await mintFundedFrom(true)).toEqual({
-      blindedAmounts: [
-        {
-          decidedBy:
-            'this action spends a blinded amount, and the network accepts that only if ' +
-            'something it pays out is blinded too',
-          id: 'change_out',
-        },
-      ],
+      blindedAmounts: [{ decidedBy: 'confidential-input', id: 'change_out' }],
       change: expect.objectContaining({ blinded: true, decidedBy: 'confidential-input' }),
       publishedAmounts: [],
     })
@@ -865,13 +858,7 @@ describe('change when the wallet funds an action from a blinded output', () => {
     expect(await mintFundedFrom(false)).toEqual({
       blindedAmounts: [],
       change: expect.objectContaining({ blinded: false, decidedBy: 'spendable-change' }),
-      publishedAmounts: [
-        {
-          id: 'change_out',
-          reason:
-            'the protocol does not ask for the change to be blinded, so the amount stays explicit for the next action to spend',
-        },
-      ],
+      publishedAmounts: [{ id: 'change_out', reason: 'spendable-change' }],
     })
   })
 })

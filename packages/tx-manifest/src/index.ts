@@ -31,6 +31,7 @@ export { type Provenanced, computed, fromDapp, verified } from './confirmation/p
 
 export { type EncodeStateLeavesResult, encodeStateLeaves } from './programs/stateLeaves'
 export type { SelectableUtxo } from './transaction/coinSelection'
+export { BLINDING_WORDS, type BlindingWord } from './transaction/blinding'
 
 export {
   type ConstructRegistryEntry,

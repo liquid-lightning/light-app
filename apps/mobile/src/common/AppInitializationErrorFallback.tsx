@@ -1,10 +1,11 @@
 import { FileWarningIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import type { ViewProps } from 'react-native'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 
 import { cn } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiText } from '@/ui/UiText'
 
 type Props = {
   error: Error
@@ -26,12 +27,12 @@ export default function AppInitializationErrorFallback({
     >
       <UiLucideIcon as={FileWarningIcon} className='text-danger' />
 
-      <Text className='typography-h5 text-foreground mt-4 text-center'>
+      <UiText variant='headline-small' className='mt-4 text-center'>
         {t('Something went wrong.')}
-      </Text>
-      <Text className='typography-body1 text-textSecondary mt-4 text-center'>
+      </UiText>
+      <UiText variant='body-medium' className='text-muted mt-4 text-center'>
         {t('Please try again later.')}
-      </Text>
+      </UiText>
     </View>
   )
 }

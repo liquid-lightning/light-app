@@ -9,7 +9,7 @@ import { z } from 'zod'
 
 import { useGeneratedPhrase } from '@/app-screens/onboarding/components/GeneratedPhraseProvider'
 import { OnboardingPage } from '@/app-screens/onboarding/components/OnboardingPage'
-import { PHRASE_WORD_INPUT_PROPS } from '@/app-screens/onboarding/phrase-word-input-props'
+import { PHRASE_WORD_INPUT_PROPS } from '@/common/RecoveryPhrase/phrase-word-input-props'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 

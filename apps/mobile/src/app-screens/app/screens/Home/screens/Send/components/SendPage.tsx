@@ -5,7 +5,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useAppPaddings } from '@/theme/utils'
 
 type Props = PropsWithChildren<{
-  /** The step's actions, kept at the bottom and above the keyboard. */
+  /** The step's actions, right after the content and above the keyboard. */
   footer: ReactNode
 }>
 
@@ -18,11 +18,12 @@ export function SendPage({ footer, children }: Props) {
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps='handled'
-        // The system insets the content by the header, the safe area and the tab bar.
+        // The system insets the content by the header, the safe area and the tab
+        // bar, outside the content: content stretched to the screen's height
+        // would overflow it by those insets, so the actions follow the content.
         contentInsetAdjustmentBehavior='automatic'
         style={{ flex: 1 }}
         contentContainerStyle={{
-          flexGrow: 1,
           gap: 24,
           paddingTop: 16,
           paddingBottom: 16,
@@ -31,7 +32,7 @@ export function SendPage({ footer, children }: Props) {
         }}
       >
         {children}
-        <View className='mt-auto gap-3'>{footer}</View>
+        <View className='gap-3'>{footer}</View>
       </KeyboardAwareScrollView>
     </View>
   )

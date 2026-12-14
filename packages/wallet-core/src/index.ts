@@ -33,17 +33,25 @@ export type * from './chains/types'
 export type { ChainGroupId, ChainId, ChainRecord } from './chains/ChainRecord'
 export type * from './chains/PortfolioView'
 export {
+  isBuiltInLiquidChainId,
   LIQUID_MAINNET_CHAIN_ID,
   LIQUID_REGTEST_CHAIN_ID,
   LIQUID_TESTNET_CHAIN_ID,
 } from './chains/liquid/domain/LiquidChain'
-export { LIQUID_CHAIN_GROUP_ID } from './chains/liquid/chains/LiquidChainRecord'
+export {
+  LIQUID_CHAIN_BACKENDS,
+  LIQUID_CHAIN_GROUP_ID,
+  LIQUID_NETWORK_KINDS,
+  parseLiquidChainRecord,
+} from './chains/liquid/chains/LiquidChainRecord'
 export type {
   LiquidChainBackend,
   LiquidChainRecord,
   LiquidChainSettings,
+  LiquidHttpHeader,
   LiquidNetworkKind,
 } from './chains/liquid/chains/LiquidChainRecord'
+export { createCustomLiquidChainRecord } from './chains/liquid/chains/createBuiltInLiquidChains'
 export { isLiquidAssetMetadata } from './chains/liquid/domain/LiquidAsset'
 export type { LiquidAssetMetadata } from './chains/liquid/domain/LiquidAsset'
 export { liquidExplorerAssetUrl } from './chains/liquid/presentation/liquidExplorerAssetUrl'

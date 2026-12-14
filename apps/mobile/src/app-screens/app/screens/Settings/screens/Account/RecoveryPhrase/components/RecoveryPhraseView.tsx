@@ -1,0 +1,82 @@
+import { router } from 'expo-router'
+import { Button } from 'heroui-native'
+import { CopyIcon, EyeIcon, EyeOffIcon } from 'lucide-react-native'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
+
+import { PhraseWordGrid } from '@/common/RecoveryPhrase/PhraseWordGrid'
+import { useSensitiveClipboard } from '@/common/RecoveryPhrase/use-sensitive-clipboard'
+import { emitter } from '@/core'
+import { logger } from '@/core/logging'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiText } from '@/ui/UiText'
+
+import { RecoveryPhrasePage } from './RecoveryPhrasePage'
+
+const log = logger.child({ module: 'recovery-phrase' })
+
+type Props = {
+  phrase: string
+}
+
+/** The revealed phrase, still hidden until the user shows it. */
+export function RecoveryPhraseView({ phrase }: Props) {
+  const { t } = useTranslation()
+  const copySensitiveText = useSensitiveClipboard()
+  // Hidden against shoulder surfing until the user asks to see it.
+  const [isHidden, setIsHidden] = useState(true)
+
+  const words = phrase.trim().split(/\s+/u)
+
+  const copyPhrase = async () => {
+    try {
+      await copySensitiveText(phrase)
+
+      void emitter.emit('success', {
+        message: t('Phrase copied. The clipboard clears in a minute.'),
+      })
+    } catch (error) {
+      log.error('Copying the recovery phrase failed', error)
+
+      void emitter.emit('error', { message: t("Couldn't copy the phrase.") })
+    }
+  }
+
+  return (
+    <RecoveryPhrasePage
+      footer={
+        <Button size='lg' onPress={() => router.back()}>
+          {t('Done')}
+        </Button>
+      }
+    >
+      <UiText variant='body-medium' className='text-muted'>
+        {t(
+          "Never share the phrase. Anyone with the phrase controls the funds, and without the phrase a lost wallet can't be recovered.",
+        )}
+      </UiText>
+
+      <PhraseWordGrid words={words} isHidden={isHidden} />
+
+      <View className='flex-row gap-3'>
+        <Button variant='secondary' className='flex-1' onPress={() => void copyPhrase()}>
+          <UiLucideIcon as={CopyIcon} size={16} className='text-foreground' />
+          <Button.Label>{t('Copy phrase')}</Button.Label>
+        </Button>
+        <Button
+          variant='secondary'
+          isIconOnly
+          accessibilityLabel={isHidden ? t('Show phrase') : t('Hide phrase')}
+          onPress={() => setIsHidden(!isHidden)}
+        >
+          <UiLucideIcon
+            as={isHidden ? EyeOffIcon : EyeIcon}
+            size={18}
+            className='text-foreground'
+          />
+        </Button>
+      </View>
+    </RecoveryPhrasePage>
+  )
+}

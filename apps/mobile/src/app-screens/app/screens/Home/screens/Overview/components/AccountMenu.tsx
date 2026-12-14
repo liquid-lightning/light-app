@@ -5,11 +5,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { walletMutations } from '@/api/modules/wallet'
+import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { emitter } from '@/core'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
-
-import { RenameAccountDialog } from './RenameAccountDialog'
 
 export function AccountMenu() {
   const { t } = useTranslation()

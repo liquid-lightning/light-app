@@ -53,11 +53,30 @@ export enum UserActionsInLocalAuth {
   NeedToUnlock = 'need-to-unlock',
 }
 
+/** How a biometric prompt ended, for unlocking and for confirming alike. */
+export enum BiometricAuthResults {
+  Succeeded = 'succeeded',
+  Cancelled = 'cancelled',
+  Failed = 'failed',
+}
+
+// The system prompt's outcome, before the caller decides what success does.
+async function promptBiometrics(promptMessage?: string): Promise<BiometricAuthResults> {
+  const result = await authenticateAsync({ promptMessage })
+
+  if (result.success) return BiometricAuthResults.Succeeded
+
+  return CANCELLED_AUTH_ERRORS.includes(result.error)
+    ? BiometricAuthResults.Cancelled
+    : BiometricAuthResults.Failed
+}
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 export const MAX_ATTEMPTS = 5
 // After MAX_FAILED_ATTEMPTS exhausted cycles the app is permanently locked.
-// Lock durations escalate: 1 min → 2 min → 3 min → permanent (4th cycle).
+// Lock durations escalate: 1 min → 2 min → 3 min → permanent (4th cycle),
+// see getFailedAttemptState.
 const MAX_FAILED_ATTEMPTS = 4
 const LOCK_DURATION_PER_CYCLE = 60_000 // 1 minute
 
@@ -68,12 +87,20 @@ const CANCELLED_AUTH_ERRORS: LocalAuthenticationError[] = [
   'system_cancel',
 ]
 
-const UNLOCKED_STATE = {
-  lockStatus: AppLockStatuses.Unlocked,
+// The passcode attempt counter and its lockout. Unlocking and confirming share
+// it, so a sensitive action cannot be used to guess around the lockscreen.
+const INITIAL_ATTEMPT_STATE = {
   attemptsLeft: MAX_ATTEMPTS,
   failedAttempts: 0,
   lockDeadline: null as number | null,
   isPermanentlyLocked: false,
+}
+
+type AttemptState = typeof INITIAL_ATTEMPT_STATE
+
+const UNLOCKED_STATE = {
+  lockStatus: AppLockStatuses.Unlocked,
+  ...INITIAL_ATTEMPT_STATE,
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -94,6 +121,34 @@ const getRawBiometricStatus = async (): Promise<BiometricStatuses> => {
   }
 
   return BiometricStatuses.NotSet
+}
+
+// One wrong passcode. A cycle ends when its attempts run out: cycles 1-3 lock
+// for 1, 2 and 3 minutes, the MAX_FAILED_ATTEMPTS-th locks permanently.
+function getFailedAttemptState(attemptsLeft: number, failedAttempts: number): AttemptState {
+  const nextAttemptsLeft = attemptsLeft - 1
+
+  if (nextAttemptsLeft > 0) {
+    return { ...INITIAL_ATTEMPT_STATE, attemptsLeft: nextAttemptsLeft, failedAttempts }
+  }
+
+  const nextFailedAttempts = failedAttempts + 1
+
+  if (nextFailedAttempts >= MAX_FAILED_ATTEMPTS) {
+    return {
+      attemptsLeft: 0,
+      failedAttempts: nextFailedAttempts,
+      lockDeadline: null,
+      isPermanentlyLocked: true,
+    }
+  }
+
+  return {
+    attemptsLeft: 0,
+    failedAttempts: nextFailedAttempts,
+    lockDeadline: Date.now() + LOCK_DURATION_PER_CYCLE * nextFailedAttempts,
+    isPermanentlyLocked: false,
+  }
 }
 
 // Pure function — deduplicates the decision tree used by multiple hooks.
@@ -190,13 +245,10 @@ const useLocalAuthStore = create(
         setBiometricAuthTypes: (biometricAuthTypes: AuthenticationType[]) =>
           setState({ biometricAuthTypes }),
         setLockStatus: (lockStatus: AppLockStatuses) => setState({ lockStatus }),
-        setLockState: (lockState: {
-          lockStatus: AppLockStatuses
-          attemptsLeft: number
-          failedAttempts: number
-          lockDeadline: number | null
-          isPermanentlyLocked: boolean
-        }) => setState(lockState),
+        setLockState: (lockState: { lockStatus: AppLockStatuses } & AttemptState) =>
+          setState(lockState),
+        // The attempt counter alone, leaving the lock status as it is.
+        setAttemptState: (attemptState: AttemptState) => setState(attemptState),
         // Bug fix: old code did attemptsLeft + 1 (= 0 + 1 = 1). Reset to MAX_ATTEMPTS instead.
         resetLockDeadline: () => setState({ lockDeadline: null, attemptsLeft: MAX_ATTEMPTS }),
         setHasHydrated: (value: boolean) => setState({ _hasHydrated: value }),
@@ -353,39 +405,9 @@ const useTryUnlockWithPasscode = () => {
         return true
       }
 
-      const nextAttemptsLeft = attemptsLeft - 1
-
-      if (nextAttemptsLeft === 0) {
-        const nextFailedAttempts = failedAttempts + 1
-
-        if (nextFailedAttempts >= MAX_FAILED_ATTEMPTS) {
-          setLockState({
-            lockStatus: AppLockStatuses.Locked,
-            attemptsLeft: 0,
-            failedAttempts: nextFailedAttempts,
-            lockDeadline: null,
-            isPermanentlyLocked: true,
-          })
-          return false
-        }
-
-        // Escalating timed lock: cycle 1 → 1 min, cycle 2 → 2 min, cycle 3 → 3 min
-        setLockState({
-          lockStatus: AppLockStatuses.Locked,
-          attemptsLeft: 0,
-          failedAttempts: nextFailedAttempts,
-          lockDeadline: Date.now() + LOCK_DURATION_PER_CYCLE * nextFailedAttempts,
-          isPermanentlyLocked: false,
-        })
-        return false
-      }
-
       setLockState({
         lockStatus: AppLockStatuses.Locked,
-        attemptsLeft: nextAttemptsLeft,
-        failedAttempts,
-        lockDeadline: null,
-        isPermanentlyLocked: false,
+        ...getFailedAttemptState(attemptsLeft, failedAttempts),
       })
       return false
     },
@@ -400,13 +422,12 @@ const useSkipBiometricsSetup = () => useLocalAuthStore(state => state.disableBio
 const useTryUnlockWithBiometrics = () => {
   const setLockState = useLocalAuthStore(state => state.setLockState)
 
-  return useCallback(async (): Promise<boolean> => {
-    const result = await authenticateAsync()
+  return useCallback(async (): Promise<BiometricAuthResults> => {
+    const result = await promptBiometrics()
 
-    if (!result.success) return false
+    if (result === BiometricAuthResults.Succeeded) setLockState(UNLOCKED_STATE)
 
-    setLockState(UNLOCKED_STATE)
-    return true
+    return result
   }, [setLockState])
 }
 
@@ -415,6 +436,39 @@ const useTryUnlockWithBiometrics = () => {
 /** Requires local auth again; the wallet session locks alongside (wallet-session store). */
 function lockLocalAuth() {
   useLocalAuthStore.getState().setLockStatus(AppLockStatuses.Locked)
+}
+
+/**
+ * Checks the passcode before a sensitive action. A wrong one counts toward the
+ * lockscreen's attempts and lockout, a right one resets them, and neither
+ * touches the lock status: confirming never locks or unlocks the app.
+ *
+ * Throws when no passcode is stored (see `verifyPasscode`); that is not an attempt.
+ */
+async function confirmWithPasscode(value: string): Promise<boolean> {
+  const isCorrect = await verifyPasscode(value)
+  // Read after the slow derivation, so an attempt made meanwhile is not lost.
+  const { attemptsLeft, failedAttempts, setAttemptState } = useLocalAuthStore.getState()
+
+  setAttemptState(
+    isCorrect ? INITIAL_ATTEMPT_STATE : getFailedAttemptState(attemptsLeft, failedAttempts),
+  )
+
+  return isCorrect
+}
+
+/**
+ * The system biometric prompt before a sensitive action. Success resets the
+ * passcode attempts, as a biometric unlock does; the lock status stays as it is.
+ */
+async function confirmWithBiometrics(promptMessage: string): Promise<BiometricAuthResults> {
+  const result = await promptBiometrics(promptMessage)
+
+  if (result === BiometricAuthResults.Succeeded) {
+    useLocalAuthStore.getState().setAttemptState(INITIAL_ATTEMPT_STATE)
+  }
+
+  return result
 }
 
 /** Forgets the passcode, the configured methods and the failed-attempt state. */
@@ -472,6 +526,8 @@ export const localAuthStore = {
 
   lockLocalAuth,
   resetLocalAuth,
+  confirmWithPasscode,
+  confirmWithBiometrics,
 
   useInitLocalAuthStore,
   useCheckLockDeadline,

@@ -1,16 +1,25 @@
 import {
   pendingTransfersStorageKey,
   type AccountGroupId,
+  type AccountsState,
   type ActivityPage,
+  type AddChainInput,
   type ChainId,
+  type CreateAccountInput,
   type EstimateMaxSendInput,
+  type ImportAccountInput,
   type InspectTransferInput,
   type PortfolioSnapshot,
+  type RemoveAccountInput,
+  type RemoveChainInput,
+  type RemoveWalletInput,
   type RenameAccountInput,
+  type RevealRecoveryPhraseInput,
   type SendTransferInput,
   type SetSelectedAccountInput,
   type SetSelectedChainInput,
   type TransferQuote,
+  type UpdateChainInput,
 } from '@repo/wallet-core'
 import {
   type InfiniteData,
@@ -76,6 +85,34 @@ function invalidateSyncedData(scope: WalletScope) {
  */
 export function parseRecipientAddress(value: string) {
   return walletCore.liquid.wallet.parseAddress(value)
+}
+
+/**
+ * The recovery phrase of an account's wallet. The caller confirms local auth
+ * first; the phrase is never cached and lives only in the screen showing it.
+ */
+export function revealRecoveryPhrase(input: RevealRecoveryPhraseInput) {
+  return walletCore.accounts.revealRecoveryPhrase(input)
+}
+
+// Creating, importing or removing accounts can move the selection, and every
+// scoped query reads the core's current selection: in-flight ones are dropped
+// before it changes, and the accounts list comes from the returned state.
+function writeAccountsState(state: AccountsState) {
+  if (!walletCore.session.getStatus().isUnlocked) return
+
+  queryClient.setQueryData(walletQueries.accounts().queryKey, state)
+}
+
+// A removed account's (or wallet's) data leaves the cache with it. Scoped keys
+// carry the account group id right after their list label.
+function removeAccountGroupQueries(accountGroupIds: readonly AccountGroupId[]) {
+  const removed = new Set<unknown>(accountGroupIds)
+
+  queryClient.removeQueries({
+    queryKey: walletKeys.all,
+    predicate: query => removed.has(query.queryKey[2]),
+  })
 }
 
 export const walletQueries = {
@@ -157,7 +194,7 @@ export const walletMutations = {
       onSuccess: state => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
-        queryClient.setQueryData(walletKeys.accounts(), state)
+        queryClient.setQueryData(walletQueries.accounts().queryKey, state)
       },
     }),
   // The core emits no event for a rename.
@@ -168,7 +205,57 @@ export const walletMutations = {
       onSuccess: state => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
-        queryClient.setQueryData(walletKeys.accounts(), state)
+        queryClient.setQueryData(walletQueries.accounts().queryKey, state)
+      },
+    }),
+  // Derives the next account from the selected account's wallet and selects it.
+  createAccount: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'create-account'] as const,
+      mutationFn: (input: CreateAccountInput) => walletCore.accounts.createAccount(input),
+      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
+      onSuccess: writeAccountsState,
+    }),
+  // Adds an account from another recovery phrase and selects it. The phrase is
+  // this mutation's variable: the mutation leaves the cache as soon as no form
+  // observes it, and a failed form resets it.
+  importAccount: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'import-account'] as const,
+      mutationFn: (input: ImportAccountInput) => walletCore.accounts.importAccount(input),
+      gcTime: 0,
+      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
+      onSuccess: writeAccountsState,
+    }),
+  removeAccount: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'remove-account'] as const,
+      mutationFn: (input: RemoveAccountInput) => walletCore.accounts.removeAccount(input),
+      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
+      onSuccess: (state, { accountGroupId }) => {
+        writeAccountsState(state)
+        removeAccountGroupQueries([accountGroupId])
+      },
+    }),
+  // Removes every account of the wallet and erases its recovery phrase.
+  forgetWallet: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'forget-wallet'] as const,
+      mutationFn: (input: RemoveWalletInput) => walletCore.accounts.removeWallet(input),
+      onMutate: async ({ walletId }) => {
+        await queryClient.cancelQueries({ queryKey: walletKeys.all })
+
+        const before = queryClient.getQueryData(walletQueries.accounts().queryKey)
+
+        return {
+          removedIds: (before?.accountGroups ?? [])
+            .filter(group => group.walletId === walletId)
+            .map(group => group.id),
+        }
+      },
+      onSuccess: (state, _input, context) => {
+        writeAccountsState(state)
+        removeAccountGroupQueries(context.removedIds)
       },
     }),
   selectChain: () =>
@@ -180,7 +267,50 @@ export const walletMutations = {
       onSuccess: state => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
-        queryClient.setQueryData(walletKeys.chains(), state)
+        queryClient.setQueryData(walletQueries.chains().queryKey, state)
+      },
+    }),
+  // Adding or editing a network emits no core event: the cache takes the
+  // returned state. Editing the selected network changes how its data is read.
+  addChain: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'add-chain'] as const,
+      mutationFn: (input: AddChainInput) => walletCore.chains.addChain(input),
+      onSuccess: state => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        queryClient.setQueryData(walletQueries.chains().queryKey, state)
+      },
+    }),
+  updateChain: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'update-chain'] as const,
+      mutationFn: (input: UpdateChainInput) => walletCore.chains.updateChain(input),
+      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
+      onSuccess: (state, { chain }) => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        queryClient.setQueryData(walletQueries.chains().queryKey, state)
+        queryClient.removeQueries({
+          queryKey: walletKeys.all,
+          predicate: query => query.queryKey[3] === chain.id,
+        })
+      },
+    }),
+  // Removing the selected network moves the selection back to a built-in one.
+  removeChain: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'remove-chain'] as const,
+      mutationFn: (input: RemoveChainInput) => walletCore.chains.removeChain(input),
+      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
+      onSuccess: (state, { chainId }) => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        queryClient.setQueryData(walletQueries.chains().queryKey, state)
+        queryClient.removeQueries({
+          queryKey: walletKeys.all,
+          predicate: query => query.queryKey[3] === chainId,
+        })
       },
     }),
   // Resolves once the forced sync settles; a failed sync is in the snapshot's

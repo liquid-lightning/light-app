@@ -2,6 +2,7 @@ import { Stack } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
 import { HomeProvider } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
 
 // A deep link into an asset or the activity still has the overview underneath.
 export const unstable_settings = { initialRouteName: 'index' }
@@ -13,7 +14,13 @@ export default function HomeLayout() {
 
   return (
     <HomeProvider>
-      <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
+      <Stack
+        screenOptions={{
+          headerBackButtonDisplayMode: 'minimal',
+          headerShadowVisible: false,
+          headerTitle: ({ children }) => <UiStackHeaderTitle>{children}</UiStackHeaderTitle>,
+        }}
+      >
         <Stack.Screen name='index' options={{ headerShown: false }} />
         <Stack.Screen name='activity' options={{ title: t('Activity') }} />
         <Stack.Screen name='receive' options={{ title: t('Receive') }} />

@@ -7,12 +7,11 @@ import { View } from 'react-native'
 
 import { useGeneratedPhrase } from '@/app-screens/onboarding/components/GeneratedPhraseProvider'
 import { OnboardingPage } from '@/app-screens/onboarding/components/OnboardingPage'
+import { PhraseWordGrid } from '@/common/RecoveryPhrase/PhraseWordGrid'
+import { useSensitiveClipboard } from '@/common/RecoveryPhrase/use-sensitive-clipboard'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { UiText } from '@/ui/UiText'
-
-import { PhraseWordGrid } from './components/PhraseWordGrid'
-import { useSensitiveClipboard } from './hooks/use-sensitive-clipboard'
 
 const log = logger.child({ module: 'create-phrase' })
 

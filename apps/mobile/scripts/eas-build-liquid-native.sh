@@ -16,10 +16,64 @@ echo "=====> liquid-native: building for $PLATFORM"
 
 # The default upload carries the submodules as they are in the working tree; a
 # checkout from Git (CI, `cli.requireCommit`) leaves them empty.
-if [[ ! -f "$PACKAGE_DIR/vendor/lwk/Cargo.toml" || ! -f "$PACKAGE_DIR/vendor/smplx/Cargo.toml" ]]; then
-  echo "=====> liquid-native: initializing the LWK and Simplex submodules"
-  git -C "$REPO_ROOT" submodule update --init packages/liquid-native/vendor/lwk packages/liquid-native/vendor/smplx
+if [[ ! -f "$PACKAGE_DIR/vendor/lwk/Cargo.toml" || ! -f "$PACKAGE_DIR/vendor/smplx/Cargo.toml" || ! -f "$PACKAGE_DIR/vendor/ember-client/Cargo.toml" ]]; then
+  echo "=====> liquid-native: initializing the LWK, Simplex and ember-client submodules"
+  git -C "$REPO_ROOT" submodule update --init packages/liquid-native/vendor/lwk packages/liquid-native/vendor/smplx packages/liquid-native/vendor/ember-client
 fi
+
+# ember-client's build script compiles its gRPC protos with protoc. Their
+# proto3 `optional` fields need protoc 3.15 or newer, which many distribution
+# packages are not, so a pinned official release is installed when needed.
+PROTOC_VERSION="31.1"
+
+protoc_is_recent() {
+  local version major minor
+  version="$("$1" --version 2> /dev/null | awk '{print $2}')" || return 1
+  major="${version%%.*}"
+  minor="${version#*.}"
+  minor="${minor%%.*}"
+  [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] || return 1
+  ((major > 3 || (major == 3 && minor >= 15)))
+}
+
+if [[ -n "${PROTOC:-}" ]] && protoc_is_recent "$PROTOC"; then
+  :
+elif command -v protoc > /dev/null 2>&1 && protoc_is_recent "$(command -v protoc)"; then
+  PROTOC="$(command -v protoc)"
+else
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64)
+      PROTOC_ASSET="linux-x86_64"
+      PROTOC_SHA256="96553041f1a91ea0efee963cb16f462f5985b4d65365f3907414c360044d8065"
+      ;;
+    Darwin-arm64)
+      PROTOC_ASSET="osx-aarch_64"
+      PROTOC_SHA256="4aeea0a34b0992847b03a8489a8dbedf3746de01109b74cc2ce9b6888a901ed9"
+      ;;
+    Darwin-x86_64)
+      PROTOC_ASSET="osx-x86_64"
+      PROTOC_SHA256="485e87088b18614c25a99b1c0627918b3ff5b9fde54922fb1c920159fab7ba29"
+      ;;
+    *)
+      echo "liquid-native: no pinned protoc for $(uname -s)-$(uname -m)" >&2
+      exit 1
+      ;;
+  esac
+  echo "=====> liquid-native: installing protoc $PROTOC_VERSION ($PROTOC_ASSET)"
+  PROTOC_DIR="$(mktemp -d)"
+  PROTOC_ZIP="$PROTOC_DIR/protoc.zip"
+  curl --proto '=https' --tlsv1.2 -sSfL --retry 3 -o "$PROTOC_ZIP" \
+    "https://github.com/protocolbuffers/protobuf/releases/download/v$PROTOC_VERSION/protoc-$PROTOC_VERSION-$PROTOC_ASSET.zip"
+  if command -v sha256sum > /dev/null 2>&1; then
+    echo "$PROTOC_SHA256  $PROTOC_ZIP" | sha256sum -c -
+  else
+    echo "$PROTOC_SHA256  $PROTOC_ZIP" | shasum -a 256 -c -
+  fi
+  unzip -q "$PROTOC_ZIP" -d "$PROTOC_DIR"
+  PROTOC="$PROTOC_DIR/bin/protoc"
+fi
+export PROTOC
+echo "=====> liquid-native: using $("$PROTOC" --version) at $PROTOC"
 
 if ! command -v rustup > /dev/null 2>&1; then
   echo "=====> liquid-native: installing rustup"

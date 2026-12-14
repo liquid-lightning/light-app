@@ -14,6 +14,7 @@ import {
 import { createBuiltInLiquidChains } from './chains/liquid/chains/createBuiltInLiquidChains'
 import { createLiquidChainGroup } from './chains/liquid/createLiquidChainGroup'
 import { createLiquidChainGroupDapps } from './chains/liquid/createLiquidChainGroupDapps'
+import { createLiquidChainGroupLightning } from './chains/liquid/lightning/createLiquidChainGroupLightning'
 import { createLiquidAccounts } from './chains/liquid/services/accounts'
 import {
   createLiquidPortfolio,
@@ -35,6 +36,9 @@ import {
   createKeyManagerStore,
   keyManagerJsonStoreOptions,
 } from './key-manager/storage/keyManagerStore'
+import type { LightningSetup } from './lightning/contract'
+import { createLightningService, type LightningService } from './lightning/createLightningService'
+import { createLightningNodeRecords, createLightningNodesStore } from './lightning/nodeRecords'
 import type {
   Clock,
   CryptoPort,
@@ -55,6 +59,11 @@ export type CreateWalletCoreInput = {
   clock: Clock
   crypto: CryptoPort
   http: Http
+  /**
+   * The Lightning provider and where it runs per chain. Absent: no chain offers Lightning
+   * (`lightning.availability` answers `no-service-for-chain`).
+   */
+  lightning?: LightningSetup
   /** Unencrypted settings and the encrypted vault records (MMKV in the app). */
   kv: KeyValueStore
   logger: Logger
@@ -88,7 +97,7 @@ export type WalletCore = {
   pendingTransfers: PendingTransfersStore
   /**
    * State changes: `accountsChanged` on unlock, lock and account edits; `chainChanged`;
-   * `dappSessionsUpdated`; …
+   * `dappSessionsUpdated`; `lightningChanged`; …
    */
   events: Pick<WalletEvents, 'on'>
   /**
@@ -104,6 +113,11 @@ export type WalletCore = {
   dapps: DappProvider
   /** Connected dapps, as the wallet's settings show and edit them. */
   dappSessions: DappSessions
+  /**
+   * Lightning per (account, chain), on chains whose group offers it. Connections close on lock
+   * and `suspend()` except during a payment; emits `lightningChanged`.
+   */
+  lightning: LightningService
 }
 
 export function createWalletCore({
@@ -111,6 +125,7 @@ export function createWalletCore({
   crypto,
   http,
   kv,
+  lightning: lightningSetup,
   logger,
   lwk,
   secureKeys,
@@ -187,6 +202,28 @@ export function createWalletCore({
       }))
     ).accountModel
   const chains = createChainsService({ chainGroups: [chainGroup], chainStore, events })
+  const lightning = createLightningService({
+    chainGroups: [
+      {
+        ...chainGroup,
+        lightning:
+          lightningSetup &&
+          createLiquidChainGroupLightning({
+            ...lightningSetup,
+            accounts: liquidAccounts,
+            chainGroup,
+            lwk,
+          }),
+      },
+    ],
+    clock,
+    crypto,
+    events,
+    listChains: async () => (await chains.getState()).chains,
+    logger,
+    onLocked: session.onLocked,
+    records: createLightningNodeRecords(createLightningNodesStore(vault.storage)),
+  })
   const dappChains = createDappChains({
     chainGroups: [
       {
@@ -218,7 +255,12 @@ export function createWalletCore({
       crypto,
       events,
       keyManager,
-      purgeAccountPortfolio: portfolio.purgeAccountPortfolio,
+      purgeAccount: async accountGroupId => {
+        await Promise.all([
+          portfolio.purgeAccountPortfolio(accountGroupId),
+          lightning.purgeAccount(accountGroupId),
+        ])
+      },
     }),
     chains,
     confirmations: confirmationQueue.confirmations,
@@ -232,6 +274,7 @@ export function createWalletCore({
       waitForUnlock: confirmationQueue.waitForUnlock,
     }),
     events,
+    lightning: lightning.service,
     liquid: {
       portfolio,
       wallet: createLiquidWallet({

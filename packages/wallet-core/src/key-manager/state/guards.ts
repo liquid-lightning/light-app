@@ -10,7 +10,7 @@ const prefixedIdSchema = (prefix: string) => z.string().refine(value => value.st
 
 const keySourceIdSchema = prefixedIdSchema('key-source:')
 const walletIdSchema = prefixedIdSchema('wallet:')
-const accountGroupIdSchema = prefixedIdSchema('account-group:')
+export const accountGroupIdSchema = prefixedIdSchema('account-group:')
 const chainAccountIdSchema = prefixedIdSchema('chain-account:')
 const addressIdSchema = prefixedIdSchema('address:')
 const dappSessionIdSchema = prefixedIdSchema('dapp-session:')

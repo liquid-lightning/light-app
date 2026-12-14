@@ -4,3 +4,6 @@
 [submodule "packages/liquid-native/vendor/smplx"]
 	path = packages/liquid-native/vendor/smplx
 	url = https://github.com/BlockstreamResearch/smplx.git
+[submodule "packages/liquid-native/vendor/ember-client"]
+	path = packages/liquid-native/vendor/ember-client
+	url = https://github.com/liquid-lightning/ember-client.git

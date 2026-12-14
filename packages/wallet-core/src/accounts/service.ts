@@ -22,8 +22,8 @@ import type {
 export type AccountsServiceDependencies = AccountRegistryDependencies & {
   events: WalletEvents
   keyManager: Pick<KeyManagerStore, 'getUnlockedState' | 'updateUnlockedState'>
-  /** Drops the cached portfolio of a removed account group. */
-  purgeAccountPortfolio: (accountGroupId: AccountGroupId) => Promise<void>
+  /** Drops what the wallet keeps of a removed account group outside the key manager. */
+  purgeAccount: (accountGroupId: AccountGroupId) => Promise<void>
 }
 
 /** Account-model operations of the unlocked wallet (was the extension's internal accounts RPC). */
@@ -51,7 +51,7 @@ function readAccountsState(model: AccountModelState): AccountsState {
 }
 
 export function createAccountsService(dependencies: AccountsServiceDependencies): AccountsService {
-  const { clock, events, keyManager, purgeAccountPortfolio } = dependencies
+  const { clock, events, keyManager, purgeAccount } = dependencies
   const registryDependencies: AccountRegistryDependencies = {
     clock,
     crypto: dependencies.crypto,
@@ -154,7 +154,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
         return { ...current, accountModel }
       })
 
-      await purgeAccountPortfolio(accountGroupId)
+      await purgeAccount(accountGroupId)
 
       events.emit('accountsChanged')
 
@@ -175,7 +175,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
         removeWalletFromKeyManagerState(current, { walletId }, registryDependencies),
       )
 
-      await Promise.all(removedAccountGroupIds.map(id => purgeAccountPortfolio(id)))
+      await Promise.all(removedAccountGroupIds.map(id => purgeAccount(id)))
 
       events.emit('accountsChanged')
 

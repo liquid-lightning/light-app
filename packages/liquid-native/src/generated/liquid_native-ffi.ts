@@ -332,6 +332,16 @@ const DEFINITIONS = {
       ret: FfiType.Void,
       hasRustCallStatus: true,
     },
+    "uniffi_liquid_native_fn_clone_embernode": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: true,
+    },
+    "uniffi_liquid_native_fn_free_embernode": {
+      args: [FfiType.Handle],
+      ret: FfiType.Void,
+      hasRustCallStatus: true,
+    },
     "uniffi_liquid_native_fn_clone_esploraclient": {
       args: [FfiType.Handle],
       ret: FfiType.Handle,
@@ -682,6 +692,26 @@ const DEFINITIONS = {
       ret: FfiType.RustBuffer,
       hasRustCallStatus: true,
     },
+    "uniffi_liquid_native_fn_func_ember_auth_node_id": {
+      args: [FfiType.RustBuffer],
+      ret: FfiType.RustBuffer,
+      hasRustCallStatus: true,
+    },
+    "uniffi_liquid_native_fn_func_ember_connect": {
+      args: [FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_func_ember_recover": {
+      args: [FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_func_ember_register": {
+      args: [FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
     "uniffi_liquid_native_fn_func_smplx_estimate_strict_fee": {
       args: [FfiType.Handle, FfiType.RustBuffer, FfiType.Float32],
       ret: FfiType.Handle,
@@ -826,6 +856,216 @@ const DEFINITIONS = {
       args: [FfiType.Handle],
       ret: FfiType.RustBuffer,
       hasRustCallStatus: true,
+    },
+    "uniffi_liquid_native_fn_method_embernode_asset_balances": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_check_message": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_claim_faucet": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_close_channel": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_connect_peer": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_create_asset_invoice": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.UInt64, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_create_invoice": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_datastore_assets": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_decode": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_delete_node": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_feerates": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_fund_channel": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.Int8, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_get_emergency_recover_data": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_get_faucet": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_get_info": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_get_routes": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_asset_transactions": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_asset_utxos": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_assets": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_closed_channels": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_funds": {
+      args: [FfiType.Handle, FfiType.Int8],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_invoices": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_node_alias": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_pays": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_peer_channels": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_list_transactions": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_min_emergency_msat": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_new_address": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_new_asset_address": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_node_phase": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_node_summary": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_open_asset_channel": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.UInt64, FfiType.RustBuffer, FfiType.Int8, FfiType.Int8],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_pay_asset_invoice": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_quote_asset_invoice": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_send_asset": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.UInt64],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_sign_message": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_static_backup": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_swap_service": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_wait_any_invoice": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.UInt64],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_withdraw": {
+      args: [FfiType.Handle, FfiType.RustBuffer, FfiType.RustBuffer, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_xkeysend": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_fn_method_embernode_xpay": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: false,
     },
     "uniffi_liquid_native_fn_method_esploraclient_broadcast": {
       args: [FfiType.Handle, FfiType.Handle],
@@ -1822,6 +2062,26 @@ const DEFINITIONS = {
       ret: FfiType.UInt16,
       hasRustCallStatus: false,
     },
+    "uniffi_liquid_native_checksum_func_ember_auth_node_id": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_func_ember_connect": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_func_ember_recover": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_func_ember_register": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
     "uniffi_liquid_native_checksum_func_smplx_estimate_strict_fee": {
       args: [],
       ret: FfiType.UInt16,
@@ -1943,6 +2203,216 @@ const DEFINITIONS = {
       hasRustCallStatus: false,
     },
     "uniffi_liquid_native_checksum_constructor_derivationpath_new": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_asset_balances": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_check_message": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_claim_faucet": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_close_channel": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_connect_peer": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_create_asset_invoice": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_create_invoice": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_datastore_assets": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_decode": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_delete_node": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_feerates": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_fund_channel": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_get_emergency_recover_data": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_get_faucet": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_get_info": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_get_routes": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_asset_transactions": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_asset_utxos": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_assets": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_closed_channels": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_funds": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_invoices": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_node_alias": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_pays": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_peer_channels": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_list_transactions": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_min_emergency_msat": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_new_address": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_new_asset_address": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_node_phase": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_node_summary": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_open_asset_channel": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_pay_asset_invoice": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_quote_asset_invoice": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_send_asset": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_sign_message": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_static_backup": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_swap_service": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_wait_any_invoice": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_withdraw": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_xkeysend": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_liquid_native_checksum_method_embernode_xpay": {
       args: [],
       ret: FfiType.UInt16,
       hasRustCallStatus: false,
@@ -2945,6 +3415,8 @@ interface NativeModuleInterface {
     uniffi_liquid_native_fn_free_contracthash(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
     uniffi_liquid_native_fn_clone_derivationpath(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_liquid_native_fn_free_derivationpath(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
+    uniffi_liquid_native_fn_clone_embernode(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
+    uniffi_liquid_native_fn_free_embernode(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
     uniffi_liquid_native_fn_clone_esploraclient(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_liquid_native_fn_free_esploraclient(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
     uniffi_liquid_native_fn_clone_esploraclientbuilder(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
@@ -3015,6 +3487,10 @@ interface NativeModuleInterface {
     uniffi_liquid_native_fn_free_wolletdescriptor(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
     uniffi_liquid_native_fn_func_asset_id_from_issuance(outpoint: bigint, contractHash: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     uniffi_liquid_native_fn_func_asset_id_from_string(assetId: Uint8Array, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
+    uniffi_liquid_native_fn_func_ember_auth_node_id(nodeMnemonic: Uint8Array, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
+    uniffi_liquid_native_fn_func_ember_connect(url: Uint8Array, device: Uint8Array): bigint;
+    uniffi_liquid_native_fn_func_ember_recover(endpoint: Uint8Array, nodeMnemonic: Uint8Array): bigint;
+    uniffi_liquid_native_fn_func_ember_register(endpoint: Uint8Array, nodeMnemonic: Uint8Array, network: Uint8Array): bigint;
     uniffi_liquid_native_fn_func_smplx_estimate_strict_fee(builder: bigint, network: Uint8Array, feeRate: number): bigint;
     uniffi_liquid_native_fn_func_smplx_program_abi(source: Uint8Array): bigint;
     uniffi_liquid_native_fn_func_smplx_sdk_version(uniffi_out_err: UniffiRustCallStatus): Uint8Array;
@@ -3044,6 +3520,48 @@ interface NativeModuleInterface {
     uniffi_liquid_native_fn_method_contracthash_uniffi_trait_display(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     uniffi_liquid_native_fn_constructor_derivationpath_new(path: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_liquid_native_fn_method_derivationpath_uniffi_trait_display(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
+    uniffi_liquid_native_fn_method_embernode_asset_balances(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_check_message(uniffiSelf: bigint, message: Uint8Array, zbase: Uint8Array, pubkey: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_claim_faucet(uniffiSelf: bigint, asset: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_close_channel(uniffiSelf: bigint, id: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_connect_peer(uniffiSelf: bigint, id: Uint8Array, host: Uint8Array, port: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_create_asset_invoice(uniffiSelf: bigint, asset: Uint8Array, amountMsat: bigint, label: Uint8Array, description: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_create_invoice(uniffiSelf: bigint, params: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_datastore_assets(uniffiSelf: bigint, kind: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_decode(uniffiSelf: bigint, invstring: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_delete_node(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_feerates(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_fund_channel(uniffiSelf: bigint, peerId: Uint8Array, amount: Uint8Array, announce: number, minconf: Uint8Array, feerate: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_get_emergency_recover_data(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_get_faucet(uniffiSelf: bigint, asset: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_get_info(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_get_routes(uniffiSelf: bigint, params: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_asset_transactions(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_asset_utxos(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_assets(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_closed_channels(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_funds(uniffiSelf: bigint, spent: number): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_invoices(uniffiSelf: bigint, paymentHash: Uint8Array, index: Uint8Array, start: Uint8Array, limit: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_node_alias(uniffiSelf: bigint, id: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_pays(uniffiSelf: bigint, paymentHash: Uint8Array, index: Uint8Array, start: Uint8Array, limit: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_peer_channels(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_list_transactions(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_min_emergency_msat(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_new_address(uniffiSelf: bigint, kind: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_new_asset_address(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_node_phase(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_node_summary(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_open_asset_channel(uniffiSelf: bigint, peerId: Uint8Array, asset: Uint8Array, amountMsat: bigint, feeReserveSat: Uint8Array, announce: number, dualFund: number): bigint;
+    uniffi_liquid_native_fn_method_embernode_pay_asset_invoice(uniffiSelf: bigint, wrapped: Uint8Array, tier: Uint8Array, fromAsset: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_quote_asset_invoice(uniffiSelf: bigint, wrapped: Uint8Array, fromAsset: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_send_asset(uniffiSelf: bigint, address: Uint8Array, asset: Uint8Array, amountMsat: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_sign_message(uniffiSelf: bigint, message: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_static_backup(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_swap_service(uniffiSelf: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_wait_any_invoice(uniffiSelf: bigint, lastpayIndex: Uint8Array, timeoutSecs: bigint): bigint;
+    uniffi_liquid_native_fn_method_embernode_withdraw(uniffiSelf: bigint, destination: Uint8Array, amount: Uint8Array, feerate: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_xkeysend(uniffiSelf: bigint, params: Uint8Array): bigint;
+    uniffi_liquid_native_fn_method_embernode_xpay(uniffiSelf: bigint, params: Uint8Array): bigint;
     uniffi_liquid_native_fn_method_esploraclient_broadcast(uniffiSelf: bigint, tx: bigint): bigint;
     uniffi_liquid_native_fn_method_esploraclient_full_scan(uniffiSelf: bigint, wollet: bigint): bigint;
     uniffi_liquid_native_fn_method_esploraclient_tip(uniffiSelf: bigint): bigint;
@@ -3243,6 +3761,10 @@ interface NativeModuleInterface {
     ffi_liquid_native_uniffi_contract_version(): number;
     uniffi_liquid_native_checksum_func_asset_id_from_issuance(): number;
     uniffi_liquid_native_checksum_func_asset_id_from_string(): number;
+    uniffi_liquid_native_checksum_func_ember_auth_node_id(): number;
+    uniffi_liquid_native_checksum_func_ember_connect(): number;
+    uniffi_liquid_native_checksum_func_ember_recover(): number;
+    uniffi_liquid_native_checksum_func_ember_register(): number;
     uniffi_liquid_native_checksum_func_smplx_estimate_strict_fee(): number;
     uniffi_liquid_native_checksum_func_smplx_program_abi(): number;
     uniffi_liquid_native_checksum_func_smplx_sdk_version(): number;
@@ -3268,6 +3790,48 @@ interface NativeModuleInterface {
     uniffi_liquid_native_checksum_constructor_contracthash_from_string(): number;
     uniffi_liquid_native_checksum_method_contracthash_to_bytes(): number;
     uniffi_liquid_native_checksum_constructor_derivationpath_new(): number;
+    uniffi_liquid_native_checksum_method_embernode_asset_balances(): number;
+    uniffi_liquid_native_checksum_method_embernode_check_message(): number;
+    uniffi_liquid_native_checksum_method_embernode_claim_faucet(): number;
+    uniffi_liquid_native_checksum_method_embernode_close_channel(): number;
+    uniffi_liquid_native_checksum_method_embernode_connect_peer(): number;
+    uniffi_liquid_native_checksum_method_embernode_create_asset_invoice(): number;
+    uniffi_liquid_native_checksum_method_embernode_create_invoice(): number;
+    uniffi_liquid_native_checksum_method_embernode_datastore_assets(): number;
+    uniffi_liquid_native_checksum_method_embernode_decode(): number;
+    uniffi_liquid_native_checksum_method_embernode_delete_node(): number;
+    uniffi_liquid_native_checksum_method_embernode_feerates(): number;
+    uniffi_liquid_native_checksum_method_embernode_fund_channel(): number;
+    uniffi_liquid_native_checksum_method_embernode_get_emergency_recover_data(): number;
+    uniffi_liquid_native_checksum_method_embernode_get_faucet(): number;
+    uniffi_liquid_native_checksum_method_embernode_get_info(): number;
+    uniffi_liquid_native_checksum_method_embernode_get_routes(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_asset_transactions(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_asset_utxos(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_assets(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_closed_channels(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_funds(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_invoices(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_node_alias(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_pays(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_peer_channels(): number;
+    uniffi_liquid_native_checksum_method_embernode_list_transactions(): number;
+    uniffi_liquid_native_checksum_method_embernode_min_emergency_msat(): number;
+    uniffi_liquid_native_checksum_method_embernode_new_address(): number;
+    uniffi_liquid_native_checksum_method_embernode_new_asset_address(): number;
+    uniffi_liquid_native_checksum_method_embernode_node_phase(): number;
+    uniffi_liquid_native_checksum_method_embernode_node_summary(): number;
+    uniffi_liquid_native_checksum_method_embernode_open_asset_channel(): number;
+    uniffi_liquid_native_checksum_method_embernode_pay_asset_invoice(): number;
+    uniffi_liquid_native_checksum_method_embernode_quote_asset_invoice(): number;
+    uniffi_liquid_native_checksum_method_embernode_send_asset(): number;
+    uniffi_liquid_native_checksum_method_embernode_sign_message(): number;
+    uniffi_liquid_native_checksum_method_embernode_static_backup(): number;
+    uniffi_liquid_native_checksum_method_embernode_swap_service(): number;
+    uniffi_liquid_native_checksum_method_embernode_wait_any_invoice(): number;
+    uniffi_liquid_native_checksum_method_embernode_withdraw(): number;
+    uniffi_liquid_native_checksum_method_embernode_xkeysend(): number;
+    uniffi_liquid_native_checksum_method_embernode_xpay(): number;
     uniffi_liquid_native_checksum_method_esploraclient_broadcast(): number;
     uniffi_liquid_native_checksum_method_esploraclient_full_scan(): number;
     uniffi_liquid_native_checksum_method_esploraclient_tip(): number;

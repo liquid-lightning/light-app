@@ -51,6 +51,7 @@ function setup() {
   const wallet = createLiquidWallet({
     accounts: {
       dappAccountIdsOf: async () => [],
+      inputOf: () => null,
       selected: async () => ({ accountGroupId: 'group', chainId: 'chain', input: {} as never }),
     },
     chainGroup,

@@ -7,8 +7,12 @@ import { LIQUID_REGTEST_CHAIN_ID } from '@repo/wallet-rpc'
 import { pendingTransfersStorageKey } from './accounts/pending-transfers/pendingTransfersStore'
 import { TransactionRefusedError } from './chains/liquid/adapters/lwk/wallet/sentTransactions'
 import { createCustomLiquidChainRecord } from './chains/liquid/chains/createBuiltInLiquidChains'
-import { LIQUID_TESTNET_CHAIN_ID } from './chains/liquid/domain/LiquidChain'
+import {
+  LIQUID_MAINNET_CHAIN_ID,
+  LIQUID_TESTNET_CHAIN_ID,
+} from './chains/liquid/domain/LiquidChain'
 import { createWalletCore } from './createWalletCore'
+import { createFakeLightning, fakeNodeSecret } from './lightning/testing/createFakeLightning'
 import type { LiquidNative, WalletEventName } from './ports'
 import { loadLiquidNativeHost } from './testing/liquidNativeHost'
 import {
@@ -375,6 +379,77 @@ describe('a send from a funded regtest wallet', () => {
         stage: 'build',
       },
     })
+  }, 30_000)
+})
+
+describe('Lightning composed through createWalletCore', () => {
+  test('enables, wakes, invoices and pays on the Liquid group with the test provider', async () => {
+    const fake = createFakeLightning({ invoicePrefix: 'lntex', network: 'liquid-testnet' })
+    const core = createWalletCore({
+      clock: createManualClock(),
+      crypto: bunCryptoPort,
+      http: regtestHttp,
+      kv: createMemoryKeyValueStore(),
+      lightning: {
+        endpoints: { [LIQUID_TESTNET_CHAIN_ID]: fake.endpoint() },
+        provider: fake.provider,
+        registrar: fake.registrar,
+      },
+      logger: silent,
+      lwk: host,
+      secureKeys: createMemorySecureKeyStore(),
+    })
+
+    await core.session.create({ seedMaterial: fixtures.ABANDON, idempotencyKey: 'create-abandon' })
+
+    const scope = {
+      accountGroupId: core.accounts.getState().selectedAccountGroupId!,
+      chainId: LIQUID_TESTNET_CHAIN_ID,
+    }
+    const policyAsset = host.Network.testnet().policyAsset().toString()
+
+    expect(
+      await core.lightning.availability({ ...scope, chainId: LIQUID_MAINNET_CHAIN_ID }),
+    ).toEqual({ available: false, reason: 'no-service-for-chain' })
+    // An address is read with Lightning off, and without the provider.
+    expect(
+      await core.lightning.parsePaymentInput(
+        scope,
+        fixtures.foreignAddress(host.Network.testnet()).toString(),
+      ),
+    ).toMatchObject({ kind: 'address' })
+    expect(fake.calls).toEqual([])
+
+    expect((await core.lightning.enable(scope)).status).toMatchObject({ state: 'starting' })
+
+    // The node key came from the account's own mnemonic (account 0: the root phrase).
+    const [node] = fake.nodes()
+
+    expect(node?.secret).toBe(fakeNodeSecret(fixtures.ABANDON))
+    node!.phase = 'running'
+    expect(await core.lightning.status(scope, 'active')).toMatchObject({
+      readiness: 'needs-funds',
+      state: 'on',
+    })
+
+    const invoice = await core.lightning.createInvoice(scope, {
+      amount: null,
+      description: 'coffee',
+      rawAssetId: policyAsset,
+    })
+
+    expect(invoice.rawAssetId).toBe(policyAsset)
+
+    const request = await core.lightning.parsePaymentInput(scope, invoice.shareText)
+
+    if (request.kind !== 'bolt11') throw new Error(`Read as ${request.kind}`)
+
+    expect((await core.lightning.pay(scope, { idempotencyKey: 'pay-1', request })).status).toBe(
+      'complete',
+    )
+    expect(await core.lightning.activity(scope)).toMatchObject([
+      { detail: { rawAssetId: policyAsset, status: 'complete' }, kind: 'payment' },
+    ])
   }, 30_000)
 })
 

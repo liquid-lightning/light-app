@@ -116,12 +116,22 @@ const buildTime = z.object({
 
 ## Rust Library
 
-The wallet core — LWK and Simplex — is Rust, exposed to the app through UniFFI
-by [`packages/liquid-native`](../../../packages/liquid-native). Its binaries are
-**built from source and never committed**, so building it is a required step:
+The wallet core — LWK, Simplex and the ember Lightning client — is Rust, exposed
+to the app through UniFFI by
+[`packages/liquid-native`](../../../packages/liquid-native). Its binaries are
+**built from source and never committed**, so building it is a required step.
+
+The build needs `protoc` **3.15 or newer** on the `PATH` (or in `PROTOC`):
+ember-client compiles its gRPC protos, which use proto3 `optional` fields.
+Install it with `brew install protobuf`, or a release binary from
+[protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf/releases);
+older distribution packages are too old. The EAS script uses a suitable
+`protoc` when the builder has one, and otherwise installs the official
+`protoc` 31.1 release for the builder's platform (Linux x86_64, macOS arm64 or
+x86_64), checks its SHA-256 and sets `PROTOC`.
 
 ```bash
-git submodule update --init                       # the LWK and Simplex sources
+git submodule update --init                       # the LWK, Simplex and ember-client sources
 bun run --cwd packages/liquid-native build:ios    # ios/liquid_native.xcframework
 bun run --cwd packages/liquid-native build:android # android/src/main/jniLibs
 ```
@@ -138,8 +148,9 @@ the first time and much less afterwards.
 
 EAS builds do the same on the builder: the `eas-build-pre-install` hook runs
 [`scripts/eas-build-liquid-native.sh`](../scripts/eas-build-liquid-native.sh),
-which installs the pinned Rust toolchain (and `cargo-ndk` on Android) and
-builds the library before dependencies and pods are installed. It compiles from
+which installs the pinned Rust toolchain (and `cargo-ndk` on Android) and, when
+needed, `protoc`, then builds the library before dependencies and pods are
+installed. It compiles from
 scratch on every build, which adds several minutes.
 
 ## Run The App

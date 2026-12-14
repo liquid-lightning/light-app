@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 license = "MIT"
-description = "UniFFI surface of LWK and Simplex for the Lightspear app"
+description = "UniFFI surface of LWK, Simplex and ember-client for the Lightspear app"
 
 [lib]
 # `cdylib` is what ubrn's jsi2 player loads; `lib` keeps the crate testable.
@@ -18,7 +18,18 @@ lwk_wollet = { version = "0.21.0", default-features = false, features = ["esplor
 smplx-sdk = { path = "../vendor/smplx/crates/sdk", default-features = false }
 simplicityhl = { version = "0.10.0" }
 # Validates mnemonics before `smplx-sdk` (which panics on invalid ones) sees them.
-bip39 = { version = "3.0.0" }
+# `zeroize` wipes parsed mnemonics (here: ember node mnemonics) on drop.
+bip39 = { version = "3.0.0", features = ["zeroize"] }
+# ember's gRPC client. Its build script compiles the protos with `protoc`
+# (3.15 or newer). Identities are supplied at runtime, so the dev app
+# certificate it compiles in is only read by tests.
+ember-client = { path = "../vendor/ember-client" }
+# Names the gRPC status codes `EmberError` maps; same version as ember-client's.
+tonic = { version = "0.14", default-features = false }
+# Reads `notAfter` of the device certificates ember issues.
+x509-parser = { version = "0.18" }
+# Wipes the node seed and mnemonic copies the Lightning module holds.
+zeroize = { version = "1.8" }
 
 elements = { version = "0.27.0", features = ["base64", "serde"] }
 elements-miniscript = { version = "0.5", features = ["base64", "serde"] }

@@ -1,4 +1,5 @@
 import type { AccountGroupRecord } from '../../../accounts/account-registry/model/account-group'
+import type { AccountGroupId } from '../../../accounts/account-registry/model/identifiers'
 import { getSelectedAccountGroup } from '../../../accounts/account-registry/operations/getSelectedAccountGroup'
 import type { KeyManagerStore } from '../../../key-manager/storage/keyManagerStore'
 import type { SecureChainStore } from '../../chain-store/secureChainStore'
@@ -20,6 +21,11 @@ export type LiquidAccounts = {
   selected: () => Promise<SelectedLiquidAccount>
   /** The CAIP-10 account ids of `accountGroupIds` on the Liquid chain `chainId`, in that order. */
   dappAccountIdsOf: (chainId: string, accountGroupIds: readonly string[]) => Promise<string[]>
+  /** The wallet input of `accountGroupId` on `chain`; null for an unknown account group. Unlocked only. */
+  inputOf: (
+    accountGroupId: AccountGroupId,
+    chain: LiquidChainRecord,
+  ) => ResolveLiquidWalletAccountInput | null
 }
 
 export type LiquidAccountsDependencies = {
@@ -52,6 +58,12 @@ export function createLiquidAccounts({
   }
 
   return {
+    inputOf(accountGroupId, chain) {
+      const group = keyManager.getUnlockedState().accountModel.accountGroups[accountGroupId]
+
+      return group ? inputFor(group, chain) : null
+    },
+
     async selected() {
       const chainStoreState = await chainStore.getUnlockedChainStoreState()
       const chainId = chainStoreState.selectedChainIds[chainGroup.id] ?? chainGroup.chains[0]?.id

@@ -37,7 +37,7 @@ function setup() {
         return state
       },
     },
-    purgeAccountPortfolio: async accountGroupId => {
+    purgeAccount: async accountGroupId => {
       purged.push(accountGroupId)
     },
   })

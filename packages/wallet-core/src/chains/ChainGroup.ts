@@ -1,4 +1,5 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
+import type { ChainGroupLightning } from '../lightning/contract'
 import type { WalletEventPayload } from '../ports'
 import type {
   WalletRpcBaseContext,
@@ -57,4 +58,6 @@ export type ChainGroup<
   identifyChain: (chain: Omit<ChainRecord, 'id'>, previous?: ChainRecord) => Promise<ChainId>
   /** Set when the group serves dapps on its chains. */
   dapps?: ChainGroupDapps
+  /** Set when the group offers Lightning on some of its chains. */
+  lightning?: ChainGroupLightning
 }

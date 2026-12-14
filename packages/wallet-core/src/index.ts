@@ -143,6 +143,46 @@ export type {
 } from './dapps/connectConfirmation'
 export type { ConnectedDappChain, ConnectedDappView, DappSessions } from './dapps/dappSessions'
 
+// Lightning
+export type { LightningService } from './lightning/createLightningService'
+export type {
+  AssetReadiness,
+  CreateInvoiceInput,
+  InvoiceOptions,
+  LightningActivityItem,
+  LightningAsset,
+  LightningAvailability,
+  LightningBalances,
+  LightningCustody,
+  LightningFailure,
+  LightningInvoice,
+  LightningInvoiceStatus,
+  LightningPaymentDetail,
+  LightningPaymentStatus,
+  LightningNodeProvider,
+  LightningRegistrar,
+  LightningScope,
+  LightningSetup,
+  LightningStatus,
+  Msat,
+  PayableRequest,
+  PaymentInput,
+  PaymentInputInvalidReason,
+  PaymentResult,
+  PayInput,
+  PayOptions,
+  ProviderEndpoint,
+  Readiness,
+} from './lightning/contract'
+export { isLightningError, LightningError } from './lightning/errors'
+export type { LightningErrorCode } from './lightning/errors'
+export { mergeActivityPage } from './lightning/activityMerge'
+export type {
+  MergeActivityPageInput,
+  MergedActivityItem,
+  MergedActivityPage,
+} from './lightning/activityMerge'
+
 // Errors the services reject with
 export {
   WALLET_RPC_ERROR_CODES,

@@ -6,7 +6,7 @@
 import nativeModule from "./liquid_native-ffi";
 import { type UniffiRustFutureContinuationCallback, type UniffiForeignFutureDroppedCallback, type UniffiForeignFutureDroppedCallbackStruct, uniffiFinalizationRegistry,
 } from "./liquid_native-ffi";
-import { type Cursor as UniffiCursor, type FfiConverter, type RustBufferAllocator, type UniffiByteArray, type UniffiGcObject, type UniffiHandle, type UniffiObjectFactory, AbstractFfiConverterByteArray, FfiConverterArray, FfiConverterBool, FfiConverterFloat32, FfiConverterInt64, FfiConverterMap, FfiConverterObject, FfiConverterOptional, FfiConverterUInt16, FfiConverterUInt32, FfiConverterUInt64, FfiConverterUInt8, FfiConverterUint8Array, RustBuffer, UniffiAbstractObject, UniffiEnum, UniffiError, UniffiInternalError, UniffiRustCaller, destructorGuardSymbol, pointerLiteralSymbol, uniffiCreateFfiConverterString, uniffiCreateRecord, uniffiRustCallAsync, uniffiTypeNameSymbol, variantOrdinalSymbol,
+import { type Cursor as UniffiCursor, type FfiConverter, type RustBufferAllocator, type UniffiByteArray, type UniffiGcObject, type UniffiHandle, type UniffiObjectFactory, AbstractFfiConverterByteArray, FfiConverterArray, FfiConverterBool, FfiConverterFloat32, FfiConverterInt32, FfiConverterInt64, FfiConverterMap, FfiConverterObject, FfiConverterOptional, FfiConverterUInt16, FfiConverterUInt32, FfiConverterUInt64, FfiConverterUInt8, FfiConverterUint8Array, RustBuffer, UniffiAbstractObject, UniffiEnum, UniffiError, UniffiInternalError, UniffiRustCaller, destructorGuardSymbol, pointerLiteralSymbol, uniffiCreateFfiConverterString, uniffiCreateRecord, uniffiRustCallAsync, uniffiTypeNameSymbol, variantOrdinalSymbol,
 } from "@ubjs/core";
 const uniffiCaller = new UniffiRustCaller(() => ({ code: 0 }));
 
@@ -59,6 +59,146 @@ export function assetIdFromString(assetId: string): AssetId /*throws*/ {
         return FfiConverterTypeAssetId.lift(__rb);
     } finally {
         nativeModule().rustbuffer_free(__rb);
+    }
+    }
+
+/**
+ * The ember auth id (compressed secp256k1 public key, 33 bytes) of a node
+ * mnemonic.
+ */
+export function emberAuthNodeId(nodeMnemonic: string): Uint8Array /*throws*/ {
+    const __rb: Uint8Array = uniffiCaller.rustCallWithError(
+            /*liftError:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError),
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_liquid_native_fn_func_ember_auth_node_id(
+        FfiConverterString.lower(nodeMnemonic, nativeModule().rustbuffer_alloc),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+    try {
+        return FfiConverterUint8Array.lift(__rb);
+    } finally {
+        nativeModule().rustbuffer_free(__rb);
+    }
+    }
+
+/**
+ * Connects to ember with a device identity. The connection is shared by
+ * every call on the returned node; drop the node to close it.
+ */
+export async function emberConnect(url: string, device: DeviceIdentity, asyncOpts_?: { signal: AbortSignal }): Promise<EmberNodeLike> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_func_ember_connect(FfiConverterString.lower(url, nativeModule().rustbuffer_alloc),FfiConverterTypeDeviceIdentity.lower(device, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_u64,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_u64,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_u64,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_u64,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            /*liftFunc:*/ FfiConverterTypeEmberNode.lift.bind(FfiConverterTypeEmberNode),
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+
+/**
+ * Attaches this device to the node registered for `node_mnemonic`:
+ * `GetChallenge`, then `Recover` with a fresh device key. Fails with
+ * `NotFound` when no node is registered for it.
+ */
+export async function emberRecover(endpoint: EmberEndpoint, nodeMnemonic: string, asyncOpts_?: { signal: AbortSignal }): Promise<NodeAttachment> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_func_ember_recover(FfiConverterTypeEmberEndpoint.lower(endpoint, nativeModule().rustbuffer_alloc),FfiConverterString.lower(nodeMnemonic, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeNodeAttachment.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+
+/**
+ * Registers a new node for `node_mnemonic`: `GetChallenge`, then `Register`
+ * with a fresh device key. `network` is sent as is; an empty string lets
+ * the deployment use its own network.
+ */
+export async function emberRegister(endpoint: EmberEndpoint, nodeMnemonic: string, network: string, asyncOpts_?: { signal: AbortSignal }): Promise<NodeAttachment> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_func_ember_register(FfiConverterTypeEmberEndpoint.lower(endpoint, nativeModule().rustbuffer_alloc),FfiConverterString.lower(nodeMnemonic, nativeModule().rustbuffer_alloc),FfiConverterString.lower(network, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeNodeAttachment.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
     }
     }
 
@@ -224,6 +364,3224 @@ const stringConverter = (() => {
 })();
 const FfiConverterString = uniffiCreateFfiConverterString(stringConverter);
 
+export type AssetBalance = {
+    /**
+     * `lbtc` for ordinary L-BTC channels, else the asset id.
+     */
+    asset: string,
+    channelBalanceMsat: bigint,
+    /**
+     * In the asset wallet; always 0 for `lbtc` (see `list_funds`).
+     */
+    onchainBalanceMsat: bigint
+}
+
+/**
+ * Generated factory for {@link AssetBalance} record objects.
+ */
+export const AssetBalance = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetBalance, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetBalance>,
+    });
+})();
+
+const FfiConverterTypeAssetBalance = (() => {
+    type TypeName = AssetBalance;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                asset: FfiConverterString.readFromCursor(c), 
+                channelBalanceMsat: FfiConverterUInt64.readFromCursor(c), 
+                onchainBalanceMsat: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.asset, c);
+            FfiConverterUInt64.writeIntoCursor(value.channelBalanceMsat, c);
+            FfiConverterUInt64.writeIntoCursor(value.onchainBalanceMsat, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.asset) +
+             FfiConverterUInt64.allocationSize(value.channelBalanceMsat) +
+             FfiConverterUInt64.allocationSize(value.onchainBalanceMsat);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type AssetBalances = {
+    balances: Array<AssetBalance>,
+    /**
+     * The asset wallet's L-BTC, which pays its on-chain fees.
+     */
+    assetWalletLbtcMsat: bigint
+}
+
+/**
+ * Generated factory for {@link AssetBalances} record objects.
+ */
+export const AssetBalances = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetBalances, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetBalances>,
+    });
+})();
+
+const FfiConverterTypeAssetBalances = (() => {
+    type TypeName = AssetBalances;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                balances: FfiConverterSequenceTypeAssetBalance.readFromCursor(c), 
+                assetWalletLbtcMsat: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterSequenceTypeAssetBalance.writeIntoCursor(value.balances, c);
+            FfiConverterUInt64.writeIntoCursor(value.assetWalletLbtcMsat, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterSequenceTypeAssetBalance.allocationSize(value.balances) +
+             FfiConverterUInt64.allocationSize(value.assetWalletLbtcMsat);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * `rate_ppm` msat of `from_asset` per 1,000,000 msat of the asset, plus
+ * `fee_base_msat` per swap.
+ */
+export type AssetPrice = {
+    fromAsset: string,
+    ratePpm: bigint,
+    feeBaseMsat: bigint
+}
+
+/**
+ * Generated factory for {@link AssetPrice} record objects.
+ */
+export const AssetPrice = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetPrice, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetPrice>,
+    });
+})();
+
+const FfiConverterTypeAssetPrice = (() => {
+    type TypeName = AssetPrice;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                fromAsset: FfiConverterString.readFromCursor(c), 
+                ratePpm: FfiConverterUInt64.readFromCursor(c), 
+                feeBaseMsat: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.fromAsset, c);
+            FfiConverterUInt64.writeIntoCursor(value.ratePpm, c);
+            FfiConverterUInt64.writeIntoCursor(value.feeBaseMsat, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.fromAsset) +
+             FfiConverterUInt64.allocationSize(value.ratePpm) +
+             FfiConverterUInt64.allocationSize(value.feeBaseMsat);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type AssetInfo = {
+    /**
+     * `lbtc` or an issued asset id.
+     */
+    id: string,
+    symbol: string,
+    name: string,
+    /**
+     * Decimal places of one unit; `None` when ember does not say.
+     */
+    precision?: number,
+    price?: AssetPrice
+}
+
+/**
+ * Generated factory for {@link AssetInfo} record objects.
+ */
+export const AssetInfo = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetInfo, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetInfo>,
+    });
+})();
+
+const FfiConverterTypeAssetInfo = (() => {
+    type TypeName = AssetInfo;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                id: FfiConverterString.readFromCursor(c), 
+                symbol: FfiConverterString.readFromCursor(c), 
+                name: FfiConverterString.readFromCursor(c), 
+                precision: FfiConverterOptionalUInt32.readFromCursor(c), 
+                price: FfiConverterOptionalTypeAssetPrice.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.id, c);
+            FfiConverterString.writeIntoCursor(value.symbol, c);
+            FfiConverterString.writeIntoCursor(value.name, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.precision, c);
+            FfiConverterOptionalTypeAssetPrice.writeIntoCursor(value.price, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.id) +
+             FfiConverterString.allocationSize(value.symbol) +
+             FfiConverterString.allocationSize(value.name) +
+             FfiConverterOptionalUInt32.allocationSize(value.precision) +
+             FfiConverterOptionalTypeAssetPrice.allocationSize(value.price);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type AssetInvoiceResult = {
+    /**
+     * The string to share: BOLT11 has no asset field.
+     */
+    wrapped: string,
+    bolt11: string,
+    paymentHash: string
+}
+
+/**
+ * Generated factory for {@link AssetInvoiceResult} record objects.
+ */
+export const AssetInvoiceResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetInvoiceResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetInvoiceResult>,
+    });
+})();
+
+const FfiConverterTypeAssetInvoiceResult = (() => {
+    type TypeName = AssetInvoiceResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                wrapped: FfiConverterString.readFromCursor(c), 
+                bolt11: FfiConverterString.readFromCursor(c), 
+                paymentHash: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.wrapped, c);
+            FfiConverterString.writeIntoCursor(value.bolt11, c);
+            FfiConverterString.writeIntoCursor(value.paymentHash, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.wrapped) +
+             FfiConverterString.allocationSize(value.bolt11) +
+             FfiConverterString.allocationSize(value.paymentHash);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type AssetQuoteTier = {
+    name: string,
+    ratePpm: bigint,
+    fromAmountMsat: bigint
+}
+
+/**
+ * Generated factory for {@link AssetQuoteTier} record objects.
+ */
+export const AssetQuoteTier = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetQuoteTier, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetQuoteTier>,
+    });
+})();
+
+const FfiConverterTypeAssetQuoteTier = (() => {
+    type TypeName = AssetQuoteTier;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                name: FfiConverterString.readFromCursor(c), 
+                ratePpm: FfiConverterUInt64.readFromCursor(c), 
+                fromAmountMsat: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.name, c);
+            FfiConverterUInt64.writeIntoCursor(value.ratePpm, c);
+            FfiConverterUInt64.writeIntoCursor(value.fromAmountMsat, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.name) +
+             FfiConverterUInt64.allocationSize(value.ratePpm) +
+             FfiConverterUInt64.allocationSize(value.fromAmountMsat);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * An estimate from the node's local pricing, not a binding price.
+ */
+export type AssetQuote = {
+    fromAsset: string,
+    ratePpm: bigint,
+    feeBaseMsat: bigint,
+    tiers: Array<AssetQuoteTier>
+}
+
+/**
+ * Generated factory for {@link AssetQuote} record objects.
+ */
+export const AssetQuote = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetQuote, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetQuote>,
+    });
+})();
+
+const FfiConverterTypeAssetQuote = (() => {
+    type TypeName = AssetQuote;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                fromAsset: FfiConverterString.readFromCursor(c), 
+                ratePpm: FfiConverterUInt64.readFromCursor(c), 
+                feeBaseMsat: FfiConverterUInt64.readFromCursor(c), 
+                tiers: FfiConverterSequenceTypeAssetQuoteTier.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.fromAsset, c);
+            FfiConverterUInt64.writeIntoCursor(value.ratePpm, c);
+            FfiConverterUInt64.writeIntoCursor(value.feeBaseMsat, c);
+            FfiConverterSequenceTypeAssetQuoteTier.writeIntoCursor(value.tiers, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.fromAsset) +
+             FfiConverterUInt64.allocationSize(value.ratePpm) +
+             FfiConverterUInt64.allocationSize(value.feeBaseMsat) +
+             FfiConverterSequenceTypeAssetQuoteTier.allocationSize(value.tiers);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * The net change of one asset in an asset-wallet transaction (signed).
+ */
+export type AssetTxAmount = {
+    asset: string,
+    amountMsat: bigint
+}
+
+/**
+ * Generated factory for {@link AssetTxAmount} record objects.
+ */
+export const AssetTxAmount = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetTxAmount, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetTxAmount>,
+    });
+})();
+
+const FfiConverterTypeAssetTxAmount = (() => {
+    type TypeName = AssetTxAmount;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                asset: FfiConverterString.readFromCursor(c), 
+                amountMsat: FfiConverterInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.asset, c);
+            FfiConverterInt64.writeIntoCursor(value.amountMsat, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.asset) +
+             FfiConverterInt64.allocationSize(value.amountMsat);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type AssetTxOutput = {
+    asset: string,
+    amountMsat: bigint,
+    address: string
+}
+
+/**
+ * Generated factory for {@link AssetTxOutput} record objects.
+ */
+export const AssetTxOutput = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetTxOutput, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetTxOutput>,
+    });
+})();
+
+const FfiConverterTypeAssetTxOutput = (() => {
+    type TypeName = AssetTxOutput;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                asset: FfiConverterString.readFromCursor(c), 
+                amountMsat: FfiConverterInt64.readFromCursor(c), 
+                address: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.asset, c);
+            FfiConverterInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterString.writeIntoCursor(value.address, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.asset) +
+             FfiConverterInt64.allocationSize(value.amountMsat) +
+             FfiConverterString.allocationSize(value.address);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type AssetUtxo = {
+    txid: string,
+    vout: number,
+    asset: string,
+    amountMsat: bigint,
+    address: string,
+    /**
+     * 0 while unconfirmed.
+     */
+    confirmations: number
+}
+
+/**
+ * Generated factory for {@link AssetUtxo} record objects.
+ */
+export const AssetUtxo = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetUtxo, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetUtxo>,
+    });
+})();
+
+const FfiConverterTypeAssetUtxo = (() => {
+    type TypeName = AssetUtxo;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                vout: FfiConverterUInt32.readFromCursor(c), 
+                asset: FfiConverterString.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                address: FfiConverterString.readFromCursor(c), 
+                confirmations: FfiConverterUInt32.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterUInt32.writeIntoCursor(value.vout, c);
+            FfiConverterString.writeIntoCursor(value.asset, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterString.writeIntoCursor(value.address, c);
+            FfiConverterUInt32.writeIntoCursor(value.confirmations, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterUInt32.allocationSize(value.vout) +
+             FfiConverterString.allocationSize(value.asset) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterString.allocationSize(value.address) +
+             FfiConverterUInt32.allocationSize(value.confirmations);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * A transaction of the node's on-chain asset wallet.
+ */
+export type AssetWalletTx = {
+    txid: string,
+    /**
+     * 0 while unconfirmed.
+     */
+    blockheight: number,
+    time: bigint,
+    amounts: Array<AssetTxAmount>,
+    feeMsat: bigint,
+    outputs: Array<AssetTxOutput>
+}
+
+/**
+ * Generated factory for {@link AssetWalletTx} record objects.
+ */
+export const AssetWalletTx = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<AssetWalletTx, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<AssetWalletTx>,
+    });
+})();
+
+const FfiConverterTypeAssetWalletTx = (() => {
+    type TypeName = AssetWalletTx;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                blockheight: FfiConverterUInt32.readFromCursor(c), 
+                time: FfiConverterUInt64.readFromCursor(c), 
+                amounts: FfiConverterSequenceTypeAssetTxAmount.readFromCursor(c), 
+                feeMsat: FfiConverterUInt64.readFromCursor(c), 
+                outputs: FfiConverterSequenceTypeAssetTxOutput.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterUInt32.writeIntoCursor(value.blockheight, c);
+            FfiConverterUInt64.writeIntoCursor(value.time, c);
+            FfiConverterSequenceTypeAssetTxAmount.writeIntoCursor(value.amounts, c);
+            FfiConverterUInt64.writeIntoCursor(value.feeMsat, c);
+            FfiConverterSequenceTypeAssetTxOutput.writeIntoCursor(value.outputs, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterUInt32.allocationSize(value.blockheight) +
+             FfiConverterUInt64.allocationSize(value.time) +
+             FfiConverterSequenceTypeAssetTxAmount.allocationSize(value.amounts) +
+             FfiConverterUInt64.allocationSize(value.feeMsat) +
+             FfiConverterSequenceTypeAssetTxOutput.allocationSize(value.outputs);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export enum CloseType {
+    Mutual,
+    Unilateral,
+    Unopened
+}
+
+const FfiConverterTypeCloseType = (() => {
+    type TypeName = CloseType;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return CloseType.Mutual;
+                case 2: return CloseType.Unilateral;
+                case 3: return CloseType.Unopened;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case CloseType.Mutual: return c.writeI32(1);
+                case CloseType.Unilateral: return c.writeI32(2);
+                case CloseType.Unopened: return c.writeI32(3);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type CloseChannelResult = {
+    closeType: CloseType,
+    txids: Array<string>
+}
+
+/**
+ * Generated factory for {@link CloseChannelResult} record objects.
+ */
+export const CloseChannelResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<CloseChannelResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<CloseChannelResult>,
+    });
+})();
+
+const FfiConverterTypeCloseChannelResult = (() => {
+    type TypeName = CloseChannelResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                closeType: FfiConverterTypeCloseType.readFromCursor(c), 
+                txids: FfiConverterSequenceString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterTypeCloseType.writeIntoCursor(value.closeType, c);
+            FfiConverterSequenceString.writeIntoCursor(value.txids, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterTypeCloseType.allocationSize(value.closeType) +
+             FfiConverterSequenceString.allocationSize(value.txids);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * Which side of a channel (opener, closer).
+ */
+export enum ChannelSide {
+    Local,
+    Remote
+}
+
+const FfiConverterTypeChannelSide = (() => {
+    type TypeName = ChannelSide;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return ChannelSide.Local;
+                case 2: return ChannelSide.Remote;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case ChannelSide.Local: return c.writeI32(1);
+                case ChannelSide.Remote: return c.writeI32(2);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export enum CloseCause {
+    Unknown,
+    Local,
+    User,
+    Remote,
+    Protocol,
+    Onchain
+}
+
+const FfiConverterTypeCloseCause = (() => {
+    type TypeName = CloseCause;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return CloseCause.Unknown;
+                case 2: return CloseCause.Local;
+                case 3: return CloseCause.User;
+                case 4: return CloseCause.Remote;
+                case 5: return CloseCause.Protocol;
+                case 6: return CloseCause.Onchain;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case CloseCause.Unknown: return c.writeI32(1);
+                case CloseCause.Local: return c.writeI32(2);
+                case CloseCause.User: return c.writeI32(3);
+                case CloseCause.Remote: return c.writeI32(4);
+                case CloseCause.Protocol: return c.writeI32(5);
+                case CloseCause.Onchain: return c.writeI32(6);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type ClosedChannel = {
+    peerId?: string,
+    channelId: string,
+    shortChannelId?: string,
+    opener: ChannelSide,
+    closer?: ChannelSide,
+    isPrivate: boolean,
+    fundingTxid: string,
+    fundingOutnum: number,
+    totalMsat: bigint,
+    finalToUsMsat: bigint,
+    closeCause: CloseCause,
+    lastCommitmentTxid?: string,
+    lastStableConnection?: bigint
+}
+
+/**
+ * Generated factory for {@link ClosedChannel} record objects.
+ */
+export const ClosedChannel = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<ClosedChannel, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<ClosedChannel>,
+    });
+})();
+
+const FfiConverterTypeClosedChannel = (() => {
+    type TypeName = ClosedChannel;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                peerId: FfiConverterOptionalString.readFromCursor(c), 
+                channelId: FfiConverterString.readFromCursor(c), 
+                shortChannelId: FfiConverterOptionalString.readFromCursor(c), 
+                opener: FfiConverterTypeChannelSide.readFromCursor(c), 
+                closer: FfiConverterOptionalTypeChannelSide.readFromCursor(c), 
+                isPrivate: FfiConverterBool.readFromCursor(c), 
+                fundingTxid: FfiConverterString.readFromCursor(c), 
+                fundingOutnum: FfiConverterUInt32.readFromCursor(c), 
+                totalMsat: FfiConverterUInt64.readFromCursor(c), 
+                finalToUsMsat: FfiConverterUInt64.readFromCursor(c), 
+                closeCause: FfiConverterTypeCloseCause.readFromCursor(c), 
+                lastCommitmentTxid: FfiConverterOptionalString.readFromCursor(c), 
+                lastStableConnection: FfiConverterOptionalUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterOptionalString.writeIntoCursor(value.peerId, c);
+            FfiConverterString.writeIntoCursor(value.channelId, c);
+            FfiConverterOptionalString.writeIntoCursor(value.shortChannelId, c);
+            FfiConverterTypeChannelSide.writeIntoCursor(value.opener, c);
+            FfiConverterOptionalTypeChannelSide.writeIntoCursor(value.closer, c);
+            FfiConverterBool.writeIntoCursor(value.isPrivate, c);
+            FfiConverterString.writeIntoCursor(value.fundingTxid, c);
+            FfiConverterUInt32.writeIntoCursor(value.fundingOutnum, c);
+            FfiConverterUInt64.writeIntoCursor(value.totalMsat, c);
+            FfiConverterUInt64.writeIntoCursor(value.finalToUsMsat, c);
+            FfiConverterTypeCloseCause.writeIntoCursor(value.closeCause, c);
+            FfiConverterOptionalString.writeIntoCursor(value.lastCommitmentTxid, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.lastStableConnection, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterOptionalString.allocationSize(value.peerId) +
+             FfiConverterString.allocationSize(value.channelId) +
+             FfiConverterOptionalString.allocationSize(value.shortChannelId) +
+             FfiConverterTypeChannelSide.allocationSize(value.opener) +
+             FfiConverterOptionalTypeChannelSide.allocationSize(value.closer) +
+             FfiConverterBool.allocationSize(value.isPrivate) +
+             FfiConverterString.allocationSize(value.fundingTxid) +
+             FfiConverterUInt32.allocationSize(value.fundingOutnum) +
+             FfiConverterUInt64.allocationSize(value.totalMsat) +
+             FfiConverterUInt64.allocationSize(value.finalToUsMsat) +
+             FfiConverterTypeCloseCause.allocationSize(value.closeCause) +
+             FfiConverterOptionalString.allocationSize(value.lastCommitmentTxid) +
+             FfiConverterOptionalUInt64.allocationSize(value.lastStableConnection);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export enum ConnectDirection {
+    In,
+    Out
+}
+
+const FfiConverterTypeConnectDirection = (() => {
+    type TypeName = ConnectDirection;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return ConnectDirection.In;
+                case 2: return ConnectDirection.Out;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case ConnectDirection.In: return c.writeI32(1);
+                case ConnectDirection.Out: return c.writeI32(2);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type ConnectPeerResult = {
+    id: string,
+    direction: ConnectDirection,
+    address?: string
+}
+
+/**
+ * Generated factory for {@link ConnectPeerResult} record objects.
+ */
+export const ConnectPeerResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<ConnectPeerResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<ConnectPeerResult>,
+    });
+})();
+
+const FfiConverterTypeConnectPeerResult = (() => {
+    type TypeName = ConnectPeerResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                id: FfiConverterString.readFromCursor(c), 
+                direction: FfiConverterTypeConnectDirection.readFromCursor(c), 
+                address: FfiConverterOptionalString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.id, c);
+            FfiConverterTypeConnectDirection.writeIntoCursor(value.direction, c);
+            FfiConverterOptionalString.writeIntoCursor(value.address, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.id) +
+             FfiConverterTypeConnectDirection.allocationSize(value.direction) +
+             FfiConverterOptionalString.allocationSize(value.address);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type CreateInvoiceParams = {
+    /**
+     * `None`: any amount.
+     */
+    amountMsat?: bigint,
+    description: string,
+    label: string,
+    /**
+     * Seconds until the invoice expires; `None` uses CLN's default.
+     */
+    expirySecs?: bigint,
+    fallbacks: Array<string>,
+    preimageHex?: string,
+    cltv?: number,
+    deschashonly?: boolean,
+    exposeprivatechannels: Array<string>
+}
+
+/**
+ * Generated factory for {@link CreateInvoiceParams} record objects.
+ */
+export const CreateInvoiceParams = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<CreateInvoiceParams, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<CreateInvoiceParams>,
+    });
+})();
+
+const FfiConverterTypeCreateInvoiceParams = (() => {
+    type TypeName = CreateInvoiceParams;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                amountMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                description: FfiConverterString.readFromCursor(c), 
+                label: FfiConverterString.readFromCursor(c), 
+                expirySecs: FfiConverterOptionalUInt64.readFromCursor(c), 
+                fallbacks: FfiConverterSequenceString.readFromCursor(c), 
+                preimageHex: FfiConverterOptionalString.readFromCursor(c), 
+                cltv: FfiConverterOptionalUInt32.readFromCursor(c), 
+                deschashonly: FfiConverterOptionalBoolean.readFromCursor(c), 
+                exposeprivatechannels: FfiConverterSequenceString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterOptionalUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterString.writeIntoCursor(value.description, c);
+            FfiConverterString.writeIntoCursor(value.label, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.expirySecs, c);
+            FfiConverterSequenceString.writeIntoCursor(value.fallbacks, c);
+            FfiConverterOptionalString.writeIntoCursor(value.preimageHex, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.cltv, c);
+            FfiConverterOptionalBoolean.writeIntoCursor(value.deschashonly, c);
+            FfiConverterSequenceString.writeIntoCursor(value.exposeprivatechannels, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterOptionalUInt64.allocationSize(value.amountMsat) +
+             FfiConverterString.allocationSize(value.description) +
+             FfiConverterString.allocationSize(value.label) +
+             FfiConverterOptionalUInt64.allocationSize(value.expirySecs) +
+             FfiConverterSequenceString.allocationSize(value.fallbacks) +
+             FfiConverterOptionalString.allocationSize(value.preimageHex) +
+             FfiConverterOptionalUInt32.allocationSize(value.cltv) +
+             FfiConverterOptionalBoolean.allocationSize(value.deschashonly) +
+             FfiConverterSequenceString.allocationSize(value.exposeprivatechannels);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type CreateInvoiceResult = {
+    bolt11: string,
+    paymentHash: string,
+    paymentSecret: string,
+    expiresAt: bigint,
+    createdIndex: bigint,
+    warning?: string
+}
+
+/**
+ * Generated factory for {@link CreateInvoiceResult} record objects.
+ */
+export const CreateInvoiceResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<CreateInvoiceResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<CreateInvoiceResult>,
+    });
+})();
+
+const FfiConverterTypeCreateInvoiceResult = (() => {
+    type TypeName = CreateInvoiceResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                bolt11: FfiConverterString.readFromCursor(c), 
+                paymentHash: FfiConverterString.readFromCursor(c), 
+                paymentSecret: FfiConverterString.readFromCursor(c), 
+                expiresAt: FfiConverterUInt64.readFromCursor(c), 
+                createdIndex: FfiConverterUInt64.readFromCursor(c), 
+                warning: FfiConverterOptionalString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.bolt11, c);
+            FfiConverterString.writeIntoCursor(value.paymentHash, c);
+            FfiConverterString.writeIntoCursor(value.paymentSecret, c);
+            FfiConverterUInt64.writeIntoCursor(value.expiresAt, c);
+            FfiConverterUInt64.writeIntoCursor(value.createdIndex, c);
+            FfiConverterOptionalString.writeIntoCursor(value.warning, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.bolt11) +
+             FfiConverterString.allocationSize(value.paymentHash) +
+             FfiConverterString.allocationSize(value.paymentSecret) +
+             FfiConverterUInt64.allocationSize(value.expiresAt) +
+             FfiConverterUInt64.allocationSize(value.createdIndex) +
+             FfiConverterOptionalString.allocationSize(value.warning);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export enum DecodedKind {
+    Bolt12Offer,
+    Bolt12Invoice,
+    Bolt12InvoiceRequest,
+    Bolt11Invoice,
+    Rune,
+    EmergencyRecover,
+    Bolt12PayerProof
+}
+
+const FfiConverterTypeDecodedKind = (() => {
+    type TypeName = DecodedKind;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return DecodedKind.Bolt12Offer;
+                case 2: return DecodedKind.Bolt12Invoice;
+                case 3: return DecodedKind.Bolt12InvoiceRequest;
+                case 4: return DecodedKind.Bolt11Invoice;
+                case 5: return DecodedKind.Rune;
+                case 6: return DecodedKind.EmergencyRecover;
+                case 7: return DecodedKind.Bolt12PayerProof;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case DecodedKind.Bolt12Offer: return c.writeI32(1);
+                case DecodedKind.Bolt12Invoice: return c.writeI32(2);
+                case DecodedKind.Bolt12InvoiceRequest: return c.writeI32(3);
+                case DecodedKind.Bolt11Invoice: return c.writeI32(4);
+                case DecodedKind.Rune: return c.writeI32(5);
+                case DecodedKind.EmergencyRecover: return c.writeI32(6);
+                case DecodedKind.Bolt12PayerProof: return c.writeI32(7);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type DecodedInvoice = {
+    kind: DecodedKind,
+    valid: boolean,
+    currency?: string,
+    amountMsat?: bigint,
+    description?: string,
+    payee?: string,
+    paymentHash?: string,
+    createdAt?: bigint,
+    expiry?: bigint,
+    minFinalCltvExpiry?: number
+}
+
+/**
+ * Generated factory for {@link DecodedInvoice} record objects.
+ */
+export const DecodedInvoice = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<DecodedInvoice, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<DecodedInvoice>,
+    });
+})();
+
+const FfiConverterTypeDecodedInvoice = (() => {
+    type TypeName = DecodedInvoice;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                kind: FfiConverterTypeDecodedKind.readFromCursor(c), 
+                valid: FfiConverterBool.readFromCursor(c), 
+                currency: FfiConverterOptionalString.readFromCursor(c), 
+                amountMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                description: FfiConverterOptionalString.readFromCursor(c), 
+                payee: FfiConverterOptionalString.readFromCursor(c), 
+                paymentHash: FfiConverterOptionalString.readFromCursor(c), 
+                createdAt: FfiConverterOptionalUInt64.readFromCursor(c), 
+                expiry: FfiConverterOptionalUInt64.readFromCursor(c), 
+                minFinalCltvExpiry: FfiConverterOptionalUInt32.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterTypeDecodedKind.writeIntoCursor(value.kind, c);
+            FfiConverterBool.writeIntoCursor(value.valid, c);
+            FfiConverterOptionalString.writeIntoCursor(value.currency, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterOptionalString.writeIntoCursor(value.description, c);
+            FfiConverterOptionalString.writeIntoCursor(value.payee, c);
+            FfiConverterOptionalString.writeIntoCursor(value.paymentHash, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.createdAt, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.expiry, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.minFinalCltvExpiry, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterTypeDecodedKind.allocationSize(value.kind) +
+             FfiConverterBool.allocationSize(value.valid) +
+             FfiConverterOptionalString.allocationSize(value.currency) +
+             FfiConverterOptionalUInt64.allocationSize(value.amountMsat) +
+             FfiConverterOptionalString.allocationSize(value.description) +
+             FfiConverterOptionalString.allocationSize(value.payee) +
+             FfiConverterOptionalString.allocationSize(value.paymentHash) +
+             FfiConverterOptionalUInt64.allocationSize(value.createdAt) +
+             FfiConverterOptionalUInt64.allocationSize(value.expiry) +
+             FfiConverterOptionalUInt32.allocationSize(value.minFinalCltvExpiry);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * The device identity ember issued for one node: a CA-signed certificate
+ * and the P-256 key generated on this device. The key never leaves the
+ * device; the caller stores the whole record encrypted.
+ */
+export type DeviceIdentity = {
+    certPem: string,
+    keyPem: string,
+    /**
+     * The deployment's CA certificate (PEM) the identity was issued under.
+     */
+    caPem: string,
+    /**
+     * When the certificate expires (`notAfter`), in Unix seconds.
+     */
+    notAfterUnix: bigint
+}
+
+/**
+ * Generated factory for {@link DeviceIdentity} record objects.
+ */
+export const DeviceIdentity = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<DeviceIdentity, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<DeviceIdentity>,
+    });
+})();
+
+const FfiConverterTypeDeviceIdentity = (() => {
+    type TypeName = DeviceIdentity;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                certPem: FfiConverterString.readFromCursor(c), 
+                keyPem: FfiConverterString.readFromCursor(c), 
+                caPem: FfiConverterString.readFromCursor(c), 
+                notAfterUnix: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.certPem, c);
+            FfiConverterString.writeIntoCursor(value.keyPem, c);
+            FfiConverterString.writeIntoCursor(value.caPem, c);
+            FfiConverterUInt64.writeIntoCursor(value.notAfterUnix, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.certPem) +
+             FfiConverterString.allocationSize(value.keyPem) +
+             FfiConverterString.allocationSize(value.caPem) +
+             FfiConverterUInt64.allocationSize(value.notAfterUnix);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * An ember deployment and the pre-auth app identity used for `Register` and
+ * `Recover` against it. Every deployment has its own CA and app certificate.
+ */
+export type EmberEndpoint = {
+    /**
+     * The gRPC address, for example `https://localhost:50151`.
+     */
+    url: string,
+    /**
+     * The deployment's CA certificate (PEM), pinned for the server's TLS.
+     */
+    caPem: string,
+    /**
+     * The app certificate (PEM).
+     */
+    appCertPem: string,
+    /**
+     * The app certificate's private key (PEM).
+     */
+    appKeyPem: string
+}
+
+/**
+ * Generated factory for {@link EmberEndpoint} record objects.
+ */
+export const EmberEndpoint = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<EmberEndpoint, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<EmberEndpoint>,
+    });
+})();
+
+const FfiConverterTypeEmberEndpoint = (() => {
+    type TypeName = EmberEndpoint;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                url: FfiConverterString.readFromCursor(c), 
+                caPem: FfiConverterString.readFromCursor(c), 
+                appCertPem: FfiConverterString.readFromCursor(c), 
+                appKeyPem: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.url, c);
+            FfiConverterString.writeIntoCursor(value.caPem, c);
+            FfiConverterString.writeIntoCursor(value.appCertPem, c);
+            FfiConverterString.writeIntoCursor(value.appKeyPem, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.url) +
+             FfiConverterString.allocationSize(value.caPem) +
+             FfiConverterString.allocationSize(value.appCertPem) +
+             FfiConverterString.allocationSize(value.appKeyPem);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type EmergencyRecoverData = {
+    filedata: Uint8Array,
+    canCreatePenalty?: boolean,
+    backedUpChannelIds: Array<string>
+}
+
+/**
+ * Generated factory for {@link EmergencyRecoverData} record objects.
+ */
+export const EmergencyRecoverData = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<EmergencyRecoverData, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<EmergencyRecoverData>,
+    });
+})();
+
+const FfiConverterTypeEmergencyRecoverData = (() => {
+    type TypeName = EmergencyRecoverData;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                filedata: FfiConverterUint8Array.readFromCursor(c), 
+                canCreatePenalty: FfiConverterOptionalBoolean.readFromCursor(c), 
+                backedUpChannelIds: FfiConverterSequenceString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterUint8Array.writeIntoCursor(value.filedata, c);
+            FfiConverterOptionalBoolean.writeIntoCursor(value.canCreatePenalty, c);
+            FfiConverterSequenceString.writeIntoCursor(value.backedUpChannelIds, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterUint8Array.allocationSize(value.filedata) +
+             FfiConverterOptionalBoolean.allocationSize(value.canCreatePenalty) +
+             FfiConverterSequenceString.allocationSize(value.backedUpChannelIds);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type FaucetClaim = {
+    txid: string,
+    amountMsat: bigint,
+    address: string,
+    nextClaimAt: bigint
+}
+
+/**
+ * Generated factory for {@link FaucetClaim} record objects.
+ */
+export const FaucetClaim = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<FaucetClaim, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<FaucetClaim>,
+    });
+})();
+
+const FfiConverterTypeFaucetClaim = (() => {
+    type TypeName = FaucetClaim;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                address: FfiConverterString.readFromCursor(c), 
+                nextClaimAt: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterString.writeIntoCursor(value.address, c);
+            FfiConverterUInt64.writeIntoCursor(value.nextClaimAt, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterString.allocationSize(value.address) +
+             FfiConverterUInt64.allocationSize(value.nextClaimAt);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type FaucetInfo = {
+    /**
+     * `false` when there is no faucet for the asset.
+     */
+    enabled: boolean,
+    amountMsat: bigint,
+    balanceMsat?: bigint,
+    intervalSecs: bigint,
+    /**
+     * Unix time this node may claim again; 0 = now.
+     */
+    nextClaimAt: bigint,
+    unlimited: boolean
+}
+
+/**
+ * Generated factory for {@link FaucetInfo} record objects.
+ */
+export const FaucetInfo = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<FaucetInfo, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<FaucetInfo>,
+    });
+})();
+
+const FfiConverterTypeFaucetInfo = (() => {
+    type TypeName = FaucetInfo;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                enabled: FfiConverterBool.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                balanceMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                intervalSecs: FfiConverterUInt64.readFromCursor(c), 
+                nextClaimAt: FfiConverterUInt64.readFromCursor(c), 
+                unlimited: FfiConverterBool.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterBool.writeIntoCursor(value.enabled, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.balanceMsat, c);
+            FfiConverterUInt64.writeIntoCursor(value.intervalSecs, c);
+            FfiConverterUInt64.writeIntoCursor(value.nextClaimAt, c);
+            FfiConverterBool.writeIntoCursor(value.unlimited, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterBool.allocationSize(value.enabled) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.balanceMsat) +
+             FfiConverterUInt64.allocationSize(value.intervalSecs) +
+             FfiConverterUInt64.allocationSize(value.nextClaimAt) +
+             FfiConverterBool.allocationSize(value.unlimited);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type FeerateLevels = {
+    minAcceptable: number,
+    maxAcceptable: number,
+    floor: number,
+    opening?: number,
+    mutualClose?: number,
+    unilateralClose?: number
+}
+
+/**
+ * Generated factory for {@link FeerateLevels} record objects.
+ */
+export const FeerateLevels = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<FeerateLevels, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<FeerateLevels>,
+    });
+})();
+
+const FfiConverterTypeFeerateLevels = (() => {
+    type TypeName = FeerateLevels;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                minAcceptable: FfiConverterUInt32.readFromCursor(c), 
+                maxAcceptable: FfiConverterUInt32.readFromCursor(c), 
+                floor: FfiConverterUInt32.readFromCursor(c), 
+                opening: FfiConverterOptionalUInt32.readFromCursor(c), 
+                mutualClose: FfiConverterOptionalUInt32.readFromCursor(c), 
+                unilateralClose: FfiConverterOptionalUInt32.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterUInt32.writeIntoCursor(value.minAcceptable, c);
+            FfiConverterUInt32.writeIntoCursor(value.maxAcceptable, c);
+            FfiConverterUInt32.writeIntoCursor(value.floor, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.opening, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.mutualClose, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.unilateralClose, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterUInt32.allocationSize(value.minAcceptable) +
+             FfiConverterUInt32.allocationSize(value.maxAcceptable) +
+             FfiConverterUInt32.allocationSize(value.floor) +
+             FfiConverterOptionalUInt32.allocationSize(value.opening) +
+             FfiConverterOptionalUInt32.allocationSize(value.mutualClose) +
+             FfiConverterOptionalUInt32.allocationSize(value.unilateralClose);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type OnchainFeeEstimates = {
+    openingChannelSat: bigint,
+    mutualCloseSat: bigint,
+    unilateralCloseSat: bigint
+}
+
+/**
+ * Generated factory for {@link OnchainFeeEstimates} record objects.
+ */
+export const OnchainFeeEstimates = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<OnchainFeeEstimates, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<OnchainFeeEstimates>,
+    });
+})();
+
+const FfiConverterTypeOnchainFeeEstimates = (() => {
+    type TypeName = OnchainFeeEstimates;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                openingChannelSat: FfiConverterUInt64.readFromCursor(c), 
+                mutualCloseSat: FfiConverterUInt64.readFromCursor(c), 
+                unilateralCloseSat: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterUInt64.writeIntoCursor(value.openingChannelSat, c);
+            FfiConverterUInt64.writeIntoCursor(value.mutualCloseSat, c);
+            FfiConverterUInt64.writeIntoCursor(value.unilateralCloseSat, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterUInt64.allocationSize(value.openingChannelSat) +
+             FfiConverterUInt64.allocationSize(value.mutualCloseSat) +
+             FfiConverterUInt64.allocationSize(value.unilateralCloseSat);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * CLN's feerates, per 1000 virtual bytes (`perkb`).
+ */
+export type Feerates = {
+    perkb?: FeerateLevels,
+    onchainFeeEstimates?: OnchainFeeEstimates,
+    warningMissingFeerates?: string
+}
+
+/**
+ * Generated factory for {@link Feerates} record objects.
+ */
+export const Feerates = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<Feerates, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<Feerates>,
+    });
+})();
+
+const FfiConverterTypeFeerates = (() => {
+    type TypeName = Feerates;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                perkb: FfiConverterOptionalTypeFeerateLevels.readFromCursor(c), 
+                onchainFeeEstimates: FfiConverterOptionalTypeOnchainFeeEstimates.readFromCursor(c), 
+                warningMissingFeerates: FfiConverterOptionalString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterOptionalTypeFeerateLevels.writeIntoCursor(value.perkb, c);
+            FfiConverterOptionalTypeOnchainFeeEstimates.writeIntoCursor(value.onchainFeeEstimates, c);
+            FfiConverterOptionalString.writeIntoCursor(value.warningMissingFeerates, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterOptionalTypeFeerateLevels.allocationSize(value.perkb) +
+             FfiConverterOptionalTypeOnchainFeeEstimates.allocationSize(value.onchainFeeEstimates) +
+             FfiConverterOptionalString.allocationSize(value.warningMissingFeerates);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type FundChannelResult = {
+    txid: string,
+    outnum: number,
+    channelId: string,
+    mindepth?: number
+}
+
+/**
+ * Generated factory for {@link FundChannelResult} record objects.
+ */
+export const FundChannelResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<FundChannelResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<FundChannelResult>,
+    });
+})();
+
+const FfiConverterTypeFundChannelResult = (() => {
+    type TypeName = FundChannelResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                outnum: FfiConverterUInt32.readFromCursor(c), 
+                channelId: FfiConverterString.readFromCursor(c), 
+                mindepth: FfiConverterOptionalUInt32.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterUInt32.writeIntoCursor(value.outnum, c);
+            FfiConverterString.writeIntoCursor(value.channelId, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.mindepth, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterUInt32.allocationSize(value.outnum) +
+             FfiConverterString.allocationSize(value.channelId) +
+             FfiConverterOptionalUInt32.allocationSize(value.mindepth);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export enum OutputStatus {
+    Unconfirmed,
+    Confirmed,
+    Spent,
+    Immature
+}
+
+const FfiConverterTypeOutputStatus = (() => {
+    type TypeName = OutputStatus;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return OutputStatus.Unconfirmed;
+                case 2: return OutputStatus.Confirmed;
+                case 3: return OutputStatus.Spent;
+                case 4: return OutputStatus.Immature;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case OutputStatus.Unconfirmed: return c.writeI32(1);
+                case OutputStatus.Confirmed: return c.writeI32(2);
+                case OutputStatus.Spent: return c.writeI32(3);
+                case OutputStatus.Immature: return c.writeI32(4);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type OnchainOutput = {
+    txid: string,
+    output: number,
+    amountMsat: bigint,
+    address?: string,
+    status: OutputStatus,
+    blockheight?: number,
+    reserved: boolean
+}
+
+/**
+ * Generated factory for {@link OnchainOutput} record objects.
+ */
+export const OnchainOutput = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<OnchainOutput, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<OnchainOutput>,
+    });
+})();
+
+const FfiConverterTypeOnchainOutput = (() => {
+    type TypeName = OnchainOutput;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                output: FfiConverterUInt32.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                address: FfiConverterOptionalString.readFromCursor(c), 
+                status: FfiConverterTypeOutputStatus.readFromCursor(c), 
+                blockheight: FfiConverterOptionalUInt32.readFromCursor(c), 
+                reserved: FfiConverterBool.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterUInt32.writeIntoCursor(value.output, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterOptionalString.writeIntoCursor(value.address, c);
+            FfiConverterTypeOutputStatus.writeIntoCursor(value.status, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.blockheight, c);
+            FfiConverterBool.writeIntoCursor(value.reserved, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterUInt32.allocationSize(value.output) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterOptionalString.allocationSize(value.address) +
+             FfiConverterTypeOutputStatus.allocationSize(value.status) +
+             FfiConverterOptionalUInt32.allocationSize(value.blockheight) +
+             FfiConverterBool.allocationSize(value.reserved);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * CLN's `ChannelState` (`primitives.proto`), variant for variant.
+ */
+export enum ChannelState {
+    Openingd,
+    ChanneldAwaitingLockin,
+    ChanneldNormal,
+    ChanneldShuttingDown,
+    ClosingdSigexchange,
+    ClosingdComplete,
+    AwaitingUnilateral,
+    FundingSpendSeen,
+    Onchain,
+    DualopendOpenInit,
+    DualopendAwaitingLockin,
+    ChanneldAwaitingSplice,
+    DualopendOpenCommitted,
+    DualopendOpenCommittReady,
+    Closed
+}
+
+const FfiConverterTypeChannelState = (() => {
+    type TypeName = ChannelState;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return ChannelState.Openingd;
+                case 2: return ChannelState.ChanneldAwaitingLockin;
+                case 3: return ChannelState.ChanneldNormal;
+                case 4: return ChannelState.ChanneldShuttingDown;
+                case 5: return ChannelState.ClosingdSigexchange;
+                case 6: return ChannelState.ClosingdComplete;
+                case 7: return ChannelState.AwaitingUnilateral;
+                case 8: return ChannelState.FundingSpendSeen;
+                case 9: return ChannelState.Onchain;
+                case 10: return ChannelState.DualopendOpenInit;
+                case 11: return ChannelState.DualopendAwaitingLockin;
+                case 12: return ChannelState.ChanneldAwaitingSplice;
+                case 13: return ChannelState.DualopendOpenCommitted;
+                case 14: return ChannelState.DualopendOpenCommittReady;
+                case 15: return ChannelState.Closed;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case ChannelState.Openingd: return c.writeI32(1);
+                case ChannelState.ChanneldAwaitingLockin: return c.writeI32(2);
+                case ChannelState.ChanneldNormal: return c.writeI32(3);
+                case ChannelState.ChanneldShuttingDown: return c.writeI32(4);
+                case ChannelState.ClosingdSigexchange: return c.writeI32(5);
+                case ChannelState.ClosingdComplete: return c.writeI32(6);
+                case ChannelState.AwaitingUnilateral: return c.writeI32(7);
+                case ChannelState.FundingSpendSeen: return c.writeI32(8);
+                case ChannelState.Onchain: return c.writeI32(9);
+                case ChannelState.DualopendOpenInit: return c.writeI32(10);
+                case ChannelState.DualopendAwaitingLockin: return c.writeI32(11);
+                case ChannelState.ChanneldAwaitingSplice: return c.writeI32(12);
+                case ChannelState.DualopendOpenCommitted: return c.writeI32(13);
+                case ChannelState.DualopendOpenCommittReady: return c.writeI32(14);
+                case ChannelState.Closed: return c.writeI32(15);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type FundsChannel = {
+    peerId: string,
+    ourAmountMsat: bigint,
+    amountMsat: bigint,
+    fundingTxid: string,
+    fundingOutput: number,
+    connected: boolean,
+    state: ChannelState,
+    shortChannelId?: string,
+    channelId: string
+}
+
+/**
+ * Generated factory for {@link FundsChannel} record objects.
+ */
+export const FundsChannel = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<FundsChannel, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<FundsChannel>,
+    });
+})();
+
+const FfiConverterTypeFundsChannel = (() => {
+    type TypeName = FundsChannel;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                peerId: FfiConverterString.readFromCursor(c), 
+                ourAmountMsat: FfiConverterUInt64.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                fundingTxid: FfiConverterString.readFromCursor(c), 
+                fundingOutput: FfiConverterUInt32.readFromCursor(c), 
+                connected: FfiConverterBool.readFromCursor(c), 
+                state: FfiConverterTypeChannelState.readFromCursor(c), 
+                shortChannelId: FfiConverterOptionalString.readFromCursor(c), 
+                channelId: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.peerId, c);
+            FfiConverterUInt64.writeIntoCursor(value.ourAmountMsat, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterString.writeIntoCursor(value.fundingTxid, c);
+            FfiConverterUInt32.writeIntoCursor(value.fundingOutput, c);
+            FfiConverterBool.writeIntoCursor(value.connected, c);
+            FfiConverterTypeChannelState.writeIntoCursor(value.state, c);
+            FfiConverterOptionalString.writeIntoCursor(value.shortChannelId, c);
+            FfiConverterString.writeIntoCursor(value.channelId, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.peerId) +
+             FfiConverterUInt64.allocationSize(value.ourAmountMsat) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterString.allocationSize(value.fundingTxid) +
+             FfiConverterUInt32.allocationSize(value.fundingOutput) +
+             FfiConverterBool.allocationSize(value.connected) +
+             FfiConverterTypeChannelState.allocationSize(value.state) +
+             FfiConverterOptionalString.allocationSize(value.shortChannelId) +
+             FfiConverterString.allocationSize(value.channelId);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type Funds = {
+    outputs: Array<OnchainOutput>,
+    channels: Array<FundsChannel>
+}
+
+/**
+ * Generated factory for {@link Funds} record objects.
+ */
+export const Funds = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<Funds, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<Funds>,
+    });
+})();
+
+const FfiConverterTypeFunds = (() => {
+    type TypeName = Funds;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                outputs: FfiConverterSequenceTypeOnchainOutput.readFromCursor(c), 
+                channels: FfiConverterSequenceTypeFundsChannel.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterSequenceTypeOnchainOutput.writeIntoCursor(value.outputs, c);
+            FfiConverterSequenceTypeFundsChannel.writeIntoCursor(value.channels, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterSequenceTypeOnchainOutput.allocationSize(value.outputs) +
+             FfiConverterSequenceTypeFundsChannel.allocationSize(value.channels);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type GetRoutesParams = {
+    /**
+     * The source node id (hex); `None` routes from this node.
+     */
+    source?: string,
+    destination: string,
+    amountMsat: bigint,
+    layers: Array<string>,
+    maxfeeMsat: bigint,
+    /**
+     * The destination's final CLTV delta (BOLT11 `min_final_cltv_expiry`).
+     */
+    finalCltv: number,
+    maxdelay?: number
+}
+
+/**
+ * Generated factory for {@link GetRoutesParams} record objects.
+ */
+export const GetRoutesParams = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<GetRoutesParams, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<GetRoutesParams>,
+    });
+})();
+
+const FfiConverterTypeGetRoutesParams = (() => {
+    type TypeName = GetRoutesParams;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                source: FfiConverterOptionalString.readFromCursor(c), 
+                destination: FfiConverterString.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                layers: FfiConverterSequenceString.readFromCursor(c), 
+                maxfeeMsat: FfiConverterUInt64.readFromCursor(c), 
+                finalCltv: FfiConverterUInt32.readFromCursor(c), 
+                maxdelay: FfiConverterOptionalUInt32.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterOptionalString.writeIntoCursor(value.source, c);
+            FfiConverterString.writeIntoCursor(value.destination, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterSequenceString.writeIntoCursor(value.layers, c);
+            FfiConverterUInt64.writeIntoCursor(value.maxfeeMsat, c);
+            FfiConverterUInt32.writeIntoCursor(value.finalCltv, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.maxdelay, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterOptionalString.allocationSize(value.source) +
+             FfiConverterString.allocationSize(value.destination) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterSequenceString.allocationSize(value.layers) +
+             FfiConverterUInt64.allocationSize(value.maxfeeMsat) +
+             FfiConverterUInt32.allocationSize(value.finalCltv) +
+             FfiConverterOptionalUInt32.allocationSize(value.maxdelay);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export enum InvoiceStatus {
+    Unpaid,
+    Paid,
+    Expired
+}
+
+const FfiConverterTypeInvoiceStatus = (() => {
+    type TypeName = InvoiceStatus;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return InvoiceStatus.Unpaid;
+                case 2: return InvoiceStatus.Paid;
+                case 3: return InvoiceStatus.Expired;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case InvoiceStatus.Unpaid: return c.writeI32(1);
+                case InvoiceStatus.Paid: return c.writeI32(2);
+                case InvoiceStatus.Expired: return c.writeI32(3);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type Invoice = {
+    label: string,
+    description?: string,
+    paymentHash: string,
+    status: InvoiceStatus,
+    expiresAt: bigint,
+    amountMsat?: bigint,
+    amountReceivedMsat?: bigint,
+    bolt11?: string,
+    payIndex?: bigint,
+    paidAt?: bigint,
+    paymentPreimage?: string,
+    createdIndex: bigint,
+    updatedIndex?: bigint
+}
+
+/**
+ * Generated factory for {@link Invoice} record objects.
+ */
+export const Invoice = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<Invoice, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<Invoice>,
+    });
+})();
+
+const FfiConverterTypeInvoice = (() => {
+    type TypeName = Invoice;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                label: FfiConverterString.readFromCursor(c), 
+                description: FfiConverterOptionalString.readFromCursor(c), 
+                paymentHash: FfiConverterString.readFromCursor(c), 
+                status: FfiConverterTypeInvoiceStatus.readFromCursor(c), 
+                expiresAt: FfiConverterUInt64.readFromCursor(c), 
+                amountMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                amountReceivedMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                bolt11: FfiConverterOptionalString.readFromCursor(c), 
+                payIndex: FfiConverterOptionalUInt64.readFromCursor(c), 
+                paidAt: FfiConverterOptionalUInt64.readFromCursor(c), 
+                paymentPreimage: FfiConverterOptionalString.readFromCursor(c), 
+                createdIndex: FfiConverterUInt64.readFromCursor(c), 
+                updatedIndex: FfiConverterOptionalUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.label, c);
+            FfiConverterOptionalString.writeIntoCursor(value.description, c);
+            FfiConverterString.writeIntoCursor(value.paymentHash, c);
+            FfiConverterTypeInvoiceStatus.writeIntoCursor(value.status, c);
+            FfiConverterUInt64.writeIntoCursor(value.expiresAt, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.amountReceivedMsat, c);
+            FfiConverterOptionalString.writeIntoCursor(value.bolt11, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.payIndex, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.paidAt, c);
+            FfiConverterOptionalString.writeIntoCursor(value.paymentPreimage, c);
+            FfiConverterUInt64.writeIntoCursor(value.createdIndex, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.updatedIndex, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.label) +
+             FfiConverterOptionalString.allocationSize(value.description) +
+             FfiConverterString.allocationSize(value.paymentHash) +
+             FfiConverterTypeInvoiceStatus.allocationSize(value.status) +
+             FfiConverterUInt64.allocationSize(value.expiresAt) +
+             FfiConverterOptionalUInt64.allocationSize(value.amountMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.amountReceivedMsat) +
+             FfiConverterOptionalString.allocationSize(value.bolt11) +
+             FfiConverterOptionalUInt64.allocationSize(value.payIndex) +
+             FfiConverterOptionalUInt64.allocationSize(value.paidAt) +
+             FfiConverterOptionalString.allocationSize(value.paymentPreimage) +
+             FfiConverterUInt64.allocationSize(value.createdIndex) +
+             FfiConverterOptionalUInt64.allocationSize(value.updatedIndex);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type KeysendParams = {
+    /**
+     * The destination node id (hex).
+     */
+    destination: string,
+    amountMsat: bigint,
+    label?: string,
+    maxfeeMsat?: bigint,
+    layers: Array<string>,
+    retryFor?: number,
+    maxdelay?: number,
+    extratlvs: Map<string, string>
+}
+
+/**
+ * Generated factory for {@link KeysendParams} record objects.
+ */
+export const KeysendParams = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<KeysendParams, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<KeysendParams>,
+    });
+})();
+
+const FfiConverterTypeKeysendParams = (() => {
+    type TypeName = KeysendParams;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                destination: FfiConverterString.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                label: FfiConverterOptionalString.readFromCursor(c), 
+                maxfeeMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                layers: FfiConverterSequenceString.readFromCursor(c), 
+                retryFor: FfiConverterOptionalUInt32.readFromCursor(c), 
+                maxdelay: FfiConverterOptionalUInt32.readFromCursor(c), 
+                extratlvs: FfiConverterMapStringString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.destination, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterOptionalString.writeIntoCursor(value.label, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.maxfeeMsat, c);
+            FfiConverterSequenceString.writeIntoCursor(value.layers, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.retryFor, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.maxdelay, c);
+            FfiConverterMapStringString.writeIntoCursor(value.extratlvs, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.destination) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterOptionalString.allocationSize(value.label) +
+             FfiConverterOptionalUInt64.allocationSize(value.maxfeeMsat) +
+             FfiConverterSequenceString.allocationSize(value.layers) +
+             FfiConverterOptionalUInt32.allocationSize(value.retryFor) +
+             FfiConverterOptionalUInt32.allocationSize(value.maxdelay) +
+             FfiConverterMapStringString.allocationSize(value.extratlvs);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type MessageCheck = {
+    verified: boolean,
+    pubkey: string
+}
+
+/**
+ * Generated factory for {@link MessageCheck} record objects.
+ */
+export const MessageCheck = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<MessageCheck, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<MessageCheck>,
+    });
+})();
+
+const FfiConverterTypeMessageCheck = (() => {
+    type TypeName = MessageCheck;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                verified: FfiConverterBool.readFromCursor(c), 
+                pubkey: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterBool.writeIntoCursor(value.verified, c);
+            FfiConverterString.writeIntoCursor(value.pubkey, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterBool.allocationSize(value.verified) +
+             FfiConverterString.allocationSize(value.pubkey);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type NewAddressResult = {
+    bech32?: string,
+    p2tr?: string
+}
+
+/**
+ * Generated factory for {@link NewAddressResult} record objects.
+ */
+export const NewAddressResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<NewAddressResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<NewAddressResult>,
+    });
+})();
+
+const FfiConverterTypeNewAddressResult = (() => {
+    type TypeName = NewAddressResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                bech32: FfiConverterOptionalString.readFromCursor(c), 
+                p2tr: FfiConverterOptionalString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterOptionalString.writeIntoCursor(value.bech32, c);
+            FfiConverterOptionalString.writeIntoCursor(value.p2tr, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterOptionalString.allocationSize(value.bech32) +
+             FfiConverterOptionalString.allocationSize(value.p2tr);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * The result of `ember_register` or `ember_recover`.
+ */
+export type NodeAttachment = {
+    /**
+     * ember's id of the node.
+     */
+    nodeId: string,
+    device: DeviceIdentity
+}
+
+/**
+ * Generated factory for {@link NodeAttachment} record objects.
+ */
+export const NodeAttachment = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<NodeAttachment, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<NodeAttachment>,
+    });
+})();
+
+const FfiConverterTypeNodeAttachment = (() => {
+    type TypeName = NodeAttachment;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                nodeId: FfiConverterString.readFromCursor(c), 
+                device: FfiConverterTypeDeviceIdentity.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.nodeId, c);
+            FfiConverterTypeDeviceIdentity.writeIntoCursor(value.device, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.nodeId) +
+             FfiConverterTypeDeviceIdentity.allocationSize(value.device);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type NodeInfo = {
+    id: string,
+    alias: string,
+    color: string,
+    /**
+     * CLN's network name, for example `liquid-regtest`.
+     */
+    network: string,
+    blockheight: number,
+    version: string,
+    numPeers: number,
+    numActiveChannels: number,
+    numInactiveChannels: number,
+    numPendingChannels: number,
+    feesCollectedMsat: bigint
+}
+
+/**
+ * Generated factory for {@link NodeInfo} record objects.
+ */
+export const NodeInfo = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<NodeInfo, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<NodeInfo>,
+    });
+})();
+
+const FfiConverterTypeNodeInfo = (() => {
+    type TypeName = NodeInfo;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                id: FfiConverterString.readFromCursor(c), 
+                alias: FfiConverterString.readFromCursor(c), 
+                color: FfiConverterString.readFromCursor(c), 
+                network: FfiConverterString.readFromCursor(c), 
+                blockheight: FfiConverterUInt32.readFromCursor(c), 
+                version: FfiConverterString.readFromCursor(c), 
+                numPeers: FfiConverterUInt32.readFromCursor(c), 
+                numActiveChannels: FfiConverterUInt32.readFromCursor(c), 
+                numInactiveChannels: FfiConverterUInt32.readFromCursor(c), 
+                numPendingChannels: FfiConverterUInt32.readFromCursor(c), 
+                feesCollectedMsat: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.id, c);
+            FfiConverterString.writeIntoCursor(value.alias, c);
+            FfiConverterString.writeIntoCursor(value.color, c);
+            FfiConverterString.writeIntoCursor(value.network, c);
+            FfiConverterUInt32.writeIntoCursor(value.blockheight, c);
+            FfiConverterString.writeIntoCursor(value.version, c);
+            FfiConverterUInt32.writeIntoCursor(value.numPeers, c);
+            FfiConverterUInt32.writeIntoCursor(value.numActiveChannels, c);
+            FfiConverterUInt32.writeIntoCursor(value.numInactiveChannels, c);
+            FfiConverterUInt32.writeIntoCursor(value.numPendingChannels, c);
+            FfiConverterUInt64.writeIntoCursor(value.feesCollectedMsat, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.id) +
+             FfiConverterString.allocationSize(value.alias) +
+             FfiConverterString.allocationSize(value.color) +
+             FfiConverterString.allocationSize(value.network) +
+             FfiConverterUInt32.allocationSize(value.blockheight) +
+             FfiConverterString.allocationSize(value.version) +
+             FfiConverterUInt32.allocationSize(value.numPeers) +
+             FfiConverterUInt32.allocationSize(value.numActiveChannels) +
+             FfiConverterUInt32.allocationSize(value.numInactiveChannels) +
+             FfiConverterUInt32.allocationSize(value.numPendingChannels) +
+             FfiConverterUInt64.allocationSize(value.feesCollectedMsat);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * ember's view of the node's pod, not CLN's own state.
+ */
+export enum NodePhase {
+    Unspecified,
+    Provisioning,
+    Running,
+    Stopped,
+    Failed,
+    Deleting
+}
+
+const FfiConverterTypeNodePhase = (() => {
+    type TypeName = NodePhase;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return NodePhase.Unspecified;
+                case 2: return NodePhase.Provisioning;
+                case 3: return NodePhase.Running;
+                case 4: return NodePhase.Stopped;
+                case 5: return NodePhase.Failed;
+                case 6: return NodePhase.Deleting;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case NodePhase.Unspecified: return c.writeI32(1);
+                case NodePhase.Provisioning: return c.writeI32(2);
+                case NodePhase.Running: return c.writeI32(3);
+                case NodePhase.Stopped: return c.writeI32(4);
+                case NodePhase.Failed: return c.writeI32(5);
+                case NodePhase.Deleting: return c.writeI32(6);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type NodeSummary = {
+    nodeId: string,
+    phase: NodePhase,
+    createdAt: string
+}
+
+/**
+ * Generated factory for {@link NodeSummary} record objects.
+ */
+export const NodeSummary = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<NodeSummary, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<NodeSummary>,
+    });
+})();
+
+const FfiConverterTypeNodeSummary = (() => {
+    type TypeName = NodeSummary;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                nodeId: FfiConverterString.readFromCursor(c), 
+                phase: FfiConverterTypeNodePhase.readFromCursor(c), 
+                createdAt: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.nodeId, c);
+            FfiConverterTypeNodePhase.writeIntoCursor(value.phase, c);
+            FfiConverterString.writeIntoCursor(value.createdAt, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.nodeId) +
+             FfiConverterTypeNodePhase.allocationSize(value.phase) +
+             FfiConverterString.allocationSize(value.createdAt);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type NodeWalletTxInput = {
+    txid: string,
+    index: number
+}
+
+/**
+ * Generated factory for {@link NodeWalletTxInput} record objects.
+ */
+export const NodeWalletTxInput = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<NodeWalletTxInput, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<NodeWalletTxInput>,
+    });
+})();
+
+const FfiConverterTypeNodeWalletTxInput = (() => {
+    type TypeName = NodeWalletTxInput;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                index: FfiConverterUInt32.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterUInt32.writeIntoCursor(value.index, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterUInt32.allocationSize(value.index);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type NodeWalletTxOutput = {
+    index: number,
+    amountMsat: bigint,
+    /**
+     * An empty script marks the explicit Liquid fee output.
+     */
+    isFee: boolean
+}
+
+/**
+ * Generated factory for {@link NodeWalletTxOutput} record objects.
+ */
+export const NodeWalletTxOutput = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<NodeWalletTxOutput, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<NodeWalletTxOutput>,
+    });
+})();
+
+const FfiConverterTypeNodeWalletTxOutput = (() => {
+    type TypeName = NodeWalletTxOutput;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                index: FfiConverterUInt32.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                isFee: FfiConverterBool.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterUInt32.writeIntoCursor(value.index, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterBool.writeIntoCursor(value.isFee, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterUInt32.allocationSize(value.index) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterBool.allocationSize(value.isFee);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * A transaction of the node's on-chain (CLN) wallet.
+ */
+export type NodeWalletTx = {
+    txid: string,
+    /**
+     * 0 while unconfirmed.
+     */
+    blockheight: number,
+    inputs: Array<NodeWalletTxInput>,
+    outputs: Array<NodeWalletTxOutput>
+}
+
+/**
+ * Generated factory for {@link NodeWalletTx} record objects.
+ */
+export const NodeWalletTx = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<NodeWalletTx, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<NodeWalletTx>,
+    });
+})();
+
+const FfiConverterTypeNodeWalletTx = (() => {
+    type TypeName = NodeWalletTx;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                blockheight: FfiConverterUInt32.readFromCursor(c), 
+                inputs: FfiConverterSequenceTypeNodeWalletTxInput.readFromCursor(c), 
+                outputs: FfiConverterSequenceTypeNodeWalletTxOutput.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterUInt32.writeIntoCursor(value.blockheight, c);
+            FfiConverterSequenceTypeNodeWalletTxInput.writeIntoCursor(value.inputs, c);
+            FfiConverterSequenceTypeNodeWalletTxOutput.writeIntoCursor(value.outputs, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterUInt32.allocationSize(value.blockheight) +
+             FfiConverterSequenceTypeNodeWalletTxInput.allocationSize(value.inputs) +
+             FfiConverterSequenceTypeNodeWalletTxOutput.allocationSize(value.outputs);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * The asset a datastore note records for one payment hash.
+ */
+export type NotedAsset = {
+    paymentHash: string,
+    /**
+     * `lbtc` or an issued asset id.
+     */
+    asset: string
+}
+
+/**
+ * Generated factory for {@link NotedAsset} record objects.
+ */
+export const NotedAsset = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<NotedAsset, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<NotedAsset>,
+    });
+})();
+
+const FfiConverterTypeNotedAsset = (() => {
+    type TypeName = NotedAsset;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                paymentHash: FfiConverterString.readFromCursor(c), 
+                asset: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.paymentHash, c);
+            FfiConverterString.writeIntoCursor(value.asset, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.paymentHash) +
+             FfiConverterString.allocationSize(value.asset);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type OpenAssetChannelResult = {
+    txid: string,
+    channelId: string
+}
+
+/**
+ * Generated factory for {@link OpenAssetChannelResult} record objects.
+ */
+export const OpenAssetChannelResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<OpenAssetChannelResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<OpenAssetChannelResult>,
+    });
+})();
+
+const FfiConverterTypeOpenAssetChannelResult = (() => {
+    type TypeName = OpenAssetChannelResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                channelId: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterString.writeIntoCursor(value.channelId, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterString.allocationSize(value.channelId);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type PayAssetInvoiceResult = {
+    paymentPreimage: string,
+    /**
+     * The plugin's status text (an open set).
+     */
+    status: string
+}
+
+/**
+ * Generated factory for {@link PayAssetInvoiceResult} record objects.
+ */
+export const PayAssetInvoiceResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<PayAssetInvoiceResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<PayAssetInvoiceResult>,
+    });
+})();
+
+const FfiConverterTypePayAssetInvoiceResult = (() => {
+    type TypeName = PayAssetInvoiceResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                paymentPreimage: FfiConverterString.readFromCursor(c), 
+                status: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.paymentPreimage, c);
+            FfiConverterString.writeIntoCursor(value.status, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.paymentPreimage) +
+             FfiConverterString.allocationSize(value.status);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export enum PaymentStatus {
+    Pending,
+    Failed,
+    Complete
+}
+
+const FfiConverterTypePaymentStatus = (() => {
+    type TypeName = PaymentStatus;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return PaymentStatus.Pending;
+                case 2: return PaymentStatus.Failed;
+                case 3: return PaymentStatus.Complete;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case PaymentStatus.Pending: return c.writeI32(1);
+                case PaymentStatus.Failed: return c.writeI32(2);
+                case PaymentStatus.Complete: return c.writeI32(3);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+export type Payment = {
+    paymentHash: string,
+    status: PaymentStatus,
+    destination?: string,
+    createdAt: bigint,
+    completedAt?: bigint,
+    label?: string,
+    bolt11?: string,
+    description?: string,
+    amountMsat?: bigint,
+    amountSentMsat: bigint,
+    preimage?: string,
+    parts?: bigint,
+    createdIndex?: bigint,
+    updatedIndex?: bigint
+}
+
+/**
+ * Generated factory for {@link Payment} record objects.
+ */
+export const Payment = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<Payment, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<Payment>,
+    });
+})();
+
+const FfiConverterTypePayment = (() => {
+    type TypeName = Payment;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                paymentHash: FfiConverterString.readFromCursor(c), 
+                status: FfiConverterTypePaymentStatus.readFromCursor(c), 
+                destination: FfiConverterOptionalString.readFromCursor(c), 
+                createdAt: FfiConverterUInt64.readFromCursor(c), 
+                completedAt: FfiConverterOptionalUInt64.readFromCursor(c), 
+                label: FfiConverterOptionalString.readFromCursor(c), 
+                bolt11: FfiConverterOptionalString.readFromCursor(c), 
+                description: FfiConverterOptionalString.readFromCursor(c), 
+                amountMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                amountSentMsat: FfiConverterUInt64.readFromCursor(c), 
+                preimage: FfiConverterOptionalString.readFromCursor(c), 
+                parts: FfiConverterOptionalUInt64.readFromCursor(c), 
+                createdIndex: FfiConverterOptionalUInt64.readFromCursor(c), 
+                updatedIndex: FfiConverterOptionalUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.paymentHash, c);
+            FfiConverterTypePaymentStatus.writeIntoCursor(value.status, c);
+            FfiConverterOptionalString.writeIntoCursor(value.destination, c);
+            FfiConverterUInt64.writeIntoCursor(value.createdAt, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.completedAt, c);
+            FfiConverterOptionalString.writeIntoCursor(value.label, c);
+            FfiConverterOptionalString.writeIntoCursor(value.bolt11, c);
+            FfiConverterOptionalString.writeIntoCursor(value.description, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountSentMsat, c);
+            FfiConverterOptionalString.writeIntoCursor(value.preimage, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.parts, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.createdIndex, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.updatedIndex, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.paymentHash) +
+             FfiConverterTypePaymentStatus.allocationSize(value.status) +
+             FfiConverterOptionalString.allocationSize(value.destination) +
+             FfiConverterUInt64.allocationSize(value.createdAt) +
+             FfiConverterOptionalUInt64.allocationSize(value.completedAt) +
+             FfiConverterOptionalString.allocationSize(value.label) +
+             FfiConverterOptionalString.allocationSize(value.bolt11) +
+             FfiConverterOptionalString.allocationSize(value.description) +
+             FfiConverterOptionalUInt64.allocationSize(value.amountMsat) +
+             FfiConverterUInt64.allocationSize(value.amountSentMsat) +
+             FfiConverterOptionalString.allocationSize(value.preimage) +
+             FfiConverterOptionalUInt64.allocationSize(value.parts) +
+             FfiConverterOptionalUInt64.allocationSize(value.createdIndex) +
+             FfiConverterOptionalUInt64.allocationSize(value.updatedIndex);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type PeerChannel = {
+    peerId: string,
+    peerConnected: boolean,
+    state: ChannelState,
+    /**
+     * Asset channels only: the issued asset id; every `*_msat` amount is
+     * then that asset's msat (1000 per base unit). `None` for L-BTC.
+     */
+    asset?: string,
+    channelId?: string,
+    shortChannelId?: string,
+    fundingTxid?: string,
+    fundingOutnum?: number,
+    opener: ChannelSide,
+    isPrivate?: boolean,
+    toUsMsat?: bigint,
+    totalMsat?: bigint,
+    spendableMsat?: bigint,
+    receivableMsat?: bigint,
+    ourReserveMsat?: bigint,
+    theirReserveMsat?: bigint,
+    feeBaseMsat?: bigint,
+    feeProportionalMillionths?: number,
+    htlcCount: number,
+    status: Array<string>,
+    lastStableConnection?: bigint
+}
+
+/**
+ * Generated factory for {@link PeerChannel} record objects.
+ */
+export const PeerChannel = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<PeerChannel, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<PeerChannel>,
+    });
+})();
+
+const FfiConverterTypePeerChannel = (() => {
+    type TypeName = PeerChannel;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                peerId: FfiConverterString.readFromCursor(c), 
+                peerConnected: FfiConverterBool.readFromCursor(c), 
+                state: FfiConverterTypeChannelState.readFromCursor(c), 
+                asset: FfiConverterOptionalString.readFromCursor(c), 
+                channelId: FfiConverterOptionalString.readFromCursor(c), 
+                shortChannelId: FfiConverterOptionalString.readFromCursor(c), 
+                fundingTxid: FfiConverterOptionalString.readFromCursor(c), 
+                fundingOutnum: FfiConverterOptionalUInt32.readFromCursor(c), 
+                opener: FfiConverterTypeChannelSide.readFromCursor(c), 
+                isPrivate: FfiConverterOptionalBoolean.readFromCursor(c), 
+                toUsMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                totalMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                spendableMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                receivableMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                ourReserveMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                theirReserveMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                feeBaseMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                feeProportionalMillionths: FfiConverterOptionalUInt32.readFromCursor(c), 
+                htlcCount: FfiConverterUInt32.readFromCursor(c), 
+                status: FfiConverterSequenceString.readFromCursor(c), 
+                lastStableConnection: FfiConverterOptionalUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.peerId, c);
+            FfiConverterBool.writeIntoCursor(value.peerConnected, c);
+            FfiConverterTypeChannelState.writeIntoCursor(value.state, c);
+            FfiConverterOptionalString.writeIntoCursor(value.asset, c);
+            FfiConverterOptionalString.writeIntoCursor(value.channelId, c);
+            FfiConverterOptionalString.writeIntoCursor(value.shortChannelId, c);
+            FfiConverterOptionalString.writeIntoCursor(value.fundingTxid, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.fundingOutnum, c);
+            FfiConverterTypeChannelSide.writeIntoCursor(value.opener, c);
+            FfiConverterOptionalBoolean.writeIntoCursor(value.isPrivate, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.toUsMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.totalMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.spendableMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.receivableMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.ourReserveMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.theirReserveMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.feeBaseMsat, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.feeProportionalMillionths, c);
+            FfiConverterUInt32.writeIntoCursor(value.htlcCount, c);
+            FfiConverterSequenceString.writeIntoCursor(value.status, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.lastStableConnection, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.peerId) +
+             FfiConverterBool.allocationSize(value.peerConnected) +
+             FfiConverterTypeChannelState.allocationSize(value.state) +
+             FfiConverterOptionalString.allocationSize(value.asset) +
+             FfiConverterOptionalString.allocationSize(value.channelId) +
+             FfiConverterOptionalString.allocationSize(value.shortChannelId) +
+             FfiConverterOptionalString.allocationSize(value.fundingTxid) +
+             FfiConverterOptionalUInt32.allocationSize(value.fundingOutnum) +
+             FfiConverterTypeChannelSide.allocationSize(value.opener) +
+             FfiConverterOptionalBoolean.allocationSize(value.isPrivate) +
+             FfiConverterOptionalUInt64.allocationSize(value.toUsMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.totalMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.spendableMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.receivableMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.ourReserveMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.theirReserveMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.feeBaseMsat) +
+             FfiConverterOptionalUInt32.allocationSize(value.feeProportionalMillionths) +
+             FfiConverterUInt32.allocationSize(value.htlcCount) +
+             FfiConverterSequenceString.allocationSize(value.status) +
+             FfiConverterOptionalUInt64.allocationSize(value.lastStableConnection);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type RouteHop = {
+    shortChannelIdDir: string,
+    nodeIdOut?: string,
+    /**
+     * The amount entering this hop, downstream fees included.
+     */
+    amountInMsat?: bigint,
+    cltvOut?: number
+}
+
+/**
+ * Generated factory for {@link RouteHop} record objects.
+ */
+export const RouteHop = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<RouteHop, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<RouteHop>,
+    });
+})();
+
+const FfiConverterTypeRouteHop = (() => {
+    type TypeName = RouteHop;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                shortChannelIdDir: FfiConverterString.readFromCursor(c), 
+                nodeIdOut: FfiConverterOptionalString.readFromCursor(c), 
+                amountInMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                cltvOut: FfiConverterOptionalUInt32.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.shortChannelIdDir, c);
+            FfiConverterOptionalString.writeIntoCursor(value.nodeIdOut, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.amountInMsat, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.cltvOut, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.shortChannelIdDir) +
+             FfiConverterOptionalString.allocationSize(value.nodeIdOut) +
+             FfiConverterOptionalUInt64.allocationSize(value.amountInMsat) +
+             FfiConverterOptionalUInt32.allocationSize(value.cltvOut);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type Route = {
+    probabilityPpm: bigint,
+    /**
+     * The amount this part delivers.
+     */
+    amountMsat: bigint,
+    finalCltv: number,
+    path: Array<RouteHop>
+}
+
+/**
+ * Generated factory for {@link Route} record objects.
+ */
+export const Route = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<Route, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<Route>,
+    });
+})();
+
+const FfiConverterTypeRoute = (() => {
+    type TypeName = Route;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                probabilityPpm: FfiConverterUInt64.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                finalCltv: FfiConverterUInt32.readFromCursor(c), 
+                path: FfiConverterSequenceTypeRouteHop.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterUInt64.writeIntoCursor(value.probabilityPpm, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterUInt32.writeIntoCursor(value.finalCltv, c);
+            FfiConverterSequenceTypeRouteHop.writeIntoCursor(value.path, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterUInt64.allocationSize(value.probabilityPpm) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterUInt32.allocationSize(value.finalCltv) +
+             FfiConverterSequenceTypeRouteHop.allocationSize(value.path);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type RoutesResult = {
+    probabilityPpm: bigint,
+    routes: Array<Route>
+}
+
+/**
+ * Generated factory for {@link RoutesResult} record objects.
+ */
+export const RoutesResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<RoutesResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<RoutesResult>,
+    });
+})();
+
+const FfiConverterTypeRoutesResult = (() => {
+    type TypeName = RoutesResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                probabilityPpm: FfiConverterUInt64.readFromCursor(c), 
+                routes: FfiConverterSequenceTypeRoute.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterUInt64.writeIntoCursor(value.probabilityPpm, c);
+            FfiConverterSequenceTypeRoute.writeIntoCursor(value.routes, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterUInt64.allocationSize(value.probabilityPpm) +
+             FfiConverterSequenceTypeRoute.allocationSize(value.routes);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type SignedMessage = {
+    signature: string,
+    recid: string,
+    zbase: string
+}
+
+/**
+ * Generated factory for {@link SignedMessage} record objects.
+ */
+export const SignedMessage = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<SignedMessage, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<SignedMessage>,
+    });
+})();
+
+const FfiConverterTypeSignedMessage = (() => {
+    type TypeName = SignedMessage;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                signature: FfiConverterString.readFromCursor(c), 
+                recid: FfiConverterString.readFromCursor(c), 
+                zbase: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.signature, c);
+            FfiConverterString.writeIntoCursor(value.recid, c);
+            FfiConverterString.writeIntoCursor(value.zbase, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.signature) +
+             FfiConverterString.allocationSize(value.recid) +
+             FfiConverterString.allocationSize(value.zbase);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
 /**
  * Asset issuance details.
  */
@@ -343,6 +3701,217 @@ const FfiConverterTypeSmplxSignedTransaction = (() => {
     return new FFIConverter();
 })();
 
+export type SwapService = {
+    nodeId: string,
+    addr: string
+}
+
+/**
+ * Generated factory for {@link SwapService} record objects.
+ */
+export const SwapService = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<SwapService, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<SwapService>,
+    });
+})();
+
+const FfiConverterTypeSwapService = (() => {
+    type TypeName = SwapService;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                nodeId: FfiConverterString.readFromCursor(c), 
+                addr: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.nodeId, c);
+            FfiConverterString.writeIntoCursor(value.addr, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.nodeId) +
+             FfiConverterString.allocationSize(value.addr);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type WithdrawResult = {
+    txid: string,
+    tx: string,
+    psbt: string
+}
+
+/**
+ * Generated factory for {@link WithdrawResult} record objects.
+ */
+export const WithdrawResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<WithdrawResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<WithdrawResult>,
+    });
+})();
+
+const FfiConverterTypeWithdrawResult = (() => {
+    type TypeName = WithdrawResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                txid: FfiConverterString.readFromCursor(c), 
+                tx: FfiConverterString.readFromCursor(c), 
+                psbt: FfiConverterString.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.txid, c);
+            FfiConverterString.writeIntoCursor(value.tx, c);
+            FfiConverterString.writeIntoCursor(value.psbt, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.txid) +
+             FfiConverterString.allocationSize(value.tx) +
+             FfiConverterString.allocationSize(value.psbt);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+export type XpayParams = {
+    invstring: string,
+    amountMsat?: bigint,
+    maxfeeMsat?: bigint,
+    layers: Array<string>,
+    retryFor?: number,
+    partialMsat?: bigint,
+    maxdelay?: number
+}
+
+/**
+ * Generated factory for {@link XpayParams} record objects.
+ */
+export const XpayParams = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<XpayParams, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<XpayParams>,
+    });
+})();
+
+const FfiConverterTypeXpayParams = (() => {
+    type TypeName = XpayParams;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                invstring: FfiConverterString.readFromCursor(c), 
+                amountMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                maxfeeMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                layers: FfiConverterSequenceString.readFromCursor(c), 
+                retryFor: FfiConverterOptionalUInt32.readFromCursor(c), 
+                partialMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                maxdelay: FfiConverterOptionalUInt32.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.invstring, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.maxfeeMsat, c);
+            FfiConverterSequenceString.writeIntoCursor(value.layers, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.retryFor, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.partialMsat, c);
+            FfiConverterOptionalUInt32.writeIntoCursor(value.maxdelay, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.invstring) +
+             FfiConverterOptionalUInt64.allocationSize(value.amountMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.maxfeeMsat) +
+             FfiConverterSequenceString.allocationSize(value.layers) +
+             FfiConverterOptionalUInt32.allocationSize(value.retryFor) +
+             FfiConverterOptionalUInt64.allocationSize(value.partialMsat) +
+             FfiConverterOptionalUInt32.allocationSize(value.maxdelay);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
+/**
+ * The result of `xpay` and `xkeysend`.
+ */
+export type XpayResult = {
+    paymentPreimage: string,
+    failedParts: bigint,
+    successfulParts: bigint,
+    amountMsat: bigint,
+    amountSentMsat: bigint
+}
+
+/**
+ * Generated factory for {@link XpayResult} record objects.
+ */
+export const XpayResult = (() => {
+    const defaults = () => ({
+    });
+    const create = (() => {
+        return uniffiCreateRecord<XpayResult, ReturnType<typeof defaults>>(defaults);
+    })();
+    return Object.freeze({
+        create,
+        new: create,
+        defaults: () => Object.freeze(defaults()) as Partial<XpayResult>,
+    });
+})();
+
+const FfiConverterTypeXpayResult = (() => {
+    type TypeName = XpayResult;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            return {
+                paymentPreimage: FfiConverterString.readFromCursor(c), 
+                failedParts: FfiConverterUInt64.readFromCursor(c), 
+                successfulParts: FfiConverterUInt64.readFromCursor(c), 
+                amountMsat: FfiConverterUInt64.readFromCursor(c), 
+                amountSentMsat: FfiConverterUInt64.readFromCursor(c)
+            };
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            FfiConverterString.writeIntoCursor(value.paymentPreimage, c);
+            FfiConverterUInt64.writeIntoCursor(value.failedParts, c);
+            FfiConverterUInt64.writeIntoCursor(value.successfulParts, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountMsat, c);
+            FfiConverterUInt64.writeIntoCursor(value.amountSentMsat, c);
+        }
+        allocationSize(value: TypeName): number {
+            return FfiConverterString.allocationSize(value.paymentPreimage) +
+             FfiConverterUInt64.allocationSize(value.failedParts) +
+             FfiConverterUInt64.allocationSize(value.successfulParts) +
+             FfiConverterUInt64.allocationSize(value.amountMsat) +
+             FfiConverterUInt64.allocationSize(value.amountSentMsat);
+            
+        }
+    };
+    return new FFIConverter();
+})();
+
 /**
  * The chain of a wallet address: receive (external) or change (internal).
  */
@@ -371,6 +3940,895 @@ const FfiConverterTypeChain = (() => {
             switch (value) {
                 case Chain.External: return c.writeI32(1);
                 case Chain.Internal: return c.writeI32(2);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+
+// Error type: EmberError
+export enum EmberError_Tags {
+    NotFound = "NotFound",
+    InvalidArgument = "InvalidArgument",
+    PermissionDenied = "PermissionDenied",
+    Unauthenticated = "Unauthenticated",
+    ResourceExhausted = "ResourceExhausted",
+    FailedPrecondition = "FailedPrecondition",
+    Unavailable = "Unavailable",
+    DeadlineExceeded = "DeadlineExceeded",
+    Internal = "Internal",
+    Other = "Other",
+    Transport = "Transport",
+    InvalidUri = "InvalidUri",
+    InvalidMnemonic = "InvalidMnemonic",
+    InvalidCertificate = "InvalidCertificate"
+}
+/**
+ * Errors returned by the Lightning part of the library.
+ *
+ * gRPC failures keep their status code as the variant, so callers branch on
+ * the variant and never on `msg`, which is diagnostic text from ember or CLN.
+ */
+export const EmberError = (() => {
+
+    type NotFound__interface = {
+        tag: EmberError_Tags.NotFound;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * No such node (for example `Recover` for a key that never registered).
+     */
+    class NotFound_ extends UniffiError implements NotFound__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.NotFound;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "NotFound");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): NotFound_ {
+            return new NotFound_(inner);
+        }
+
+        static instanceOf(obj: any): obj is NotFound_ {
+            return obj.tag === EmberError_Tags.NotFound;
+        }
+        static hasInner(obj: any): obj is NotFound_ {
+            return NotFound_.instanceOf(obj);
+        }
+
+        static getInner(obj: NotFound_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type InvalidArgument__interface = {
+        tag: EmberError_Tags.InvalidArgument;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The request was rejected as malformed, by ember or by this library.
+     */
+    class InvalidArgument_ extends UniffiError implements InvalidArgument__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.InvalidArgument;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "InvalidArgument");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): InvalidArgument_ {
+            return new InvalidArgument_(inner);
+        }
+
+        static instanceOf(obj: any): obj is InvalidArgument_ {
+            return obj.tag === EmberError_Tags.InvalidArgument;
+        }
+        static hasInner(obj: any): obj is InvalidArgument_ {
+            return InvalidArgument_.instanceOf(obj);
+        }
+
+        static getInner(obj: InvalidArgument_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type PermissionDenied__interface = {
+        tag: EmberError_Tags.PermissionDenied;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The device identity is valid but not allowed to make this call.
+     */
+    class PermissionDenied_ extends UniffiError implements PermissionDenied__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.PermissionDenied;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "PermissionDenied");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): PermissionDenied_ {
+            return new PermissionDenied_(inner);
+        }
+
+        static instanceOf(obj: any): obj is PermissionDenied_ {
+            return obj.tag === EmberError_Tags.PermissionDenied;
+        }
+        static hasInner(obj: any): obj is PermissionDenied_ {
+            return PermissionDenied_.instanceOf(obj);
+        }
+
+        static getInner(obj: PermissionDenied_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type Unauthenticated__interface = {
+        tag: EmberError_Tags.Unauthenticated;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The device identity was not accepted.
+     */
+    class Unauthenticated_ extends UniffiError implements Unauthenticated__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.Unauthenticated;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "Unauthenticated");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): Unauthenticated_ {
+            return new Unauthenticated_(inner);
+        }
+
+        static instanceOf(obj: any): obj is Unauthenticated_ {
+            return obj.tag === EmberError_Tags.Unauthenticated;
+        }
+        static hasInner(obj: any): obj is Unauthenticated_ {
+            return Unauthenticated_.instanceOf(obj);
+        }
+
+        static getInner(obj: Unauthenticated_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type ResourceExhausted__interface = {
+        tag: EmberError_Tags.ResourceExhausted;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * A server limit was reached (for example ember's node limit).
+     */
+    class ResourceExhausted_ extends UniffiError implements ResourceExhausted__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.ResourceExhausted;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "ResourceExhausted");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): ResourceExhausted_ {
+            return new ResourceExhausted_(inner);
+        }
+
+        static instanceOf(obj: any): obj is ResourceExhausted_ {
+            return obj.tag === EmberError_Tags.ResourceExhausted;
+        }
+        static hasInner(obj: any): obj is ResourceExhausted_ {
+            return ResourceExhausted_.instanceOf(obj);
+        }
+
+        static getInner(obj: ResourceExhausted_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type FailedPrecondition__interface = {
+        tag: EmberError_Tags.FailedPrecondition;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The node is not in a state that allows the call.
+     */
+    class FailedPrecondition_ extends UniffiError implements FailedPrecondition__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.FailedPrecondition;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "FailedPrecondition");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): FailedPrecondition_ {
+            return new FailedPrecondition_(inner);
+        }
+
+        static instanceOf(obj: any): obj is FailedPrecondition_ {
+            return obj.tag === EmberError_Tags.FailedPrecondition;
+        }
+        static hasInner(obj: any): obj is FailedPrecondition_ {
+            return FailedPrecondition_.instanceOf(obj);
+        }
+
+        static getInner(obj: FailedPrecondition_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type Unavailable__interface = {
+        tag: EmberError_Tags.Unavailable;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The server or the node is not reachable right now.
+     */
+    class Unavailable_ extends UniffiError implements Unavailable__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.Unavailable;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "Unavailable");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): Unavailable_ {
+            return new Unavailable_(inner);
+        }
+
+        static instanceOf(obj: any): obj is Unavailable_ {
+            return obj.tag === EmberError_Tags.Unavailable;
+        }
+        static hasInner(obj: any): obj is Unavailable_ {
+            return Unavailable_.instanceOf(obj);
+        }
+
+        static getInner(obj: Unavailable_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type DeadlineExceeded__interface = {
+        tag: EmberError_Tags.DeadlineExceeded;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The call did not finish in time.
+     */
+    class DeadlineExceeded_ extends UniffiError implements DeadlineExceeded__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.DeadlineExceeded;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "DeadlineExceeded");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): DeadlineExceeded_ {
+            return new DeadlineExceeded_(inner);
+        }
+
+        static instanceOf(obj: any): obj is DeadlineExceeded_ {
+            return obj.tag === EmberError_Tags.DeadlineExceeded;
+        }
+        static hasInner(obj: any): obj is DeadlineExceeded_ {
+            return DeadlineExceeded_.instanceOf(obj);
+        }
+
+        static getInner(obj: DeadlineExceeded_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type Internal__interface = {
+        tag: EmberError_Tags.Internal;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The server or the node failed while handling the call. CLN RPC
+     * failures (for example a failed payment) usually arrive here.
+     */
+    class Internal_ extends UniffiError implements Internal__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.Internal;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "Internal");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): Internal_ {
+            return new Internal_(inner);
+        }
+
+        static instanceOf(obj: any): obj is Internal_ {
+            return obj.tag === EmberError_Tags.Internal;
+        }
+        static hasInner(obj: any): obj is Internal_ {
+            return Internal_.instanceOf(obj);
+        }
+
+        static getInner(obj: Internal_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type Other__interface = {
+        tag: EmberError_Tags.Other;
+        inner: 
+Readonly<{code: number; msg: string}>
+    };
+    /**
+     * Any other gRPC status; `code` is its numeric gRPC code.
+     */
+    class Other_ extends UniffiError implements Other__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.Other;
+        readonly inner: 
+Readonly<{code: number; msg: string}>;
+        constructor(
+inner: {code: number; msg: string }) {
+            super("EmberError", "Other");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {code: number; msg: string }): Other_ {
+            return new Other_(inner);
+        }
+
+        static instanceOf(obj: any): obj is Other_ {
+            return obj.tag === EmberError_Tags.Other;
+        }
+        static hasInner(obj: any): obj is Other_ {
+            return Other_.instanceOf(obj);
+        }
+
+        static getInner(obj: Other_): 
+Readonly<{code: number; msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type Transport__interface = {
+        tag: EmberError_Tags.Transport;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The connection could not be established (refused, DNS, TLS).
+     */
+    class Transport_ extends UniffiError implements Transport__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.Transport;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "Transport");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): Transport_ {
+            return new Transport_(inner);
+        }
+
+        static instanceOf(obj: any): obj is Transport_ {
+            return obj.tag === EmberError_Tags.Transport;
+        }
+        static hasInner(obj: any): obj is Transport_ {
+            return Transport_.instanceOf(obj);
+        }
+
+        static getInner(obj: Transport_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type InvalidUri__interface = {
+        tag: EmberError_Tags.InvalidUri;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The endpoint URL is not a valid URI.
+     */
+    class InvalidUri_ extends UniffiError implements InvalidUri__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.InvalidUri;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "InvalidUri");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): InvalidUri_ {
+            return new InvalidUri_(inner);
+        }
+
+        static instanceOf(obj: any): obj is InvalidUri_ {
+            return obj.tag === EmberError_Tags.InvalidUri;
+        }
+        static hasInner(obj: any): obj is InvalidUri_ {
+            return InvalidUri_.instanceOf(obj);
+        }
+
+        static getInner(obj: InvalidUri_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type InvalidMnemonic__interface = {
+        tag: EmberError_Tags.InvalidMnemonic;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * The node mnemonic is not a valid BIP39 phrase.
+     */
+    class InvalidMnemonic_ extends UniffiError implements InvalidMnemonic__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.InvalidMnemonic;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "InvalidMnemonic");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): InvalidMnemonic_ {
+            return new InvalidMnemonic_(inner);
+        }
+
+        static instanceOf(obj: any): obj is InvalidMnemonic_ {
+            return obj.tag === EmberError_Tags.InvalidMnemonic;
+        }
+        static hasInner(obj: any): obj is InvalidMnemonic_ {
+            return InvalidMnemonic_.instanceOf(obj);
+        }
+
+        static getInner(obj: InvalidMnemonic_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    type InvalidCertificate__interface = {
+        tag: EmberError_Tags.InvalidCertificate;
+        inner: 
+Readonly<{msg: string}>
+    };
+    /**
+     * A certificate or key could not be read or generated.
+     */
+    class InvalidCertificate_ extends UniffiError implements InvalidCertificate__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "EmberError";
+        readonly tag = EmberError_Tags.InvalidCertificate;
+        readonly inner: 
+Readonly<{msg: string}>;
+        constructor(
+inner: {msg: string }) {
+            super("EmberError", "InvalidCertificate");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {msg: string }): InvalidCertificate_ {
+            return new InvalidCertificate_(inner);
+        }
+
+        static instanceOf(obj: any): obj is InvalidCertificate_ {
+            return obj.tag === EmberError_Tags.InvalidCertificate;
+        }
+        static hasInner(obj: any): obj is InvalidCertificate_ {
+            return InvalidCertificate_.instanceOf(obj);
+        }
+
+        static getInner(obj: InvalidCertificate_): 
+Readonly<{msg: string}> {
+            return obj.inner;
+        }
+
+    }
+
+    function instanceOf(obj: any): obj is EmberError {
+        return obj[uniffiTypeNameSymbol] === "EmberError";
+    }
+
+    return Object.freeze({
+        instanceOf,
+  NotFound: NotFound_, 
+  InvalidArgument: InvalidArgument_, 
+  PermissionDenied: PermissionDenied_, 
+  Unauthenticated: Unauthenticated_, 
+  ResourceExhausted: ResourceExhausted_, 
+  FailedPrecondition: FailedPrecondition_, 
+  Unavailable: Unavailable_, 
+  DeadlineExceeded: DeadlineExceeded_, 
+  Internal: Internal_, 
+  Other: Other_, 
+  Transport: Transport_, 
+  InvalidUri: InvalidUri_, 
+  InvalidMnemonic: InvalidMnemonic_, 
+  InvalidCertificate: InvalidCertificate_
+    });
+
+})();
+/**
+ * Errors returned by the Lightning part of the library.
+ *
+ * gRPC failures keep their status code as the variant, so callers branch on
+ * the variant and never on `msg`, which is diagnostic text from ember or CLN.
+ */
+export type EmberError = InstanceType<
+    typeof EmberError['NotFound' | 'InvalidArgument' | 'PermissionDenied' | 'Unauthenticated' | 'ResourceExhausted' | 'FailedPrecondition' | 'Unavailable' | 'DeadlineExceeded' | 'Internal' | 'Other' | 'Transport' | 'InvalidUri' | 'InvalidMnemonic' | 'InvalidCertificate']
+>;
+
+// FfiConverter for enum EmberError
+const FfiConverterTypeEmberError = (() => {
+    type TypeName = EmberError;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return new EmberError.NotFound({msg: FfiConverterString.readFromCursor(c) });
+                case 2: return new EmberError.InvalidArgument({msg: FfiConverterString.readFromCursor(c) });
+                case 3: return new EmberError.PermissionDenied({msg: FfiConverterString.readFromCursor(c) });
+                case 4: return new EmberError.Unauthenticated({msg: FfiConverterString.readFromCursor(c) });
+                case 5: return new EmberError.ResourceExhausted({msg: FfiConverterString.readFromCursor(c) });
+                case 6: return new EmberError.FailedPrecondition({msg: FfiConverterString.readFromCursor(c) });
+                case 7: return new EmberError.Unavailable({msg: FfiConverterString.readFromCursor(c) });
+                case 8: return new EmberError.DeadlineExceeded({msg: FfiConverterString.readFromCursor(c) });
+                case 9: return new EmberError.Internal({msg: FfiConverterString.readFromCursor(c) });
+                case 10: return new EmberError.Other({code: FfiConverterInt32.readFromCursor(c), msg: FfiConverterString.readFromCursor(c) });
+                case 11: return new EmberError.Transport({msg: FfiConverterString.readFromCursor(c) });
+                case 12: return new EmberError.InvalidUri({msg: FfiConverterString.readFromCursor(c) });
+                case 13: return new EmberError.InvalidMnemonic({msg: FfiConverterString.readFromCursor(c) });
+                case 14: return new EmberError.InvalidCertificate({msg: FfiConverterString.readFromCursor(c) });
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value.tag) {
+                case EmberError_Tags.NotFound: {
+                    c.writeI32(1);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.InvalidArgument: {
+                    c.writeI32(2);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.PermissionDenied: {
+                    c.writeI32(3);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.Unauthenticated: {
+                    c.writeI32(4);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.ResourceExhausted: {
+                    c.writeI32(5);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.FailedPrecondition: {
+                    c.writeI32(6);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.Unavailable: {
+                    c.writeI32(7);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.DeadlineExceeded: {
+                    c.writeI32(8);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.Internal: {
+                    c.writeI32(9);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.Other: {
+                    c.writeI32(10);
+                    const inner = value.inner;
+                    FfiConverterInt32.writeIntoCursor(inner.code, c);
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.Transport: {
+                    c.writeI32(11);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.InvalidUri: {
+                    c.writeI32(12);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.InvalidMnemonic: {
+                    c.writeI32(13);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                case EmberError_Tags.InvalidCertificate: {
+                    c.writeI32(14);
+                    const inner = value.inner;
+                    FfiConverterString.writeIntoCursor(inner.msg, c);
+                    return;
+                }
+                default:
+                    // Throwing from here means that EmberError_Tags hasn't matched an ordinal.
+                    throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        allocationSize(value: TypeName): number {
+            switch (value.tag) {
+                case EmberError_Tags.NotFound: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.InvalidArgument: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.PermissionDenied: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.Unauthenticated: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.ResourceExhausted: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.FailedPrecondition: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.Unavailable: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.DeadlineExceeded: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.Internal: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.Other: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterInt32.allocationSize(inner.code);
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.Transport: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.InvalidUri: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.InvalidMnemonic: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                case EmberError_Tags.InvalidCertificate: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterString.allocationSize(inner.msg);
+                    return size;
+                }
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+    }
+    return new FFIConverter();
+})();
+
+/**
+ * Which index `start` and `limit` page over in `list_invoices` and
+ * `list_pays`.
+ */
+export enum ListIndex {
+    Created,
+    Updated
+}
+
+const FfiConverterTypeListIndex = (() => {
+    type TypeName = ListIndex;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return ListIndex.Created;
+                case 2: return ListIndex.Updated;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case ListIndex.Created: return c.writeI32(1);
+                case ListIndex.Updated: return c.writeI32(2);
             }
         }
         allocationSize(value: TypeName): number {
@@ -691,6 +5149,202 @@ const FfiConverterTypeLwkError = (() => {
                     size += FfiConverterUInt16.allocationSize(inner.status);
                     size += FfiConverterOptionalString.allocationSize(inner.body);
                     return size;
+                }
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+    }
+    return new FFIConverter();
+})();
+
+/**
+ * The address type of `new_address`.
+ */
+export enum NodeAddressKind {
+    Bech32,
+    P2tr,
+    All
+}
+
+const FfiConverterTypeNodeAddressKind = (() => {
+    type TypeName = NodeAddressKind;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return NodeAddressKind.Bech32;
+                case 2: return NodeAddressKind.P2tr;
+                case 3: return NodeAddressKind.All;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case NodeAddressKind.Bech32: return c.writeI32(1);
+                case NodeAddressKind.P2tr: return c.writeI32(2);
+                case NodeAddressKind.All: return c.writeI32(3);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+/**
+ * The datastore notes the asset plugins keep per payment hash, under
+ * `assetchan/invoice/<hash>` and `assetchan/pay/<hash>`.
+ */
+export enum NotedAssetKind {
+    Invoice,
+    Pay
+}
+
+const FfiConverterTypeNotedAssetKind = (() => {
+    type TypeName = NotedAssetKind;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return NotedAssetKind.Invoice;
+                case 2: return NotedAssetKind.Pay;
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value) {
+                case NotedAssetKind.Invoice: return c.writeI32(1);
+                case NotedAssetKind.Pay: return c.writeI32(2);
+            }
+        }
+        allocationSize(value: TypeName): number {
+            return 4;
+        }
+    }
+    return new FFIConverter();
+})();
+
+
+// Enum: SatAmount
+export enum SatAmount_Tags {
+    Sat = "Sat",
+    All = "All"
+}
+/**
+ * An amount in satoshi, or everything available.
+ */
+export const SatAmount = (() => {
+
+    type Sat__interface = {
+        tag: SatAmount_Tags.Sat;
+        inner: 
+Readonly<{sat: bigint}>
+    };
+    class Sat_ extends UniffiEnum implements Sat__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "SatAmount";
+        readonly tag = SatAmount_Tags.Sat;
+        readonly inner: 
+Readonly<{sat: bigint}>;
+        constructor(
+inner: {sat: bigint }) {
+            super("SatAmount", "Sat");
+
+            this.inner = Object.freeze(inner);
+        }
+        static new(
+inner: {sat: bigint }): Sat_ {
+            return new Sat_(inner);
+        }
+
+        static instanceOf(obj: any): obj is Sat_ {
+            return obj.tag === SatAmount_Tags.Sat;
+        }
+
+    }
+
+    type All__interface = {
+        tag: SatAmount_Tags.All
+    };
+    class All_ extends UniffiEnum implements All__interface {
+        /**
+         * @private
+         * This field is private and should not be used, use `tag` instead.
+         */
+        readonly [uniffiTypeNameSymbol] = "SatAmount";
+        readonly tag = SatAmount_Tags.All;
+        constructor() {
+            super("SatAmount", "All");
+        }
+
+        static new(): All_ {
+            return new All_();
+        }
+
+        static instanceOf(obj: any): obj is All_ {
+            return obj.tag === SatAmount_Tags.All;
+        }
+
+    }
+
+    function instanceOf(obj: any): obj is SatAmount {
+        return obj[uniffiTypeNameSymbol] === "SatAmount";
+    }
+
+    return Object.freeze({
+        instanceOf,
+  Sat: Sat_, 
+  All: All_
+    });
+
+})();
+/**
+ * An amount in satoshi, or everything available.
+ */
+export type SatAmount = InstanceType<
+    typeof SatAmount['Sat' | 'All']
+>;
+
+// FfiConverter for enum SatAmount
+const FfiConverterTypeSatAmount = (() => {
+    type TypeName = SatAmount;
+    class FFIConverter extends AbstractFfiConverterByteArray<TypeName> {
+        readFromCursor(c: UniffiCursor): TypeName {
+            switch (c.readI32()) {
+                case 1: return new SatAmount.Sat({sat: FfiConverterUInt64.readFromCursor(c) });
+                case 2: return new SatAmount.All();
+                default: throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        writeIntoCursor(value: TypeName, c: UniffiCursor): void {
+            switch (value.tag) {
+                case SatAmount_Tags.Sat: {
+                    c.writeI32(1);
+                    const inner = value.inner;
+                    FfiConverterUInt64.writeIntoCursor(inner.sat, c);
+                    return;
+                }
+                case SatAmount_Tags.All: {
+                    c.writeI32(2);
+                    return;
+                }
+                default:
+                    // Throwing from here means that SatAmount_Tags hasn't matched an ordinal.
+                    throw new UniffiInternalError.UnexpectedEnumCase();
+            }
+        }
+        allocationSize(value: TypeName): number {
+            switch (value.tag) {
+                case SatAmount_Tags.Sat: {
+                    const inner = value.inner;
+                    let size = 4;
+                    size += FfiConverterUInt64.allocationSize(inner.sat);
+                    return size;
+                }
+                case SatAmount_Tags.All: {
+                    return 4;
                 }
                 default: throw new UniffiInternalError.UnexpectedEnumCase();
             }
@@ -2059,6 +6713,1854 @@ const uniffiTypeContractHashObjectFactory: UniffiObjectFactory<ContractHashLike>
     },
 }})();
 const FfiConverterTypeContractHash = new FfiConverterObject(uniffiTypeContractHashObjectFactory);
+
+export type EmberNodeLike = EmberNode;
+
+
+/**
+ * A connection to ember authenticated with one node's device identity.
+ *
+ * Every call goes over the one shared connection and runs on the crate
+ * runtime. Cancelling a call on the JS side stops the waiting only: the
+ * gRPC call still runs to completion.
+ */
+export class EmberNode extends UniffiAbstractObject {
+
+    readonly [uniffiTypeNameSymbol] = "EmberNode";
+    readonly [destructorGuardSymbol]: UniffiGcObject;
+    readonly [pointerLiteralSymbol]: UniffiHandle;
+    // No primary constructor declared for this class.
+private constructor(pointer: UniffiHandle) {
+    super();
+    this[pointerLiteralSymbol] = pointer;
+    this[destructorGuardSymbol] = uniffiTypeEmberNodeObjectFactory.bless(pointer);
+}
+
+    
+
+    
+/**
+ * Balances per asset (channels and the asset wallet) and the asset
+ * wallet's L-BTC fee balance.
+ */
+    async assetBalances(asyncOpts_?: { signal: AbortSignal }): Promise<AssetBalances> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_asset_balances(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeAssetBalances.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Checks a zbase signature of `message`, against `pubkey` (hex) when
+ * given.
+ */
+    async checkMessage(message: string, zbase: string, pubkey: string | undefined, asyncOpts_?: { signal: AbortSignal }): Promise<MessageCheck> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_check_message(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(message, nativeModule().rustbuffer_alloc),FfiConverterString.lower(zbase, nativeModule().rustbuffer_alloc),FfiConverterOptionalString.lower(pubkey, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeMessageCheck.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Claims `asset` from the faucet into this node.
+ */
+    async claimFaucet(asset: string, asyncOpts_?: { signal: AbortSignal }): Promise<FaucetClaim> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_claim_faucet(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(asset, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeFaucetClaim.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Closes a channel (channel id, short channel id or peer id),
+ * cooperatively first.
+ */
+    async closeChannel(id: string, asyncOpts_?: { signal: AbortSignal }): Promise<CloseChannelResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_close_channel(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(id, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeCloseChannelResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Connects to a peer (`id`, optionally at `host:port`).
+ */
+    async connectPeer(id: string, host: string | undefined, port: number | undefined, asyncOpts_?: { signal: AbortSignal }): Promise<ConnectPeerResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_connect_peer(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(id, nativeModule().rustbuffer_alloc),FfiConverterOptionalString.lower(host, nativeModule().rustbuffer_alloc),FfiConverterOptionalUInt32.lower(port, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeConnectPeerResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * An invoice payable in `asset` (`lbtc` or an issued asset id).
+ */
+    async createAssetInvoice(asset: string, amountMsat: bigint, label: string, description: string, asyncOpts_?: { signal: AbortSignal }): Promise<AssetInvoiceResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_create_asset_invoice(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(asset, nativeModule().rustbuffer_alloc),FfiConverterUInt64.lower(amountMsat, nativeModule().rustbuffer_alloc),FfiConverterString.lower(label, nativeModule().rustbuffer_alloc),FfiConverterString.lower(description, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeAssetInvoiceResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+    async createInvoice(params: CreateInvoiceParams, asyncOpts_?: { signal: AbortSignal }): Promise<CreateInvoiceResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_create_invoice(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterTypeCreateInvoiceParams.lower(params, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeCreateInvoiceResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The assets the asset plugins noted for invoices or payments, by
+ * payment hash (`assetchan/<kind>/<hash>` in the datastore).
+ */
+    async datastoreAssets(kind: NotedAssetKind, asyncOpts_?: { signal: AbortSignal }): Promise<Array<NotedAsset>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_datastore_assets(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterTypeNotedAssetKind.lower(kind, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypeNotedAsset.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Decodes a BOLT11 or BOLT12 string with the node.
+ */
+    async decode(invstring: string, asyncOpts_?: { signal: AbortSignal }): Promise<DecodedInvoice> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_decode(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(invstring, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeDecodedInvoice.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Deletes the node. ember does not check its balances.
+ */
+    async deleteNode(asyncOpts_?: { signal: AbortSignal }): Promise<void> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_delete_node(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_void,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_void,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_void,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_void,
+            /*liftFunc:*/ (_v) => {},
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * CLN's feerates per 1000 virtual bytes.
+ */
+    async feerates(asyncOpts_?: { signal: AbortSignal }): Promise<Feerates> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_feerates(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeFeerates.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Opens an L-BTC channel to a connected peer, funded from the node's
+ * on-chain wallet. CLN dual-funds it when both sides support it.
+ */
+    async fundChannel(peerId: string, amount: SatAmount, announce: boolean, minconf: number | undefined, feerate: string | undefined, asyncOpts_?: { signal: AbortSignal }): Promise<FundChannelResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_fund_channel(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(peerId, nativeModule().rustbuffer_alloc),FfiConverterTypeSatAmount.lower(amount, nativeModule().rustbuffer_alloc),FfiConverterBool.lower(announce, nativeModule().rustbuffer_alloc),FfiConverterOptionalUInt32.lower(minconf, nativeModule().rustbuffer_alloc),FfiConverterOptionalString.lower(feerate, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeFundChannelResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+    async getEmergencyRecoverData(asyncOpts_?: { signal: AbortSignal }): Promise<EmergencyRecoverData> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_get_emergency_recover_data(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeEmergencyRecoverData.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The test-network faucet for `asset`.
+ */
+    async getFaucet(asset: string, asyncOpts_?: { signal: AbortSignal }): Promise<FaucetInfo> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_get_faucet(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(asset, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeFaucetInfo.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+    async getInfo(asyncOpts_?: { signal: AbortSignal }): Promise<NodeInfo> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_get_info(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeNodeInfo.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Routes for a payment, without paying (askrene `getroutes`).
+ */
+    async getRoutes(params: GetRoutesParams, asyncOpts_?: { signal: AbortSignal }): Promise<RoutesResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_get_routes(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterTypeGetRoutesParams.lower(params, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeRoutesResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+    async listAssetTransactions(asyncOpts_?: { signal: AbortSignal }): Promise<Array<AssetWalletTx>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_asset_transactions(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypeAssetWalletTx.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+    async listAssetUtxos(asyncOpts_?: { signal: AbortSignal }): Promise<Array<AssetUtxo>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_asset_utxos(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypeAssetUtxo.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The assets ember supports (server config, not node state).
+ */
+    async listAssets(asyncOpts_?: { signal: AbortSignal }): Promise<Array<AssetInfo>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_assets(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypeAssetInfo.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+    async listClosedChannels(asyncOpts_?: { signal: AbortSignal }): Promise<Array<ClosedChannel>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_closed_channels(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypeClosedChannel.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The node's on-chain outputs (spent ones too when `spent`) and the
+ * funds in its channels.
+ */
+    async listFunds(spent: boolean, asyncOpts_?: { signal: AbortSignal }): Promise<Funds> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_funds(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterBool.lower(spent, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeFunds.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * This node's invoices, optionally one `payment_hash`, paged by `index`.
+ */
+    async listInvoices(paymentHash: string | undefined, index: ListIndex | undefined, start: bigint | undefined, limit: number | undefined, asyncOpts_?: { signal: AbortSignal }): Promise<Array<Invoice>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_invoices(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterOptionalString.lower(paymentHash, nativeModule().rustbuffer_alloc),FfiConverterOptionalTypeListIndex.lower(index, nativeModule().rustbuffer_alloc),FfiConverterOptionalUInt64.lower(start, nativeModule().rustbuffer_alloc),FfiConverterOptionalUInt32.lower(limit, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypeInvoice.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The gossip alias of node `id`; `None` when unknown or empty.
+ */
+    async listNodeAlias(id: string, asyncOpts_?: { signal: AbortSignal }): Promise<string | undefined> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_node_alias(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(id, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterOptionalString.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * This node's payments, optionally one `payment_hash`, paged by `index`.
+ */
+    async listPays(paymentHash: string | undefined, index: ListIndex | undefined, start: bigint | undefined, limit: number | undefined, asyncOpts_?: { signal: AbortSignal }): Promise<Array<Payment>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_pays(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterOptionalString.lower(paymentHash, nativeModule().rustbuffer_alloc),FfiConverterOptionalTypeListIndex.lower(index, nativeModule().rustbuffer_alloc),FfiConverterOptionalUInt64.lower(start, nativeModule().rustbuffer_alloc),FfiConverterOptionalUInt32.lower(limit, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypePayment.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+    async listPeerChannels(asyncOpts_?: { signal: AbortSignal }): Promise<Array<PeerChannel>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_peer_channels(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypePeerChannel.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The node's on-chain wallet transactions, in the node's order.
+ */
+    async listTransactions(asyncOpts_?: { signal: AbortSignal }): Promise<Array<NodeWalletTx>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_list_transactions(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceTypeNodeWalletTx.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * CLN's `min-emergency-msat`: the on-chain reserve the node keeps for
+ * anchor fees. `None` when the node does not report it.
+ */
+    async minEmergencyMsat(asyncOpts_?: { signal: AbortSignal }): Promise<bigint | undefined> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_min_emergency_msat(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterOptionalUInt64.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * A fresh address of the node's on-chain (L-BTC) wallet.
+ */
+    async newAddress(kind: NodeAddressKind, asyncOpts_?: { signal: AbortSignal }): Promise<NewAddressResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_new_address(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterTypeNodeAddressKind.lower(kind, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeNewAddressResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * A fresh address of the asset wallet; it receives any asset.
+ */
+    async newAssetAddress(asyncOpts_?: { signal: AbortSignal }): Promise<string> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_new_asset_address(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterString.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The node's phase from `GetNodeInfo`. Wakes a stopped node: ember
+ * scales it up and reports `Provisioning`.
+ */
+    async nodePhase(asyncOpts_?: { signal: AbortSignal }): Promise<NodePhase> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_node_phase(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeNodePhase.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The node's stored summary from `ListNodes`. Does not wake the node.
+ */
+    async nodeSummary(asyncOpts_?: { signal: AbortSignal }): Promise<NodeSummary | undefined> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_node_summary(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterOptionalTypeNodeSummary.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Opens a channel in `asset` to the connected `peer_id`, funded from
+ * the asset wallet, with `fee_reserve_sat` L-BTC for its fees (`None`:
+ * the node's default).
+ */
+    async openAssetChannel(peerId: string, asset: string, amountMsat: bigint, feeReserveSat: bigint | undefined, announce: boolean, dualFund: boolean, asyncOpts_?: { signal: AbortSignal }): Promise<OpenAssetChannelResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_open_asset_channel(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(peerId, nativeModule().rustbuffer_alloc),FfiConverterString.lower(asset, nativeModule().rustbuffer_alloc),FfiConverterUInt64.lower(amountMsat, nativeModule().rustbuffer_alloc),FfiConverterOptionalUInt64.lower(feeReserveSat, nativeModule().rustbuffer_alloc),FfiConverterBool.lower(announce, nativeModule().rustbuffer_alloc),FfiConverterBool.lower(dualFund, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeOpenAssetChannelResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Pays `wrapped`, through a swap when `from_asset` differs from the
+ * invoice's asset. `tier`: the pricing tier (`None`: ember's default).
+ */
+    async payAssetInvoice(wrapped: string, tier: string | undefined, fromAsset: string | undefined, asyncOpts_?: { signal: AbortSignal }): Promise<PayAssetInvoiceResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_pay_asset_invoice(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(wrapped, nativeModule().rustbuffer_alloc),FfiConverterOptionalString.lower(tier, nativeModule().rustbuffer_alloc),FfiConverterOptionalString.lower(fromAsset, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypePayAssetInvoiceResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Estimates paying `wrapped` in `from_asset` (`None`: the first pair
+ * configured for the invoice's asset).
+ */
+    async quoteAssetInvoice(wrapped: string, fromAsset: string | undefined, asyncOpts_?: { signal: AbortSignal }): Promise<AssetQuote> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_quote_asset_invoice(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(wrapped, nativeModule().rustbuffer_alloc),FfiConverterOptionalString.lower(fromAsset, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeAssetQuote.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Sends `amount_msat` (whole base units) of `asset` from the asset
+ * wallet; returns the txid.
+ */
+    async sendAsset(address: string, asset: string, amountMsat: bigint, asyncOpts_?: { signal: AbortSignal }): Promise<string> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_send_asset(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(address, nativeModule().rustbuffer_alloc),FfiConverterString.lower(asset, nativeModule().rustbuffer_alloc),FfiConverterUInt64.lower(amountMsat, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterString.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Signs `message` with the node key.
+ */
+    async signMessage(message: string, asyncOpts_?: { signal: AbortSignal }): Promise<SignedMessage> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_sign_message(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(message, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeSignedMessage.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The node's static channel backups (`scb` entries).
+ */
+    async staticBackup(asyncOpts_?: { signal: AbortSignal }): Promise<Array<Uint8Array>> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_static_backup(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterSequenceBytes.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * The shared swap node; `None` when the server has none configured.
+ */
+    async swapService(asyncOpts_?: { signal: AbortSignal }): Promise<SwapService | undefined> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_swap_service(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterOptionalTypeSwapService.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Waits for the next invoice paid after `lastpay_index` (`None`: any),
+ * for at most `timeout_secs`. A timeout fails the call.
+ */
+    async waitAnyInvoice(lastpayIndex: bigint | undefined, timeoutSecs: bigint, asyncOpts_?: { signal: AbortSignal }): Promise<Invoice> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_wait_any_invoice(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterOptionalUInt64.lower(lastpayIndex, nativeModule().rustbuffer_alloc),FfiConverterUInt64.lower(timeoutSecs, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeInvoice.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Sends L-BTC from the node's on-chain wallet. `feerate`: `slow` |
+ * `normal` | `urgent` | `<n>perkw` | `<n>perkb`.
+ */
+    async withdraw(destination: string, amount: SatAmount, feerate: string | undefined, asyncOpts_?: { signal: AbortSignal }): Promise<WithdrawResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_withdraw(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterString.lower(destination, nativeModule().rustbuffer_alloc),FfiConverterTypeSatAmount.lower(amount, nativeModule().rustbuffer_alloc),FfiConverterOptionalString.lower(feerate, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeWithdrawResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+/**
+ * Pays a node directly, without an invoice.
+ */
+    async xkeysend(params: KeysendParams, asyncOpts_?: { signal: AbortSignal }): Promise<XpayResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_xkeysend(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterTypeKeysendParams.lower(params, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeXpayResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+    async xpay(params: XpayParams, asyncOpts_?: { signal: AbortSignal }): Promise<XpayResult> /*throws*/ {
+    const __stack = uniffiIsDebug ? new Error().stack : undefined;
+    try {
+        return await uniffiRustCallAsync(
+            /*rustCaller:*/ uniffiCaller,
+            /*rustFutureFunc:*/ () => {
+                return nativeModule().uniffi_liquid_native_fn_method_embernode_xpay(
+                    uniffiTypeEmberNodeObjectFactory.clonePointer(this),FfiConverterTypeXpayParams.lower(params, nativeModule().rustbuffer_alloc)
+                );
+            },
+            /*pollFunc:*/ nativeModule().ffi_liquid_native_rust_future_poll_rust_buffer,
+            /*cancelFunc:*/ nativeModule().ffi_liquid_native_rust_future_cancel_rust_buffer,
+            /*completeFunc:*/ nativeModule().ffi_liquid_native_rust_future_complete_rust_buffer,
+            /*freeFunc:*/ nativeModule().ffi_liquid_native_rust_future_free_rust_buffer,
+            // Async returns always go through the JS-side converter: the
+            // completed future's value is deserialized here by the
+            // per-callable return-type converter.
+            // Borrowed view over foreign memory: the call site owns the free,
+            // as on the sync paths. Unconditional — a no-op where buffers are
+            // already JS-owned.
+            /*liftFunc:*/ (__rb) => {
+                try {
+                    return FfiConverterTypeXpayResult.lift(__rb);
+                } finally {
+                    nativeModule().rustbuffer_free(__rb);
+                }
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+            /*asyncOpts:*/ asyncOpts_,
+            /*errorHandler:*/ FfiConverterTypeEmberError.lift.bind(FfiConverterTypeEmberError)
+        );
+    } catch (__error: any) {
+        if (uniffiIsDebug && __error instanceof Error) {
+            __error.stack = __stack;
+        }
+        throw __error;
+    }
+    }
+    
+
+    uniffiDestroy(): void {
+        const ptr = (this as any)[destructorGuardSymbol];
+        if (ptr !== undefined) {
+            const pointer = uniffiTypeEmberNodeObjectFactory.pointer(this);
+            uniffiTypeEmberNodeObjectFactory.freePointer(pointer);
+            uniffiTypeEmberNodeObjectFactory.unbless(ptr);
+            delete (this as any)[destructorGuardSymbol];
+        }
+    }
+
+    static instanceOf(obj_: any): obj_ is EmberNode {
+        return uniffiTypeEmberNodeObjectFactory.isConcreteType(obj_);
+    }
+
+    
+}
+
+const uniffiTypeEmberNodeObjectFactory: UniffiObjectFactory<EmberNodeLike> = (() => {
+    
+    /// <reference lib="es2021" />
+    const registry = uniffiFinalizationRegistry<UniffiHandle>((heldValue: UniffiHandle) => {
+        uniffiTypeEmberNodeObjectFactory.freePointer(heldValue);
+    });
+    
+    return {
+    create(pointer: UniffiHandle): EmberNodeLike {
+        const instance = Object.create(EmberNode.prototype);
+        instance[pointerLiteralSymbol] = pointer;
+        instance[destructorGuardSymbol] = this.bless(pointer);
+        instance[uniffiTypeNameSymbol] = "EmberNode";
+        return instance;
+    },
+
+    
+    bless(p: UniffiHandle): UniffiGcObject {
+        const ptr = {
+            p, // make sure this object doesn't get optimized away.
+            markDestroyed: () => undefined,
+        };
+        if (registry) {
+            registry.register(ptr, p, ptr);
+        }
+        return ptr;
+    },
+
+    unbless(ptr_: UniffiGcObject) {
+        if (registry) {
+            registry.unregister(ptr_);
+        }
+    },
+
+    pointer(obj_: EmberNodeLike): UniffiHandle {
+        if ((obj_ as any)[destructorGuardSymbol] === undefined) {
+            throw new UniffiInternalError.UnexpectedNullPointer();
+        }
+        return (obj_ as any)[pointerLiteralSymbol];
+    },
+
+    clonePointer(obj_: EmberNodeLike): UniffiHandle {
+        const pointer = this.pointer(obj_);
+        return uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => nativeModule().uniffi_liquid_native_fn_clone_embernode(pointer, callStatus),
+            /*liftString:*/ FfiConverterString.lift
+        );
+    },
+
+    freePointer(pointer: UniffiHandle): void {
+        uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => nativeModule().uniffi_liquid_native_fn_free_embernode(pointer, callStatus),
+            /*liftString:*/ FfiConverterString.lift
+        );
+    },
+
+    isConcreteType(obj_: any): obj_ is EmberNodeLike {
+        return obj_[destructorGuardSymbol] && obj_[uniffiTypeNameSymbol] === "EmberNode";
+    },
+}})();
+const FfiConverterTypeEmberNode = new FfiConverterObject(uniffiTypeEmberNodeObjectFactory);
 
 export type SecretKeyLike = SecretKey;
 
@@ -9234,17 +15736,110 @@ const uniffiTypeWaterfallsClientBuilderObjectFactory: UniffiObjectFactory<Waterf
 }})();
 const FfiConverterTypeWaterfallsClientBuilder = new FfiConverterObject(uniffiTypeWaterfallsClientBuilderObjectFactory);
 
+// FfiConverter for Array<AssetBalance>
+const FfiConverterSequenceTypeAssetBalance = new FfiConverterArray(FfiConverterTypeAssetBalance);
+
+// FfiConverter for number | undefined
+const FfiConverterOptionalUInt32 = new FfiConverterOptional(FfiConverterUInt32);
+
+// FfiConverter for AssetPrice | undefined
+const FfiConverterOptionalTypeAssetPrice = new FfiConverterOptional(FfiConverterTypeAssetPrice);
+
+// FfiConverter for Array<AssetQuoteTier>
+const FfiConverterSequenceTypeAssetQuoteTier = new FfiConverterArray(FfiConverterTypeAssetQuoteTier);
+
+// FfiConverter for Array<AssetTxAmount>
+const FfiConverterSequenceTypeAssetTxAmount = new FfiConverterArray(FfiConverterTypeAssetTxAmount);
+
+// FfiConverter for Array<AssetTxOutput>
+const FfiConverterSequenceTypeAssetTxOutput = new FfiConverterArray(FfiConverterTypeAssetTxOutput);
+
+// FfiConverter for Array<string>
+const FfiConverterSequenceString = new FfiConverterArray(FfiConverterString);
+
 // FfiConverter for string | undefined
 const FfiConverterOptionalString = new FfiConverterOptional(FfiConverterString);
+
+// FfiConverter for ChannelSide | undefined
+const FfiConverterOptionalTypeChannelSide = new FfiConverterOptional(FfiConverterTypeChannelSide);
+
+// FfiConverter for bigint | undefined
+const FfiConverterOptionalUInt64 = new FfiConverterOptional(FfiConverterUInt64);
+
+// FfiConverter for boolean | undefined
+const FfiConverterOptionalBoolean = new FfiConverterOptional(FfiConverterBool);
+
+// FfiConverter for FeerateLevels | undefined
+const FfiConverterOptionalTypeFeerateLevels = new FfiConverterOptional(FfiConverterTypeFeerateLevels);
+
+// FfiConverter for OnchainFeeEstimates | undefined
+const FfiConverterOptionalTypeOnchainFeeEstimates = new FfiConverterOptional(FfiConverterTypeOnchainFeeEstimates);
+
+// FfiConverter for Array<OnchainOutput>
+const FfiConverterSequenceTypeOnchainOutput = new FfiConverterArray(FfiConverterTypeOnchainOutput);
+
+// FfiConverter for Array<FundsChannel>
+const FfiConverterSequenceTypeFundsChannel = new FfiConverterArray(FfiConverterTypeFundsChannel);
+
+// FfiConverter for Map<string, string>
+const FfiConverterMapStringString = new FfiConverterMap(FfiConverterString, FfiConverterString);
+
+// FfiConverter for Array<NodeWalletTxInput>
+const FfiConverterSequenceTypeNodeWalletTxInput = new FfiConverterArray(FfiConverterTypeNodeWalletTxInput);
+
+// FfiConverter for Array<NodeWalletTxOutput>
+const FfiConverterSequenceTypeNodeWalletTxOutput = new FfiConverterArray(FfiConverterTypeNodeWalletTxOutput);
+
+// FfiConverter for Array<RouteHop>
+const FfiConverterSequenceTypeRouteHop = new FfiConverterArray(FfiConverterTypeRouteHop);
+
+// FfiConverter for Array<Route>
+const FfiConverterSequenceTypeRoute = new FfiConverterArray(FfiConverterTypeRoute);
 
 // FfiConverter for DerivationPathLike | undefined
 const FfiConverterOptionalTypeDerivationPath = new FfiConverterOptional(FfiConverterTypeDerivationPath);
 
+// FfiConverter for Array<NotedAsset>
+const FfiConverterSequenceTypeNotedAsset = new FfiConverterArray(FfiConverterTypeNotedAsset);
+
+// FfiConverter for Array<AssetWalletTx>
+const FfiConverterSequenceTypeAssetWalletTx = new FfiConverterArray(FfiConverterTypeAssetWalletTx);
+
+// FfiConverter for Array<AssetUtxo>
+const FfiConverterSequenceTypeAssetUtxo = new FfiConverterArray(FfiConverterTypeAssetUtxo);
+
+// FfiConverter for Array<AssetInfo>
+const FfiConverterSequenceTypeAssetInfo = new FfiConverterArray(FfiConverterTypeAssetInfo);
+
+// FfiConverter for Array<ClosedChannel>
+const FfiConverterSequenceTypeClosedChannel = new FfiConverterArray(FfiConverterTypeClosedChannel);
+
+// FfiConverter for ListIndex | undefined
+const FfiConverterOptionalTypeListIndex = new FfiConverterOptional(FfiConverterTypeListIndex);
+
+// FfiConverter for Array<Invoice>
+const FfiConverterSequenceTypeInvoice = new FfiConverterArray(FfiConverterTypeInvoice);
+
+// FfiConverter for Array<Payment>
+const FfiConverterSequenceTypePayment = new FfiConverterArray(FfiConverterTypePayment);
+
+// FfiConverter for Array<PeerChannel>
+const FfiConverterSequenceTypePeerChannel = new FfiConverterArray(FfiConverterTypePeerChannel);
+
+// FfiConverter for Array<NodeWalletTx>
+const FfiConverterSequenceTypeNodeWalletTx = new FfiConverterArray(FfiConverterTypeNodeWalletTx);
+
+// FfiConverter for NodeSummary | undefined
+const FfiConverterOptionalTypeNodeSummary = new FfiConverterOptional(FfiConverterTypeNodeSummary);
+
+// FfiConverter for Array<Uint8Array>
+const FfiConverterSequenceBytes = new FfiConverterArray(FfiConverterUint8Array);
+
+// FfiConverter for SwapService | undefined
+const FfiConverterOptionalTypeSwapService = new FfiConverterOptional(FfiConverterTypeSwapService);
+
 // FfiConverter for AssetId | undefined
 const FfiConverterOptionalTypeAssetId = new FfiConverterOptional(FfiConverterTypeAssetId);
-
-// FfiConverter for bigint | undefined
-const FfiConverterOptionalUInt64 = new FfiConverterOptional(FfiConverterUInt64);
 
 // FfiConverter for Array<TxOutLike>
 const FfiConverterSequenceTypeTxOut = new FfiConverterArray(FfiConverterTypeTxOut);
@@ -9254,9 +15849,6 @@ const FfiConverterOptionalTypeIssuance = new FfiConverterOptional(FfiConverterTy
 
 // FfiConverter for ScriptLike | undefined
 const FfiConverterOptionalTypeScript = new FfiConverterOptional(FfiConverterTypeScript);
-
-// FfiConverter for number | undefined
-const FfiConverterOptionalUInt32 = new FfiConverterOptional(FfiConverterUInt32);
 
 // FfiConverter for Array<PsetInputLike>
 const FfiConverterSequenceTypePsetInput = new FfiConverterArray(FfiConverterTypePsetInput);
@@ -9300,12 +15892,6 @@ const FfiConverterSequenceUInt32 = new FfiConverterArray(FfiConverterUInt32);
 // FfiConverter for Array<TxOutSecretsLike>
 const FfiConverterSequenceTypeTxOutSecrets = new FfiConverterArray(FfiConverterTypeTxOutSecrets);
 
-// FfiConverter for boolean | undefined
-const FfiConverterOptionalBoolean = new FfiConverterOptional(FfiConverterBool);
-
-// FfiConverter for Array<string>
-const FfiConverterSequenceString = new FfiConverterArray(FfiConverterString);
-
 // FfiConverter for number | undefined
 const FfiConverterOptionalFloat32 = new FfiConverterOptional(FfiConverterFloat32);
 
@@ -9333,6 +15919,18 @@ function uniffiEnsureInitialized() {
     }
     if (nativeModule().uniffi_liquid_native_checksum_func_asset_id_from_string() !== 15481) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_func_asset_id_from_string");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_func_ember_auth_node_id() !== 10121) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_func_ember_auth_node_id");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_func_ember_connect() !== 34063) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_func_ember_connect");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_func_ember_recover() !== 41940) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_func_ember_recover");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_func_ember_register() !== 25916) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_func_ember_register");
     }
     if (nativeModule().uniffi_liquid_native_checksum_func_smplx_estimate_strict_fee() !== 47843) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_func_smplx_estimate_strict_fee");
@@ -9408,6 +16006,132 @@ function uniffiEnsureInitialized() {
     }
     if (nativeModule().uniffi_liquid_native_checksum_constructor_derivationpath_new() !== 44876) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_constructor_derivationpath_new");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_asset_balances() !== 62375) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_asset_balances");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_check_message() !== 36854) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_check_message");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_claim_faucet() !== 22133) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_claim_faucet");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_close_channel() !== 20239) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_close_channel");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_connect_peer() !== 9045) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_connect_peer");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_create_asset_invoice() !== 41917) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_create_asset_invoice");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_create_invoice() !== 43129) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_create_invoice");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_datastore_assets() !== 2120) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_datastore_assets");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_decode() !== 2588) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_decode");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_delete_node() !== 38194) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_delete_node");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_feerates() !== 50370) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_feerates");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_fund_channel() !== 43230) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_fund_channel");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_get_emergency_recover_data() !== 54928) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_get_emergency_recover_data");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_get_faucet() !== 15121) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_get_faucet");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_get_info() !== 63583) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_get_info");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_get_routes() !== 37058) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_get_routes");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_asset_transactions() !== 49322) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_asset_transactions");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_asset_utxos() !== 16859) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_asset_utxos");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_assets() !== 26117) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_assets");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_closed_channels() !== 47909) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_closed_channels");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_funds() !== 60647) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_funds");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_invoices() !== 64753) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_invoices");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_node_alias() !== 9010) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_node_alias");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_pays() !== 13670) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_pays");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_peer_channels() !== 55326) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_peer_channels");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_list_transactions() !== 7902) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_list_transactions");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_min_emergency_msat() !== 36478) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_min_emergency_msat");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_new_address() !== 21168) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_new_address");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_new_asset_address() !== 62094) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_new_asset_address");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_node_phase() !== 15247) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_node_phase");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_node_summary() !== 32596) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_node_summary");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_open_asset_channel() !== 25364) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_open_asset_channel");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_pay_asset_invoice() !== 35801) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_pay_asset_invoice");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_quote_asset_invoice() !== 25105) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_quote_asset_invoice");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_send_asset() !== 64142) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_send_asset");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_sign_message() !== 6545) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_sign_message");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_static_backup() !== 665) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_static_backup");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_swap_service() !== 13954) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_swap_service");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_wait_any_invoice() !== 16567) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_wait_any_invoice");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_withdraw() !== 32142) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_withdraw");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_xkeysend() !== 61428) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_xkeysend");
+    }
+    if (nativeModule().uniffi_liquid_native_checksum_method_embernode_xpay() !== 36925) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_embernode_xpay");
     }
     if (nativeModule().uniffi_liquid_native_checksum_method_esploraclient_broadcast() !== 29460) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_liquid_native_checksum_method_esploraclient_broadcast");
@@ -9963,20 +16687,80 @@ export default Object.freeze({
   converters: {
     FfiConverterTypeAddress,
     FfiConverterTypeAddressResult,
+    FfiConverterTypeAssetBalance,
+    FfiConverterTypeAssetBalances,
     FfiConverterTypeAssetBlindingFactor,
     FfiConverterTypeAssetId,
+    FfiConverterTypeAssetInfo,
+    FfiConverterTypeAssetInvoiceResult,
+    FfiConverterTypeAssetPrice,
+    FfiConverterTypeAssetQuote,
+    FfiConverterTypeAssetQuoteTier,
+    FfiConverterTypeAssetTxAmount,
+    FfiConverterTypeAssetTxOutput,
+    FfiConverterTypeAssetUtxo,
+    FfiConverterTypeAssetWalletTx,
     FfiConverterTypeBip,
     FfiConverterTypeBlockHeader,
     FfiConverterTypeChain,
+    FfiConverterTypeChannelSide,
+    FfiConverterTypeChannelState,
+    FfiConverterTypeCloseCause,
+    FfiConverterTypeCloseChannelResult,
+    FfiConverterTypeCloseType,
+    FfiConverterTypeClosedChannel,
+    FfiConverterTypeConnectDirection,
+    FfiConverterTypeConnectPeerResult,
     FfiConverterTypeContractHash,
+    FfiConverterTypeCreateInvoiceParams,
+    FfiConverterTypeCreateInvoiceResult,
+    FfiConverterTypeDecodedInvoice,
+    FfiConverterTypeDecodedKind,
     FfiConverterTypeDerivationPath,
+    FfiConverterTypeDeviceIdentity,
+    FfiConverterTypeEmberEndpoint,
+    FfiConverterTypeEmberError,
+    FfiConverterTypeEmberNode,
+    FfiConverterTypeEmergencyRecoverData,
     FfiConverterTypeEsploraClient,
     FfiConverterTypeEsploraClientBuilder,
+    FfiConverterTypeFaucetClaim,
+    FfiConverterTypeFaucetInfo,
+    FfiConverterTypeFeerateLevels,
+    FfiConverterTypeFeerates,
+    FfiConverterTypeFundChannelResult,
+    FfiConverterTypeFunds,
+    FfiConverterTypeFundsChannel,
+    FfiConverterTypeGetRoutesParams,
+    FfiConverterTypeInvoice,
+    FfiConverterTypeInvoiceStatus,
     FfiConverterTypeIssuance,
+    FfiConverterTypeKeysendParams,
+    FfiConverterTypeListIndex,
     FfiConverterTypeLwkError,
+    FfiConverterTypeMessageCheck,
     FfiConverterTypeMnemonic,
     FfiConverterTypeNetwork,
+    FfiConverterTypeNewAddressResult,
+    FfiConverterTypeNodeAddressKind,
+    FfiConverterTypeNodeAttachment,
+    FfiConverterTypeNodeInfo,
+    FfiConverterTypeNodePhase,
+    FfiConverterTypeNodeSummary,
+    FfiConverterTypeNodeWalletTx,
+    FfiConverterTypeNodeWalletTxInput,
+    FfiConverterTypeNodeWalletTxOutput,
+    FfiConverterTypeNotedAsset,
+    FfiConverterTypeNotedAssetKind,
+    FfiConverterTypeOnchainFeeEstimates,
+    FfiConverterTypeOnchainOutput,
+    FfiConverterTypeOpenAssetChannelResult,
     FfiConverterTypeOutPoint,
+    FfiConverterTypeOutputStatus,
+    FfiConverterTypePayAssetInvoiceResult,
+    FfiConverterTypePayment,
+    FfiConverterTypePaymentStatus,
+    FfiConverterTypePeerChannel,
     FfiConverterTypePset,
     FfiConverterTypePsetBalance,
     FfiConverterTypePsetBuilder,
@@ -9984,9 +16768,14 @@ export default Object.freeze({
     FfiConverterTypePsetInput,
     FfiConverterTypePsetOutput,
     FfiConverterTypeRecipient,
+    FfiConverterTypeRoute,
+    FfiConverterTypeRouteHop,
+    FfiConverterTypeRoutesResult,
+    FfiConverterTypeSatAmount,
     FfiConverterTypeScript,
     FfiConverterTypeSecretKey,
     FfiConverterTypeSignOptions,
+    FfiConverterTypeSignedMessage,
     FfiConverterTypeSigner,
     FfiConverterTypeSmplxError,
     FfiConverterTypeSmplxIssuanceDetails,
@@ -9994,6 +16783,7 @@ export default Object.freeze({
     FfiConverterTypeSmplxSignedTransaction,
     FfiConverterTypeSmplxSigner,
     FfiConverterTypeSmplxTransactionBuilder,
+    FfiConverterTypeSwapService,
     FfiConverterTypeTip,
     FfiConverterTypeTransaction,
     FfiConverterTypeTxBuilder,
@@ -10006,7 +16796,10 @@ export default Object.freeze({
     FfiConverterTypeWalletTxOut,
     FfiConverterTypeWaterfallsClient,
     FfiConverterTypeWaterfallsClientBuilder,
+    FfiConverterTypeWithdrawResult,
     FfiConverterTypeWollet,
     FfiConverterTypeWolletDescriptor,
+    FfiConverterTypeXpayParams,
+    FfiConverterTypeXpayResult,
   }
 });

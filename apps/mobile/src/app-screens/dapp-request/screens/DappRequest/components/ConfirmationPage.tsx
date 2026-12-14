@@ -13,6 +13,8 @@ import { ConfirmationLayout } from './ConfirmationLayout'
 
 type Props = {
   request: ConfirmationRequest
+  /** The page body warns of a `mismatch` requester itself; see `ConfirmationLayout`. */
+  warnsOfMismatch?: boolean
   title: string
   statement?: ReactNode
   network?: string
@@ -31,6 +33,7 @@ type Props = {
  */
 export function ConfirmationPage({
   request,
+  warnsOfMismatch,
   title,
   statement,
   network,
@@ -47,7 +50,8 @@ export function ConfirmationPage({
 
   return (
     <ConfirmationLayout
-      origin={request.requester?.origin}
+      requester={request.requester}
+      warnsOfMismatch={warnsOfMismatch}
       network={network}
       title={title}
       statement={statement}

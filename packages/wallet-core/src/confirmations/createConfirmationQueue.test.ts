@@ -92,7 +92,7 @@ function setup() {
 const flush = () => new Promise(resolve => setTimeout(resolve, 0))
 
 const request = (title: string): ConfirmationRequest => ({
-  requester: { origin: 'https://a.example' },
+  requester: { origin: 'https://a.example', verification: 'verified' },
   title,
 })
 
@@ -187,11 +187,12 @@ test('a request still being prepared shows its requester, and its timeout runs m
   const { clock, queue } = setup()
   const stuck = queue.confirm(new Promise<ConfirmationRequest>(() => {}), undefined, {
     origin: 'https://a.example',
+    verification: 'verified',
   })
 
   await flush()
   expect(queue.confirmations.getActive()).toMatchObject({
-    requester: { origin: 'https://a.example' },
+    requester: { origin: 'https://a.example', verification: 'verified' },
     stage: 'preparing',
   })
 

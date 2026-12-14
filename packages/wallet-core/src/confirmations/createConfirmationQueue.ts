@@ -1,3 +1,4 @@
+import type { DappRequester } from '../dapps/contract'
 import { dappAuthorizationErrors, WALLET_LOCKED_MESSAGE } from '../dapps/errors'
 import type { CryptoPort } from '../ports'
 import type {
@@ -11,10 +12,8 @@ import type { WalletSession } from '../wallet-session/types'
 /** How long an entry may stay on screen unanswered, and how long a request waits for an unlock. */
 export const CONFIRMATION_TIMEOUT_MS = 120_000
 
-export type ConfirmationRequester = { origin: string }
-
 export type ActiveConfirmation =
-  | { id: string; stage: 'preparing'; requester: ConfirmationRequester | null }
+  | { id: string; stage: 'preparing'; requester: DappRequester | null }
   | { id: string; stage: 'review'; request: ConfirmationRequest }
   /** Approved; the request's `complete()` is running. */
   | { id: string; stage: 'completing'; request: ConfirmationRequest }
@@ -45,7 +44,7 @@ export type ConfirmationQueue = {
   confirm: <TResult = unknown>(
     request: ConfirmationRequest | Promise<ConfirmationRequest>,
     complete?: ConfirmationCompletion,
-    requester?: ConfirmationRequester,
+    requester?: DappRequester,
   ) => Promise<ConfirmationDecision<TResult>>
   /** Resolves at once when unlocked, else on the next unlock; rejects (4900) after the timeout. */
   waitForUnlock: () => Promise<void>
@@ -82,7 +81,7 @@ type Entry = {
   id: string
   outcome: Deferred<ConfirmationOutcome>
   request: Promise<ConfirmationRequest>
-  requester: ConfirmationRequester | null
+  requester: DappRequester | null
   settle: (decision: ConfirmationDecision) => void
   settled: boolean
 }
@@ -194,7 +193,7 @@ export function createConfirmationQueue({
   const enqueue = (
     request: ConfirmationRequest | Promise<ConfirmationRequest>,
     completes: boolean,
-    requester: ConfirmationRequester | null,
+    requester: DappRequester | null,
   ): Entry => {
     const entry = createEntry(crypto.randomUUID(), Promise.resolve(request), completes, requester)
 
@@ -230,7 +229,7 @@ export function createConfirmationQueue({
     async confirm<TResult = unknown>(
       request: ConfirmationRequest | Promise<ConfirmationRequest>,
       complete?: ConfirmationCompletion,
-      requester?: ConfirmationRequester,
+      requester?: DappRequester,
     ): Promise<ConfirmationDecision<TResult>> {
       const entry = enqueue(
         request,
@@ -320,7 +319,7 @@ function createEntry(
   id: string,
   request: Promise<ConfirmationRequest>,
   completes: boolean,
-  requester: ConfirmationRequester | null,
+  requester: DappRequester | null,
 ): Entry {
   const decision = createDeferred<ConfirmationDecision>()
   const entry: Entry = {

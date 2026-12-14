@@ -1,111 +1,128 @@
 import { expect, test } from 'bun:test'
 
-import { AccountRegistry } from '../accounts/account-registry/AccountRegistry'
-import type { AccountModelState } from '../accounts/account-registry/model/account-model'
-import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
-import type { WalletEventName } from '../ports'
-import { createManualClock } from '../testing/memoryPorts'
+import {
+  createTestDappCore,
+  createTestFamily,
+  TEST_ORIGIN,
+  TEST_REQUESTER,
+  TEST_TRANSPORT,
+} from '../testing/dappCore'
 import { rejectionOf } from '../testing/rejection'
-import { createDappSessions } from './dappSessions'
+import type { DappConnectResult } from './connectConfirmation'
 
-const ORIGIN = 'https://app.example.org'
+const A_CHAIN = 'bip122:aaaa'
+const B_CHAIN = 'bip122:bbbb'
+const READ = { id: 'getBalance', preApprovable: true }
+const SIGN = { id: 'signPset', preApprovable: false }
+const B_READ = { id: 'b_read', preApprovable: true }
 
-function setup() {
-  const clock = createManualClock()
-  const registry = new AccountRegistry({ clock, crypto })
-  const root = registry.createLocalRootAccountModel().accountModel
-  const [walletId] = Object.values(root.accountGroups).map(group => group.walletId)
+async function setup() {
+  const core = createTestDappCore([
+    createTestFamily({ chains: { [A_CHAIN]: 'Chain A' }, id: 'a', methods: [READ, SIGN] }),
+    createTestFamily({ chains: { [B_CHAIN]: 'Chain B' }, id: 'b', methods: [B_READ] }),
+  ])
 
-  if (!walletId) throw new Error('The root model has no wallet.')
+  core.setAnswer(() => ({
+    approved: true,
+    result: {
+      grantedAccountGroupIds: core.accountGroupIds,
+      preApproved: { [A_CHAIN]: [READ.id] },
+    } satisfies DappConnectResult,
+  }))
+  await core.connect({ [A_CHAIN]: [READ.id, SIGN.id], [B_CHAIN]: [B_READ.id] })
+  core.appEvents.length = 0
 
-  const { accountModel: withSecond } = registry.createNextAccountGroup({
-    accountModel: root,
-    walletId,
-  })
-  const accountGroupIds = Object.values(withSecond.accountGroups).map(group => group.id)
-  const { accountModel, dappSession } = registry.grantDappSession({
-    accountModel: withSecond,
-    origin: ORIGIN,
-    scope: {
-      accountGroupIds,
-      chainAccountIds: [],
-      chains: ['liquid:testnet'],
-      events: ['accountsChanged'],
-      methods: { getBalance: false, signPset: false },
-    },
-  })
-  const state: { model: AccountModelState | null } = { model: accountModel }
-  const emitted: WalletEventName[] = []
-  const sessions = createDappSessions({
-    events: { emit: event => emitted.push(event) },
-    getAccountModel: () => state.model,
-    registry,
-    updateAccountModel: async update => {
-      if (!state.model) throw new Error('locked')
+  const [session] = core.storedSessions()
 
-      state.model = update(state.model)
+  if (!session) throw new Error('The session was not stored.')
 
-      return state.model
-    },
-  })
-
-  return { accountGroupIds, emitted, sessionId: dappSession.id, sessions, state }
+  return { ...core, sessionId: session.id }
 }
 
-test('the list shows each session by host, with its accounts and method policy', async () => {
-  const { accountGroupIds, sessionId, sessions } = setup()
+test('the list shows each live session by host, with its chains, methods and policy', async () => {
+  const { accountGroupIds, clock, dappSessions, sessionId } = await setup()
 
-  expect(await sessions.list()).toEqual([
+  expect(await dappSessions.list()).toEqual([
     {
       accountGroupIds,
-      chains: ['liquid:testnet'],
-      connectedAt: expect.any(Number),
-      events: ['accountsChanged'],
+      chains: [
+        {
+          chainId: A_CHAIN,
+          events: ['accountsChanged', 'chainChanged', 'a_changed'],
+          familyId: 'a',
+          methods: [READ, SIGN],
+          name: 'Chain A',
+          preApproved: [READ.id],
+        },
+        {
+          chainId: B_CHAIN,
+          events: ['accountsChanged', 'chainChanged', 'b_changed'],
+          familyId: 'b',
+          methods: [B_READ],
+          name: 'Chain B',
+          preApproved: [],
+        },
+      ],
+      connectedAt: clock.now(),
+      expiresAt: expect.any(Number),
+      iconUrl: TEST_REQUESTER.iconUrl,
       label: 'app.example.org',
-      methodPolicy: { getBalance: false, signPset: false },
-      methods: ['getBalance', 'signPset'],
+      name: TEST_REQUESTER.name,
       sessionId,
-      url: ORIGIN,
+      transport: TEST_TRANSPORT,
+      url: TEST_ORIGIN,
+      verification: 'verified',
     },
   ])
 })
 
 test('the list rejects with 4900 while locked', async () => {
-  const { sessions, state } = setup()
+  const { dappSessions, state } = await setup()
 
   state.model = null
 
-  expect(await rejectionOf(sessions.list())).toMatchObject({ code: 4900 })
+  expect(await rejectionOf(dappSessions.list())).toMatchObject({ code: 4900 })
 })
 
-test('disconnecting an account keeps the session for the others, and the last one removes it', async () => {
-  const { accountGroupIds, emitted, sessionId, sessions } = setup()
-  const [first, second] = accountGroupIds as [AccountGroupId, AccountGroupId]
+test('disconnecting an account keeps the session for the others, and the last one ends it', async () => {
+  const { accountGroupIds, appEvents, dappSessions, notices, sessionId, sessionRef } = await setup()
+  const [first, second] = accountGroupIds
 
-  await sessions.revoke({ accountGroupId: first, sessionId })
+  await dappSessions.revoke({ accountGroupId: first, sessionId })
 
-  expect((await sessions.list())[0]?.accountGroupIds).toEqual([second])
-  expect(emitted).toEqual(['accountsChanged'])
+  expect((await dappSessions.list())[0]?.accountGroupIds).toEqual([second])
+  expect(notices).toEqual([{ session: sessionRef(), type: 'scopesChanged' }])
 
-  await sessions.revoke({ accountGroupId: first, sessionId })
+  await dappSessions.revoke({ accountGroupId: first, sessionId })
 
-  expect(emitted).toEqual(['accountsChanged'])
+  expect(notices).toHaveLength(1)
 
-  await sessions.revoke({ accountGroupId: second, sessionId })
+  await dappSessions.revoke({ accountGroupId: second, sessionId })
 
-  expect(await sessions.list()).toEqual([])
-  expect(emitted).toEqual(['accountsChanged', 'accountsChanged', 'wallet_sessionChanged'])
+  expect(await dappSessions.list()).toEqual([])
+  expect(notices).toEqual([
+    { session: sessionRef(), type: 'scopesChanged' },
+    { session: sessionRef(), type: 'ended' },
+  ])
+  expect(appEvents).toEqual(['wallet_sessionChanged', 'wallet_sessionChanged'])
 })
 
-test('a policy change lets only reads run without asking', async () => {
-  const { emitted, sessionId, sessions } = setup()
+test('a policy change keeps only the pre-approvable methods of each chain family', async () => {
+  const { appEvents, dappSessions, notices, sessionId, sessionRef } = await setup()
 
-  await sessions.setPolicy({ methods: { getBalance: true, signPset: true }, sessionId })
+  await dappSessions.setPolicy({
+    preApproved: { [A_CHAIN]: [SIGN.id], [B_CHAIN]: [B_READ.id, READ.id] },
+    sessionId,
+  })
 
-  expect((await sessions.list())[0]?.methodPolicy).toEqual({ getBalance: true, signPset: false })
-  expect(emitted).toEqual(['wallet_sessionChanged'])
+  expect((await dappSessions.list())[0]?.chains.map(chain => chain.preApproved)).toEqual([
+    [],
+    [B_READ.id],
+  ])
+  expect(notices).toEqual([{ session: sessionRef(), type: 'scopesChanged' }])
+  expect(appEvents).toEqual(['wallet_sessionChanged'])
 
-  await sessions.setPolicy({ methods: { signPset: true }, sessionId })
+  await dappSessions.setPolicy({ preApproved: { [A_CHAIN]: [] }, sessionId })
 
-  expect(emitted).toEqual(['wallet_sessionChanged'])
+  expect(notices).toHaveLength(1)
 })

@@ -1,3 +1,4 @@
+import type { DappRequester } from '../dapps/contract'
 import type { ConfirmationCompletion } from './confirmation'
 
 export type WalletRpcConfirmationRequest = {
@@ -5,7 +6,7 @@ export type WalletRpcConfirmationRequest = {
   message?: string
   confirmLabel?: string
   method?: string
-  requester?: { name?: string; origin: string }
+  requester?: DappRequester
   title: string
 }
 
@@ -28,7 +29,7 @@ export const DENY_ALL_AUTHORIZATION: WalletRpcAuthorization = { isGranted: () =>
 export type WalletRpcBaseContext = {
   authorization: WalletRpcAuthorization
   confirm?: WalletRpcConfirmationHandler
-  requester?: { name?: string; origin: string }
+  requester?: DappRequester
 }
 
 export type WalletRpcRequest = {

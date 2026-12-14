@@ -126,6 +126,9 @@ function DappRows({
 
   return dapps.map(dapp => {
     const isDisconnecting = disconnectingId === dapp.sessionId
+    const methodCount = new Set(
+      dapp.chains.flatMap(chain => chain.methods.map(method => method.id)),
+    ).size
 
     return (
       <Link
@@ -137,9 +140,9 @@ function DappRows({
         asChild
       >
         <SettingsMenuItem
-          leadingContent={<UiAvatarInitial size='sm' name={dapp.label} />}
-          title={dapp.label}
-          subtitle={`${t('{{count}} method', { count: dapp.methods.length })} · ${t('{{count}} network', { count: dapp.chains.length })}`}
+          leadingContent={<UiAvatarInitial size='sm' name={dapp.name ?? dapp.label} />}
+          title={dapp.name ?? dapp.label}
+          subtitle={`${t('{{count}} method', { count: methodCount })} · ${t('{{count}} network', { count: dapp.chains.length })}`}
           showChevron={false}
           // The nested "Disconnect" button is not reachable by a screen reader
           // inside the row, so the row offers the same action.

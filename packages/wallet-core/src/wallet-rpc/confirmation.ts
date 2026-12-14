@@ -1,3 +1,4 @@
+import type { DappRequester } from '../dapps/contract'
 import type { TransactionReceiptData } from '../shared/TransactionReceipt'
 
 export type ConfirmationRequest = {
@@ -9,7 +10,8 @@ export type ConfirmationRequest = {
   data?: unknown
   method?: string
   rejectLabel?: string
-  requester?: { name?: string; origin: string }
+  /** The dapp that asks; none for the wallet's own requests. */
+  requester?: DappRequester
 }
 
 export type ConfirmationDecision<TResult = unknown> = {

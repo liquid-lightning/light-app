@@ -1,5 +1,4 @@
 import type * as LiquidNativeModule from '@repo/liquid-native'
-import type { LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT } from '@repo/wallet-rpc'
 
 export type { Logger } from '@repo/logger'
 
@@ -58,10 +57,13 @@ export type WalletEventName =
    * dapps, which get `chainChanged` only for the selected chain.
    */
   | 'chainsUpdated'
-  | typeof LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT
   | 'wallet_sessionChanged'
 
-export type WalletEventPayload = { chainId?: string }
+export type WalletEventPayload = {
+  chainId?: string
+  /** On `accountsChanged`: set when the wallet locked or unlocked rather than an account changed. */
+  cause?: 'lock' | 'unlock'
+}
 
 export type WalletEventListener = (payload: WalletEventPayload) => void
 

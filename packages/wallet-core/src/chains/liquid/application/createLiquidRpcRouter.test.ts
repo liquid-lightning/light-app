@@ -41,7 +41,7 @@ function sessionOn(origin: string): LiquidWalletRpcContext {
     authorization: { isGranted: () => true },
     chain: CHAIN!,
     keyManagerState: {} as never,
-    requester: { origin },
+    requester: { origin, verification: 'verified' },
   }
 }
 

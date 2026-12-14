@@ -2,6 +2,7 @@ import type { AccountModelState } from '../accounts/account-registry/model/accou
 import type { KeySourceId } from '../accounts/account-registry/model/identifiers'
 import type { SecretMaterialKind } from '../accounts/account-registry/model/key-source'
 import type { TimestampMs } from '../accounts/account-registry/model/time'
+import type { KEY_MANAGER_STATE_VERSION } from './state/constants'
 
 export type SecretMaterialEncoding = 'utf8'
 
@@ -19,7 +20,7 @@ export type KeyManagerState = {
   createdAt: TimestampMs
   secretMaterials: Record<KeySourceId, SecretMaterialRecord>
   updatedAt: TimestampMs
-  version: 2
+  version: typeof KEY_MANAGER_STATE_VERSION
 }
 
 export type UpdateKeyManagerState = (

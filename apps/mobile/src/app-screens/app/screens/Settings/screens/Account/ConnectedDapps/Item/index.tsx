@@ -1,8 +1,4 @@
-import {
-  type AccountGroupRecord,
-  type ConnectedDappView,
-  WALLET_METHOD_PRESENTATION,
-} from '@repo/wallet-core'
+import { type AccountGroupRecord, type ConnectedDappView } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router'
 import { Button, Chip, Spinner, Switch } from 'heroui-native'
@@ -77,6 +73,7 @@ function ConnectedDappItemContent({ group, dapps, sessionId }: ContentProps) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
   const { disconnect, disconnectingId, disconnectedId } = useDisconnectDapp(group.id)
+  const presentation = useWalletMethodPresentation()
 
   const dapp = dapps.find(
     candidate => candidate.sessionId === sessionId && candidate.accountGroupIds.includes(group.id),
@@ -97,10 +94,11 @@ function ConnectedDappItemContent({ group, dapps, sessionId }: ContentProps) {
   }
 
   const isDisconnecting = disconnectingId === dapp.sessionId
+  const families = groupByFamily(dapp)
 
   return (
     <>
-      <Stack.Screen options={{ title: dapp.label }} />
+      <Stack.Screen options={{ title: dapp.name ?? dapp.label }} />
 
       <ScrollView
         className='bg-background flex-1'
@@ -109,16 +107,39 @@ function ConnectedDappItemContent({ group, dapps, sessionId }: ContentProps) {
         contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
       >
         <View className='mb-8 items-center gap-1'>
-          <UiAvatarInitial size='lg' name={dapp.label} className='mb-2' />
+          <UiAvatarInitial size='lg' name={dapp.name ?? dapp.label} className='mb-2' />
           <UiText variant='title-large' className='text-foreground text-center' numberOfLines={1}>
-            {dapp.label}
+            {dapp.name ?? dapp.label}
           </UiText>
           <UiText variant='caption2' className='text-muted text-center' numberOfLines={1}>
             {`${dapp.url} · ${group.name}`}
           </UiText>
+          <UiText variant='caption2' className='text-muted text-center' numberOfLines={1}>
+            {dapp.chains.map(chain => chain.name).join(', ')}
+          </UiText>
+          {dapp.verification === 'unverified' && (
+            <UiText variant='caption2' className='text-muted text-center'>
+              {t('Unverified')}
+            </UiText>
+          )}
+          {dapp.verification === 'mismatch' && (
+            <UiText variant='caption2' className='text-warning text-center'>
+              {t("The dapp's domain doesn't match what it claims to be")}
+            </UiText>
+          )}
         </View>
 
-        <MethodPolicy dapp={dapp} />
+        {families.map(family => (
+          <View key={family.familyId}>
+            {families.length > 1 && (
+              <UiText variant='title-medium' role='heading' className='mb-2'>
+                {presentation.familyName(family.familyId) ??
+                  family.chains.map(chain => chain.name).join(', ')}
+              </UiText>
+            )}
+            <MethodPolicy dapp={dapp} family={family} />
+          </View>
+        ))}
 
         <Button
           variant='danger'
@@ -133,27 +154,62 @@ function ConnectedDappItemContent({ group, dapps, sessionId }: ContentProps) {
   )
 }
 
-function MethodPolicy({ dapp }: { dapp: ConnectedDappView }) {
+/** The dapp's chains of one family and the methods served on any of them. */
+type FamilyPolicy = {
+  familyId: string
+  chains: ConnectedDappView['chains']
+  reads: string[]
+  writes: string[]
+}
+
+const servesMethod = (chain: ConnectedDappView['chains'][number], method: string) =>
+  chain.methods.some(served => served.id === method)
+
+function groupByFamily(dapp: ConnectedDappView): FamilyPolicy[] {
+  const families = new Map<string, FamilyPolicy>()
+
+  for (const chain of dapp.chains) {
+    const family = families.get(chain.familyId) ?? {
+      familyId: chain.familyId,
+      chains: [],
+      reads: [],
+      writes: [],
+    }
+    family.chains.push(chain)
+    for (const method of chain.methods) {
+      if (family.reads.includes(method.id) || family.writes.includes(method.id)) continue
+      ;(method.preApprovable ? family.reads : family.writes).push(method.id)
+    }
+    families.set(chain.familyId, family)
+  }
+
+  return [...families.values()]
+}
+
+function MethodPolicy({ dapp, family }: { dapp: ConnectedDappView; family: FamilyPolicy }) {
   const { t } = useTranslation()
   const setPolicy = useMutation(walletMutations.setDappSessionPolicy())
 
-  const presentMethod = useWalletMethodPresentation()
+  const presentation = useWalletMethodPresentation()
 
-  const settingMethod = setPolicy.isPending
-    ? (Object.keys(setPolicy.variables.methods)[0] ?? null)
-    : null
+  const { familyId, reads, writes } = family
+  // A change sends this family's whole policy, so one at a time per family.
+  const isSetting = setPolicy.isPending
 
-  const surface = new Set(dapp.methods)
-  const reads = WALLET_METHOD_PRESENTATION.filter(
-    method => method.preApprovable && surface.has(method.id),
-  )
-  const writes = WALLET_METHOD_PRESENTATION.filter(
-    method => !method.preApprovable && surface.has(method.id),
-  )
-
+  // One choice per family: the method is allowed, or not, on every chain of it
+  // that serves it. Chains of other families are left out and keep their policy.
   const setAllowed = (method: string, allowed: boolean) => {
+    const preApproved = Object.fromEntries(
+      family.chains.map(chain => {
+        if (!servesMethod(chain, method)) return [chain.chainId, chain.preApproved]
+        const others = chain.preApproved.filter(id => id !== method)
+
+        return [chain.chainId, allowed ? [...others, method] : others]
+      }),
+    )
+
     setPolicy.mutate(
-      { sessionId: dapp.sessionId, methods: { [method]: allowed } },
+      { sessionId: dapp.sessionId, preApproved },
       {
         onError: () => {
           void emitter.emit('error', { message: t("Couldn't change the permission. Try again.") })
@@ -172,15 +228,16 @@ function MethodPolicy({ dapp }: { dapp: ConnectedDappView }) {
             )}
           </PolicyHint>
           {reads.map(method => {
-            const isAllowed = dapp.methodPolicy[method.id] === true
-            const isSetting = settingMethod === method.id
+            const isAllowed = family.chains
+              .filter(chain => servesMethod(chain, method))
+              .every(chain => chain.preApproved.includes(method))
             // A method the app has no copy for shows its id, untranslated.
-            const copy = presentMethod(method.id)
-            const label = copy?.label ?? method.id
+            const copy = presentation.method(familyId, method)
+            const label = copy?.label ?? method
 
             return (
               <SettingsMenuItem
-                key={method.id}
+                key={method}
                 icon={EyeIcon}
                 iconTone='accent'
                 title={label}
@@ -190,12 +247,12 @@ function MethodPolicy({ dapp }: { dapp: ConnectedDappView }) {
                 accessibilityLabel={t('Allow {{method}} without approval', { method: label })}
                 accessibilityState={{ checked: isAllowed, disabled: isSetting }}
                 disabled={isSetting}
-                onPress={() => setAllowed(method.id, !isAllowed)}
+                onPress={() => setAllowed(method, !isAllowed)}
                 trailingContent={
                   <Switch
                     isSelected={isAllowed}
                     isDisabled={isSetting}
-                    onSelectedChange={selected => setAllowed(method.id, selected)}
+                    onSelectedChange={selected => setAllowed(method, selected)}
                   />
                 }
               />
@@ -210,14 +267,14 @@ function MethodPolicy({ dapp }: { dapp: ConnectedDappView }) {
             {t('Every request opens a confirmation. These can never be allowed in advance.')}
           </PolicyHint>
           {writes.map(method => {
-            const copy = presentMethod(method.id)
+            const copy = presentation.method(familyId, method)
 
             return (
               <SettingsMenuItem
-                key={method.id}
+                key={method}
                 icon={PenLineIcon}
                 iconTone='warning'
-                title={copy?.label ?? method.id}
+                title={copy?.label ?? method}
                 subtitle={copy?.description}
                 showChevron={false}
                 accessibilityRole='text'

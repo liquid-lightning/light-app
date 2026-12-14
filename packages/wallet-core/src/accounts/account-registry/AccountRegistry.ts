@@ -1,3 +1,4 @@
+import type { DappTransportSessionRef } from '../../dapps/contract'
 import type { Clock } from '../../ports'
 import {
   createAccountTypeRegistry,
@@ -7,6 +8,7 @@ import type { RegisteredAccountTypeAdapter } from './adapters/AccountTypeAdapter
 import type { AccountModelIdCrypto } from './ids/createAccountModelId'
 import type { AccountModelState } from './model/account-model'
 import type { ChainAccountMetadata, ChainAccountTypeId } from './model/account-type'
+import type { DappSessionChainScope } from './model/dapp-session'
 import type {
   AccountGroupId,
   AccountIdentifier,
@@ -14,6 +16,7 @@ import type {
   DappSessionId,
   KeySourceId,
 } from './model/identifiers'
+import { addDappSessionChain } from './operations/addDappSessionChain'
 import {
   createLocalRootAccountModel,
   type CreateLocalRootAccountModelInput,
@@ -27,12 +30,14 @@ import {
   type EnsureChainAccountInput,
   type EnsureChainAccountResult,
 } from './operations/ensureChainAccount'
+import { extendDappSession } from './operations/extendDappSession'
 import { findDappSession } from './operations/findDappSession'
 import { getSelectedAccountGroup } from './operations/getSelectedAccountGroup'
 import { getWalletByKeySource } from './operations/getWalletByKeySource'
 import { grantDappSession, type GrantDappSessionInput } from './operations/grantDappSession'
 import { importSeedWallet, type ImportSeedWalletInput } from './operations/importSeedWallet'
 import { removeAccountGroup, type RemoveAccountGroupInput } from './operations/removeAccountGroup'
+import { removeExpiredDappSessions } from './operations/removeExpiredDappSessions'
 import { removeWallet, type RemoveWalletInput } from './operations/removeWallet'
 import { resolveChainAccount } from './operations/resolveChainAccount'
 import { revokeAccountFromDappSession } from './operations/revokeAccountFromDappSession'
@@ -72,6 +77,16 @@ export class AccountRegistry {
     this.crypto = input.crypto
   }
 
+  addDappSessionChain(input: {
+    accountModel: AccountModelState
+    chainId: ChainId
+    scope: DappSessionChainScope
+    sessionId: DappSessionId
+    updatedAt?: number
+  }) {
+    return addDappSessionChain({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
+  }
+
   createLocalRootAccountModel(
     input: RegistryInput<CreateLocalRootAccountModelInput, 'createdAt'> = {},
   ) {
@@ -101,11 +116,17 @@ export class AccountRegistry {
     })
   }
 
-  findDappSession(accountModel: AccountModelState, input: { now?: number; origin: string }) {
-    return findDappSession(accountModel, {
-      now: input.now ?? this.clock.now(),
-      origin: input.origin,
-    })
+  extendDappSession(input: {
+    accountModel: AccountModelState
+    expiresAt: number
+    sessionId: DappSessionId
+    updatedAt?: number
+  }) {
+    return extendDappSession({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
+  }
+
+  findDappSession(accountModel: AccountModelState, ref: DappTransportSessionRef) {
+    return findDappSession(accountModel, ref)
   }
 
   getSelectedAccountGroup(accountModel: AccountModelState) {
@@ -134,6 +155,10 @@ export class AccountRegistry {
 
   removeAccountGroup(input: RegistryInput<RemoveAccountGroupInput, 'updatedAt'>) {
     return removeAccountGroup({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
+  }
+
+  removeExpiredDappSessions(accountModel: AccountModelState, now: number = this.clock.now()) {
+    return removeExpiredDappSessions(accountModel, now)
   }
 
   removeWallet(input: RegistryInput<RemoveWalletInput, 'updatedAt'>) {
@@ -173,7 +198,7 @@ export class AccountRegistry {
 
   setDappSessionMethodPolicy(input: {
     accountModel: AccountModelState
-    methods: Record<string, boolean>
+    preApproved: Record<string, readonly string[]>
     sessionId: DappSessionId
     updatedAt?: number
   }) {

@@ -1,4 +1,3 @@
-import { LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT } from '../chains/liquid/domain/LiquidRpc'
 import { keyManagerSecretMaterial } from '../key-manager/secret-material'
 import { addImportedSeedToKeyManagerState } from '../key-manager/state/import-seed'
 import { removeWalletFromKeyManagerState } from '../key-manager/state/remove-wallet'
@@ -30,7 +29,7 @@ export type AccountsServiceDependencies = AccountRegistryDependencies & {
 /** Account-model operations of the unlocked wallet (was the extension's internal accounts RPC). */
 export type AccountsService = {
   getState: () => AccountsState
-  /** Emits `accountsChanged` and the Liquid descriptor change. */
+  /** Emits `accountsChanged`. */
   setSelected: (input: SetSelectedAccountInput) => Promise<AccountsState>
   rename: (input: RenameAccountInput) => Promise<AccountsState>
   /** Adds the next account group of the selected wallet and selects it. */
@@ -59,19 +58,6 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
   }
   const accountRegistry = createAccountRegistry(registryDependencies)
 
-  const emitAccountsChanged = (sessionsBefore?: number, sessionsAfter?: number): void => {
-    events.emit('accountsChanged')
-    events.emit(LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT)
-
-    if (
-      sessionsBefore !== undefined &&
-      sessionsAfter !== undefined &&
-      sessionsAfter < sessionsBefore
-    ) {
-      events.emit('wallet_sessionChanged')
-    }
-  }
-
   const requireAccountGroup = (accountGroupId: AccountGroupId): void => {
     if (!keyManager.getUnlockedState().accountModel.accountGroups[accountGroupId]) {
       throw new Error(`Unknown account group: ${accountGroupId}`)
@@ -91,7 +77,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
         accountModel: { ...current.accountModel, selectedAccountGroupId: accountGroupId },
       }))
 
-      emitAccountsChanged()
+      events.emit('accountsChanged')
 
       return readAccountsState(next.accountModel)
     },
@@ -138,7 +124,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
         }
       })
 
-      emitAccountsChanged()
+      events.emit('accountsChanged')
 
       return readAccountsState(next.accountModel)
     },
@@ -153,16 +139,12 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
         addImportedSeedToKeyManagerState(current, { name, seedMaterial }, registryDependencies),
       )
 
-      emitAccountsChanged()
+      events.emit('accountsChanged')
 
       return readAccountsState(next.accountModel)
     },
 
     async removeAccount({ accountGroupId }: RemoveAccountInput): Promise<AccountsState> {
-      const sessionsBefore = Object.keys(
-        keyManager.getUnlockedState().accountModel.dappSessions,
-      ).length
-
       const next = await keyManager.updateUnlockedState(current => {
         const { accountModel } = accountRegistry.removeAccountGroup({
           accountGroupId,
@@ -174,7 +156,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
       await purgeAccountPortfolio(accountGroupId)
 
-      emitAccountsChanged(sessionsBefore, Object.keys(next.accountModel.dappSessions).length)
+      events.emit('accountsChanged')
 
       return readAccountsState(next.accountModel)
     },
@@ -188,7 +170,6 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
       }
 
       const removedAccountGroupIds = wallet.accountGroupIds
-      const sessionsBefore = Object.keys(stateBefore.accountModel.dappSessions).length
 
       const next = await keyManager.updateUnlockedState(current =>
         removeWalletFromKeyManagerState(current, { walletId }, registryDependencies),
@@ -196,7 +177,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
       await Promise.all(removedAccountGroupIds.map(id => purgeAccountPortfolio(id)))
 
-      emitAccountsChanged(sessionsBefore, Object.keys(next.accountModel.dappSessions).length)
+      events.emit('accountsChanged')
 
       return readAccountsState(next.accountModel)
     },

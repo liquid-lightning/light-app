@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 
-import { LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT } from '../chains/liquid/domain/LiquidRpc'
 import { createLocalRootKeyManagerState } from '../key-manager/state/local-root'
 import type { KeyManagerState } from '../key-manager/types'
 import type { WalletEventName } from '../ports'
@@ -117,10 +116,7 @@ describe('the accounts service', () => {
 
   test('emits accountsChanged when an account is selected, created or removed', async () => {
     const { emitted, localGroupId, service } = setup()
-    const accountsChanged = [
-      'accountsChanged',
-      LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT,
-    ] satisfies WalletEventName[]
+    const accountsChanged = ['accountsChanged'] satisfies WalletEventName[]
 
     const created = await service.createAccount()
 

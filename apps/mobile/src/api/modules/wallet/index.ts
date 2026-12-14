@@ -397,7 +397,7 @@ export const walletMutations = {
   setDappSessionPolicy: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'set-dapp-session-policy'] as const,
-      mutationFn: (input: { sessionId: string; methods: Record<string, boolean> }) =>
+      mutationFn: (input: { sessionId: string; preApproved: Record<string, string[]> }) =>
         walletCore.dappSessions.setPolicy(input),
       onSettled: () => invalidateDappSessions(),
     }),

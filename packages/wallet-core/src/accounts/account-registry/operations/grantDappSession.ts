@@ -1,15 +1,12 @@
 import { type AccountModelIdCrypto, createDappSessionId } from '../ids/createAccountModelId'
 import type { AccountModelState } from '../model/account-model'
-import type { DappSessionRecord, DappSessionScope } from '../model/dapp-session'
+import type { DappSessionRecord } from '../model/dapp-session'
 
 export type GrantDappSessionInput = {
   accountModel: AccountModelState
   createdAt: number
   crypto: AccountModelIdCrypto
-  expiresAt?: number
-  metadata?: Record<string, unknown>
-  origin: string
-  scope: DappSessionScope
+  session: Omit<DappSessionRecord, 'createdAt' | 'id' | 'updatedAt'>
 }
 
 export type GrantDappSessionResult = {
@@ -20,18 +17,10 @@ export type GrantDappSessionResult = {
 export function grantDappSession(input: GrantDappSessionInput): GrantDappSessionResult {
   const now = input.createdAt
   const dappSession: DappSessionRecord = {
+    ...input.session,
+    accountGroupIds: [...new Set(input.session.accountGroupIds)],
     createdAt: now,
-    expiresAt: input.expiresAt,
     id: createDappSessionId(input.crypto),
-    metadata: input.metadata,
-    origin: input.origin,
-    scope: {
-      accountGroupIds: dedupe(input.scope.accountGroupIds),
-      chainAccountIds: dedupe(input.scope.chainAccountIds),
-      chains: dedupe(input.scope.chains),
-      events: dedupe(input.scope.events),
-      methods: { ...input.scope.methods },
-    },
     updatedAt: now,
   }
 
@@ -46,8 +35,4 @@ export function grantDappSession(input: GrantDappSessionInput): GrantDappSession
     },
     dappSession,
   }
-}
-
-function dedupe<T>(values: T[]): T[] {
-  return [...new Set(values)]
 }

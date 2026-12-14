@@ -1,20 +1,15 @@
+import type { DappTransportSessionRef } from '../../../dapps/contract'
 import type { AccountModelState } from '../model/account-model'
-import { type DappSessionRecord, isLiveDappSession } from '../model/dapp-session'
+import type { DappSessionRecord } from '../model/dapp-session'
 
-export type FindDappSessionInput = {
-  now: number
-  origin: string
-}
-
+/** The stored session of a transport session, expired or not. */
 export function findDappSession(
   accountModel: AccountModelState,
-  input: FindDappSessionInput,
+  ref: DappTransportSessionRef,
 ): DappSessionRecord | null {
   return (
-    [
-      ...Object.values(accountModel.dappSessions)
-        .filter(session => session.origin === input.origin)
-        .filter(session => isLiveDappSession(session, input.now)),
-    ].sort((left, right) => right.updatedAt - left.updatedAt)[0] ?? null
+    Object.values(accountModel.dappSessions).find(
+      session => session.transport === ref.transport && session.transportSessionId === ref.id,
+    ) ?? null
   )
 }

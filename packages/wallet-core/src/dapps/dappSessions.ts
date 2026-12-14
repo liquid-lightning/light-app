@@ -1,119 +1,147 @@
 import type { AccountRegistry } from '../accounts/account-registry/AccountRegistry'
-import type { AccountModelState } from '../accounts/account-registry/model/account-model'
 import type { DappSessionRecord } from '../accounts/account-registry/model/dapp-session'
 import type { AccountGroupId, DappSessionId } from '../accounts/account-registry/model/identifiers'
-import type { WalletEvents } from '../ports'
 import { hostOf } from '../shared/formatters'
-import { dappAuthorizationErrors } from './errors'
-import { preApprovedOnly } from './methodPolicyPresentation'
+import type { DappMethodDescriptor, DappVerification } from './contract'
+import type { DappFamilies } from './dappFamilies'
+import type { DappSessionStore } from './dappSessionStore'
+
+/** One chain of a connected dapp. */
+export type ConnectedDappChain = {
+  chainId: string
+  familyId: string
+  name: string
+  /** The family's descriptors of the methods granted on the chain. */
+  methods: DappMethodDescriptor[]
+  /** The granted methods that run without asking. */
+  preApproved: string[]
+  events: string[]
+}
 
 /** A connected dapp as the wallet's settings list it. */
 export type ConnectedDappView = {
+  /** The wallet's own record id. */
   sessionId: string
+  transport: string
   /** The dapp's host. */
   label: string
   /** The dapp's origin. */
   url: string
+  name?: string
   iconUrl?: string
+  verification: DappVerification
   accountGroupIds: AccountGroupId[]
-  chains: string[]
-  methods: string[]
-  /** Per granted method: whether it runs without asking (reads only). */
-  methodPolicy: Record<string, boolean>
-  events: string[]
-  connectedAt?: number
+  chains: ConnectedDappChain[]
+  connectedAt: number
+  expiresAt: number
 }
 
-/** The wallet's own management of connected dapps (was the extension's internal dappSessions RPC). */
+/** The wallet's own management of connected dapps. */
 export type DappSessions = {
-  /** Every stored session, expired ones included. Rejects (4900) while locked. */
+  /** The live sessions. Rejects (4900) while locked. */
   list: () => Promise<ConnectedDappView[]>
   /**
-   * Disconnects one account from the session; the session goes with its last account. Emits
-   * `accountsChanged`, and `wallet_sessionChanged` when the session went.
+   * Disconnects one account from the session; the session goes with its last account (`ended`),
+   * else its dapp hears `scopesChanged`.
    */
   revoke: (input: { sessionId: string; accountGroupId: AccountGroupId }) => Promise<void>
-  /** Sets which granted methods run without asking; only reads can. Emits `wallet_sessionChanged`. */
-  setPolicy: (input: { sessionId: string; methods: Record<string, boolean> }) => Promise<void>
+  /**
+   * Sets, per chain, which granted methods run without asking; only pre-approvable ones can.
+   * Chains left out keep their policy. The dapp hears `scopesChanged`.
+   */
+  setPolicy: (input: { sessionId: string; preApproved: Record<string, string[]> }) => Promise<void>
 }
 
 export type DappSessionsDependencies = {
-  events: Pick<WalletEvents, 'emit'>
-  getAccountModel: () => AccountModelState | null
+  families: DappFamilies
   registry: AccountRegistry
-  updateAccountModel: (
-    update: (accountModel: AccountModelState) => AccountModelState,
-  ) => Promise<AccountModelState>
+  sessions: DappSessionStore
 }
 
 export function createDappSessions({
-  events,
-  getAccountModel,
+  families,
   registry,
-  updateAccountModel,
+  sessions,
 }: DappSessionsDependencies): DappSessions {
+  const toChain = async (
+    chainId: string,
+    scope: DappSessionRecord['scopes'][string],
+  ): Promise<ConnectedDappChain> => {
+    const family = families.byId(scope.familyId)
+
+    return {
+      chainId,
+      events: [...scope.events],
+      familyId: scope.familyId,
+      methods: family?.methods.filter(method => Object.hasOwn(scope.methods, method.id)) ?? [],
+      name: (await family?.resolveChain(chainId))?.name ?? chainId,
+      preApproved: Object.entries(scope.methods)
+        .filter(([, silent]) => silent)
+        .map(([method]) => method),
+    }
+  }
+
+  const toView = async (session: DappSessionRecord): Promise<ConnectedDappView> => ({
+    accountGroupIds: [...session.accountGroupIds],
+    chains: await Promise.all(
+      Object.entries(session.scopes).map(([chainId, scope]) => toChain(chainId, scope)),
+    ),
+    connectedAt: session.createdAt,
+    expiresAt: session.expiresAt,
+    ...(session.iconUrl === undefined ? {} : { iconUrl: session.iconUrl }),
+    label: hostOf(session.origin) ?? session.origin,
+    ...(session.name === undefined ? {} : { name: session.name }),
+    sessionId: session.id,
+    transport: session.transport,
+    url: session.origin,
+    verification: session.verification,
+  })
+
   return {
     async list() {
-      const accountModel = getAccountModel()
-
-      if (!accountModel) {
-        throw dappAuthorizationErrors.walletLocked('Unlock the wallet to view connected dapps.')
-      }
-
-      return Object.values(accountModel.dappSessions).map(toView)
+      return Promise.all(Object.values((await sessions.read()).dappSessions).map(toView))
     },
 
     async revoke({ accountGroupId, sessionId }) {
-      let outcome = { revoked: false, sessionRemoved: false }
-
-      await updateAccountModel(model => {
-        const result = registry.revokeAccountFromDappSession({
-          accountGroupId,
-          accountModel: model,
-          sessionId: sessionId as DappSessionId,
-        })
-
-        outcome = { revoked: result.revoked, sessionRemoved: result.sessionRemoved }
-
-        return result.accountModel
-      })
-
-      if (!outcome.revoked) return
-
-      events.emit('accountsChanged')
-      if (outcome.sessionRemoved) events.emit('wallet_sessionChanged')
+      await sessions.read()
+      await sessions.update(
+        model =>
+          registry.revokeAccountFromDappSession({
+            accountGroupId,
+            accountModel: model,
+            sessionId: sessionId as DappSessionId,
+          }).accountModel,
+      )
     },
 
-    async setPolicy({ methods, sessionId }) {
-      let updated = false
+    async setPolicy({ preApproved, sessionId }) {
+      const session = (await sessions.read()).dappSessions[sessionId as DappSessionId]
 
-      await updateAccountModel(model => {
-        const result = registry.setDappSessionMethodPolicy({
-          accountModel: model,
-          methods: preApprovedOnly(methods),
-          sessionId: sessionId as DappSessionId,
-        })
+      if (!session) return
 
-        updated = result.updated
+      const allowed = Object.fromEntries(
+        Object.entries(preApproved).flatMap(([chainId, methods]) => {
+          const scope = session.scopes[chainId]
+          const family = scope ? families.byId(scope.familyId) : undefined
 
-        return result.accountModel
-      })
+          if (!family) return []
 
-      if (updated) events.emit('wallet_sessionChanged')
+          const preApprovable = new Set(
+            family.methods.filter(method => method.preApprovable).map(method => method.id),
+          )
+
+          return [[chainId, methods.filter(method => preApprovable.has(method))]]
+        }),
+      )
+
+      await sessions.update(
+        model =>
+          registry.setDappSessionMethodPolicy({
+            accountModel: model,
+            preApproved: allowed,
+            sessionId: session.id,
+          }).accountModel,
+      )
     },
-  }
-}
-
-function toView(session: DappSessionRecord): ConnectedDappView {
-  return {
-    accountGroupIds: [...session.scope.accountGroupIds],
-    chains: [...session.scope.chains],
-    connectedAt: session.createdAt,
-    events: [...session.scope.events],
-    label: hostOf(session.origin) ?? session.origin,
-    methodPolicy: { ...session.scope.methods },
-    methods: Object.keys(session.scope.methods),
-    sessionId: session.id,
-    url: session.origin,
   }
 }

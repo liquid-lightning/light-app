@@ -101,19 +101,25 @@ const addressRecordSchema = z.object({
 })
 
 const dappSessionRecordSchema = z.object({
+  accountGroupIds: z.array(accountGroupIdSchema),
   createdAt: timestampSchema,
-  expiresAt: timestampSchema.optional(),
+  expiresAt: timestampSchema,
+  iconUrl: z.string().optional(),
   id: dappSessionIdSchema,
-  metadata: metadataSchema.optional(),
+  name: z.string().optional(),
   origin: z.string(),
-  scope: z.object({
-    accountGroupIds: z.array(accountGroupIdSchema),
-    chainAccountIds: z.array(chainAccountIdSchema),
-    chains: z.array(chainIdSchema),
-    events: z.array(z.string()),
-    methods: z.record(z.string(), z.boolean()),
-  }),
+  scopes: z.record(
+    chainIdSchema,
+    z.object({
+      events: z.array(z.string()),
+      familyId: z.string().min(1),
+      methods: z.record(z.string(), z.boolean()),
+    }),
+  ),
+  transport: z.string().min(1),
+  transportSessionId: z.string().min(1),
   updatedAt: timestampSchema,
+  verification: z.enum(['mismatch', 'unverified', 'verified']),
 })
 
 const accountModelStateSchema = z.object({

@@ -1,22 +1,18 @@
 import type { AccountRegistry } from '../accounts/account-registry/AccountRegistry'
 import type { AccountGroupRecord } from '../accounts/account-registry/model/account-group'
-import type { AccountModelState } from '../accounts/account-registry/model/account-model'
-import type { DappSessionScope } from '../accounts/account-registry/model/dapp-session'
+import type {
+  DappSessionChainScope,
+  DappSessionRecord,
+} from '../accounts/account-registry/model/dapp-session'
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
 import {
   CAIP25_METHODS,
-  type Caip25CreateSessionParams,
-  type Caip25CreateSessionResult,
-  type Caip25GetSessionResult,
-  type Caip25RevokeSessionResult,
   type Caip25Scopes,
-  type Caip27InvokeMethodParams,
   mergeRequestedScopes,
   toCaip25ScopedProperties,
   toCaip25Scopes,
 } from '../caip25'
-import type { Clock, Logger, WalletEvents } from '../ports'
-import { isRecord } from '../shared/guards'
+import type { Clock } from '../ports'
 import type { ConfirmationDecision, ConfirmationRequest } from '../wallet-rpc/confirmation'
 import {
   buildDappConnectAccounts,
@@ -25,38 +21,30 @@ import {
   trySelectedAccountGroupId,
 } from './connectableAccounts'
 import {
-  DAPP_ADD_CHAIN_CONFIRMATION_KIND,
   DAPP_CONNECT_CONFIRMATION_KIND,
   DAPP_SWITCH_CHAIN_CONFIRMATION_KIND,
-  type DappAddChainConfirmationData,
+  type DappConnectChain,
   type DappConnectConfirmationData,
   type DappConnectResult,
   type DappSwitchChainConfirmationData,
 } from './connectConfirmation'
-import { DappAuthorizationError, dappAuthorizationErrors, WALLET_LOCKED_MESSAGE } from './errors'
-import { isPreApprovable, preApprovedOnly } from './methodPolicyPresentation'
+import type {
+  DappAuthorization,
+  DappChainFamily,
+  DappMethodDescriptor,
+  DappRequester,
+  DappSessionGrant,
+} from './contract'
+import type { DappFamilies } from './dappFamilies'
+import { type DappSessionStore, refOf } from './dappSessionStore'
+import { DappAuthorizationError, dappAuthorizationErrors } from './errors'
+import { requireHttpOrigin } from './requesterOrigin'
 
-/** How long a dapp stays connected without reconnecting. */
+/** How long a dapp stays connected after its last request. */
 export const DAPP_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
-export type SupportedDappScope = {
-  chains: string[]
-  events: string[]
-  methods: string[]
-}
-
-export type PreparedChainAddition = Omit<DappAddChainConfirmationData, 'kind' | 'origin'> & {
-  commit: () => Promise<string>
-}
-
-export type DappRequestDispatch = (request: {
-  accountGroupIds: readonly string[]
-  chainId: string
-  grantedMethods: Record<string, boolean>
-  method: string
-  origin: string
-  params: unknown
-}) => Promise<unknown>
+/** A used session's lifetime is written back at most this often. */
+const DAPP_SESSION_REFRESH_MS = 24 * 60 * 60 * 1000
 
 export type DappConfirm = <TResult = unknown>(
   request: ConfirmationRequest,
@@ -65,130 +53,119 @@ export type DappConfirm = <TResult = unknown>(
 export type DappAuthorizationDependencies = {
   clock: Clock
   confirm: DappConfirm
-  dispatch: DappRequestDispatch
-  events: Pick<WalletEvents, 'emit'>
-  /** The unlocked account model, or null while locked. */
-  getAccountModel: () => AccountModelState | null
-  logger: Pick<Logger, 'warn'>
-  prepareChainAddition?: (params: unknown) => Promise<PreparedChainAddition>
+  families: DappFamilies
   registry: AccountRegistry
-  resolveKnownChain?: (chainId: string) => Promise<{ name: string } | null>
-  resolveSupportedScope: (
-    requested: Caip25Scopes,
-  ) => SupportedDappScope | Promise<SupportedDappScope>
-  resolveConnectedAccountIds?: (
-    chainId: string,
-    accountGroupIds: readonly string[],
-  ) => Promise<string[]>
-  scopeAccountIdentifier?: (accountIdentifier: string, origin: string) => string
-  updateAccountModel: (
-    update: (accountModel: AccountModelState) => AccountModelState,
-  ) => Promise<AccountModelState>
-  sessionTtlMs?: number | null
+  sessions: DappSessionStore
   /** Resolves once the wallet is unlocked; rejects (4900) when it stays locked. */
   waitForUnlock: () => Promise<void>
 }
 
-/** The CAIP-25 / CAIP-27 entry points a dapp transport calls. */
-export type DappAuthorization = {
-  addChain: (input: { origin: string | null; params: unknown }) => Promise<{ chainId: string }>
-  createSession: (input: {
-    origin: string | null
-    params: unknown
-  }) => Promise<Caip25CreateSessionResult>
-  getSession: (input: { origin: string | null; params?: unknown }) => Caip25GetSessionResult
-  invokeMethod: (input: { origin: string | null; params: unknown }) => Promise<unknown>
-  revokeSession: (input: {
-    origin: string | null
-    params?: unknown
-  }) => Promise<Caip25RevokeSessionResult>
-  switchChain: (input: { origin: string | null; params: unknown }) => Promise<{ chainId: string }>
-}
+type RequestedChain = DappConnectChain & { family: DappChainFamily }
 
-export function createDappAuthorization(
-  dependencies: DappAuthorizationDependencies,
-): DappAuthorization {
-  const {
-    clock,
-    confirm,
-    dispatch,
-    events,
-    getAccountModel,
-    logger,
-    prepareChainAddition,
-    registry,
-    resolveConnectedAccountIds,
-    resolveKnownChain,
-    resolveSupportedScope,
-    scopeAccountIdentifier = accountIdentifier => accountIdentifier,
-    updateAccountModel,
-    sessionTtlMs = null,
-    waitForUnlock,
-  } = dependencies
-
-  const unlockedAccountModel = async (): Promise<AccountModelState> => {
+export function createDappAuthorization({
+  clock,
+  confirm,
+  families,
+  registry,
+  sessions,
+  waitForUnlock,
+}: DappAuthorizationDependencies): DappAuthorization {
+  const readUnlocked = async () => {
     await waitForUnlock()
 
-    return requireUnlocked(getAccountModel())
+    return sessions.read()
   }
 
-  const findSession = (accountModel: AccountModelState, origin: string) =>
-    registry.findDappSession(accountModel, { origin })
+  const grantOf = async (
+    session: Pick<DappSessionRecord, 'accountGroupIds' | 'expiresAt' | 'origin' | 'scopes'>,
+  ): Promise<DappSessionGrant> => {
+    const chainIds = Object.keys(session.scopes)
+    const accounts = await Promise.all(
+      chainIds.map(chainId => sessions.accountsOn(session, chainId)),
+    )
 
-  const requireSession = (accountModel: AccountModelState, origin: string) => {
-    const session = findSession(accountModel, origin)
+    return {
+      expiresAt: session.expiresAt,
+      scopedProperties: toCaip25ScopedProperties(session.scopes),
+      sessionScopes: toCaip25Scopes(
+        session.scopes,
+        Object.fromEntries(chainIds.map((chainId, i) => [chainId, accounts[i] ?? []])),
+      ),
+    }
+  }
 
-    if (!session) {
-      throw dappAuthorizationErrors.unauthorized(
-        `No active session. Call "${CAIP25_METHODS.createSession}" first.`,
-      )
+  const resolveRequestedChains = async (requested: Caip25Scopes): Promise<RequestedChain[]> => {
+    const methodsByChain = new Map<string, Set<string>>()
+
+    for (const [scopeString, scope] of Object.entries(requested)) {
+      const chainIds = scopeString.includes(':')
+        ? [scopeString]
+        : (scope.references ?? []).map(reference => `${scopeString}:${reference}`)
+
+      for (const chainId of chainIds) {
+        const methods = methodsByChain.get(chainId) ?? new Set()
+
+        for (const method of scope.methods) methods.add(method)
+        methodsByChain.set(chainId, methods)
+      }
     }
 
-    return session
+    const chains: RequestedChain[] = []
+
+    for (const [chainId, requestedMethods] of methodsByChain) {
+      const owner = await families.resolveChain(chainId)
+
+      if (!owner) continue
+
+      chains.push({
+        chainId,
+        family: owner.family,
+        familyId: owner.family.id,
+        methods: owner.family.methods.filter(method => requestedMethods.has(method.id)),
+        name: owner.name,
+      })
+    }
+
+    return chains
   }
 
-  const runCreateSession = async ({
-    origin,
+  const createSession: DappAuthorization['createSession'] = async ({
     params,
-  }: {
-    origin: string | null
-    params: unknown
-  }): Promise<Caip25CreateSessionResult> => {
-    const requestingOrigin = requireOrigin(origin)
-    const initialModel = await unlockedAccountModel()
+    requester,
+    transport,
+  }) => {
+    const origin = requireHttpOrigin(requester.origin)
+    const shownRequester: DappRequester = { ...requester, origin }
+    const initialModel = await readUnlocked()
+    const requested = mergeRequestedScopes(params)
+    const chains = await resolveRequestedChains(requested)
 
-    const requested = mergeRequestedScopes(asCreateSessionParams(params))
-    const supported = await resolveSupportedScope(requested)
-
-    if (supported.chains.length === 0) {
+    if (chains.length === 0) {
       throw dappAuthorizationErrors.unsupportedScopes(
         'None of the requested chains are supported.',
         { requested: Object.keys(requested) },
       )
     }
 
-    const connectedAccountGroupIds = connectedAccountGroupIdsForOrigin(
-      registry,
-      initialModel,
-      requestingOrigin,
-    )
-    const connectData: DappConnectConfirmationData = {
-      accounts: buildDappConnectAccounts(initialModel, registry, connectedAccountGroupIds),
-      chains: supported.chains,
-      kind: DAPP_CONNECT_CONFIRMATION_KIND,
-      methods: supported.methods,
-      networks: await Promise.all(
-        supported.chains.map(
-          async chainId => (await resolveKnownChain?.(chainId))?.name ?? chainId,
-        ),
+    const data: DappConnectConfirmationData = {
+      accounts: buildDappConnectAccounts(
+        initialModel,
+        registry,
+        connectedAccountGroupIdsForOrigin(initialModel, origin),
       ),
-      origin: requestingOrigin,
+      chains: chains.map(({ chainId, familyId, methods, name }) => ({
+        chainId,
+        familyId,
+        methods,
+        name,
+      })),
+      kind: DAPP_CONNECT_CONFIRMATION_KIND,
+      requester: shownRequester,
     }
-
     const decision = await confirm<DappConnectResult>({
-      data: connectData,
-      message: requestingOrigin,
-      requester: { origin: requestingOrigin },
+      data,
+      message: origin,
+      requester: shownRequester,
       title: 'Connect this dapp?',
     })
 
@@ -196,230 +173,143 @@ export function createDappAuthorization(
       throw dappAuthorizationErrors.userRejected('User rejected the connection request.')
     }
 
-    const accountModel = requireUnlocked(getAccountModel())
-    const accountGroups = listConnectableAccountGroups(accountModel)
-    const currentAccountGroupId = trySelectedAccountGroupId(registry, accountModel)
-
-    const scope: DappSessionScope = {
-      accountGroupIds: resolveGrantedAccountGroupIds(
-        accountGroups,
-        currentAccountGroupId,
-        decision.result,
-      ),
-      chainAccountIds: [],
-      chains: supported.chains,
-      events: supported.events,
-      methods: resolveGrantedMethods(supported.methods, decision.result),
-    }
-
-    const accountsByChain: Record<string, string[]> = resolveConnectedAccountIds
-      ? Object.fromEntries(
-          await Promise.all(
-            supported.chains.map(async chainId => [
-              chainId,
-              await resolveConnectedAccountIds(chainId, scope.accountGroupIds)
-                .then(ids => ids.map(id => scopeAccountIdentifier(id, requestingOrigin)))
-                // The session is granted anyway; the chain lists no accounts until they resolve.
-                .catch((error: unknown) => {
-                  logger.warn('[dapps] Could not resolve the connected accounts', {
-                    chainId,
-                    error,
-                  })
-
-                  return []
-                }),
-            ]),
-          ),
-        )
-      : {}
-
-    const sessionScopes = toCaip25Scopes(scope, accountsByChain)
-    const scopedProperties = toCaip25ScopedProperties(scope)
-
-    const createdAt = clock.now()
-    const expiresAt = sessionTtlMs === null ? undefined : createdAt + sessionTtlMs
-
-    await updateAccountModel(model => {
-      const cleared = revokeSessionsForOrigin(registry, model, requestingOrigin)
-
-      return registry.grantDappSession({
-        accountModel: cleared,
-        createdAt,
-        expiresAt,
-        origin: requestingOrigin,
-        scope,
-      }).accountModel
+    const accountModel = await sessions.read()
+    const accountGroupIds = resolveGrantedAccountGroupIds(
+      listConnectableAccountGroups(accountModel),
+      trySelectedAccountGroupId(registry, accountModel),
+      decision.result,
+    )
+    const scopes: Record<string, DappSessionChainScope> = Object.fromEntries(
+      chains.map(chain => [
+        chain.chainId,
+        {
+          events: [...chain.family.events],
+          familyId: chain.familyId,
+          methods: grantedMethods(chain.methods, decision.result?.preApproved[chain.chainId]),
+        },
+      ]),
+    )
+    const grant = await grantOf({
+      accountGroupIds,
+      expiresAt: clock.now() + DAPP_SESSION_TTL_MS,
+      origin,
+      scopes,
     })
-
-    return { scopedProperties, sessionScopes }
-  }
-
-  const getSession = ({ origin }: { origin: string | null }): Caip25GetSessionResult => {
-    const accountModel = origin ? getAccountModel() : null
-    const session = accountModel && origin ? findSession(accountModel, origin) : null
-
-    if (!session || !accountModel || !origin) return { sessionScopes: {} }
 
     return {
-      scopedProperties: toCaip25ScopedProperties(session.scope),
-      sessionScopes: toCaip25Scopes(
-        session.scope,
-        resolveSessionAccountsByChain(accountModel, session.scope, id =>
-          scopeAccountIdentifier(id, origin),
-        ),
+      ...grant,
+      async commit(transportSessionId) {
+        const ref = { id: transportSessionId, transport }
+
+        await sessions.update(model => {
+          if (registry.findDappSession(model, ref)) {
+            throw dappAuthorizationErrors.invalidParams(
+              `Session "${transportSessionId}" of ${transport} is already stored.`,
+            )
+          }
+
+          const grantedAccountGroupIds = accountGroupIds.filter(id => model.accountGroups[id])
+
+          if (grantedAccountGroupIds.length === 0) {
+            throw dappAuthorizationErrors.unauthorized(
+              'None of the approved accounts is in the wallet any more.',
+            )
+          }
+
+          return registry.grantDappSession({
+            accountModel: model,
+            session: {
+              accountGroupIds: grantedAccountGroupIds,
+              expiresAt: grant.expiresAt,
+              ...(requester.iconUrl === undefined ? {} : { iconUrl: requester.iconUrl }),
+              ...(requester.name === undefined ? {} : { name: requester.name }),
+              origin,
+              scopes,
+              transport,
+              transportSessionId,
+              verification: requester.verification,
+            },
+          }).accountModel
+        })
+      },
+    }
+  }
+
+  const getSession: DappAuthorization['getSession'] = async ({ session }) => {
+    const record = registry.findDappSession(await sessions.read(), session)
+
+    return record ? grantOf(record) : null
+  }
+
+  /** A used session lives on; the vault is written at most once a day per session. */
+  const refreshLifetime = async (record: DappSessionRecord): Promise<void> => {
+    const expiresAt = clock.now() + DAPP_SESSION_TTL_MS
+
+    if (expiresAt - record.expiresAt < DAPP_SESSION_REFRESH_MS) return
+
+    await sessions.update(model =>
+      registry.extendDappSession({ accountModel: model, expiresAt, sessionId: record.id }),
+    )
+  }
+
+  /** Adds `chainId` to the session with the methods it holds on `from` that `family` serves. */
+  const extendSession = async (
+    record: DappSessionRecord,
+    from: DappSessionChainScope,
+    chainId: string,
+    family: DappChainFamily,
+  ): Promise<void> => {
+    const scope: DappSessionChainScope = {
+      events: [...family.events],
+      familyId: family.id,
+      methods: Object.fromEntries(
+        family.methods
+          .filter(method => Object.hasOwn(from.methods, method.id))
+          .map(method => [method.id, method.preApprovable && from.methods[method.id] === true]),
       ),
     }
-  }
 
-  const revokeSession = async ({
-    origin,
-  }: {
-    origin: string | null
-  }): Promise<Caip25RevokeSessionResult> => {
-    const accountModel = origin ? getAccountModel() : null
+    // Derives the accounts on the new chain ahead of use; on failure they derive when asked.
+    await sessions.accountsOn({ ...record, scopes: { [chainId]: scope } }, chainId)
 
-    if (!origin || !accountModel) return { revoked: false }
-    if (sessionIdsForOrigin(accountModel, origin).length === 0) return { revoked: false }
+    await sessions.update(model => {
+      if (!model.dappSessions[record.id]) {
+        throw dappAuthorizationErrors.unauthorized(
+          'The session ended before the network change was approved.',
+        )
+      }
 
-    await updateAccountModel(model => revokeSessionsForOrigin(registry, model, origin))
-
-    events.emit('wallet_sessionChanged')
-
-    return { revoked: true }
-  }
-
-  const invokeMethod = async ({
-    origin,
-    params,
-  }: {
-    origin: string | null
-    params: unknown
-  }): Promise<unknown> => {
-    const invocation = parseInvokeParams(params)
-    const requestingOrigin = requireOrigin(origin)
-    // A dapp may poll its reads; while the wallet is locked they fail rather than prompting.
-    const accountModel = isPreApprovable(invocation.request.method)
-      ? requireUnlocked(getAccountModel())
-      : await unlockedAccountModel()
-
-    const session = requireSession(accountModel, requestingOrigin)
-
-    if (!session.scope.chains.includes(invocation.scope)) {
-      throw dappAuthorizationErrors.unauthorized(
-        `Scope "${invocation.scope}" is not authorized for this session.`,
-      )
-    }
-
-    if (!Object.hasOwn(session.scope.methods, invocation.request.method)) {
-      throw dappAuthorizationErrors.unauthorized(
-        `Method "${invocation.request.method}" is not authorized for this session.`,
-      )
-    }
-
-    return dispatch({
-      accountGroupIds: session.scope.accountGroupIds,
-      chainId: invocation.scope,
-      grantedMethods: preApprovedOnly(session.scope.methods),
-      method: invocation.request.method,
-      origin: requestingOrigin,
-      params: invocation.request.params,
+      return registry.addDappSessionChain({
+        accountModel: model,
+        chainId,
+        scope,
+        sessionId: record.id,
+      }).accountModel
     })
   }
 
-  const inFlightCreateSessions = new Map<string, Promise<Caip25CreateSessionResult>>()
+  const switchChain = async (
+    record: DappSessionRecord,
+    from: DappSessionChainScope,
+    family: DappChainFamily,
+    request: { method: string; params: unknown },
+    requester: DappRequester,
+  ): Promise<{ chainId: string }> => {
+    const { parseSwitchChain } = family
 
-  const createSession = async (input: {
-    origin: string | null
-    params: unknown
-  }): Promise<Caip25CreateSessionResult> => {
-    const requestingOrigin = requireOrigin(input.origin)
-    const existing = inFlightCreateSessions.get(requestingOrigin)
-
-    if (existing) return existing
-
-    const pending = runCreateSession(input).finally(() => {
-      inFlightCreateSessions.delete(requestingOrigin)
-    })
-
-    inFlightCreateSessions.set(requestingOrigin, pending)
-
-    return pending
-  }
-
-  const addChain = async ({
-    origin,
-    params,
-  }: {
-    origin: string | null
-    params: unknown
-  }): Promise<{ chainId: string }> => {
-    const requestingOrigin = requireOrigin(origin)
-
-    requireSession(await unlockedAccountModel(), requestingOrigin)
-
-    if (!prepareChainAddition) {
-      throw dappAuthorizationErrors.invalidParams('Adding chains is not supported.')
+    if (!parseSwitchChain) {
+      throw dappAuthorizationErrors.invalidParams(`${request.method} is not supported.`)
     }
 
-    let prepared: PreparedChainAddition
+    const chainId = asInvalidParams(() => parseSwitchChain(request.method, request.params))
 
-    try {
-      prepared = await prepareChainAddition(params)
-    } catch (error) {
-      if (error instanceof DappAuthorizationError) throw error
+    if (record.scopes[chainId]) return { chainId }
 
-      throw dappAuthorizationErrors.invalidParams(
-        error instanceof Error ? error.message : 'Invalid wallet_addChain parameters.',
-        undefined,
-        { cause: error },
-      )
-    }
+    const owner = await families.resolveChain(chainId)
 
-    const { commit, ...shown } = prepared
-    const data: DappAddChainConfirmationData = {
-      ...shown,
-      kind: DAPP_ADD_CHAIN_CONFIRMATION_KIND,
-      origin: requestingOrigin,
-    }
-
-    const decision = await confirm({
-      data,
-      message: requestingOrigin,
-      requester: { origin: requestingOrigin },
-      title: 'Add this network?',
-    })
-
-    if (!decision.approved) {
-      throw dappAuthorizationErrors.userRejected('User rejected the add-chain request.')
-    }
-
-    requireUnlocked(getAccountModel())
-
-    return { chainId: await commit() }
-  }
-
-  const switchChain = async ({
-    origin,
-    params,
-  }: {
-    origin: string | null
-    params: unknown
-  }): Promise<{ chainId: string }> => {
-    const requestingOrigin = requireOrigin(origin)
-    const chainId = parseSwitchChainParams(params)
-    const accountModel = await unlockedAccountModel()
-
-    const session = requireSession(accountModel, requestingOrigin)
-
-    if (session.scope.chains.includes(chainId)) {
-      return { chainId }
-    }
-
-    const known = resolveKnownChain ? await resolveKnownChain(chainId) : null
-
-    if (!known) {
+    if (!owner) {
       throw dappAuthorizationErrors.unrecognizedChain(
-        `Chain "${chainId}" is not recognized. Call "wallet_addChain" first.`,
+        `Chain "${chainId}" is not recognized. Add it first.`,
         { chainId },
       )
     }
@@ -427,12 +317,12 @@ export function createDappAuthorization(
     const decision = await confirm({
       data: {
         chainId,
-        chainName: known.name,
+        chainName: owner.name,
         kind: DAPP_SWITCH_CHAIN_CONFIRMATION_KIND,
-        origin: requestingOrigin,
+        requester,
       } satisfies DappSwitchChainConfirmationData,
-      message: requestingOrigin,
-      requester: { origin: requestingOrigin },
+      message: requester.origin,
+      requester,
       title: 'Use this network?',
     })
 
@@ -440,136 +330,160 @@ export function createDappAuthorization(
       throw dappAuthorizationErrors.userRejected('User rejected the switch-chain request.')
     }
 
-    if (resolveConnectedAccountIds) {
-      // Derives the accounts on the new chain ahead of use; on failure they derive when asked.
-      await resolveConnectedAccountIds(chainId, session.scope.accountGroupIds).catch(() => [])
-    }
-
-    requireUnlocked(getAccountModel())
-
-    await updateAccountModel(model => {
-      const current = model.dappSessions[session.id]
-
-      if (!current || findSession(model, requestingOrigin)?.id !== session.id) {
-        throw dappAuthorizationErrors.unauthorized(
-          'The session ended before the network change was approved.',
-        )
-      }
-
-      const now = clock.now()
-
-      return {
-        ...model,
-        dappSessions: {
-          ...model.dappSessions,
-          [session.id]: {
-            ...current,
-            scope: {
-              ...current.scope,
-              chains: [...new Set([...current.scope.chains, chainId])],
-            },
-            updatedAt: now,
-          },
-        },
-        updatedAt: now,
-      }
-    })
-
-    events.emit('wallet_sessionChanged')
+    await extendSession(record, from, chainId, owner.family)
 
     return { chainId }
   }
 
-  return { addChain, createSession, getSession, invokeMethod, revokeSession, switchChain }
-}
+  const addChain = async (
+    record: DappSessionRecord,
+    from: DappSessionChainScope,
+    family: DappChainFamily,
+    request: { method: string; params: unknown },
+    requester: DappRequester,
+  ): Promise<{ chainId: string }> => {
+    const { prepareChainAddition } = family
 
-function parseSwitchChainParams(params: unknown): string {
-  if (!isRecord(params) || typeof params.chainId !== 'string' || params.chainId.length === 0) {
-    throw dappAuthorizationErrors.invalidParams('wallet_switchChain requires a chainId string.')
-  }
-
-  return params.chainId
-}
-
-function resolveGrantedMethods(
-  supportedMethods: string[],
-  result: DappConnectResult | undefined,
-): Record<string, boolean> {
-  const selected = result?.grantedMethods
-
-  return Object.fromEntries(
-    supportedMethods.map(method => [
-      method,
-      (selected?.includes(method) ?? false) && isPreApprovable(method),
-    ]),
-  )
-}
-
-function requireOrigin(origin: string | null): string {
-  if (!origin) {
-    throw dappAuthorizationErrors.unauthorized('Could not determine the requesting dapp origin.')
-  }
-
-  return origin
-}
-
-function requireUnlocked(accountModel: AccountModelState | null): AccountModelState {
-  if (!accountModel) {
-    throw dappAuthorizationErrors.walletLocked(WALLET_LOCKED_MESSAGE)
-  }
-
-  return accountModel
-}
-
-function resolveSessionAccountsByChain(
-  accountModel: AccountModelState,
-  scope: DappSessionScope,
-  present: (accountIdentifier: string) => string,
-): Record<string, string[]> {
-  const accountsByChain: Record<string, string[]> = {}
-
-  for (const chainId of scope.chains) {
-    const accountIds: string[] = []
-
-    for (const accountGroupId of scope.accountGroupIds) {
-      const chainAccount = Object.values(accountModel.chainAccounts).find(
-        candidate => candidate.chainId === chainId && candidate.accountGroupId === accountGroupId,
-      )
-
-      if (chainAccount) accountIds.push(present(chainAccount.accountIdentifier))
+    if (!prepareChainAddition) {
+      throw dappAuthorizationErrors.invalidParams(`${request.method} is not supported.`)
     }
 
-    accountsByChain[chainId] = accountIds
+    const prepared = await prepareChainAddition({ ...request, requester }).catch(
+      (error: unknown) => {
+        throw toInvalidParams(error)
+      },
+    )
+    const decision = await confirm({
+      data: prepared.confirmation,
+      message: requester.origin,
+      requester,
+      title: 'Add this network?',
+    })
+
+    if (!decision.approved) {
+      throw dappAuthorizationErrors.userRejected('User rejected the add-chain request.')
+    }
+
+    await sessions.read()
+
+    const { chainId } = await prepared.commit()
+
+    await extendSession(record, from, chainId, family)
+
+    return { chainId }
   }
 
-  return accountsByChain
-}
+  const invokeMethod: DappAuthorization['invokeMethod'] = async ({
+    chainId,
+    request,
+    requester,
+    session,
+  }) => {
+    const origin = requireHttpOrigin(requester.origin)
+    const servingFamilyId = sessions.familyIdOf(session, chainId)
+    const isRead =
+      servingFamilyId !== undefined &&
+      (families
+        .byId(servingFamilyId)
+        ?.methods.some(method => method.id === request.method && method.preApprovable) ??
+        false)
 
-function asCreateSessionParams(params: unknown): Caip25CreateSessionParams {
-  return isRecord(params) ? (params as Caip25CreateSessionParams) : {}
-}
+    // A dapp may poll its reads; while the wallet is locked they fail rather than wait. A call on
+    // a session the wallet has not loaded yet waits like any other.
+    const accountModel = isRead ? await sessions.read() : await readUnlocked()
+    const record = registry.findDappSession(accountModel, session)
 
-function parseInvokeParams(params: unknown): Caip27InvokeMethodParams {
-  if (!isRecord(params)) {
-    throw dappAuthorizationErrors.invalidParams('wallet_invokeMethod params must be an object.')
+    if (!record) {
+      throw dappAuthorizationErrors.unauthorized(
+        `No active session. Call "${CAIP25_METHODS.createSession}" first.`,
+      )
+    }
+
+    if (record.origin !== origin) {
+      throw dappAuthorizationErrors.unauthorized('This session belongs to another origin.')
+    }
+
+    const scope = record.scopes[chainId]
+
+    if (!scope) {
+      throw dappAuthorizationErrors.unauthorized(
+        `Scope "${chainId}" is not authorized for this session.`,
+      )
+    }
+
+    const family = families.byId(scope.familyId)
+    const descriptor = Object.hasOwn(scope.methods, request.method)
+      ? family?.methods.find(method => method.id === request.method)
+      : undefined
+
+    if (!family || !descriptor) {
+      throw dappAuthorizationErrors.unauthorized(
+        `Method "${request.method}" is not authorized for this session.`,
+      )
+    }
+
+    await refreshLifetime(record)
+
+    const caller: DappRequester = { ...requester, origin }
+
+    if (descriptor.chainRequest === 'switch') {
+      return switchChain(record, scope, family, request, caller)
+    }
+
+    if (descriptor.chainRequest === 'add') {
+      return addChain(record, scope, family, request, caller)
+    }
+
+    return family.dispatch({
+      accountGroupIds: record.accountGroupIds,
+      chainId,
+      method: request.method,
+      params: request.params,
+      preApproved: new Set(
+        Object.entries(scope.methods)
+          .filter(([, silent]) => silent)
+          .map(([method]) => method),
+      ),
+      requester: caller,
+    })
   }
 
-  const scope = params.scope
-  const request = params.request
+  const revokeSession: DappAuthorization['revokeSession'] = async ({ session }) => {
+    const record = registry.findDappSession(await readUnlocked(), session)
 
-  if (typeof scope !== 'string' || scope.length === 0) {
-    throw dappAuthorizationErrors.invalidParams('wallet_invokeMethod requires a scope string.')
+    if (!record) return { revoked: false }
+
+    await sessions.removeQuietly(record.id)
+
+    return { revoked: true }
   }
 
-  if (!isRecord(request) || typeof request.method !== 'string') {
-    throw dappAuthorizationErrors.invalidParams('wallet_invokeMethod requires request.method.')
-  }
+  const listSessions: DappAuthorization['listSessions'] = async ({ transport }) =>
+    Object.values((await sessions.read()).dappSessions)
+      .filter(session => session.transport === transport)
+      .map(session => ({ expiresAt: session.expiresAt, session: refOf(session) }))
 
   return {
-    request: { method: request.method, params: request.params },
-    scope,
-    sessionId: typeof params.sessionId === 'string' ? params.sessionId : undefined,
+    createSession,
+    getSession,
+    invokeMethod,
+    listSessions,
+    revokeSession,
+    subscribe: sessions.subscribe,
   }
+}
+
+/** Per offered method: whether it runs without asking; only a pre-approvable one can. */
+function grantedMethods(
+  offered: readonly DappMethodDescriptor[],
+  preApproved: readonly string[] | undefined,
+): Record<string, boolean> {
+  return Object.fromEntries(
+    offered.map(method => [
+      method.id,
+      method.preApprovable && (preApproved?.includes(method.id) ?? false),
+    ]),
+  )
 }
 
 function resolveGrantedAccountGroupIds(
@@ -588,20 +502,21 @@ function resolveGrantedAccountGroupIds(
   return accountGroups.map(group => group.id).filter(id => selectedSet.has(id))
 }
 
-function sessionIdsForOrigin(accountModel: AccountModelState, origin: string) {
-  return Object.values(accountModel.dappSessions)
-    .filter(session => session.origin === origin)
-    .map(session => session.id)
+function asInvalidParams<T>(parse: () => T): T {
+  try {
+    return parse()
+  } catch (error) {
+    throw toInvalidParams(error)
+  }
 }
 
-function revokeSessionsForOrigin(
-  registry: AccountRegistry,
-  accountModel: AccountModelState,
-  origin: string,
-): AccountModelState {
-  return sessionIdsForOrigin(accountModel, origin).reduce(
-    (model, sessionId) =>
-      registry.revokeDappSession({ accountModel: model, sessionId }).accountModel,
-    accountModel,
+/** A family's parse failure, as the dapp's invalid request; its own authorization errors pass. */
+function toInvalidParams(error: unknown): DappAuthorizationError {
+  if (error instanceof DappAuthorizationError) return error
+
+  return dappAuthorizationErrors.invalidParams(
+    error instanceof Error ? error.message : 'Invalid request parameters.',
+    undefined,
+    { cause: error },
   )
 }

@@ -2,7 +2,6 @@ import type { WalletEvents } from '../ports'
 import { addUnlockedChainRecord, type ChainGroupSource } from './chain-store/addChainRecord'
 import type { SecureChainStore } from './chain-store/secureChainStore'
 import type { ChainId, ChainRecord } from './ChainRecord'
-import { LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT } from './liquid/domain/LiquidRpc'
 import type {
   AddChainInput,
   ChainsState,
@@ -89,7 +88,6 @@ export function createChainsService({
       await chainStore.setUnlockedSelectedChainId(chain.chainGroupId, chainId)
 
       events.emit('chainChanged', { chainId })
-      events.emit(LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT, { chainId })
 
       return getState()
     },

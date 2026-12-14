@@ -1,6 +1,6 @@
 import type { AccountGroupRecord } from '../model/account-group'
 import type { AccountModelState } from '../model/account-model'
-import type { AccountGroupId, ChainAccountId } from '../model/identifiers'
+import type { AccountGroupId } from '../model/identifiers'
 import { removeAccountGroupEntities } from './removeAccountGroupEntities'
 import { revokeAccountFromDappSession } from './revokeAccountFromDappSession'
 
@@ -74,37 +74,16 @@ export function pruneDappSessionsForRemovedAccountGroup(
   group: AccountGroupRecord,
   updatedAt: number,
 ): AccountModelState {
-  const affectedSessions = Object.values(accountModel.dappSessions).filter(session =>
-    session.scope.accountGroupIds.includes(group.id),
-  )
-
-  if (affectedSessions.length === 0) return accountModel
-
-  const removedChainAccountIds = new Set<ChainAccountId>(group.chainAccountIds)
-  const dappSessions = { ...accountModel.dappSessions }
-
-  for (const session of affectedSessions) {
-    dappSessions[session.id] = {
-      ...session,
-      scope: {
-        ...session.scope,
-        chainAccountIds: session.scope.chainAccountIds.filter(
-          id => !removedChainAccountIds.has(id),
-        ),
-      },
-    }
-  }
-
-  let model: AccountModelState = { ...accountModel, dappSessions }
-
-  for (const session of affectedSessions) {
-    model = revokeAccountFromDappSession({
-      accountGroupId: group.id,
-      accountModel: model,
-      sessionId: session.id,
-      updatedAt,
-    }).accountModel
-  }
-
-  return model
+  return Object.values(accountModel.dappSessions)
+    .filter(session => session.accountGroupIds.includes(group.id))
+    .reduce(
+      (model, session) =>
+        revokeAccountFromDappSession({
+          accountGroupId: group.id,
+          accountModel: model,
+          sessionId: session.id,
+          updatedAt,
+        }).accountModel,
+      accountModel,
+    )
 }

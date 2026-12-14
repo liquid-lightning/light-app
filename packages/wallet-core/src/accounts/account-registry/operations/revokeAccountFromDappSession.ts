@@ -19,12 +19,12 @@ export function revokeAccountFromDappSession(
 ): RevokeAccountFromDappSessionResult {
   const session = input.accountModel.dappSessions[input.sessionId]
 
-  if (!session || !session.scope.accountGroupIds.includes(input.accountGroupId)) {
+  if (!session || !session.accountGroupIds.includes(input.accountGroupId)) {
     return { accountModel: input.accountModel, revoked: false, sessionRemoved: false }
   }
 
   const updatedAt = input.updatedAt
-  const remaining = session.scope.accountGroupIds.filter(id => id !== input.accountGroupId)
+  const remaining = session.accountGroupIds.filter(id => id !== input.accountGroupId)
   const dappSessions = { ...input.accountModel.dappSessions }
 
   if (remaining.length === 0) {
@@ -39,7 +39,7 @@ export function revokeAccountFromDappSession(
 
   dappSessions[input.sessionId] = {
     ...session,
-    scope: { ...session.scope, accountGroupIds: remaining },
+    accountGroupIds: remaining,
     updatedAt,
   }
 

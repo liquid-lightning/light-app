@@ -6,7 +6,7 @@ import {
   JETTY_METHOD_POLICY_PROPERTY,
 } from '@repo/wallet-rpc'
 
-import type { DappSessionScope } from '../accounts/account-registry/model/dapp-session'
+import type { DappSessionChainScope } from '../accounts/account-registry/model/dapp-session'
 
 export function mergeRequestedScopes(params: Caip25CreateSessionParams): Caip25Scopes {
   const merged: Caip25Scopes = {}
@@ -30,33 +30,31 @@ export function mergeRequestedScopes(params: Caip25CreateSessionParams): Caip25S
 }
 
 export function toCaip25Scopes(
-  scope: DappSessionScope,
+  scopes: Record<string, DappSessionChainScope>,
   accountsByChain: Record<string, string[]> = {},
 ): Caip25Scopes {
-  const scopes: Caip25Scopes = {}
-  const methods = Object.keys(scope.methods).sort()
-
-  for (const scopeString of scope.chains) {
-    scopes[scopeString] = {
-      accounts: accountsByChain[scopeString] ?? [],
-      methods: [...methods],
-      notifications: [...scope.events],
-    }
-  }
-
-  return scopes
+  return Object.fromEntries(
+    Object.entries(scopes).map(([chainId, scope]) => [
+      chainId,
+      {
+        accounts: accountsByChain[chainId] ?? [],
+        methods: Object.keys(scope.methods).sort(),
+        notifications: [...scope.events],
+      },
+    ]),
+  )
 }
 
-export function toCaip25ScopedProperties(scope: DappSessionScope): Caip25ScopedProperties {
-  const scopedProperties: Caip25ScopedProperties = {}
-
-  for (const scopeString of scope.chains) {
-    scopedProperties[scopeString] = {
-      [JETTY_METHOD_POLICY_PROPERTY]: { ...scope.methods },
-    }
-  }
-
-  return scopedProperties
+/** Per chain, which granted methods run without asking (`true`) and which ask (`false`). */
+export function toCaip25ScopedProperties(
+  scopes: Record<string, DappSessionChainScope>,
+): Caip25ScopedProperties {
+  return Object.fromEntries(
+    Object.entries(scopes).map(([chainId, scope]) => [
+      chainId,
+      { [JETTY_METHOD_POLICY_PROPERTY]: { ...scope.methods } },
+    ]),
+  )
 }
 
 function normalizeScopeObject(scope: Caip25ScopeObject): Caip25ScopeObject {

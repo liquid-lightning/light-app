@@ -1,9 +1,11 @@
 import type { AccountModelState } from '../model/account-model'
+import type { DappSessionChainScope } from '../model/dapp-session'
 import type { DappSessionId } from '../model/identifiers'
 
 export type SetDappSessionMethodPolicyInput = {
   accountModel: AccountModelState
-  methods: Record<string, boolean>
+  /** Per chain of the session: the granted methods that run without asking; the rest ask. */
+  preApproved: Record<string, readonly string[]>
   sessionId: DappSessionId
   updatedAt: number
 }
@@ -13,6 +15,7 @@ export type SetDappSessionMethodPolicyResult = {
   updated: boolean
 }
 
+/** Chains left out of `preApproved` keep their policy. */
 export function setDappSessionMethodPolicy(
   input: SetDappSessionMethodPolicyInput,
 ): SetDappSessionMethodPolicyResult {
@@ -22,12 +25,20 @@ export function setDappSessionMethodPolicy(
     return { accountModel: input.accountModel, updated: false }
   }
 
-  const methods = { ...session.scope.methods }
+  const scopes: Record<string, DappSessionChainScope> = { ...session.scopes }
   let updated = false
 
-  for (const [method, silent] of Object.entries(input.methods)) {
-    if (method in methods && methods[method] !== silent) {
-      methods[method] = silent
+  for (const [chainId, preApproved] of Object.entries(input.preApproved)) {
+    const scope = scopes[chainId]
+
+    if (!scope) continue
+
+    const methods = Object.fromEntries(
+      Object.keys(scope.methods).map(method => [method, preApproved.includes(method)]),
+    )
+
+    if (Object.entries(methods).some(([method, silent]) => scope.methods[method] !== silent)) {
+      scopes[chainId] = { ...scope, methods }
       updated = true
     }
   }
@@ -37,11 +48,7 @@ export function setDappSessionMethodPolicy(
   const updatedAt = input.updatedAt
   const dappSessions = {
     ...input.accountModel.dappSessions,
-    [input.sessionId]: {
-      ...session,
-      scope: { ...session.scope, methods },
-      updatedAt,
-    },
+    [input.sessionId]: { ...session, scopes, updatedAt },
   }
 
   return {

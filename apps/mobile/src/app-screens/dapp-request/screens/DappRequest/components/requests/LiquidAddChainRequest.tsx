@@ -1,4 +1,4 @@
-import type { ConfirmationRequest, DappAddChainConfirmationData } from '@repo/wallet-core'
+import type { ConfirmationRequest, LiquidAddChainConfirmationData } from '@repo/wallet-core'
 import { Separator } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
@@ -6,10 +6,10 @@ import { ConfirmationPage } from '../ConfirmationPage'
 import { ConfirmationNote, ConfirmationRow, ConfirmationSection } from '../ConfirmationParts'
 import { useRespond } from '../use-respond'
 
-type Props = { id: string; request: ConfirmationRequest; data: DappAddChainConfirmationData }
+type Props = { id: string; request: ConfirmationRequest; data: LiquidAddChainConfirmationData }
 
-/** A network a dapp proposes to add, with what its backend gets to see. */
-export function DappAddChainRequest({ id, request, data }: Props) {
+/** A Liquid network a dapp proposes to add, with what its backend gets to see. */
+export function LiquidAddChainRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
   const backendNote = data.waterfalls

@@ -13,8 +13,8 @@ import {
 } from './chains/liquid/application/transactionLabels'
 import { createBuiltInLiquidChains } from './chains/liquid/chains/createBuiltInLiquidChains'
 import { createLiquidChainGroup } from './chains/liquid/createLiquidChainGroup'
+import { createLiquidDappFamily } from './chains/liquid/dapps/createLiquidDappFamily'
 import { createLiquidAccounts } from './chains/liquid/services/accounts'
-import { createLiquidDapps } from './chains/liquid/services/dapps'
 import {
   createLiquidPortfolio,
   type LiquidPortfolioService,
@@ -25,12 +25,11 @@ import {
   type Confirmations,
   createConfirmationQueue,
 } from './confirmations/createConfirmationQueue'
-import {
-  createDappAuthorization,
-  DAPP_SESSION_TTL_MS,
-  type DappAuthorization,
-} from './dapps/createDappAuthorization'
+import type { DappAuthorization } from './dapps/contract'
+import { createDappAuthorization } from './dapps/createDappAuthorization'
+import { createDappFamilies } from './dapps/dappFamilies'
 import { createDappSessions, type DappSessions } from './dapps/dappSessions'
+import { createDappSessionStore } from './dapps/dappSessionStore'
 import { createLocalRootKeyManagerState } from './key-manager/state/local-root'
 import {
   createKeyManagerStore,
@@ -100,9 +99,9 @@ export type WalletCore = {
    */
   confirmations: Confirmations
   /**
-   * What a dapp transport calls (CAIP-25 sessions, CAIP-27 method calls, add/switch chain).
-   * A request other than a read waits up to 120 s for an unlock; a read while locked rejects with
-   * 4900 at once.
+   * What a dapp transport calls: sessions per transport session, method calls on their chains
+   * (add/switch chain included) and the notices for them. A request other than a read waits up
+   * to 120 s for an unlock; a read while locked rejects with 4900 at once.
    */
   dapps: DappAuthorization
   /** Connected dapps, as the wallet's settings show and edit them. */
@@ -171,8 +170,8 @@ export function createWalletCore({
     vault,
   })
 
-  session.onUnlocked(() => events.emit('accountsChanged'))
-  session.onLocked(() => events.emit('accountsChanged'))
+  session.onUnlocked(() => events.emit('accountsChanged', { cause: 'unlock' }))
+  session.onLocked(() => events.emit('accountsChanged', { cause: 'lock' }))
 
   const confirmationQueue = createConfirmationQueue({
     crypto,
@@ -190,8 +189,8 @@ export function createWalletCore({
         accountModel: update(state.accountModel),
       }))
     ).accountModel
-  const dapps = createDappAuthorization({
-    ...createLiquidDapps({
+  const families = createDappFamilies([
+    createLiquidDappFamily({
       accounts: liquidAccounts,
       chainGroup,
       chainStore,
@@ -201,15 +200,15 @@ export function createWalletCore({
       portfolio,
       random: crypto,
     }),
+  ])
+  const dappSessionStore = createDappSessionStore({
     clock,
-    confirm: confirmationQueue.confirm,
     events,
+    families,
     getAccountModel,
     logger,
     registry,
-    sessionTtlMs: DAPP_SESSION_TTL_MS,
     updateAccountModel,
-    waitForUnlock: confirmationQueue.waitForUnlock,
   })
 
   return {
@@ -222,8 +221,15 @@ export function createWalletCore({
     }),
     chains: createChainsService({ chainGroups: [chainGroup], chainStore, events }),
     confirmations: confirmationQueue.confirmations,
-    dappSessions: createDappSessions({ events, getAccountModel, registry, updateAccountModel }),
-    dapps,
+    dappSessions: createDappSessions({ families, registry, sessions: dappSessionStore }),
+    dapps: createDappAuthorization({
+      clock,
+      confirm: confirmationQueue.confirm,
+      families,
+      registry,
+      sessions: dappSessionStore,
+      waitForUnlock: confirmationQueue.waitForUnlock,
+    }),
     events,
     liquid: {
       portfolio,

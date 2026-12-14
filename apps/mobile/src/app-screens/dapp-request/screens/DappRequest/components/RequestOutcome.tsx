@@ -1,6 +1,7 @@
 import {
   type ConfirmationOutcome,
   type ConfirmationRequest,
+  type DappRequester,
   hostOf,
   type TransactionReceiptData,
 } from '@repo/wallet-core'
@@ -26,28 +27,28 @@ type Props = { id: string; request: ConfirmationRequest; outcome: ConfirmationOu
 
 /** How an approved request ended: its receipt, or why it failed. Closing it dismisses the entry. */
 export function RequestOutcome({ id, request, outcome }: Props) {
-  const origin = request.requester?.origin
+  const { requester } = request
   const close = () => walletCore.confirmations.dismiss(id)
 
   if ('receipt' in outcome) {
-    return <TransactionReceipt receipt={outcome.receipt} origin={origin} onDone={close} />
+    return <TransactionReceipt receipt={outcome.receipt} requester={requester} onDone={close} />
   }
 
-  return <ConfirmationFailure message={outcome.error} origin={origin} onClose={close} />
+  return <ConfirmationFailure message={outcome.error} requester={requester} onClose={close} />
 }
 
 function TransactionReceipt({
   receipt,
-  origin,
+  requester,
   onDone,
 }: {
   receipt: TransactionReceiptData
-  origin?: string
+  requester?: DappRequester
   onDone: () => void
 }) {
   const { t } = useTranslation()
   const shownAsset = useKnownAsset(receipt.assets)
-  const host = origin === undefined ? undefined : (hostOf(origin) ?? origin)
+  const host = requester === undefined ? undefined : (hostOf(requester.origin) ?? requester.origin)
   const { txid, explorerUrl } = receipt
 
   const statement = (() => {
@@ -81,7 +82,7 @@ function TransactionReceipt({
 
   return (
     <ConfirmationLayout
-      origin={origin}
+      requester={requester}
       network={receipt.network}
       title={txid === undefined ? t('Signed and returned') : t('Transaction sent')}
       statement={statement}
@@ -149,18 +150,18 @@ function TransactionReceipt({
 /** The request was approved but did not go through; the core words the reason for the user. */
 function ConfirmationFailure({
   message,
-  origin,
+  requester,
   onClose,
 }: {
   message: string
-  origin?: string
+  requester?: DappRequester
   onClose: () => void
 }) {
   const { t } = useTranslation()
 
   return (
     <ConfirmationLayout
-      origin={origin}
+      requester={requester}
       title={t('The request failed')}
       statement={message}
       footer={

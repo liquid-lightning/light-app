@@ -114,32 +114,40 @@ export {
 } from './chains/liquid/application/methods/signPset/SignatureScope'
 
 // Dapps
+export type {
+  DappAuthorization,
+  DappMethodDescriptor,
+  DappRequester,
+  DappSessionGrant,
+  DappSessionNotice,
+  DappTransportSessionRef,
+  DappVerification,
+  PendingDappSession,
+} from './dapps/contract'
 export {
-  DAPP_ADD_CHAIN_CONFIRMATION_KIND,
   DAPP_CONNECT_CONFIRMATION_KIND,
   DAPP_SWITCH_CHAIN_CONFIRMATION_KIND,
-  isDappAddChainConfirmationData,
   isDappConnectConfirmationData,
   isDappSwitchChainConfirmationData,
 } from './dapps/connectConfirmation'
 export type {
-  DappAddChainConfirmationData,
   DappConnectAccount,
+  DappConnectChain,
   DappConnectConfirmationData,
   DappConnectResult,
   DappSwitchChainConfirmationData,
 } from './dapps/connectConfirmation'
+export { LIQUID_DAPP_FAMILY_ID } from './chains/liquid/dapps/liquidDappMethods'
+export type { LiquidDappMethodId } from './chains/liquid/dapps/liquidDappMethods'
 export {
-  isPreApprovable,
-  PRE_APPROVABLE_METHODS,
-  WALLET_METHOD_PRESENTATION,
-} from './dapps/methodPolicyPresentation'
-export type { WalletMethodId, WalletMethodPresentation } from './dapps/methodPolicyPresentation'
+  isLiquidAddChainConfirmationData,
+  LIQUID_ADD_CHAIN_CONFIRMATION_KIND,
+} from './chains/liquid/dapps/addChainConfirmation'
+export type { LiquidAddChainConfirmationData } from './chains/liquid/dapps/addChainConfirmation'
 export { DAPP_AUTHORIZATION_ERROR_CODES, DappAuthorizationError } from './dapps/errors'
 export type { DappAuthorizationErrorCode } from './dapps/errors'
 export { CAIP25_METHODS } from './caip25'
-export type { DappAuthorization } from './dapps/createDappAuthorization'
-export type { ConnectedDappView, DappSessions } from './dapps/dappSessions'
+export type { ConnectedDappChain, ConnectedDappView, DappSessions } from './dapps/dappSessions'
 
 // Errors the services reject with
 export {

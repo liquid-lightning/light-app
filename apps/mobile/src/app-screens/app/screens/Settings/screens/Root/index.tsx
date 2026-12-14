@@ -6,7 +6,6 @@ import {
   LockIcon,
   NetworkIcon,
   ScrollTextIcon,
-  WalletIcon,
 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
@@ -22,7 +21,6 @@ import { Config } from '@/config'
 import { emitter } from '@/core'
 import { runCryptoSmokeTest } from '@/core/crypto/smoke-test'
 import { runGpuSmokeTest } from '@/core/gpu/smoke-test'
-import { runLiquidNativeSmokeTest } from '@/core/liquid-native/smoke-test'
 import { logger } from '@/core/logging'
 import { shareLogs } from '@/core/logging/share'
 import { walletSessionStore } from '@/store/modules/wallet-session'
@@ -63,20 +61,6 @@ export default function SettingsScreen() {
       message: result.ok
         ? t('Crypto OK — {{detail}}', { detail: result.detail })
         : t('Crypto check failed — {{detail}}', { detail: result.detail }),
-    })
-  }
-
-  const runWalletCoreCheck = async () => {
-    void emitter.emit('info', {
-      message: t('Wallet core self-test started; the testnet scan can take a minute or two.'),
-    })
-
-    const result = await runLiquidNativeSmokeTest()
-
-    void emitter.emit(result.ok ? 'success' : 'error', {
-      message: result.ok
-        ? t('Wallet core OK — {{detail}}', { detail: result.detail })
-        : t('Wallet core check failed — {{detail}}', { detail: result.detail }),
     })
   }
 
@@ -168,13 +152,6 @@ export default function SettingsScreen() {
                   title={t('Crypto Self-Test')}
                   subtitle={t('Verify native hashing and RNG')}
                   onPress={runCryptoCheck}
-                />
-                <SettingsMenuItem
-                  icon={WalletIcon}
-                  iconTone='muted'
-                  title={t('Wallet Core Self-Test')}
-                  subtitle={t('Derive, sign and scan Liquid testnet natively')}
-                  onPress={() => void runWalletCoreCheck()}
                 />
               </>
             )}

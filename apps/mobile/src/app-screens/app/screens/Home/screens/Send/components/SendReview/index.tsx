@@ -19,15 +19,13 @@ import {
   useSendErrorMessage,
 } from '@/app-screens/app/screens/Home/screens/Send/hooks/use-send-error-message'
 import { useShownAsset } from '@/app-screens/app/screens/Home/screens/Send/hooks/use-shown-asset'
+import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
+import { TransferRecipient } from '@/common/TransferRecipient'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
 import { BalanceChanges } from '../BalanceChanges'
 import { SendPage } from '../SendPage'
-import { FeeSpeedPicker } from './components/FeeSpeedPicker'
-
-// The address's ends, which people compare, stand out.
-const ADDRESS_EDGE = 8
 
 /** A transfer the core quoted, ready to send once at the chosen speed. */
 export type ReviewedTransfer = {
@@ -59,7 +57,6 @@ export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
   const quote =
     review.quotes.find(candidate => candidate.targetBlocks === targetBlocks) ??
     review.quotes[review.quotes.length - 1]
-  const address = review.recipientAddress
   const detailAssets = asset.rawAssetId === nativeAsset.rawAssetId ? [asset] : [asset, nativeAsset]
   // Sending again rebroadcasts the same transaction, whatever speed is picked then.
   const outcomeUnknown = isOutcomeUnknown(send.error)
@@ -136,39 +133,10 @@ export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
         showsPurpose
       />
 
-      <View className='gap-2'>
-        <UiText variant='title-small'>{t('To')}</UiText>
-        <ListGroup>
-          <ListGroup.Item>
-            <ListGroup.ItemContent>
-              <UiText variant='body-medium' selectable>
-                <UiText variant='body-medium' className='font-bold'>
-                  {address.slice(0, ADDRESS_EDGE)}
-                </UiText>
-                <UiText variant='body-medium' className='text-muted'>
-                  {address.slice(ADDRESS_EDGE, -ADDRESS_EDGE)}
-                </UiText>
-                <UiText variant='body-medium' className='font-bold'>
-                  {address.slice(-ADDRESS_EDGE)}
-                </UiText>
-              </UiText>
-            </ListGroup.ItemContent>
-          </ListGroup.Item>
-        </ListGroup>
-      </View>
-
-      {!review.recipientConfidential && (
-        <Alert status='warning'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Description>
-              {t(
-                'This address is explicit. Anyone can see the amount and asset of this transfer on the Liquid network.',
-              )}
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
+      <TransferRecipient
+        address={review.recipientAddress}
+        isConfidential={review.recipientConfidential}
+      />
 
       <FeeSpeedPicker
         value={quote.targetBlocks}

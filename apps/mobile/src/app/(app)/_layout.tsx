@@ -2,8 +2,11 @@ import { NativeTabs } from 'expo-router/native-tabs'
 import { useTranslation } from 'react-i18next'
 import { useCSSVariable } from 'uniwind'
 
+import { useDappRequestHost } from '@/app-screens/dapp-request/hooks/use-dapp-request-host'
+
 export default function AppLayout() {
   const { t } = useTranslation()
+  useDappRequestHost()
   const accentColor = useCSSVariable('--accent')
   const backgroundColor = useCSSVariable('--background')
   const mutedColor = useCSSVariable('--muted')

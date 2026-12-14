@@ -66,6 +66,81 @@ export {
 // Presentation helpers
 export { formatUnits, hostOf, parseUnits } from './shared/formatters'
 
+// Confirmations
+export type {
+  ConfirmationDecision,
+  ConfirmationOutcome,
+  ConfirmationRequest,
+} from './wallet-rpc/confirmation'
+export type { TransactionReceiptData } from './shared/TransactionReceipt'
+export type { ActiveConfirmation, Confirmations } from './confirmations/createConfirmationQueue'
+export {
+  isSignPsetConfirmationData,
+  SIGN_PSET_CONFIRMATION_KIND,
+} from './chains/liquid/application/methods/signPset/confirmation'
+export type { SignPsetConfirmationData } from './chains/liquid/application/methods/signPset/confirmation'
+export {
+  isSendTransferConfirmationData,
+  SEND_TRANSFER_CONFIRMATION_KIND,
+} from './chains/liquid/application/methods/sendTransfer/confirmation'
+export type { SendTransferConfirmationData } from './chains/liquid/application/methods/sendTransfer/confirmation'
+export {
+  isSignMessageConfirmationData,
+  SIGN_MESSAGE_CONFIRMATION_KIND,
+} from './chains/liquid/application/methods/signMessage/confirmation'
+export type { SignMessageConfirmationData } from './chains/liquid/application/methods/signMessage/confirmation'
+export {
+  isSignIdentityConfirmationData,
+  SIGN_IDENTITY_CONFIRMATION_KIND,
+} from './chains/liquid/application/methods/signIdentity/confirmation'
+export type { SignIdentityConfirmationData } from './chains/liquid/application/methods/signIdentity/confirmation'
+export {
+  IDENTITY_PUBLIC_KEY_CONFIRMATION_KIND,
+  isIdentityPublicKeyConfirmationData,
+} from './chains/liquid/application/methods/getIdentityPublicKey/confirmation'
+export type { IdentityPublicKeyConfirmationData } from './chains/liquid/application/methods/getIdentityPublicKey/confirmation'
+export {
+  IDENTITY_SHARED_KEY_CONFIRMATION_KIND,
+  isIdentitySharedKeyConfirmationData,
+} from './chains/liquid/application/methods/getIdentitySharedKey/confirmation'
+export type { IdentitySharedKeyConfirmationData } from './chains/liquid/application/methods/getIdentitySharedKey/confirmation'
+export type { KnownAsset } from './chains/liquid/application/confirmationFacts'
+export type { KnownAssets } from './shared/ShownAsset'
+export type { SendReviewData } from './shared/SendReview'
+export { fingerprintOf, readableText } from './chains/liquid/application/methods/identityFacts'
+export {
+  SignatureScope,
+  type SignatureScopeFacts,
+} from './chains/liquid/application/methods/signPset/SignatureScope'
+
+// Dapps
+export {
+  DAPP_ADD_CHAIN_CONFIRMATION_KIND,
+  DAPP_CONNECT_CONFIRMATION_KIND,
+  DAPP_SWITCH_CHAIN_CONFIRMATION_KIND,
+  isDappAddChainConfirmationData,
+  isDappConnectConfirmationData,
+  isDappSwitchChainConfirmationData,
+} from './dapps/connectConfirmation'
+export type {
+  DappAddChainConfirmationData,
+  DappConnectAccount,
+  DappConnectConfirmationData,
+  DappConnectResult,
+  DappSwitchChainConfirmationData,
+} from './dapps/connectConfirmation'
+export {
+  isPreApprovable,
+  PRE_APPROVABLE_METHODS,
+  WALLET_METHOD_PRESENTATION,
+} from './dapps/methodPolicyPresentation'
+export type { WalletMethodId, WalletMethodPresentation } from './dapps/methodPolicyPresentation'
+export { DAPP_AUTHORIZATION_ERROR_CODES, DappAuthorizationError } from './dapps/errors'
+export type { DappAuthorizationErrorCode } from './dapps/errors'
+export { CAIP25_METHODS } from './caip25'
+export type { DappAuthorization } from './dapps/createDappAuthorization'
+export type { ConnectedDappView, DappSessions } from './dapps/dappSessions'
+
 // Errors the services reject with
 export {
   WALLET_RPC_ERROR_CODES,

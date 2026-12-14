@@ -1,6 +1,6 @@
 import type { PortfolioAsset } from '@repo/wallet-core'
 
-import { useFormatUnits } from '@/app-screens/app/screens/Home/hooks/use-format-units'
+import { useFormatUnits } from '@/helpers/use-format-units'
 
 /**
  * How a transfer names its assets. The extension's in-app send shows every

@@ -1,3 +1,5 @@
+import { hasKind } from '../../../../../shared/guards'
+
 export const IDENTITY_SHARED_KEY_CONFIRMATION_KIND = 'liquid.getIdentitySharedKey'
 
 export type IdentitySharedKeyConfirmationData = {
@@ -11,4 +13,10 @@ export type IdentitySharedKeyConfirmationData = {
   network: string
   theirPublicKey: string
   theirPublicKeyFingerprint: string
+}
+
+export function isIdentitySharedKeyConfirmationData(
+  data: unknown,
+): data is IdentitySharedKeyConfirmationData {
+  return hasKind(data, IDENTITY_SHARED_KEY_CONFIRMATION_KIND)
 }

@@ -10,7 +10,7 @@ import {
   SheetExplorerButton,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
-import { useFormatUnits } from '@/app-screens/app/screens/Home/hooks/use-format-units'
+import { useFormatUnits } from '@/helpers/use-format-units'
 import { UiText } from '@/ui/UiText'
 
 import { BalanceChanges } from './BalanceChanges'

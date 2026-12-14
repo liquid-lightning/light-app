@@ -15,12 +15,12 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { parseRecipientAddress, walletMutations } from '@/api/modules/wallet'
-import { useFormatUnits } from '@/app-screens/app/screens/Home/hooks/use-format-units'
 import {
   isInsufficientFunds,
   useSendErrorMessage,
 } from '@/app-screens/app/screens/Home/screens/Send/hooks/use-send-error-message'
 import { logger } from '@/core/logging'
+import { useFormatUnits } from '@/helpers/use-format-units'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 

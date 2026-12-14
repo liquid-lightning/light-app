@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
-import { useFormatUnits } from '@/app-screens/app/screens/Home/hooks/use-format-units'
 import { isListedAsset } from '@/app-screens/app/screens/Home/is-listed-asset'
+import { useFormatUnits } from '@/helpers/use-format-units'
 
 /**
  * Amounts in activity, named by the portfolio's assets. Activity is never

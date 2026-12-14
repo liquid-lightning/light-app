@@ -64,6 +64,7 @@ export const walletKeys = {
   pendingTransferLists: () => [...walletKeys.all, 'pending-transfers'] as const,
   pendingTransfers: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.pendingTransferLists(), accountGroupId, chainId] as const,
+  dappSessions: () => [...walletKeys.all, 'dapp-sessions'] as const,
   receiveAddresses: () => [...walletKeys.all, 'receive-address'] as const,
   receiveAddress: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.receiveAddresses(), accountGroupId, chainId] as const,
@@ -104,6 +105,14 @@ function writeAccountsState(state: AccountsState) {
   queryClient.setQueryData(walletQueries.accounts().queryKey, state)
 }
 
+// Connected dapps change through the dapp core as well as through this
+// module; a locked wallet has none to refetch.
+function invalidateDappSessions() {
+  if (!walletCore.session.getStatus().isUnlocked) return
+
+  return queryClient.invalidateQueries({ queryKey: walletKeys.dappSessions() })
+}
+
 // A removed account's (or wallet's) data leaves the cache with it. Scoped keys
 // carry the account group id right after their list label.
 function removeAccountGroupQueries(accountGroupIds: readonly AccountGroupId[]) {
@@ -116,8 +125,9 @@ function removeAccountGroupQueries(accountGroupIds: readonly AccountGroupId[]) {
 }
 
 export const walletQueries = {
-  // Accounts and networks change only through core events and this module's
-  // mutations, which keep the cache current.
+  // Accounts and networks change only through core events (including
+  // `chainsUpdated` when a dapp adds a network) and this module's mutations,
+  // which keep the cache current.
   accounts: () =>
     queryOptions({
       queryKey: walletKeys.accounts(),
@@ -129,6 +139,13 @@ export const walletQueries = {
       queryKey: walletKeys.chains(),
       queryFn: () => walletCore.chains.getState(),
       staleTime: Infinity,
+    }),
+  // Every connected dapp of every account. The core emits nothing when a dapp
+  // connects, so screens refetch on mount; core events cover the rest.
+  dappSessions: () =>
+    queryOptions({
+      queryKey: walletKeys.dappSessions(),
+      queryFn: () => walletCore.dappSessions.list(),
     }),
   portfolio: (scope: WalletScope) =>
     queryOptions({
@@ -367,6 +384,23 @@ export const walletMutations = {
         void queryClient.invalidateQueries({ queryKey: walletKeys.portfolio(scope) })
       },
     }),
+  // Disconnecting or changing a policy emits `accountsChanged` or
+  // `wallet_sessionChanged`, which refetch the list too; settling refetches it
+  // however the change ended.
+  revokeDappSession: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'revoke-dapp-session'] as const,
+      mutationFn: (input: { sessionId: string; accountGroupId: AccountGroupId }) =>
+        walletCore.dappSessions.revoke(input),
+      onSettled: () => invalidateDappSessions(),
+    }),
+  setDappSessionPolicy: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'set-dapp-session-policy'] as const,
+      mutationFn: (input: { sessionId: string; methods: Record<string, boolean> }) =>
+        walletCore.dappSessions.setPolicy(input),
+      onSettled: () => invalidateDappSessions(),
+    }),
   releaseHeldTransaction: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'release-held-transaction'] as const,
@@ -384,8 +418,17 @@ walletCore.events.on('accountsChanged', () => {
   if (!walletCore.session.getStatus().isUnlocked) return
 
   void queryClient.invalidateQueries({ queryKey: walletKeys.accounts() })
+  void queryClient.invalidateQueries({ queryKey: walletKeys.dappSessions() })
+})
+walletCore.events.on('wallet_sessionChanged', () => {
+  void invalidateDappSessions()
 })
 walletCore.events.on('chainChanged', () => {
+  void queryClient.invalidateQueries({ queryKey: walletKeys.chains() })
+})
+walletCore.events.on('chainsUpdated', () => {
+  if (!walletCore.session.getStatus().isUnlocked) return
+
   void queryClient.invalidateQueries({ queryKey: walletKeys.chains() })
 })
 // Results that land after a lock must not write the locked wallet's data back.

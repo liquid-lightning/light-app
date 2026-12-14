@@ -1,10 +1,7 @@
 import type { PortfolioAsset } from '@repo/wallet-core'
-import { ListGroup, Separator } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
-import UiAvatarInitial from '@/ui/UiAvatar/initial'
-import { UiText } from '@/ui/UiText'
+import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 
 import { useShownAsset } from '../hooks/use-shown-asset'
 
@@ -24,62 +21,21 @@ type Props = {
  */
 export function BalanceChanges({ asset, feeAsset, amountSats, feeSats, showsPurpose }: Props) {
   const { t } = useTranslation()
+  const shown = useShownAsset()
   const amount = BigInt(amountSats)
   const fee = BigInt(feeSats)
 
-  return (
-    <View className='gap-2'>
-      <UiText variant='title-small'>{t('Balance changes')}</UiText>
-      <ListGroup>
-        {(() => {
-          if (asset.rawAssetId === feeAsset.rawAssetId) {
-            return (
-              <AmountRow
-                asset={asset}
-                amountSats={String(-(amount + fee))}
-                purpose={showsPurpose ? t('Payment and fee') : undefined}
-              />
-            )
-          }
+  const changeOf = (changed: PortfolioAsset, units: bigint, purpose: string) => ({
+    id: changed.rawAssetId,
+    label: changed.symbol,
+    note: showsPurpose ? purpose : undefined,
+    amount: shown.signedAmount(changed, String(units)),
+  })
 
-          return (
-            <>
-              <AmountRow
-                asset={asset}
-                amountSats={String(-amount)}
-                purpose={showsPurpose ? t('Payment') : undefined}
-              />
-              <Separator />
-              <AmountRow
-                asset={feeAsset}
-                amountSats={String(-fee)}
-                purpose={showsPurpose ? t('Network fee') : undefined}
-              />
-            </>
-          )
-        })()}
-      </ListGroup>
-    </View>
-  )
-}
+  const changes =
+    asset.rawAssetId === feeAsset.rawAssetId
+      ? [changeOf(asset, -(amount + fee), t('Payment and fee'))]
+      : [changeOf(asset, -amount, t('Payment')), changeOf(feeAsset, -fee, t('Network fee'))]
 
-type RowProps = { asset: PortfolioAsset; amountSats: string; purpose: string | undefined }
-
-function AmountRow({ asset, amountSats, purpose }: RowProps) {
-  const shown = useShownAsset()
-
-  return (
-    <ListGroup.Item>
-      <ListGroup.ItemPrefix>
-        <UiAvatarInitial size='sm' name={asset.symbol} />
-      </ListGroup.ItemPrefix>
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle numberOfLines={1}>{asset.symbol}</ListGroup.ItemTitle>
-        {purpose !== undefined && <ListGroup.ItemDescription>{purpose}</ListGroup.ItemDescription>}
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix>
-        <UiText variant='body-medium'>{shown.signedAmount(asset, amountSats)}</UiText>
-      </ListGroup.ItemSuffix>
-    </ListGroup.Item>
-  )
+  return <AssetBalanceChanges changes={changes} />
 }

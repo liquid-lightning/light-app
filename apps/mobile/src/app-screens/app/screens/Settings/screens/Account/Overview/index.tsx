@@ -2,7 +2,7 @@ import type { AccountGroupRecord } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router'
 import { Button, Spinner } from 'heroui-native'
-import { KeyRoundIcon, PencilIcon, Trash2Icon, WalletIcon } from 'lucide-react-native'
+import { KeyRoundIcon, PencilIcon, PlugIcon, Trash2Icon, WalletIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
@@ -115,6 +115,15 @@ function AccountOverviewContent({ group, accountGroups }: ContentProps) {
               iconTone='warning'
               title={t('Reveal recovery phrase')}
             />
+          </Link>
+          <Link
+            href={{
+              pathname: '/settings/account/[accountGroupId]/connected-dapps',
+              params: { accountGroupId: group.id },
+            }}
+            asChild
+          >
+            <SettingsMenuItem icon={PlugIcon} iconTone='success' title={t('Connected dapps')} />
           </Link>
         </SettingsGroup>
 

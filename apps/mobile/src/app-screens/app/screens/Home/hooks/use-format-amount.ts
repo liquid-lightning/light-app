@@ -1,5 +1,5 @@
 import { hiddenAmountsStore } from '@/app-screens/app/screens/Home/hidden-amounts'
-import { useFormatUnits } from '@/app-screens/app/screens/Home/hooks/use-format-units'
+import { useFormatUnits } from '@/helpers/use-format-units'
 
 const HIDDEN_AMOUNT = '✦✦✦✦'
 

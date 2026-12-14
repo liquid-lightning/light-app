@@ -24,6 +24,15 @@ export default function SettingsLayout() {
         name='account/[accountGroupId]/recovery-phrase'
         options={{ title: t('Recovery phrase') }}
       />
+      <Stack.Screen
+        name='account/[accountGroupId]/connected-dapps/index'
+        options={{ title: t('Connected dapps') }}
+      />
+      {/* The dapp page titles itself with the dapp's host. */}
+      <Stack.Screen
+        name='account/[accountGroupId]/connected-dapps/[sessionId]'
+        options={{ title: '' }}
+      />
       <Stack.Screen name='add-account' options={{ title: t('Add account') }} />
       <Stack.Screen name='networks/index' options={{ title: t('Networks') }} />
       <Stack.Screen name='networks/add' options={{ title: t('Add network') }} />

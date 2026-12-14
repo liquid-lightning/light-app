@@ -1,3 +1,5 @@
+import { isRecord } from '../shared/guards'
+
 export const WALLET_RPC_ERROR_CODES = {
   APPLICATION_ERROR: -32000,
   INTERNAL_ERROR: -32603,
@@ -178,8 +180,4 @@ function createWalletRpcErrorData(
     details: data,
     reason,
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

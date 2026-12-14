@@ -3,7 +3,7 @@ import { Description, Label, Radio, RadioGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useFormatUnits } from '@/app-screens/app/screens/Home/hooks/use-format-units'
+import { useFormatUnits } from '@/helpers/use-format-units'
 import { UiText } from '@/ui/UiText'
 
 type TargetBlocks = (typeof LIQUID_FEE_TARGET_BLOCKS)[number]

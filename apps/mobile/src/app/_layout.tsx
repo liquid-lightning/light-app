@@ -126,6 +126,8 @@ function AppStack() {
             </Stack.Protected>
             <Stack.Protected guard={!needsOnboarding && !needsLocalAuth} redirectTo={allowedRoute}>
               <Stack.Screen name='(app)' />
+              {/* A dapp's request, over whatever is on screen; swiping it down rejects. */}
+              <Stack.Screen name='dapp-request' options={{ presentation: 'modal' }} />
             </Stack.Protected>
           </Stack>
         )

@@ -1,36 +1,30 @@
 import type { AccountRegistry } from '../accounts/account-registry/AccountRegistry'
 import type { DappSessionRecord } from '../accounts/account-registry/model/dapp-session'
 import type { AccountGroupId, DappSessionId } from '../accounts/account-registry/model/identifiers'
-import { hostOf } from '../shared/formatters'
-import type { DappMethodDescriptor, DappVerification } from './contract'
-import type { DappFamilies } from './dappFamilies'
+import type { DappMethod } from './connectConfirmation'
+import type { DappRequester } from './contract'
+import type { DappChains } from './dappChains'
 import type { DappSessionStore } from './dappSessionStore'
 
 /** One chain of a connected dapp. */
 export type ConnectedDappChain = {
   chainId: string
-  familyId: string
+  chainGroupId: string
   name: string
-  /** The family's descriptors of the methods granted on the chain. */
-  methods: DappMethodDescriptor[]
-  /** The granted methods that run without asking. */
+  /** The methods the session holds on the chain. */
+  methods: DappMethod[]
+  /** The held reads that run without asking. */
   preApproved: string[]
-  events: string[]
+  notifications: string[]
 }
 
 /** A connected dapp as the wallet's settings list it. */
 export type ConnectedDappView = {
-  /** The wallet's own record id. */
+  /** The CAIP-171 session id. */
   sessionId: string
-  transport: string
-  /** The dapp's host. */
-  label: string
-  /** The dapp's origin. */
-  url: string
-  name?: string
-  iconUrl?: string
-  verification: DappVerification
+  requester: DappRequester
   accountGroupIds: AccountGroupId[]
+  /** The session's chains that a chain group still serves. */
   chains: ConnectedDappChain[]
   connectedAt: number
   expiresAt: number
@@ -38,43 +32,48 @@ export type ConnectedDappView = {
 
 /** The wallet's own management of connected dapps. */
 export type DappSessions = {
-  /** The live sessions. Rejects (4900) while locked. */
+  /** The live sessions. Rejects (4100) while locked. */
   list: () => Promise<ConnectedDappView[]>
   /**
-   * Disconnects one account from the session; the session goes with its last account (`ended`),
-   * else its dapp hears `scopesChanged`.
+   * Disconnects one account from the session; the session ends with its last account. The dapp
+   * hears `wallet_sessionChanged` (empty scopes when the session ended).
    */
   revoke: (input: { sessionId: string; accountGroupId: AccountGroupId }) => Promise<void>
   /**
-   * Sets, per chain, which granted methods run without asking; only pre-approvable ones can.
-   * Chains left out keep their policy. The dapp hears `scopesChanged`.
+   * Sets, per chain, which held reads run without asking. Chains left out keep their policy. The
+   * dapp's scopes do not change, so it hears nothing.
    */
   setPolicy: (input: { sessionId: string; preApproved: Record<string, string[]> }) => Promise<void>
 }
 
 export type DappSessionsDependencies = {
-  families: DappFamilies
+  chains: DappChains
   registry: AccountRegistry
   sessions: DappSessionStore
 }
 
 export function createDappSessions({
-  families,
+  chains,
   registry,
   sessions,
 }: DappSessionsDependencies): DappSessions {
   const toChain = async (
     chainId: string,
     scope: DappSessionRecord['scopes'][string],
-  ): Promise<ConnectedDappChain> => {
-    const family = families.byId(scope.familyId)
+  ): Promise<ConnectedDappChain | null> => {
+    const served = await chains.resolve(chainId)
+
+    if (!served) return null
 
     return {
+      chainGroupId: served.chain.chainGroupId,
       chainId,
-      events: [...scope.events],
-      familyId: scope.familyId,
-      methods: family?.methods.filter(method => Object.hasOwn(scope.methods, method.id)) ?? [],
-      name: (await family?.resolveChain(chainId))?.name ?? chainId,
+      methods: Object.keys(scope.methods).map(id => ({
+        id,
+        read: served.readMethods.includes(id),
+      })),
+      name: served.name,
+      notifications: [...scope.notifications],
       preApproved: Object.entries(scope.methods)
         .filter(([, silent]) => silent)
         .map(([method]) => method),
@@ -83,18 +82,15 @@ export function createDappSessions({
 
   const toView = async (session: DappSessionRecord): Promise<ConnectedDappView> => ({
     accountGroupIds: [...session.accountGroupIds],
-    chains: await Promise.all(
-      Object.entries(session.scopes).map(([chainId, scope]) => toChain(chainId, scope)),
-    ),
+    chains: (
+      await Promise.all(
+        Object.entries(session.scopes).map(([chainId, scope]) => toChain(chainId, scope)),
+      )
+    ).filter(chain => chain !== null),
     connectedAt: session.createdAt,
     expiresAt: session.expiresAt,
-    ...(session.iconUrl === undefined ? {} : { iconUrl: session.iconUrl }),
-    label: hostOf(session.origin) ?? session.origin,
-    ...(session.name === undefined ? {} : { name: session.name }),
+    requester: session.requester,
     sessionId: session.id,
-    transport: session.transport,
-    url: session.origin,
-    verification: session.verification,
   })
 
   return {
@@ -119,20 +115,13 @@ export function createDappSessions({
 
       if (!session) return
 
-      const allowed = Object.fromEntries(
-        Object.entries(preApproved).flatMap(([chainId, methods]) => {
-          const scope = session.scopes[chainId]
-          const family = scope ? families.byId(scope.familyId) : undefined
+      const allowed: Record<string, string[]> = {}
 
-          if (!family) return []
+      for (const [chainId, methods] of Object.entries(preApproved)) {
+        const served = session.scopes[chainId] ? await chains.resolve(chainId) : null
 
-          const preApprovable = new Set(
-            family.methods.filter(method => method.preApprovable).map(method => method.id),
-          )
-
-          return [[chainId, methods.filter(method => preApprovable.has(method))]]
-        }),
-      )
+        if (served) allowed[chainId] = methods.filter(method => served.readMethods.includes(method))
+      }
 
       await sessions.update(
         model =>

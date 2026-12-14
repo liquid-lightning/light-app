@@ -19,13 +19,17 @@ test('an identity signs only a 32-byte digest, which the wallet signs as given',
 
 test("an identity is served only on the requesting page's own origin", () => {
   const origin = 'https://app.example'
+  const requester = {
+    metadata: { icons: [], name: 'Example', url: origin },
+    verified: { origin, validation: 'VALID' as const },
+  }
 
   for (const identity of [
     'https://app.example',
     'https://satoshi@app.example/login',
     'https://app.example:443/login',
   ]) {
-    expect(() => requireIdentityOrigin(identity, origin)).not.toThrow()
+    expect(() => requireIdentityOrigin(identity, requester)).not.toThrow()
   }
 
   for (const identity of [
@@ -35,7 +39,7 @@ test("an identity is served only on the requesting page's own origin", () => {
     'ssh://satoshi@app.example',
     'not a uri',
   ]) {
-    expect(() => requireIdentityOrigin(identity, origin)).toThrow(
+    expect(() => requireIdentityOrigin(identity, requester)).toThrow(
       expect.objectContaining({
         data: expect.objectContaining({ reason: 'identity_origin_mismatch' }),
       }),

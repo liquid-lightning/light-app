@@ -18,6 +18,7 @@ import { useCSSVariable } from 'uniwind'
 import { APIProvider } from '@/api/client'
 import AppInitializationErrorFallback from '@/common/AppInitializationErrorFallback'
 import WalletSessionGate from '@/common/WalletSessionGate'
+import { localAttention } from '@/core/attention/local-adapter'
 import { initLogging, logger } from '@/core/logging'
 import { localAuthStore, UserActionsInLocalAuth } from '@/store/modules/local-auth'
 import { walletSessionStore } from '@/store/modules/wallet-session'
@@ -31,6 +32,10 @@ const log = logger.child({ module: 'app-init' })
 // Once per process and independent of the lock: a dApp's requests reach the
 // core, which holds them until the wallet is unlocked.
 walletConnectStore.start()
+
+// Once per process too: a request that waits while the app is in the
+// background is announced with a notification.
+localAttention.start()
 
 // oxlint-disable-next-line typescript/no-floating-promises
 SplashScreen.preventAutoHideAsync()

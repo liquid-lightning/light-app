@@ -1,10 +1,6 @@
-import { bytesToHex } from '@noble/hashes/utils.js'
-
-import type { CryptoPort } from '../../../ports'
 import {
   type BuiltInLiquidChainId,
   LIQUID_MAINNET_CHAIN_ID,
-  LIQUID_NAMESPACE,
   LIQUID_REGTEST_CHAIN_ID,
   LIQUID_TESTNET_CHAIN_ID,
   type LiquidChainId,
@@ -109,23 +105,17 @@ function createDefaultLiquidChainBackend(chainId: LiquidChainId): LiquidChainBac
   return { ...backend }
 }
 
-export type LiquidChainIdRandom = Pick<CryptoPort, 'getRandomValues'>
-
-export function createCustomLiquidChainRecord(
-  random: LiquidChainIdRandom,
-  name: string,
-): LiquidChainRecord {
+/**
+ * A user-added network to fill in. It has no id yet: adding it reads the id from its backend's
+ * genesis block (`ChainsService.addChain`).
+ */
+export function createCustomLiquidChainRecord(name: string): Omit<LiquidChainRecord, 'id'> {
   return {
     chainGroupId: LIQUID_CHAIN_GROUP_ID,
-    id: generateCustomLiquidChainId(random),
     name,
     settings: {
       network: LIQUID_NETWORK_KINDS.REGTEST,
       backend: { url: LIQUID_DEFAULT_REGTEST_BACKEND_URL },
     },
   }
-}
-
-export function generateCustomLiquidChainId(random: LiquidChainIdRandom): LiquidChainId {
-  return `${LIQUID_NAMESPACE}:${bytesToHex(random.getRandomValues(new Uint8Array(16)))}`
 }

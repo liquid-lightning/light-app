@@ -114,7 +114,7 @@ export type NetworkFormInput = z.input<ReturnType<typeof networkFormSchemaOf>>
 export type NetworkFormOutput = z.output<ReturnType<typeof networkFormSchemaOf>>
 
 /** The form's starting values: the record's own, numbers as the text they are edited as. */
-export function networkFormDefaultsOf(chain: LiquidChainRecord): NetworkFormInput {
+export function networkFormDefaultsOf(chain: Omit<LiquidChainRecord, 'id'>): NetworkFormInput {
   const { settings } = chain
   const { backend } = settings
 

@@ -1,15 +1,16 @@
 import {
   type AccountGroupId,
   type ConfirmationRequest,
+  type DappConnectChain,
   type DappConnectConfirmationData,
   type DappConnectResult,
-  type DappMethodDescriptor,
-  hostOf,
+  type DappMethod,
 } from '@repo/wallet-core'
 import { Checkbox, ListGroup, Separator, Switch } from 'heroui-native'
 import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { dappClaimedHost, dappHost, dappName } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 
 import { ConfirmationPage } from '../ConfirmationPage'
@@ -18,25 +19,24 @@ import { useRespond } from '../use-respond'
 
 type Props = { id: string; request: ConfirmationRequest; data: DappConnectConfirmationData }
 
-/** The chains of one family the dapp asked for, and the family's reads it may allow without a prompt. */
-type FamilyGroup = {
-  familyId: string
-  chainIds: string[]
-  chainNames: string[]
-  preApprovable: DappMethodDescriptor[]
+/** The chains of one chain group the dapp asked for, and the reads asked for on any of them. */
+type ChainGroupRequest = {
+  chainGroupId: string
+  chains: DappConnectChain[]
+  reads: DappMethod[]
 }
 
 /**
  * Which accounts a dapp may see, and which of the reads it asked for go
  * without a prompt. The current and already connected accounts start chosen;
  * so does every requested read. A read's switch applies to every chain of its
- * family.
+ * chain group that asked for it.
  */
 export function DappConnectRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
   const presentation = useWalletMethodPresentation()
-  const families = useMemo(() => groupByFamily(data), [data])
+  const chainGroups = useMemo(() => groupByChainGroup(data), [data])
   const [grantedAccounts, setGrantedAccounts] = useState<ReadonlySet<AccountGroupId>>(
     () =>
       new Set(
@@ -45,17 +45,17 @@ export function DappConnectRequest({ id, request, data }: Props) {
           .map(account => account.id),
       ),
   )
-  // Keyed `familyId` + method id: one choice per family and method.
+  // Keyed chain group id + method id: one choice per chain group and method.
   const [grantedMethods, setGrantedMethods] = useState<ReadonlySet<string>>(
     () =>
       new Set(
-        families.flatMap(family =>
-          family.preApprovable.map(method => familyMethodKey(family.familyId, method.id)),
+        chainGroups.flatMap(group =>
+          group.reads.map(method => chainGroupMethodKey(group.chainGroupId, method.id)),
         ),
       ),
   )
 
-  const host = hostOf(data.requester.origin) ?? data.requester.origin
+  const host = dappHost(data.requester) ?? dappName(data.requester, t)
 
   const toggleAccount = (accountId: AccountGroupId, isSelected: boolean) =>
     setGrantedAccounts(current => withToggle(current, accountId, isSelected))
@@ -67,13 +67,18 @@ export function DappConnectRequest({ id, request, data }: Props) {
     respond({
       grantedAccountGroupIds: [...grantedAccounts],
       preApproved: Object.fromEntries(
-        families.flatMap(family => {
-          const methods = family.preApprovable
-            .filter(method => grantedMethods.has(familyMethodKey(family.familyId, method.id)))
-            .map(method => method.id)
-
-          return family.chainIds.map(chainId => [chainId, methods])
-        }),
+        chainGroups.flatMap(group =>
+          group.chains.map(chain => [
+            chain.chainId,
+            chain.methods
+              .filter(
+                method =>
+                  method.read &&
+                  grantedMethods.has(chainGroupMethodKey(group.chainGroupId, method.id)),
+              )
+              .map(method => method.id),
+          ]),
+        ),
       ),
     } satisfies DappConnectResult)
 
@@ -90,11 +95,11 @@ export function DappConnectRequest({ id, request, data }: Props) {
       canConfirm={grantedAccounts.size > 0}
       onConfirm={connect}
     >
-      {data.requester.verification === 'mismatch' && (
+      {data.requester.verified.validation === 'INVALID' && (
         <ConfirmationNote tone='warning'>
           {t(
-            "This dapp's domain doesn't match what it claims to be. It may be impersonating another site. Connect only if you trust {{host}}.",
-            { host },
+            'This dapp claims to be {{claimed}} but is {{host}}. It may be impersonating another site. Connect only if you trust {{host}}.',
+            { claimed: dappClaimedHost(data.requester), host },
           )}
         </ConfirmationNote>
       )}
@@ -142,22 +147,23 @@ export function DappConnectRequest({ id, request, data }: Props) {
         })}
       </ConfirmationSection>
 
-      {families
-        .filter(family => family.preApprovable.length > 0)
-        .map(family => (
+      {chainGroups
+        .filter(group => group.reads.length > 0)
+        .map(group => (
           <ConfirmationSection
-            key={family.familyId}
+            key={group.chainGroupId}
             title={t('Allow without approval')}
             aside={
-              families.length > 1
-                ? (presentation.familyName(family.familyId) ?? family.chainNames.join(', '))
+              chainGroups.length > 1
+                ? (presentation.chainGroupName(group.chainGroupId) ??
+                  group.chains.map(chain => chain.name).join(', '))
                 : undefined
             }
           >
-            {family.preApprovable.map((method, index) => {
-              const key = familyMethodKey(family.familyId, method.id)
+            {group.reads.map((method, index) => {
+              const key = chainGroupMethodKey(group.chainGroupId, method.id)
               const isSelected = grantedMethods.has(key)
-              const copy = presentation.method(family.familyId, method.id)
+              const copy = presentation.method(group.chainGroupId, method.id)
               // An unknown method shows its id, a machine value.
               const label = copy?.label ?? method.id
 
@@ -192,27 +198,26 @@ export function DappConnectRequest({ id, request, data }: Props) {
   )
 }
 
-const familyMethodKey = (familyId: string, methodId: string) => `${familyId}\u0000${methodId}`
+const chainGroupMethodKey = (chainGroupId: string, methodId: string) =>
+  `${chainGroupId}\u0000${methodId}`
 
-/** The requested chains grouped by family, each with the family's pre-approvable methods once. */
-function groupByFamily(data: DappConnectConfirmationData): FamilyGroup[] {
-  const groups = new Map<string, FamilyGroup>()
+/** The requested chains grouped by chain group, each group's requested reads once. */
+function groupByChainGroup(data: DappConnectConfirmationData): ChainGroupRequest[] {
+  const groups = new Map<string, ChainGroupRequest>()
 
   for (const chain of data.chains) {
-    const group = groups.get(chain.familyId) ?? {
-      familyId: chain.familyId,
-      chainIds: [],
-      chainNames: [],
-      preApprovable: [],
+    const group = groups.get(chain.chainGroupId) ?? {
+      chainGroupId: chain.chainGroupId,
+      chains: [],
+      reads: [],
     }
-    group.chainIds.push(chain.chainId)
-    group.chainNames.push(chain.name)
+    group.chains.push(chain)
     for (const method of chain.methods) {
-      if (method.preApprovable && !group.preApprovable.some(known => known.id === method.id)) {
-        group.preApprovable.push(method)
+      if (method.read && !group.reads.some(known => known.id === method.id)) {
+        group.reads.push(method)
       }
     }
-    groups.set(chain.familyId, group)
+    groups.set(chain.chainGroupId, group)
   }
 
   return [...groups.values()]

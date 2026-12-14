@@ -26,6 +26,11 @@ export type CreateWalletMethodInput<
   execute: (input: WalletMethodInput<TParams, TContext, TReview>) => Promise<TResult> | TResult
   id: string
   parse: (params: unknown) => TParams
+  /**
+   * Shares data without signing or spending: only such a method may run without asking, when the
+   * caller's authorization grants it.
+   */
+  read?: boolean
   receipt?: (
     input: WalletMethodInput<TParams, TContext, TReview> & { result: TResult },
   ) => Promise<TransactionReceiptData> | TransactionReceiptData
@@ -49,6 +54,7 @@ export type WalletMethod<TContext extends WalletRpcBaseContext, TResult> = ((
   runtime: WalletMethodRuntime,
 ) => Promise<TResult>) & {
   id: string
+  read: boolean
 }
 
 export function createWalletMethodRuntime(logger: Logger): WalletMethodRuntime {
@@ -76,6 +82,7 @@ export function createWalletMethod<
   execute,
   id,
   parse,
+  read = false,
   receipt,
   review,
   spends = false,
@@ -94,7 +101,8 @@ export function createWalletMethod<
       review: await reviewing,
     })
 
-    if (context.authorization.isGranted(id)) return execute(await input())
+    // A grant never silences a method that signs or spends.
+    if (read && context.authorization.isGranted(id)) return execute(await input())
 
     if (!context.confirm) {
       await reviewing
@@ -143,7 +151,7 @@ export function createWalletMethod<
   ): Promise<TResult> =>
     spends ? runtime.spend(() => run(params, context, runtime)) : run(params, context, runtime)
 
-  return Object.assign(handler, { id })
+  return Object.assign(handler, { id, read })
 }
 
 function plainReceipt(result: unknown): TransactionReceiptData {

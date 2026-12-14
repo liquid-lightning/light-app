@@ -38,17 +38,3 @@ export function buildDappConnectAccounts(
     name: group.name,
   }))
 }
-
-/** The account groups the origin's stored sessions hold, over every transport. */
-export function connectedAccountGroupIdsForOrigin(
-  accountModel: AccountModelState,
-  origin: string,
-): AccountGroupId[] {
-  return [
-    ...new Set(
-      Object.values(accountModel.dappSessions)
-        .filter(session => session.origin === origin)
-        .flatMap(session => session.accountGroupIds),
-    ),
-  ]
-}

@@ -55,6 +55,7 @@ export const getLiquidWalletDescriptor = createWalletMethod<
   }),
   id: LIQUID_WALLET_RPC_METHODS.GET_WALLET_DESCRIPTOR,
   parse: parseGetWalletDescriptorParams,
+  read: true,
   review: async ({ context }) => ({
     account: await resolveDappAccount(context),
   }),

@@ -1,45 +1,48 @@
 import { expect, test } from 'bun:test'
 
 import {
+  createTestChainGroup,
   createTestDappCore,
-  createTestFamily,
-  TEST_ORIGIN,
+  settle,
   TEST_REQUESTER,
-  TEST_TRANSPORT,
+  testAddressOf,
 } from '../testing/dappCore'
 import { rejectionOf } from '../testing/rejection'
-import type { DappConnectResult } from './connectConfirmation'
 
 const A_CHAIN = 'bip122:aaaa'
 const B_CHAIN = 'bip122:bbbb'
-const READ = { id: 'getBalance', preApprovable: true }
-const SIGN = { id: 'signPset', preApprovable: false }
-const B_READ = { id: 'b_read', preApprovable: true }
+// Every notification each test chain group declares: a session holds them all.
+const A_NOTIFICATIONS = ['accountsChanged', 'chainChanged', 'group-a_changed']
+const B_NOTIFICATIONS = ['accountsChanged', 'chainChanged', 'group-b_changed']
 
 async function setup() {
   const core = createTestDappCore([
-    createTestFamily({ chains: { [A_CHAIN]: 'Chain A' }, id: 'a', methods: [READ, SIGN] }),
-    createTestFamily({ chains: { [B_CHAIN]: 'Chain B' }, id: 'b', methods: [B_READ] }),
+    createTestChainGroup({
+      chains: { [A_CHAIN]: 'Chain A' },
+      id: 'group-a',
+      methods: ['getBalance', 'signPset'],
+      readMethods: ['getBalance'],
+    }),
+    createTestChainGroup({
+      chains: { [B_CHAIN]: 'Chain B' },
+      id: 'group-b',
+      methods: ['b_read'],
+      readMethods: ['b_read'],
+    }),
   ])
+  const { sessionId } = await core.connect({
+    [A_CHAIN]: { methods: ['getBalance', 'signPset'], notifications: ['accountsChanged'] },
+    [B_CHAIN]: { methods: ['b_read'] },
+  })
 
-  core.setAnswer(() => ({
-    approved: true,
-    result: {
-      grantedAccountGroupIds: core.accountGroupIds,
-      preApproved: { [A_CHAIN]: [READ.id] },
-    } satisfies DappConnectResult,
-  }))
-  await core.connect({ [A_CHAIN]: [READ.id, SIGN.id], [B_CHAIN]: [B_READ.id] })
+  await settle()
   core.appEvents.length = 0
+  core.notifications.length = 0
 
-  const [session] = core.storedSessions()
-
-  if (!session) throw new Error('The session was not stored.')
-
-  return { ...core, sessionId: session.id }
+  return { ...core, sessionId }
 }
 
-test('the list shows each live session by host, with its chains, methods and policy', async () => {
+test('the list shows each live session with its requester, chains, methods and policy', async () => {
   const { accountGroupIds, clock, dappSessions, sessionId } = await setup()
 
   expect(await dappSessions.list()).toEqual([
@@ -47,82 +50,98 @@ test('the list shows each live session by host, with its chains, methods and pol
       accountGroupIds,
       chains: [
         {
+          chainGroupId: 'group-a',
           chainId: A_CHAIN,
-          events: ['accountsChanged', 'chainChanged', 'a_changed'],
-          familyId: 'a',
-          methods: [READ, SIGN],
-          name: 'Chain A',
-          preApproved: [READ.id],
+          methods: [
+            { id: 'getBalance', read: true },
+            { id: 'signPset', read: false },
+          ],
+          name: 'Chain A (group-a)',
+          notifications: A_NOTIFICATIONS,
+          preApproved: [],
         },
         {
+          chainGroupId: 'group-b',
           chainId: B_CHAIN,
-          events: ['accountsChanged', 'chainChanged', 'b_changed'],
-          familyId: 'b',
-          methods: [B_READ],
-          name: 'Chain B',
+          methods: [{ id: 'b_read', read: true }],
+          name: 'Chain B (group-b)',
+          notifications: B_NOTIFICATIONS,
           preApproved: [],
         },
       ],
       connectedAt: clock.now(),
       expiresAt: expect.any(Number),
-      iconUrl: TEST_REQUESTER.iconUrl,
-      label: 'app.example.org',
-      name: TEST_REQUESTER.name,
+      requester: TEST_REQUESTER,
       sessionId,
-      transport: TEST_TRANSPORT,
-      url: TEST_ORIGIN,
-      verification: 'verified',
     },
   ])
 })
 
-test('the list rejects with 4900 while locked', async () => {
-  const { dappSessions, state } = await setup()
+test('the list rejects with 4100 while locked', async () => {
+  const { dappSessions, lock } = await setup()
 
-  state.model = null
+  lock()
 
-  expect(await rejectionOf(dappSessions.list())).toMatchObject({ code: 4900 })
+  expect(await rejectionOf(dappSessions.list())).toMatchObject({ code: 4100 })
 })
 
-test('disconnecting an account keeps the session for the others, and the last one ends it', async () => {
-  const { accountGroupIds, appEvents, dappSessions, notices, sessionId, sessionRef } = await setup()
+test('disconnecting an account tells the dapp its scopes, and the last one revokes the session', async () => {
+  const { accountGroupIds, appEvents, dappSessions, notifications, sessionId, storedSessions } =
+    await setup()
   const [first, second] = accountGroupIds
 
   await dappSessions.revoke({ accountGroupId: first, sessionId })
 
-  expect((await dappSessions.list())[0]?.accountGroupIds).toEqual([second])
-  expect(notices).toEqual([{ session: sessionRef(), type: 'scopesChanged' }])
-
-  await dappSessions.revoke({ accountGroupId: first, sessionId })
-
-  expect(notices).toHaveLength(1)
+  expect(notifications).toEqual([
+    {
+      method: 'wallet_sessionChanged',
+      params: {
+        sessionId,
+        sessionScopes: {
+          [A_CHAIN]: {
+            accounts: [`${A_CHAIN}:${testAddressOf(second)}`],
+            methods: ['getBalance', 'signPset'],
+            notifications: A_NOTIFICATIONS,
+          },
+          [B_CHAIN]: {
+            accounts: [`${B_CHAIN}:${testAddressOf(second)}`],
+            methods: ['b_read'],
+            notifications: B_NOTIFICATIONS,
+          },
+        },
+      },
+    },
+  ])
 
   await dappSessions.revoke({ accountGroupId: second, sessionId })
 
-  expect(await dappSessions.list()).toEqual([])
-  expect(notices).toEqual([
-    { session: sessionRef(), type: 'scopesChanged' },
-    { session: sessionRef(), type: 'ended' },
-  ])
-  expect(appEvents).toEqual(['wallet_sessionChanged', 'wallet_sessionChanged'])
+  expect(notifications[1]).toEqual({
+    method: 'wallet_sessionChanged',
+    params: { sessionId, sessionScopes: {} },
+  })
+  expect(storedSessions()).toEqual([])
+  expect(appEvents).toEqual(['dappSessionsUpdated', 'dappSessionsUpdated'])
 })
 
-test('a policy change keeps only the pre-approvable methods of each chain family', async () => {
-  const { appEvents, dappSessions, notices, sessionId, sessionRef } = await setup()
+test('a policy change keeps only the reads of each chain, and the dapp hears nothing of it', async () => {
+  const { appEvents, dappSessions, notifications, sessionId, storedSessions } = await setup()
 
   await dappSessions.setPolicy({
-    preApproved: { [A_CHAIN]: [SIGN.id], [B_CHAIN]: [B_READ.id, READ.id] },
+    preApproved: {
+      [A_CHAIN]: ['getBalance', 'signPset'],
+      [B_CHAIN]: ['b_read'],
+      'bip122:none': ['x'],
+    },
     sessionId,
   })
 
-  expect((await dappSessions.list())[0]?.chains.map(chain => chain.preApproved)).toEqual([
-    [],
-    [B_READ.id],
-  ])
-  expect(notices).toEqual([{ session: sessionRef(), type: 'scopesChanged' }])
-  expect(appEvents).toEqual(['wallet_sessionChanged'])
-
-  await dappSessions.setPolicy({ preApproved: { [A_CHAIN]: [] }, sessionId })
-
-  expect(notices).toHaveLength(1)
+  expect(storedSessions()[0]?.scopes).toEqual({
+    [A_CHAIN]: {
+      methods: { getBalance: true, signPset: false },
+      notifications: A_NOTIFICATIONS,
+    },
+    [B_CHAIN]: { methods: { b_read: true }, notifications: B_NOTIFICATIONS },
+  })
+  expect(notifications).toEqual([])
+  expect(appEvents).toEqual(['dappSessionsUpdated'])
 })

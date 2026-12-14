@@ -11,28 +11,13 @@ import type { KeyManagerState, UpdateKeyManagerState } from '../types'
 
 export const KEY_MANAGER_STATE_STORAGE_KEY = 'key-manager:state'
 
-/**
- * Brings a stored record to the current version. Version 3 binds dapp sessions to a transport
- * session; the version 2 ones were keyed by origin alone, so no transport could answer them and
- * the migration drops them.
- */
-export function migrateKeyManagerState(value: unknown): unknown {
+export function parseKeyManagerState(value: unknown): KeyManagerState {
   const version = isRecord(value) ? value.version : undefined
 
-  if (version === KEY_MANAGER_STATE_VERSION) return value
-
-  if (version === 2 && isRecord(value) && isRecord(value.accountModel)) {
-    return {
-      ...value,
-      accountModel: { ...value.accountModel, dappSessions: {} },
-      version: KEY_MANAGER_STATE_VERSION,
-    }
+  if (version !== KEY_MANAGER_STATE_VERSION) {
+    throw new Error(`Unsupported key manager state version: ${String(version)}`)
   }
 
-  throw new Error(`Unsupported key manager state version: ${String(version)}`)
-}
-
-export function parseKeyManagerState(value: unknown): KeyManagerState {
   if (!isKeyManagerState(value)) {
     throw new Error('Wallet item does not match the key manager model.')
   }
@@ -43,7 +28,6 @@ export function parseKeyManagerState(value: unknown): KeyManagerState {
 /** The key-manager json-store input; the composition root adds the session's `storage`. */
 export const keyManagerJsonStoreOptions = {
   key: KEY_MANAGER_STATE_STORAGE_KEY,
-  migrate: migrateKeyManagerState,
   parse: parseKeyManagerState,
 } satisfies Omit<CreateSecureJsonStoreInput<KeyManagerState>, 'storage'>
 

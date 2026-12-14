@@ -47,8 +47,9 @@ export const getLiquidIdentityPublicKey = createWalletMethod<
     }),
   id: LIQUID_WALLET_RPC_METHODS.GET_IDENTITY_PUBLIC_KEY,
   parse: parseLiquidGetIdentityPublicKeyParams,
+  read: true,
   review: ({ context, params }) => {
-    requireIdentityOrigin(params.identity, context.requester?.origin)
+    requireIdentityOrigin(params.identity, context.requester)
 
     return null
   },

@@ -1,3 +1,5 @@
+import { toCaip10AccountId } from '@repo/wallet-rpc'
+
 import type { SendTransferStage } from '../../accounts/types'
 import type { Clock, CryptoPort, Http, LiquidNative, Logger } from '../../ports'
 import { createKeyedSerialQueue } from '../../shared/keyedSerialQueue'
@@ -12,7 +14,9 @@ import { createLwkLiquidIdentityBackend } from './adapters/lwk/identity/createLw
 import { createInlineScanClient } from './adapters/lwk/scan/createInlineScanClient'
 import type { SentTransactions } from './adapters/lwk/wallet/sentTransactions'
 import { createLiquidRpcRouter } from './application/createLiquidRpcRouter'
+import { liquidDappAccountAddress } from './application/dappAccountScope'
 import { liquidFeeRateReader, quoteTransferSpeeds, readSpeedRates } from './application/feeSpeeds'
+import { createLiquidChainIdentifier } from './chains/createLiquidChainIdentifier'
 import { LIQUID_CHAIN_GROUP_ID, type LiquidChainRecord } from './chains/LiquidChainRecord'
 import type { LiquidChainGroup } from './contract'
 
@@ -134,10 +138,10 @@ export function createLiquidChainGroup({
       async parseAddress(input, value) {
         return walletBackend.parseAddress(await walletBackend.resolveAccount(input), value)
       },
-      async resolveAccountIdentifier(input) {
+      async resolveDappAccountId(input) {
         const account = await walletBackend.resolveAccount(input)
 
-        return account.accountIdentifier
+        return toCaip10AccountId(input.chain.id, liquidDappAccountAddress(walletBackend, account))
       },
       async resolveScanTarget(input) {
         const account = await walletBackend.resolveAccount(input)
@@ -180,6 +184,7 @@ export function createLiquidChainGroup({
     },
     chains,
     id: LIQUID_CHAIN_GROUP_ID,
+    identifyChain: createLiquidChainIdentifier(http),
     walletRpcDispatcher,
   }
 }

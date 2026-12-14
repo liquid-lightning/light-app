@@ -1,3 +1,5 @@
+import { CAIP_NOTIFICATIONS, type Caip217Scopes } from '@repo/wallet-rpc'
+
 import type { AccountRegistry } from '../accounts/account-registry/AccountRegistry'
 import type { AccountModelState } from '../accounts/account-registry/model/account-model'
 import {
@@ -5,43 +7,62 @@ import {
   isLiveDappSession,
 } from '../accounts/account-registry/model/dapp-session'
 import type { DappSessionId } from '../accounts/account-registry/model/identifiers'
+import type { ChainGroupWalletChange } from '../chains/ChainGroup'
 import type { Clock, Logger, WalletEventPayload, WalletEvents } from '../ports'
-import type { DappSessionNotice, DappTransportSessionRef, DappWalletChange } from './contract'
-import type { DappFamilies } from './dappFamilies'
-import { dappAuthorizationErrors, WALLET_LOCKED_MESSAGE } from './errors'
+import type { DappNotification, DappRequester } from './contract'
+import type { DappChains } from './dappChains'
+import { dappErrors } from './errors'
+
+type IndexedChain = {
+  chainId: string
+  /** The owning chain group when the session was indexed; undefined when it could not resolve. */
+  chainGroupId: string | undefined
+  notifications: readonly string[]
+}
+
+/** What the store keeps of a session in memory, never persisted, to serve it while locked. */
+export type IndexedDappSession = {
+  chains: IndexedChain[]
+  expiresAt: number
+  requester: DappRequester
+  /** The scopes as the dapp sees them; a change is a `wallet_sessionChanged`. */
+  shape: string
+  /** The whole stored record; any change of it is news to the app. */
+  stamp: string
+}
 
 /**
- * The stored dapp sessions as the dApp core reads and writes them, and the notices their changes
- * send. Sessions live in the encrypted account model; an in-memory index (never persisted) keeps
- * what notices need while the wallet is locked.
+ * The stored CAIP-25 sessions as the dApp core reads and writes them, and the notifications their
+ * wallet-side changes send. Sessions live in the encrypted account model; an in-memory index
+ * keeps what the notifications and the lock rules need while the wallet is locked.
  */
 export type DappSessionStore = {
-  /** The unlocked model, expired sessions removed (`ended`). Rejects (4900) while locked. */
+  locked: () => boolean
+  /** The unlocked model, expired sessions removed (and announced). Rejects (4100) while locked. */
   read: () => Promise<AccountModelState>
-  /** Writes the model, then tells transports (`scopesChanged`, `ended`) and the app what changed. */
-  update: (
-    update: (accountModel: AccountModelState) => AccountModelState,
-  ) => Promise<AccountModelState>
-  /** Removes a session the transport ended itself: no `ended` notice follows. */
-  removeQuietly: (sessionId: DappSessionId) => Promise<void>
   /**
-   * The family serving `chainId` in a live session the index knows, even while locked;
-   * undefined when the index does not know the session or the chain.
+   * Writes the model, then announces each changed session (`wallet_sessionChanged`) and tells the
+   * app (`dappSessionsUpdated`). A `quiet` session changed by its own dapp's request is not
+   * announced: the dapp has the answer.
    */
-  familyIdOf: (session: DappTransportSessionRef, chainId: string) => string | undefined
-  /** The session's dapp-facing accounts on one of its chains; none when they cannot resolve. */
-  accountsOn: (
-    session: Pick<DappSessionRecord, 'accountGroupIds' | 'origin' | 'scopes'>,
-    chainId: string,
-  ) => Promise<string[]>
-  subscribe: (listener: (notice: DappSessionNotice) => void) => () => void
+  update: (
+    change: (accountModel: AccountModelState) => AccountModelState,
+    options?: { quiet?: DappSessionId },
+  ) => Promise<AccountModelState>
+  /** A live session the index knows, even while locked. */
+  indexed: (sessionId: string) => IndexedDappSession | undefined
+  /** The session's chain-keyed CAIP-217 scopes with its CAIP-10 accounts. Unlocked only. */
+  sessionScopes: (
+    session: Pick<DappSessionRecord, 'accountGroupIds' | 'scopes'>,
+  ) => Promise<Caip217Scopes>
+  subscribe: (listener: (notification: DappNotification) => void) => () => void
 }
 
 export type DappSessionStoreDependencies = {
+  chains: DappChains
   clock: Clock
-  /** Listens to `accountsChanged` / `chainChanged`; emits `wallet_sessionChanged`. */
+  /** Listens to `accountsChanged` / `chainChanged`; emits `dappSessionsUpdated`. */
   events: WalletEvents
-  families: DappFamilies
   /** The unlocked account model, or null while locked. */
   getAccountModel: () => AccountModelState | null
   logger: Pick<Logger, 'warn'>
@@ -51,116 +72,34 @@ export type DappSessionStoreDependencies = {
   ) => Promise<AccountModelState>
 }
 
-type IndexedChain = { chainId: string; events: readonly string[]; familyId: string }
-
-type IndexedSession = {
-  chains: IndexedChain[]
-  expiresAt: number
-  ref: DappTransportSessionRef
-  /** What the transport shows of the session; a change is a `scopesChanged`. */
-  shape: string
-}
-
-function requireUnlocked(accountModel: AccountModelState | null): AccountModelState {
-  if (!accountModel) throw dappAuthorizationErrors.walletLocked(WALLET_LOCKED_MESSAGE)
-
-  return accountModel
-}
-
 export function createDappSessionStore({
+  chains,
   clock,
   events,
-  families,
   getAccountModel,
   logger,
   registry,
   updateAccountModel,
 }: DappSessionStoreDependencies): DappSessionStore {
-  const listeners = new Set<(notice: DappSessionNotice) => void>()
+  const listeners = new Set<(notification: DappNotification) => void>()
   // Null until the first unlocked read: the sessions found then are not news.
-  let index: Map<DappSessionId, IndexedSession> | null = null
+  let index: Map<string, IndexedDappSession> | null = null
   let syncedModel: AccountModelState | null = null
-  // Sessions their transport is removing: they go without an `ended` notice.
-  const forgotten = new Set<DappSessionId>()
+  let syncing: Promise<void> = Promise.resolve()
+  const quiet = new Set<string>()
 
-  const notify = (notice: DappSessionNotice): void => {
-    for (const listener of [...listeners]) listener(notice)
+  const notify = (notification: DappNotification): void => {
+    for (const listener of [...listeners]) listener(notification)
   }
 
-  const sync = (accountModel: AccountModelState): void => {
-    if (accountModel === syncedModel) return
-
-    syncedModel = accountModel
-
-    const next = new Map(
-      Object.values(accountModel.dappSessions).map(session => [session.id, toIndexed(session)]),
-    )
-    const previous = index
-
-    index = next
-
-    if (!previous) return
-
-    let changed = false
-
-    for (const [id, before] of previous) {
-      const after = next.get(id)
-
-      if (!after) {
-        changed = true
-        if (!forgotten.delete(id)) notify({ session: before.ref, type: 'ended' })
-      } else if (after.shape !== before.shape) {
-        changed = true
-        notify({ session: after.ref, type: 'scopesChanged' })
-      }
-    }
-
-    for (const id of next.keys()) {
-      if (!previous.has(id)) changed = true
-    }
-
-    if (changed) events.emit('wallet_sessionChanged')
-  }
-
-  const update: DappSessionStore['update'] = async change => {
-    const current = requireUnlocked(getAccountModel())
-
-    if (!index) sync(current)
-
-    const written = await updateAccountModel(change)
-    const latest = getAccountModel()
-
-    // A lock during the write leaves the index as it was, for the lock's empty accounts.
-    if (latest) sync(latest)
-
-    return written
-  }
-
-  const read: DappSessionStore['read'] = async () => {
-    const accountModel = requireUnlocked(getAccountModel())
-    const now = clock.now()
-
-    if (Object.values(accountModel.dappSessions).some(s => !isLiveDappSession(s, now))) {
-      return update(model => registry.removeExpiredDappSessions(model, clock.now()).accountModel)
-    }
-
-    sync(accountModel)
-
-    return accountModel
-  }
-
-  const accountsOn: DappSessionStore['accountsOn'] = async (session, chainId) => {
-    const scope = session.scopes[chainId]
-    const family = scope ? families.byId(scope.familyId) : undefined
-
-    if (!family) return []
-
+  const accountsOn = async (
+    session: Pick<DappSessionRecord, 'accountGroupIds'>,
+    chainId: string,
+  ): Promise<string[]> => {
     try {
-      return await family.resolveAccounts({
-        accountGroupIds: session.accountGroupIds,
-        chainId,
-        origin: session.origin,
-      })
+      const chain = await chains.resolve(chainId)
+
+      return chain ? await chain.dapps.accountsOn(chainId, session.accountGroupIds) : []
     } catch (error) {
       // The session keeps the chain; it lists no accounts until they resolve.
       logger.warn('[dapps] Could not resolve the connected accounts', { chainId, error })
@@ -169,40 +108,154 @@ export function createDappSessionStore({
     }
   }
 
-  const sendEvent = (
-    ref: DappTransportSessionRef,
-    chain: IndexedChain,
-    name: string,
-    data: unknown,
-  ): void => {
-    if (chain.events.includes(name))
-      notify({ chainId: chain.chainId, data, name, session: ref, type: 'event' })
+  const sessionScopes: DappSessionStore['sessionScopes'] = async session =>
+    Object.fromEntries(
+      await Promise.all(
+        Object.entries(session.scopes).map(async ([chainId, scope]) => [
+          chainId,
+          {
+            accounts: await accountsOn(session, chainId),
+            methods: Object.keys(scope.methods).sort(),
+            notifications: [...scope.notifications],
+          },
+        ]),
+      ),
+    )
+
+  const toIndexed = async (session: DappSessionRecord): Promise<IndexedDappSession> => ({
+    chains: await Promise.all(
+      Object.entries(session.scopes).map(async ([chainId, scope]) => ({
+        chainGroupId: (await chains.resolve(chainId).catch(() => null))?.chain.chainGroupId,
+        chainId,
+        notifications: scope.notifications,
+      })),
+    ),
+    expiresAt: session.expiresAt,
+    requester: session.requester,
+    shape: shapeOf(session),
+    stamp: JSON.stringify(session),
+  })
+
+  const applySync = async (accountModel: AccountModelState): Promise<void> => {
+    if (accountModel === syncedModel) return
+
+    const sessions = Object.values(accountModel.dappSessions)
+    const next = new Map<string, IndexedDappSession>(
+      await Promise.all(
+        sessions.map(async session => [session.id, await toIndexed(session)] as const),
+      ),
+    )
+    const previous = index
+
+    syncedModel = accountModel
+    index = next
+
+    if (!previous) return
+
+    let changed = next.size !== previous.size
+
+    for (const [id, before] of previous) {
+      const after = next.get(id)
+
+      if (after?.stamp === before.stamp) continue
+
+      changed = true
+
+      if (quiet.delete(id)) continue
+
+      // CAIP-316: the wallet revokes with empty scopes; CAIP-311 carries the full updated scopes.
+      if (!after) {
+        notify({
+          method: CAIP_NOTIFICATIONS.sessionChanged,
+          params: { sessionId: id, sessionScopes: {} },
+        })
+      } else if (after.shape !== before.shape) {
+        const session = accountModel.dappSessions[id as DappSessionId]
+
+        if (session) {
+          notify({
+            method: CAIP_NOTIFICATIONS.sessionChanged,
+            params: { sessionId: id, sessionScopes: await sessionScopes(session) },
+          })
+        }
+      }
+    }
+
+    if (changed) events.emit('dappSessionsUpdated')
   }
 
-  const sendFollowUps = (
-    ref: DappTransportSessionRef,
-    chain: IndexedChain,
-    change: DappWalletChange,
-  ): void => {
-    for (const event of families.byId(chain.familyId)?.followUpEvents?.(change, chain.chainId) ??
-      []) {
-      sendEvent(ref, chain, event.name, event.data)
+  const sync = (accountModel: AccountModelState): Promise<void> => {
+    const run = syncing.then(() => applySync(accountModel))
+
+    syncing = run.catch(() => undefined)
+
+    return run
+  }
+
+  const update: DappSessionStore['update'] = async (change, { quiet: quietId } = {}) => {
+    const current = getAccountModel()
+
+    if (!current) throw dappErrors.locked()
+
+    if (!index) await sync(current)
+    if (quietId) quiet.add(quietId)
+
+    try {
+      const written = await updateAccountModel(change)
+      const latest = getAccountModel()
+
+      // A lock during the write leaves the index as it was, for the lock's empty accounts.
+      if (latest) await sync(latest)
+
+      return written
+    } finally {
+      if (quietId) quiet.delete(quietId)
     }
   }
 
-  const liveIndexed = (): IndexedSession[] => {
+  const read: DappSessionStore['read'] = async () => {
+    const accountModel = getAccountModel()
+
+    if (!accountModel) throw dappErrors.locked()
+
     const now = clock.now()
 
-    return [...(index?.values() ?? [])].filter(session => session.expiresAt > now)
+    if (Object.values(accountModel.dappSessions).some(s => !isLiveDappSession(s, now))) {
+      return update(model => registry.removeExpiredDappSessions(model, clock.now()).accountModel)
+    }
+
+    await sync(accountModel)
+
+    return accountModel
   }
 
-  /** A lock or unlock changes no account, so no family follow-up goes with it. */
+  /** The chain group's notifications after `change`, those the session holds, as `wallet_notify`. */
+  const notifyChain = (sessionId: string, chain: IndexedChain, change: ChainGroupWalletChange) => {
+    const dapps =
+      chain.chainGroupId === undefined ? undefined : chains.group(chain.chainGroupId)?.dapps
+
+    for (const notification of dapps?.notificationsAfter(change, chain.chainId) ?? []) {
+      if (!chain.notifications.includes(notification.method)) continue
+
+      notify({
+        method: CAIP_NOTIFICATIONS.notify,
+        params: { notification, scope: chain.chainId, sessionId },
+      })
+    }
+  }
+
+  const liveIndexed = (): [string, IndexedDappSession][] => {
+    const now = clock.now()
+
+    return [...(index?.entries() ?? [])].filter(([, session]) => session.expiresAt > now)
+  }
+
   const onAccountsChanged = async (cause: WalletEventPayload['cause']): Promise<void> => {
+    // EIP-1193: a locked wallet exposes no accounts.
     if (!getAccountModel()) {
-      for (const session of liveIndexed()) {
+      for (const [sessionId, session] of liveIndexed()) {
         for (const chain of session.chains) {
-          sendEvent(session.ref, chain, 'accountsChanged', [])
-          if (!cause) sendFollowUps(session.ref, chain, 'accounts')
+          notifyChain(sessionId, chain, { accounts: [], cause, event: 'accountsChanged' })
         }
       }
 
@@ -212,28 +265,14 @@ export function createDappSessionStore({
     const accountModel = await read()
 
     for (const session of Object.values(accountModel.dappSessions)) {
-      const ref = refOf(session)
-
-      for (const chain of indexedChains(session)) {
+      for (const chain of index?.get(session.id)?.chains ?? []) {
         const accounts = await accountsOn(session, chain.chainId)
 
         // The lock already told every session it has no accounts.
         if (!getAccountModel()) return
 
-        sendEvent(ref, chain, 'accountsChanged', accounts)
-        if (!cause) sendFollowUps(ref, chain, 'accounts')
+        notifyChain(session.id, chain, { accounts, cause, event: 'accountsChanged' })
       }
-    }
-  }
-
-  const onChainChanged = (chainId: string): void => {
-    for (const session of liveIndexed()) {
-      const chain = session.chains.find(candidate => candidate.chainId === chainId)
-
-      if (!chain) continue
-
-      sendEvent(session.ref, chain, 'chainChanged', chainId)
-      sendFollowUps(session.ref, chain, 'chain')
     }
   }
 
@@ -243,32 +282,18 @@ export function createDappSessionStore({
     })
   })
   events.on('chainChanged', ({ chainId }) => {
-    if (chainId) onChainChanged(chainId)
+    for (const [sessionId, session] of liveIndexed()) {
+      const chain = session.chains.find(candidate => candidate.chainId === chainId)
+
+      if (chain) notifyChain(sessionId, chain, { event: 'chainChanged' })
+    }
   })
 
   return {
-    accountsOn,
-    familyIdOf(session, chainId) {
-      const indexed = liveIndexed().find(
-        candidate =>
-          candidate.ref.transport === session.transport && candidate.ref.id === session.id,
-      )
-
-      return indexed?.chains.find(chain => chain.chainId === chainId)?.familyId
-    },
+    indexed: sessionId => liveIndexed().find(([id]) => id === sessionId)?.[1],
+    locked: () => getAccountModel() === null,
     read,
-    async removeQuietly(sessionId) {
-      forgotten.add(sessionId)
-
-      try {
-        await update(
-          model => registry.revokeDappSession({ accountModel: model, sessionId }).accountModel,
-        )
-      } catch (error) {
-        forgotten.delete(sessionId)
-        throw error
-      }
-    },
+    sessionScopes,
     subscribe(listener) {
       listeners.add(listener)
 
@@ -280,32 +305,15 @@ export function createDappSessionStore({
   }
 }
 
-export function refOf(session: DappSessionRecord): DappTransportSessionRef {
-  return { id: session.transportSessionId, transport: session.transport }
-}
-
-function indexedChains(session: DappSessionRecord): IndexedChain[] {
-  return Object.entries(session.scopes).map(([chainId, scope]) => ({
-    chainId,
-    events: scope.events,
-    familyId: scope.familyId,
-  }))
-}
-
-function toIndexed(session: DappSessionRecord): IndexedSession {
-  return {
-    chains: indexedChains(session),
-    expiresAt: session.expiresAt,
-    ref: refOf(session),
-    shape: JSON.stringify([
-      [...session.accountGroupIds].sort(),
-      Object.entries(session.scopes)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([chainId, scope]) => [
-          chainId,
-          Object.entries(scope.methods).sort(([left], [right]) => left.localeCompare(right)),
-          scope.events,
-        ]),
-    ]),
-  }
+function shapeOf(session: DappSessionRecord): string {
+  return JSON.stringify([
+    [...session.accountGroupIds].sort(),
+    Object.entries(session.scopes)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([chainId, scope]) => [
+        chainId,
+        Object.keys(scope.methods).sort(),
+        [...scope.notifications].sort(),
+      ]),
+  ])
 }

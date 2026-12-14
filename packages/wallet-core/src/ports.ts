@@ -52,12 +52,8 @@ export type LiquidNative = typeof LiquidNativeModule
 export type WalletEventName =
   | 'accountsChanged'
   | 'chainChanged'
-  /**
-   * App-facing only: the wallet's list of networks changed (a dapp added one). Never forwarded to
-   * dapps, which get `chainChanged` only for the selected chain.
-   */
-  | 'chainsUpdated'
-  | 'wallet_sessionChanged'
+  /** App-facing only: the connected dapps or their sessions changed. */
+  | 'dappSessionsUpdated'
 
 export type WalletEventPayload = {
   chainId?: string

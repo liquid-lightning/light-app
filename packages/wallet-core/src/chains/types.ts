@@ -13,8 +13,15 @@ export type UpdateChainInput = {
   chain: ChainRecord
 }
 
+/** A network to add; its id is read from the network itself (see `ChainGroup.identifyChain`). */
 export type AddChainInput = {
-  chain: ChainRecord
+  chain: Omit<ChainRecord, 'id'>
+}
+
+/** The id the added network got, and the wallet's networks with it. */
+export type AddChainResult = {
+  chainId: ChainId
+  chains: ChainsState
 }
 
 export type RemoveChainInput = {

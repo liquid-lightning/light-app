@@ -4,7 +4,6 @@ import type { SecureVaultStorage } from '../../vault/types'
 import type { ChainGroupId, ChainId, ChainRecord } from '../ChainRecord'
 import {
   createEmptyChainStoreState,
-  migrateChainStoreState,
   parseChainStoreState,
   type ChainStoreState,
 } from './ChainStoreState'
@@ -12,7 +11,6 @@ import {
 /** The vault item holding the chain store: pass it to `createSecureJsonStore` with the storage. */
 export const CHAIN_STORE_RECORD = {
   key: 'chains:store',
-  migrate: migrateChainStoreState,
   parse: parseChainStoreState,
 } as const
 

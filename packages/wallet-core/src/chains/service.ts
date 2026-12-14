@@ -2,8 +2,10 @@ import type { WalletEvents } from '../ports'
 import { addUnlockedChainRecord, type ChainGroupSource } from './chain-store/addChainRecord'
 import type { SecureChainStore } from './chain-store/secureChainStore'
 import type { ChainId, ChainRecord } from './ChainRecord'
+import { ChainSettingsError } from './errors'
 import type {
   AddChainInput,
+  AddChainResult,
   ChainsState,
   RemoveChainInput,
   SetSelectedChainInput,
@@ -11,7 +13,7 @@ import type {
 } from './types'
 
 export type ChainsService = {
-  addChain: (input: AddChainInput) => Promise<ChainsState>
+  addChain: (input: AddChainInput) => Promise<AddChainResult>
   getState: () => Promise<ChainsState>
   removeChain: (input: RemoveChainInput) => Promise<ChainsState>
   setSelected: (input: SetSelectedChainInput) => Promise<ChainsState>
@@ -51,9 +53,9 @@ export function createChainsService({
 
   return {
     addChain: async ({ chain }) => {
-      await addUnlockedChainRecord(chainStore, chain, chainGroups)
+      const added = await addUnlockedChainRecord(chainStore, chain, chainGroups)
 
-      return getState()
+      return { chainId: added.id, chains: await getState() }
     },
     getState,
     removeChain: async ({ chainId }) => {
@@ -99,6 +101,17 @@ export function createChainsService({
 
       if (existing.chainGroupId !== chain.chainGroupId) {
         throw new Error(`Chain group mismatch for ${chain.id}.`)
+      }
+
+      const group = chainGroups.find(candidate => candidate.id === chain.chainGroupId)
+      const servedId = await group?.identifyChain(chain, existing)
+
+      if (servedId !== chain.id) {
+        throw new ChainSettingsError(
+          'chain-mismatch',
+          `The backend serves another network than ${chain.id}.`,
+          servedId === undefined ? {} : { chainId: servedId },
+        )
       }
 
       await chainStore.setUnlockedChainRecord(chain)

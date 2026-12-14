@@ -1,101 +1,120 @@
 import { AccountRegistry } from '../accounts/account-registry/AccountRegistry'
 import type { AccountModelState } from '../accounts/account-registry/model/account-model'
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
+import type { ChainGroupDapps } from '../chains/ChainGroup'
+import type { ChainRecord } from '../chains/ChainRecord'
+import {
+  type ConfirmationTimer,
+  createConfirmationQueue,
+} from '../confirmations/createConfirmationQueue'
 import {
   DAPP_CONNECT_CONFIRMATION_KIND,
   type DappConnectResult,
 } from '../dapps/connectConfirmation'
-import type {
-  DappChainFamily,
-  DappFamilyCall,
-  DappMethodDescriptor,
-  DappRequester,
-  DappSessionNotice,
-} from '../dapps/contract'
-import { createDappAuthorization } from '../dapps/createDappAuthorization'
-import { createDappFamilies } from '../dapps/dappFamilies'
+import type { DappNotification, DappRequestContext, DappRequester } from '../dapps/contract'
+import { createDappProvider } from '../dapps/createDappProvider'
+import { createDappChains, type DappChainGroupSource } from '../dapps/dappChains'
 import { createDappSessions } from '../dapps/dappSessions'
 import { createDappSessionStore } from '../dapps/dappSessionStore'
 import type { WalletEventName } from '../ports'
 import { createWalletEvents } from '../shared/createWalletEvents'
-import { hasKind, isRecord } from '../shared/guards'
+import { hasKind } from '../shared/guards'
 import type { ConfirmationRequest } from '../wallet-rpc/confirmation'
+import { WalletRpcInvalidParamsError, WalletRpcUserRejectedError } from '../wallet-rpc/errors'
 import { createManualClock } from './memoryPorts'
 
-/** A chain family double: answers every call with `{ method }` and records it. Tests only. */
-export type TestFamily = DappChainFamily & { calls: DappFamilyCall[] }
+/** The method a test chain group fails with, as a method error. Tests only. */
+export const TEST_FAILING_METHOD = 'fail'
 
-export function createTestFamily(input: {
+type DispatchCall = Parameters<ChainGroupDapps['dispatch']>[0]
+
+/** A chain group double serving dapps. Tests only. */
+export type TestChainGroup = DappChainGroupSource & {
+  calls: DispatchCall[]
+  records: ChainRecord[]
+}
+
+/** The CAIP-10 address a test chain group gives an account group. Tests only. */
+export const testAddressOf = (accountGroupId: string): string => accountGroupId.replaceAll(':', '-')
+
+/**
+ * A chain group double: its accounts are `<chain>:<account group id>`; a read the session grants
+ * runs at once, anything else asks; it sends `<id>_changed` after an account change that is not a
+ * lock or unlock. Tests only.
+ */
+export function createTestChainGroup(input: {
   id: string
   chains: Record<string, string>
-  methods: readonly DappMethodDescriptor[]
-  addedChain?: { chainId: string; name: string }
-}): TestFamily {
-  const calls: DappFamilyCall[] = []
-  const chains = { ...input.chains }
+  methods: string[]
+  readMethods: string[]
+  notifications?: string[]
+}): TestChainGroup {
+  const calls: DispatchCall[] = []
+  const changed = `${input.id}_changed`
 
   return {
     calls,
-    dispatch: async call => {
-      calls.push(call)
+    dapps: {
+      accountsOn: async (chainId, accountGroupIds) =>
+        accountGroupIds.map(id => `${chainId}:${testAddressOf(id)}`),
+      chainName: chain => `${chain.name} (${input.id})`,
+      async dispatch(call) {
+        calls.push(call)
 
-      return { method: call.method }
+        const { method } = call.request
+
+        if (method === TEST_FAILING_METHOD) throw new WalletRpcInvalidParamsError('Bad params.')
+
+        if (!(input.readMethods.includes(method) && call.context.authorization.isGranted(method))) {
+          const decision = await call.context.confirm!({ method, title: method })
+
+          if (!decision.approved) throw new WalletRpcUserRejectedError()
+        }
+
+        return { method }
+      },
+      notifications: input.notifications ?? ['accountsChanged', 'chainChanged', changed],
+      notificationsAfter: (change, chainId) =>
+        change.event === 'chainChanged'
+          ? [{ method: 'chainChanged', params: chainId }]
+          : [
+              { method: 'accountsChanged', params: change.accounts },
+              ...(change.cause ? [] : [{ method: changed, params: {} }]),
+            ],
     },
-    events: ['accountsChanged', 'chainChanged', `${input.id}_changed`],
-    followUpEvents: (change, chainId) => [
-      { data: { chainId, change }, name: `${input.id}_changed` },
-    ],
     id: input.id,
-    methods: input.methods,
-    namespaces: ['bip122'],
-    parseSwitchChain: (_method, params) => {
-      if (!isRecord(params) || typeof params.chainId !== 'string') {
-        throw new Error('chainId must be a string')
-      }
-
-      return params.chainId
-    },
-    prepareChainAddition: async ({ params, requester }) => {
-      const added = input.addedChain
-
-      if (!added || !isRecord(params) || params.name !== added.name) {
-        throw new Error('The proposal is not readable.')
-      }
-
-      return {
-        commit: async () => {
-          chains[added.chainId] = added.name
-
-          return added
-        },
-        confirmation: { kind: `${input.id}.addChain`, requester },
-      }
-    },
-    resolveAccounts: async ({ accountGroupIds, chainId, origin }) =>
-      accountGroupIds.map(id => `${chainId}:${id}@${origin}`),
-    resolveChain: async chainId => {
-      const name = chains[chainId]
-
-      return name === undefined ? null : { name }
-    },
+    records: Object.entries(input.chains).map(([id, name]) => ({
+      chainGroupId: input.id,
+      id,
+      name,
+      settings: {},
+    })),
+    walletRpcDispatcher: { methods: input.methods, readMethods: input.readMethods },
   }
 }
 
-export const TEST_TRANSPORT = 'test-transport'
-export const TEST_ORIGIN = 'https://app.example.org'
 export const TEST_REQUESTER: DappRequester = {
-  iconUrl: 'https://app.example.org/icon.png',
-  name: 'Example',
-  origin: TEST_ORIGIN,
-  verification: 'verified',
+  metadata: {
+    icons: ['https://app.example.org/icon.png'],
+    name: 'Example',
+    url: 'https://app.example.org',
+  },
+  verified: { origin: 'https://app.example.org', validation: 'VALID' },
 }
 
-type Answer = (request: ConfirmationRequest) => { approved: boolean; result?: unknown }
+/** How the person answers a confirmation; `null` leaves it on screen. */
+type Answer = (request: ConfirmationRequest) => { approved: boolean; result?: unknown } | null
 
-/** The dApp core over an in-memory account model with two account groups. Tests only. */
+const UNLOCK_TIMEOUT_MS = 1_000
+
+/**
+ * The dApp core over an in-memory account model with two account groups, the real confirmation
+ * queue and `groups` as the chain groups; `extraChains` are chains of groups that serve no dapps.
+ * Tests only.
+ */
 export function createTestDappCore(
-  families: readonly DappChainFamily[],
-  options: { waitForUnlock?: () => Promise<void> } = {},
+  groups: readonly TestChainGroup[],
+  { extraChains = [] }: { extraChains?: ChainRecord[] } = {},
 ) {
   const clock = createManualClock()
   const registry = new AccountRegistry({ clock, crypto })
@@ -111,18 +130,17 @@ export function createTestDappCore(
   const state: { model: AccountModelState | null } = { model: unlockedModel }
   const accountGroupIds = Object.values(unlockedModel.accountGroups)
     .sort((left, right) => (left.groupIndex ?? 0) - (right.groupIndex ?? 0))
-    .map(group => group.id)
+    .map(group => group.id) as [AccountGroupId, AccountGroupId]
   const events = createWalletEvents()
   const appEvents: WalletEventName[] = []
-  const notices: DappSessionNotice[] = []
+  const notifications: DappNotification[] = []
   const asked: ConfirmationRequest[] = []
-  const writes: AccountModelState[] = []
-  const warnings: unknown[] = []
-  let heldWrites: Promise<void> | null = null
-  // The model as it was at the last lock, for the next unlock.
+  const lockedListeners = new Set<() => void>()
+  const unlockedListeners = new Set<() => void>()
+  const timers = new Set<{ at: number; callback: () => void }>()
   let vaulted: AccountModelState = unlockedModel
 
-  events.on('wallet_sessionChanged', () => appEvents.push('wallet_sessionChanged'))
+  events.on('dappSessionsUpdated', () => appEvents.push('dappSessionsUpdated'))
 
   let answer: Answer = request =>
     hasKind(request.data, DAPP_CONNECT_CONFIRMATION_KIND)
@@ -135,113 +153,153 @@ export function createTestDappCore(
         }
       : { approved: true }
 
-  const dappFamilies = createDappFamilies(families)
+  const timer: ConfirmationTimer = (callback, ms) => {
+    const entry = { at: clock.now() + ms, callback }
+
+    timers.add(entry)
+
+    return () => {
+      timers.delete(entry)
+    }
+  }
+  const queue = createConfirmationQueue({
+    crypto,
+    isUnlocked: () => state.model !== null,
+    session: {
+      onLocked: listener => {
+        lockedListeners.add(listener)
+
+        return () => lockedListeners.delete(listener)
+      },
+      onUnlocked: listener => {
+        unlockedListeners.add(listener)
+
+        return () => unlockedListeners.delete(listener)
+      },
+      touchActivity: () => {},
+    },
+    timer,
+    unlockTimeoutMs: UNLOCK_TIMEOUT_MS,
+  })
+
+  queue.confirmations.subscribe(() => {
+    const active = queue.confirmations.getActive()
+
+    if (active?.stage !== 'review' || asked.includes(active.request)) return
+
+    asked.push(active.request)
+
+    const decision = answer(active.request)
+
+    if (decision) queue.confirmations.respond(active.id, decision)
+  })
+
+  const chains = createDappChains({
+    chainGroups: groups,
+    listChains: async () => {
+      if (!state.model) throw new Error('locked')
+
+      return [...groups.flatMap(group => group.records), ...extraChains]
+    },
+  })
   const sessions = createDappSessionStore({
+    chains,
     clock,
     events,
-    families: dappFamilies,
     getAccountModel: () => state.model,
-    logger: { warn: (_message: string, context?: unknown) => warnings.push(context) },
+    logger: { warn: () => {} },
     registry,
     updateAccountModel: async update => {
-      await heldWrites
-
       if (!state.model) throw new Error('locked')
 
       state.model = update(state.model)
-      writes.push(state.model)
 
       return state.model
     },
   })
-  const authorization = createDappAuthorization({
+  const provider = createDappProvider({
+    chains,
     clock,
-    confirm: async <T>(request: ConfirmationRequest) => {
-      asked.push(request)
-
-      return answer(request) as { approved: boolean; result?: T }
-    },
-    families: dappFamilies,
+    confirm: queue.confirm,
     registry,
     sessions,
-    waitForUnlock: options.waitForUnlock ?? (async () => {}),
+    waitForUnlock: queue.waitForUnlock,
   })
-  const dappSessions = createDappSessions({ families: dappFamilies, registry, sessions })
+  const dappSessions = createDappSessions({ chains, registry, sessions })
 
-  authorization.subscribe(notice => notices.push(notice))
-
-  const sessionRef = (id = 'topic-1') => ({ id, transport: TEST_TRANSPORT })
+  provider.subscribe(notification => notifications.push(notification))
 
   return {
-    accountGroupIds: accountGroupIds as [AccountGroupId, AccountGroupId],
+    accountGroupIds,
     appEvents,
     asked,
-    authorization,
     clock,
+    confirmations: queue.confirmations,
     dappSessions,
     events,
-    notices,
-    sessionRef,
+    notifications,
+    provider,
+    registry,
     state,
-    warnings,
-    writes,
-    /** Creates and commits a session for `chains` with `methods` requested on each. */
-    connect: async (
-      chains: Record<string, string[]>,
-      { requester = TEST_REQUESTER, topic = 'topic-1' } = {},
-    ) => {
-      const pending = await authorization.createSession({
-        params: {
-          optionalScopes: Object.fromEntries(
-            Object.entries(chains).map(([chainId, methods]) => [
-              chainId,
-              { methods, notifications: [] },
-            ]),
-          ),
+    /** Asks for a session over chain-keyed scopes, each with `methods` and `notifications`. */
+    connect: (
+      scopes: Record<
+        string,
+        { methods: string[]; notifications?: string[]; references?: string[] }
+      >,
+      context: DappRequestContext = { requester: TEST_REQUESTER },
+    ) =>
+      provider.request(
+        {
+          method: 'wallet_createSession',
+          params: {
+            scopes: Object.fromEntries(
+              Object.entries(scopes).map(([key, scope]) => [key, { notifications: [], ...scope }]),
+            ),
+          },
         },
-        requester,
-        transport: TEST_TRANSPORT,
-      })
-
-      await pending.commit(topic)
-
-      return pending
-    },
+        context,
+      ),
     invoke: (
+      sessionId: string,
       chainId: string,
       method: string,
-      { origin = TEST_ORIGIN, params = undefined as unknown, topic = 'topic-1' } = {},
+      context: DappRequestContext = {},
     ) =>
-      authorization.invokeMethod({
-        chainId,
-        request: { method, params },
-        requester: { ...TEST_REQUESTER, origin },
-        session: sessionRef(topic),
-      }),
-    /** Holds every account-model write until the returned release function runs. */
-    holdWrites: () => {
-      const { promise, resolve } = Promise.withResolvers<void>()
-
-      heldWrites = promise
-
-      return () => {
-        heldWrites = null
-        resolve()
-      }
-    },
+      provider.request(
+        {
+          method: 'wallet_invokeMethod',
+          params: { chainId, request: { method, params: {} }, sessionId },
+        },
+        context,
+      ),
     lock: () => {
       vaulted = state.model ?? vaulted
       state.model = null
+      for (const listener of [...lockedListeners]) listener()
       events.emit('accountsChanged', { cause: 'lock' })
     },
     unlock: () => {
       state.model = vaulted
+      for (const listener of [...unlockedListeners]) listener()
       events.emit('accountsChanged', { cause: 'unlock' })
+    },
+    /** Moves the clock and fires the timers due by then. */
+    advance: (ms: number) => {
+      clock.advance(ms)
+
+      for (const entry of [...timers]) {
+        if (entry.at <= clock.now()) {
+          timers.delete(entry)
+          entry.callback()
+        }
+      }
     },
     setAnswer: (next: Answer) => {
       answer = next
     },
     storedSessions: () => Object.values(state.model?.dappSessions ?? {}),
+    unlockTimeoutMs: UNLOCK_TIMEOUT_MS,
   }
 }
 

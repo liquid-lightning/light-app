@@ -14,7 +14,8 @@ export function useDappRequestHost() {
   const isShown = usePathname() === DAPP_REQUEST_PATH
 
   // Navigation answers the core's confirmation queue, an external store: no
-  // user event exists to open the page from.
+  // user event exists to open the page from. A tapped notification only brings
+  // the app forward; this opens the page.
   useEffect(() => {
     if (hasActive && !isShown) router.push(DAPP_REQUEST_PATH)
   }, [hasActive, isShown])

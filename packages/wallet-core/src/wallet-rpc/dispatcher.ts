@@ -3,6 +3,7 @@ import type { WalletRpcDispatcher, WalletRpcMethodMap, WalletRpcRequest } from '
 
 export function createWalletRpcDispatcher<Context>(
   handlers: WalletRpcMethodMap<Context>,
+  readMethods: readonly string[] = [],
 ): WalletRpcDispatcher<Context> {
   const methods = Object.keys(handlers).sort()
 
@@ -17,5 +18,6 @@ export function createWalletRpcDispatcher<Context>(
       return handler(request.params, context)
     },
     methods,
+    readMethods: [...readMethods].sort(),
   }
 }

@@ -64,7 +64,7 @@ export const signLiquidPset = createWalletMethod<
       {
         action: LIQUID_SIGN_PSET_ACTION,
         holding: heldCoins(review.transaction.inputs.filter(({ owned }) => owned)),
-        origin: context.requester?.origin ?? '',
+        origin: context.requester?.verified.origin ?? '',
       },
     ),
   id: LIQUID_WALLET_RPC_METHODS.SIGN_PSET,

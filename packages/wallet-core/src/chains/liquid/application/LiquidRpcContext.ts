@@ -19,10 +19,11 @@ export type LiquidDappAccountTarget = {
   keySourceId?: KeySourceId
 }
 
+/** The accounts a dapp session holds on the chain. */
 export type LiquidDappAccountScope = {
+  /** The account a request that names none runs on. */
   default: LiquidDappAccountTarget | null
-  origin: string
-  resolve: (accountIdentifier: string) => LiquidDappAccountTarget | null
+  targets: LiquidDappAccountTarget[]
 }
 
 export type ReadPortfolioSnapshot = (

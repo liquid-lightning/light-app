@@ -67,7 +67,7 @@ export const sendLiquidTransfer = createWalletMethod<
       params,
       review.requestedAsset.rawAssetId,
       { feeRateSatsPerKvb: quote.feeRateSatsPerKvb, feeSats: quote.feeSats },
-      { action: LIQUID_SEND_TRANSFER_ACTION, origin: context.requester?.origin ?? '' },
+      { action: LIQUID_SEND_TRANSFER_ACTION, origin: context.requester?.verified.origin ?? '' },
     )
   },
   id: LIQUID_WALLET_RPC_METHODS.SEND_TRANSFER,

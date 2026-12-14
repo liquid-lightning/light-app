@@ -3,38 +3,41 @@ import { describe, expect, mock, test } from 'bun:test'
 import type { WalletKitTypes } from '@reown/walletkit'
 import type { Logger } from '@repo/logger'
 import {
-  type DappAuthorization,
-  DappAuthorizationError,
-  type DappSessionGrant,
-  type DappSessionNotice,
+  type DappNotification,
+  type DappProvider,
+  type DappRequest,
+  type DappRequestContext,
+  WALLET_RPC_ERROR_CODES,
+  WALLET_RPC_ERROR_REASONS,
+  WalletRpcError,
 } from '@repo/wallet-core'
+import type { Caip217Scopes } from '@repo/wallet-rpc'
+import { SESSION_EXPIRY } from '@walletconnect/sign-client'
+import { ONE_DAY } from '@walletconnect/time'
 import type { PendingRequestTypes, ProposalTypes, SessionTypes, Verify } from '@walletconnect/types'
-import { isConformingNamespaces, isValidNamespaces } from '@walletconnect/utils'
+import { getSdkError, isConformingNamespaces, isValidNamespaces } from '@walletconnect/utils'
 
-import {
-  createWalletConnectTransport,
-  WALLETCONNECT_TRANSPORT,
-  type WalletKitPort,
-} from './createWalletConnectTransport'
+import { createWalletConnectTransport, type WalletKitPort } from './createWalletConnectTransport'
 
 const NOW = 1_800_000_000_000
-const DAY_SECONDS = 24 * 60 * 60
+const NOW_SECONDS = NOW / 1000
 const LIQUID = 'bip122:liquidgenesis'
 const LIQUID_TESTNET = 'bip122:liquidtestnet'
 const DAPP_URL = 'https://dapp.example'
+const SESSION_ID = 'session-1'
+const ACCOUNT = `${LIQUID}:lq1qqexampleaddress`
 
 type Listener = (args: never) => void
 
 /**
  * WalletKit as the transport sees it, recording every call. Like the SDK, it keeps proposals and
- * requests pending until they are answered and validates approvals as sign-client's
- * `isValidApprove` does.
+ * requests pending until they are answered, validates approvals as sign-client's
+ * `isValidApprove` does and stores `sessionProperties` on the session.
  */
 class FakeWalletKit {
   readonly listeners = new Map<string, Set<Listener>>()
   sessions: Record<string, SessionTypes.Struct> = {}
   readonly proposals = new Map<number, ProposalTypes.Struct>()
-  pendingRequests: PendingRequestTypes.Struct[] = []
   readonly calls: { method: string; params: unknown }[] = []
   readonly failures = new Map<string, Error>()
   nextTopic = 'topic-1'
@@ -72,16 +75,13 @@ class FakeWalletKit {
 
     if (invalid) throw new Error(invalid.message)
 
-    const approvedKeys = new Set(Object.keys(params.namespaces))
-
-    for (const key of Object.keys(params.scopedProperties ?? {})) {
-      if (!approvedKeys.has(key.split(':')[0] ?? '')) {
-        throw new Error(`Scoped properties must be a subset of approved namespaces: ${key}`)
-      }
-    }
-
     this.proposals.delete(params.id)
-    const session = sessionStruct(this.nextTopic, NOW / 1000 + 7 * DAY_SECONDS, params.namespaces)
+    const session = sessionStruct(
+      this.nextTopic,
+      NOW_SECONDS + SESSION_EXPIRY,
+      params.sessionProperties?.sessionId ?? null,
+      params.namespaces,
+    )
 
     this.sessions[session.topic] = session
 
@@ -118,27 +118,26 @@ class FakeWalletKit {
 
   async respondSessionRequest(params: { response: { id: number } }) {
     this.record('respondSessionRequest', params)
-    this.pendingRequests = this.pendingRequests.filter(({ id }) => id !== params.response.id)
   }
 
   async emitSessionEvent(params: unknown) {
-    this.calls.push({ method: 'emitSessionEvent', params })
+    this.record('emitSessionEvent', params)
   }
 
   async updateSession(params: unknown) {
-    this.calls.push({ method: 'updateSession', params })
+    this.record('updateSession', params)
 
     return { acknowledged: async () => {} }
   }
 
   async extendSession(params: unknown) {
-    this.calls.push({ method: 'extendSession', params })
+    this.record('extendSession', params)
 
     return { acknowledged: async () => {} }
   }
 
   async disconnectSession(params: { topic: string }) {
-    this.calls.push({ method: 'disconnectSession', params })
+    this.record('disconnectSession', params)
     delete this.sessions[params.topic]
   }
 
@@ -150,10 +149,6 @@ class FakeWalletKit {
     return [...this.proposals.values()]
   }
 
-  getPendingSessionRequests() {
-    return this.pendingRequests
-  }
-
   callsTo(method: string): unknown[] {
     return this.calls.filter(call => call.method === method).map(call => call.params)
   }
@@ -162,6 +157,7 @@ class FakeWalletKit {
 function sessionStruct(
   topic: string,
   expiry: number,
+  sessionId: string | null = SESSION_ID,
   namespaces: SessionTypes.Namespaces = {},
 ): SessionTypes.Struct {
   return {
@@ -169,34 +165,34 @@ function sessionStruct(
     namespaces,
     peer: { metadata: { description: '', icons: [], name: 'Dapp', url: DAPP_URL }, publicKey: '' },
     topic,
+    ...(sessionId === null ? {} : { sessionProperties: { sessionId } }),
   } as unknown as SessionTypes.Struct
 }
 
-function verifyContext(
-  validation: Verify.Context['verified']['validation'],
-  origin = DAPP_URL,
-  isScam?: boolean,
-): Verify.Context {
+function verifyContext(isScam?: boolean): Verify.Context {
   return {
-    verified: { origin, validation, verifyUrl: '', ...(isScam === undefined ? {} : { isScam }) },
+    verified: {
+      origin: DAPP_URL,
+      validation: 'VALID',
+      verifyUrl: '',
+      ...(isScam === undefined ? {} : { isScam }),
+    },
   }
 }
 
 function proposal(
   id: number,
-  namespaces: Pick<ProposalTypes.Struct, 'optionalNamespaces' | 'requiredNamespaces'>,
+  namespaces: Pick<ProposalTypes.Struct, 'optionalNamespaces' | 'requiredNamespaces'> = {
+    optionalNamespaces: {},
+    requiredNamespaces: { [LIQUID]: { events: [], methods: ['liquid_getAddresses'] } },
+  },
 ): ProposalTypes.Struct {
   return {
-    expiryTimestamp: NOW / 1000 + 300,
+    expiryTimestamp: NOW_SECONDS + 300,
     id,
     pairingTopic: 'pairing',
     proposer: {
-      metadata: {
-        description: '',
-        icons: ['https://dapp.example/icon.png'],
-        name: 'Example',
-        url: DAPP_URL,
-      },
+      metadata: { description: '', icons: [], name: 'Example', url: DAPP_URL },
       publicKey: '',
     },
     relays: [],
@@ -206,77 +202,76 @@ function proposal(
 
 function request(
   id: number,
-  context: Verify.Context = verifyContext('VALID'),
+  context = verifyContext(),
   topic = 'topic-1',
 ): PendingRequestTypes.Struct {
   return {
     id,
-    params: {
-      chainId: LIQUID,
-      request: { method: 'liquid_getAddresses', params: { index: 0 } },
-    },
+    params: { chainId: LIQUID, request: { method: 'liquid_getAddresses', params: { index: 0 } } },
     topic,
     verifyContext: context,
   }
 }
 
-const GRANT: DappSessionGrant = {
-  expiresAt: NOW + 30 * DAY_SECONDS * 1000,
-  scopedProperties: { [LIQUID]: { jetty_methodPolicy: { liquid_getAddresses: true } } },
-  sessionScopes: {
-    [LIQUID]: {
-      accounts: [`${LIQUID}:account0`],
-      methods: ['liquid_getAddresses', 'liquid_signPset'],
-      notifications: ['accountsChanged'],
-    },
-    [LIQUID_TESTNET]: {
-      accounts: [`${LIQUID_TESTNET}:account0`],
-      methods: ['liquid_getAddresses'],
-      notifications: ['accountsChanged', 'chainChanged'],
-    },
+const GRANTED_SCOPES: Caip217Scopes = {
+  [LIQUID]: {
+    accounts: [ACCOUNT],
+    methods: ['liquid_getAddresses'],
+    notifications: ['accountsChanged'],
   },
 }
 
-// The transport handles WalletKit events without exposing a promise; a zero-delay task runs once
-// every pending promise continuation has, so the handlers have done all they can.
+const rpcError = (code: number) =>
+  new WalletRpcError(code as never, 'refused', WALLET_RPC_ERROR_REASONS.USER_REJECTED)
+
+/** A provider call that stays pending until its signal aborts, then rejects like the core. */
+function untilAborted(signal: AbortSignal | undefined): Promise<never> {
+  const { promise, reject } = Promise.withResolvers<never>()
+
+  signal?.addEventListener('abort', () => reject(rpcError(WALLET_RPC_ERROR_CODES.USER_REJECTED)))
+
+  return promise
+}
+
+// Handlers run without exposing a promise; a zero-delay task runs after every pending
+// continuation, so the handlers have done all they can.
 const flush = () => new Promise(resolve => setTimeout(resolve, 0))
 
-function setup({ unlocked = true }: { unlocked?: boolean } = {}) {
+type Handler = (request: DappRequest, context: DappRequestContext | undefined) => Promise<unknown>
+
+function setup({
+  sessions = {},
+  unlocked = true,
+}: { sessions?: Record<string, SessionTypes.Struct>; unlocked?: boolean } = {}) {
   const walletKit = new FakeWalletKit()
-  const noticeListeners = new Set<(notice: DappSessionNotice) => void>()
-  const commit = mock(async (_sessionId: string) => {})
+
+  walletKit.sessions = sessions
+
+  const listeners = new Set<(notification: DappNotification) => void>()
+  const handlers: Record<string, Handler> = {
+    wallet_createSession: async () => ({ scopes: GRANTED_SCOPES, sessionId: SESSION_ID }),
+    wallet_invokeMethod: async () => ({
+      chainId: LIQUID,
+      result: { method: 'liquid_getAddresses', result: ['lq1'] },
+      sessionId: SESSION_ID,
+    }),
+    wallet_revokeSession: async () => true,
+  }
+  const request = mock((dappRequest: DappRequest, context?: DappRequestContext) =>
+    handlers[dappRequest.method]!(dappRequest, context),
+  )
+  const listSessions = mock(async () => [{ expiresAt: NOW + 1, sessionId: SESSION_ID }])
   const dapps = {
-    createSession: mock(async (_input: Parameters<DappAuthorization['createSession']>[0]) => ({
-      ...GRANT,
-      commit,
-    })),
-    getSession: mock(
-      async (
-        _input: Parameters<DappAuthorization['getSession']>[0],
-      ): Promise<DappSessionGrant | null> => GRANT,
-    ),
-    invokeMethod: mock(
-      async (_input: Parameters<DappAuthorization['invokeMethod']>[0]): Promise<unknown> => ({
-        ok: true,
-      }),
-    ),
-    listSessions: mock(async (_input: { transport: string }) => [
-      {
-        expiresAt: GRANT.expiresAt,
-        session: { id: 'topic-1', transport: WALLETCONNECT_TRANSPORT },
-      },
-    ]),
-    revokeSession: mock(async (_input: Parameters<DappAuthorization['revokeSession']>[0]) => ({
-      revoked: true,
-    })),
-    subscribe: (listener: (notice: DappSessionNotice) => void) => {
-      noticeListeners.add(listener)
+    listSessions,
+    request,
+    subscribe: listener => {
+      listeners.add(listener)
 
       return () => {
-        noticeListeners.delete(listener)
+        listeners.delete(listener)
       }
     },
-  } satisfies DappAuthorization
+  } as DappProvider
   const errors: unknown[] = []
   const logger: Logger = {
     child: () => logger,
@@ -293,459 +288,511 @@ function setup({ unlocked = true }: { unlocked?: boolean } = {}) {
     dapps,
     isUnlocked: () => unlocked,
     logger,
+    namespaces: ['bip122'],
     walletKit: walletKit as unknown as WalletKitPort,
   })
 
   transport.start()
 
-  const notify = (notice: DappSessionNotice) => {
-    for (const listener of noticeListeners) listener(notice)
+  const notify = (notification: DappNotification) => {
+    for (const listener of listeners) listener(notification)
   }
+  const callsOf = (method: string) =>
+    request.mock.calls.filter(([dappRequest]) => dappRequest.method === method)
 
-  return { commit, dapps, errors, noticeListeners, notify, transport, walletKit }
+  return { callsOf, errors, handlers, listSessions, notify, request, transport, walletKit }
 }
 
-const EMPTY_NAMESPACES = { optionalNamespaces: {}, requiredNamespaces: {} }
-
 describe('session proposals', () => {
-  test('approves per-chain inline namespaces the SDK accepts and commits the topic', async () => {
-    const { commit, dapps, walletKit } = setup()
+  test('maps namespaces to chain-keyed scopes and approves with the session id', async () => {
+    const { callsOf, walletKit } = setup()
 
     walletKit.propose(
-      proposal(1, {
-        optionalNamespaces: {
-          [LIQUID_TESTNET]: { events: ['chainChanged'], methods: ['liquid_getAddresses'] },
-        },
-        requiredNamespaces: {
-          bip122: {
-            chains: [LIQUID, LIQUID_TESTNET],
-            events: ['accountsChanged'],
-            methods: ['liquid_getAddresses'],
+      {
+        ...proposal(1, {
+          optionalNamespaces: {
+            [LIQUID_TESTNET]: { events: ['chainChanged'], methods: ['liquid_getAddresses'] },
           },
-        },
-      }),
-      verifyContext('VALID'),
+          requiredNamespaces: {
+            bip122: {
+              chains: [LIQUID],
+              events: ['accountsChanged'],
+              methods: ['liquid_getAddresses'],
+            },
+          },
+        }),
+        sessionProperties: { capabilities: '{}' },
+      },
+      verifyContext(),
     )
     await flush()
 
-    expect(dapps.createSession.mock.calls[0]?.[0]).toEqual({
-      params: {
-        optionalScopes: {
-          [LIQUID_TESTNET]: { methods: ['liquid_getAddresses'], notifications: ['chainChanged'] },
-        },
-        requiredScopes: {
-          [LIQUID]: { methods: ['liquid_getAddresses'], notifications: ['accountsChanged'] },
-          [LIQUID_TESTNET]: {
-            methods: ['liquid_getAddresses'],
-            notifications: ['accountsChanged'],
-          },
+    const [[createRequest, context]] = callsOf('wallet_createSession') as [
+      [DappRequest, DappRequestContext],
+    ]
+
+    expect(createRequest.params).toEqual({
+      properties: { capabilities: '{}' },
+      scopes: {
+        [LIQUID]: { methods: ['liquid_getAddresses'], notifications: ['accountsChanged'] },
+        [LIQUID_TESTNET]: {
+          methods: ['liquid_getAddresses'],
+          notifications: ['chainChanged'],
         },
       },
-      requester: {
-        iconUrl: 'https://dapp.example/icon.png',
-        name: 'Example',
-        origin: DAPP_URL,
-        verification: 'verified',
-      },
-      transport: WALLETCONNECT_TRANSPORT,
     })
+    expect(context.requester).toEqual({
+      metadata: { description: '', icons: [], name: 'Example', url: DAPP_URL },
+      verified: verifyContext().verified,
+    })
+    // The validating double accepted the chain-keyed namespaces against the bare required key.
+    expect(walletKit.callsTo('rejectSession')).toEqual([])
     expect(walletKit.callsTo('approveSession')).toEqual([
       {
         id: 1,
         namespaces: {
-          [LIQUID]: {
-            accounts: [`${LIQUID}:account0`],
+          bip122: {
+            accounts: [ACCOUNT],
             chains: [LIQUID],
             events: ['accountsChanged'],
-            methods: ['liquid_getAddresses', 'liquid_signPset'],
-          },
-          [LIQUID_TESTNET]: {
-            accounts: [`${LIQUID_TESTNET}:account0`],
-            chains: [LIQUID_TESTNET],
-            events: ['accountsChanged', 'chainChanged'],
             methods: ['liquid_getAddresses'],
           },
         },
+        sessionProperties: { sessionId: SESSION_ID },
       },
     ])
-    expect(commit.mock.calls).toEqual([['topic-1']])
   })
 
-  test('reads inline-key namespaces, flags an invalid origin and falls back to the dApp url', async () => {
-    const { dapps, walletKit } = setup()
+  test('grants one namespace key per CAIP-2 namespace with the union of its chains', async () => {
+    const { handlers, walletKit } = setup()
+    const testnetAccount = `${LIQUID_TESTNET}:tlq1qqexampleaddress`
 
-    walletKit.propose(
-      proposal(2, {
-        optionalNamespaces: {
-          [LIQUID_TESTNET]: { events: [], methods: ['liquid_getAddresses'] },
+    handlers.wallet_createSession = async () => ({
+      scopes: {
+        [LIQUID]: {
+          accounts: [ACCOUNT],
+          methods: ['liquid_getAddresses', 'liquid_signPset'],
+          notifications: ['accountsChanged'],
         },
-        requiredNamespaces: {
-          [LIQUID]: { events: ['accountsChanged'], methods: ['liquid_getAddresses'] },
+        [LIQUID_TESTNET]: {
+          accounts: [testnetAccount],
+          methods: ['liquid_getAddresses'],
+          notifications: ['chainChanged'],
         },
-      }),
-      verifyContext('INVALID', ''),
-    )
-    await flush()
-
-    const input = dapps.createSession.mock.calls[0]?.[0]
-
-    expect(input?.params).toEqual({
-      optionalScopes: {
-        [LIQUID_TESTNET]: { methods: ['liquid_getAddresses'], notifications: [] },
       },
-      requiredScopes: {
-        [LIQUID]: { methods: ['liquid_getAddresses'], notifications: ['accountsChanged'] },
+      sessionId: SESSION_ID,
+    })
+    walletKit.propose(proposal(1), verifyContext())
+    await flush()
+
+    expect(walletKit.callsTo('approveSession')).toMatchObject([
+      {
+        namespaces: {
+          bip122: {
+            accounts: [ACCOUNT, testnetAccount],
+            chains: [LIQUID, LIQUID_TESTNET],
+            events: ['accountsChanged', 'chainChanged'],
+            methods: ['liquid_getAddresses', 'liquid_signPset'],
+          },
+        },
       },
-    })
-    expect(input?.requester).toMatchObject({ origin: DAPP_URL, verification: 'mismatch' })
-  })
-
-  test('refuses a site flagged as a scam without asking', async () => {
-    const { dapps, walletKit } = setup()
-
-    walletKit.propose(proposal(3, EMPTY_NAMESPACES), verifyContext('VALID', DAPP_URL, true))
-    await flush()
-
-    expect(dapps.createSession).not.toHaveBeenCalled()
-    expect(walletKit.callsTo('rejectSession')).toEqual([
-      { id: 3, reason: expect.objectContaining({ code: 5000 }) },
     ])
-  })
 
-  test('a flagged proposal whose rejection failed is rejected again on resume, never shown', async () => {
-    const { dapps, transport, walletKit } = setup()
-
-    walletKit.failOnce('rejectSession', new Error('Relay unreachable'))
-    walletKit.propose(proposal(8, EMPTY_NAMESPACES), verifyContext('VALID', DAPP_URL, true))
-    await flush()
-    await transport.resume()
-    await flush()
-
-    expect(dapps.createSession).not.toHaveBeenCalled()
-    expect(walletKit.callsTo('rejectSession')).toEqual([
-      { id: 8, reason: expect.objectContaining({ code: 5000 }) },
-      { id: 8, reason: expect.objectContaining({ code: 5000 }) },
-    ])
-    expect(walletKit.proposals.size).toBe(0)
-  })
-
-  test('maps core refusals to SDK reasons', async () => {
-    const { dapps, walletKit } = setup()
-
-    dapps.createSession.mockImplementationOnce(async () => {
-      throw new DappAuthorizationError(4001, 'User rejected the connection request.')
-    })
-    dapps.createSession.mockImplementationOnce(async () => {
-      throw new DappAuthorizationError(5100, 'None of the requested chains are supported.')
-    })
-
-    for (const id of [4, 5]) {
-      walletKit.propose(proposal(id, EMPTY_NAMESPACES), verifyContext('VALID'))
-      await flush()
+    // The namespace lists the method, so the SDK lets the request through; the core refuses it on
+    // the chain that was not granted it.
+    handlers.wallet_invokeMethod = async () => {
+      throw rpcError(WALLET_RPC_ERROR_CODES.UNAUTHORIZED)
     }
+    walletKit.emit('session_request', {
+      ...request(7),
+      params: {
+        chainId: LIQUID_TESTNET,
+        request: { method: 'liquid_signPset', params: { pset: '' } },
+      },
+    })
+    await flush()
 
-    expect(walletKit.callsTo('rejectSession')).toEqual([
-      { id: 4, reason: expect.objectContaining({ code: 5000 }) },
-      { id: 5, reason: expect.objectContaining({ code: 5100 }) },
+    expect(walletKit.callsTo('respondSessionRequest')).toMatchObject([
+      { response: { error: { code: WALLET_RPC_ERROR_CODES.UNAUTHORIZED }, id: 7 } },
     ])
-    expect(walletKit.callsTo('approveSession')).toEqual([])
   })
 
-  test('a required namespace the grant does not cover is rejected as unsupported, not approved', async () => {
-    const { commit, dapps, walletKit } = setup()
+  test('refuses a flagged proposal without asking or saying why', async () => {
+    const { callsOf, walletKit } = setup()
+
+    walletKit.propose(proposal(1), verifyContext(true))
+    await flush()
+
+    expect(callsOf('wallet_createSession')).toEqual([])
+    expect(walletKit.callsTo('rejectSession')).toEqual([
+      { id: 1, reason: getSdkError('USER_REJECTED') },
+    ])
+  })
+
+  test.each([
+    [WALLET_RPC_ERROR_CODES.USER_REJECTED, 'USER_REJECTED'],
+    [WALLET_RPC_ERROR_CODES.UNSUPPORTED_CHAINS, 'UNSUPPORTED_CHAINS'],
+    [WALLET_RPC_ERROR_CODES.UNSUPPORTED_METHODS, 'UNSUPPORTED_METHODS'],
+    [WALLET_RPC_ERROR_CODES.UNSUPPORTED_NOTIFICATIONS, 'UNSUPPORTED_EVENTS'],
+    [WALLET_RPC_ERROR_CODES.UNAUTHORIZED, 'USER_REJECTED'],
+  ] as const)('a provider refusal %p rejects with %s', async (code, key) => {
+    const { handlers, walletKit } = setup()
+
+    handlers.wallet_createSession = async () => {
+      throw rpcError(code)
+    }
+    walletKit.propose(proposal(1), verifyContext())
+    await flush()
+
+    expect(walletKit.callsTo('rejectSession')).toEqual([{ id: 1, reason: getSdkError(key) }])
+  })
+
+  test('refuses a proposal requiring a namespace the wallet does not serve, without asking', async () => {
+    const { callsOf, walletKit } = setup()
 
     walletKit.propose(
-      proposal(9, {
-        optionalNamespaces: {
-          [LIQUID]: { events: [], methods: ['liquid_getAddresses'] },
-        },
+      proposal(1, {
+        optionalNamespaces: {},
         requiredNamespaces: {
-          eip155: { chains: ['eip155:1'], events: [], methods: ['eth_sendTransaction'] },
+          [LIQUID]: { events: [], methods: ['liquid_getAddresses'] },
+          eip155: { chains: ['eip155:1'], events: [], methods: ['eth_accounts'] },
         },
       }),
-      verifyContext('VALID'),
+      verifyContext(),
     )
     await flush()
 
-    expect(dapps.createSession.mock.calls[0]?.[0].params.requiredScopes).toEqual({
-      'eip155:1': { methods: ['eth_sendTransaction'], notifications: [] },
-    })
-    expect(walletKit.callsTo('approveSession')).toEqual([])
-    expect(commit).not.toHaveBeenCalled()
+    expect(callsOf('wallet_createSession')).toEqual([])
     expect(walletKit.callsTo('rejectSession')).toEqual([
-      { id: 9, reason: expect.objectContaining({ code: 5100 }) },
+      { id: 1, reason: getSdkError('UNSUPPORTED_NAMESPACE_KEY') },
     ])
   })
 
-  test('commits nothing when the approval fails', async () => {
-    const { commit, walletKit } = setup()
+  test('a proposal requiring only served namespaces reaches the provider', async () => {
+    const { callsOf, walletKit } = setup()
 
-    walletKit.failOnce('approveSession', new Error('Proposal expired'))
-    walletKit.propose(proposal(6, EMPTY_NAMESPACES), verifyContext('VALID'))
+    walletKit.propose(
+      proposal(1, {
+        optionalNamespaces: {},
+        requiredNamespaces: {
+          bip122: { chains: [LIQUID], events: [], methods: ['liquid_getAddresses'] },
+        },
+      }),
+      verifyContext(),
+    )
     await flush()
 
-    expect(commit).not.toHaveBeenCalled()
-    expect(walletKit.callsTo('rejectSession')).toEqual([
-      { id: 6, reason: expect.objectContaining({ code: 7000 }) },
+    expect(callsOf('wallet_createSession')).toHaveLength(1)
+    expect(walletKit.callsTo('approveSession')).toHaveLength(1)
+  })
+
+  test('passes proposer metadata without icons through unchanged', async () => {
+    const { callsOf, walletKit } = setup()
+    // Peer metadata is whatever the dApp sent; `icons` may be missing despite its type.
+    const metadata = {
+      description: '',
+      name: 'Example',
+      url: DAPP_URL,
+    } as ProposalTypes.Struct['proposer']['metadata']
+    const base = proposal(1)
+
+    walletKit.propose(
+      {
+        ...base,
+        proposer: { ...base.proposer, metadata },
+      },
+      verifyContext(),
+    )
+    await flush()
+
+    const [[, context]] = callsOf('wallet_createSession') as [[DappRequest, DappRequestContext]]
+
+    expect(context.requester?.metadata).toEqual(metadata)
+  })
+
+  test('revokes the provider session when the approval fails', async () => {
+    const { callsOf, walletKit } = setup()
+
+    walletKit.failOnce('approveSession', new Error('relay down'))
+    walletKit.propose(proposal(1), verifyContext())
+    await flush()
+
+    expect(callsOf('wallet_revokeSession').map(([dappRequest]) => dappRequest.params)).toEqual([
+      { sessionId: SESSION_ID },
     ])
   })
 
-  test('a request arriving during the approval waits for the commit', async () => {
-    const { commit, dapps, walletKit } = setup()
-    const committed = Promise.withResolvers<void>()
+  test('aborts the provider call when the proposal expires', async () => {
+    const { handlers, walletKit } = setup()
+    let signal: AbortSignal | undefined
 
-    commit.mockImplementationOnce(() => committed.promise)
-    walletKit.propose(proposal(7, EMPTY_NAMESPACES), verifyContext('VALID'))
+    handlers.wallet_createSession = (_request, context) => {
+      signal = context?.signal
+
+      return untilAborted(signal)
+    }
+    walletKit.propose(proposal(1), verifyContext())
     await flush()
-    walletKit.emit('session_request', request(70))
+    walletKit.emit('proposal_expire', { id: 1 })
     await flush()
 
-    expect(dapps.invokeMethod).not.toHaveBeenCalled()
-
-    committed.resolve()
-    await flush()
-
-    expect(dapps.invokeMethod).toHaveBeenCalledTimes(1)
+    expect(signal?.aborted).toBe(true)
+    expect(walletKit.callsTo('rejectSession')).toEqual([])
   })
 })
 
 describe('session requests', () => {
-  test('answers with the core result', async () => {
-    const { dapps, walletKit } = setup()
+  const ready = () => setup({ sessions: { 'topic-1': sessionStruct('topic-1', NOW_SECONDS) } })
 
-    walletKit.sessions['topic-1'] = sessionStruct('topic-1', NOW / 1000 + 7 * DAY_SECONDS)
-    walletKit.emit('session_request', request(10))
+  test('invokes the method on the session named by the topic and unwraps the result', async () => {
+    const { callsOf, walletKit } = ready()
+
+    walletKit.emit('session_request', request(7))
     await flush()
 
-    expect(dapps.invokeMethod.mock.calls[0]?.[0]).toEqual({
-      chainId: LIQUID,
-      request: { method: 'liquid_getAddresses', params: { index: 0 } },
-      requester: { name: 'Dapp', origin: DAPP_URL, verification: 'verified' },
-      session: { id: 'topic-1', transport: WALLETCONNECT_TRANSPORT },
-    })
+    expect(callsOf('wallet_invokeMethod').map(([dappRequest]) => dappRequest.params)).toEqual([
+      {
+        chainId: LIQUID,
+        request: { method: 'liquid_getAddresses', params: { index: 0 } },
+        sessionId: SESSION_ID,
+      },
+    ])
     expect(walletKit.callsTo('respondSessionRequest')).toEqual([
-      { response: { id: 10, jsonrpc: '2.0', result: { ok: true } }, topic: 'topic-1' },
+      { response: { id: 7, jsonrpc: '2.0', result: ['lq1'] }, topic: 'topic-1' },
     ])
   })
 
-  test("passes the core's JSON-RPC error through unchanged", async () => {
-    const { dapps, errors, walletKit } = setup()
+  test('answers a method error from the envelope and a coded rejection as JSON-RPC errors', async () => {
+    const { handlers, walletKit } = ready()
 
-    dapps.invokeMethod.mockImplementationOnce(async () => {
-      throw new DappAuthorizationError(4100, 'No session.', { reason: 'expired' })
+    handlers.wallet_invokeMethod = async () => ({
+      chainId: LIQUID,
+      error: { code: 4001, message: 'User rejected' },
     })
-    walletKit.emit('session_request', request(11))
+    walletKit.emit('session_request', request(7))
+    await flush()
+    handlers.wallet_invokeMethod = async () => {
+      throw rpcError(WALLET_RPC_ERROR_CODES.UNAUTHORIZED)
+    }
+    walletKit.emit('session_request', request(8))
+    await flush()
+
+    expect(walletKit.callsTo('respondSessionRequest')).toMatchObject([
+      { response: { error: { code: 4001, message: 'User rejected' }, id: 7 } },
+      {
+        response: {
+          error: { code: WALLET_RPC_ERROR_CODES.UNAUTHORIZED, message: 'refused' },
+          id: 8,
+        },
+      },
+    ])
+  })
+
+  test('hides unexpected failures behind an internal error and logs them', async () => {
+    const { errors, handlers, walletKit } = ready()
+    const failure = new Error('database closed')
+
+    handlers.wallet_invokeMethod = async () => {
+      throw failure
+    }
+    walletKit.emit('session_request', request(7))
     await flush()
 
     expect(walletKit.callsTo('respondSessionRequest')).toEqual([
       {
-        response: {
-          error: { code: 4100, data: { reason: 'expired' }, message: 'No session.' },
-          id: 11,
-          jsonrpc: '2.0',
+        response: { error: { code: -32603, message: 'Internal error' }, id: 7, jsonrpc: '2.0' },
+        topic: 'topic-1',
+      },
+    ])
+    expect(errors).toEqual([failure])
+  })
+
+  test('refuses a flagged request without calling the provider', async () => {
+    const { callsOf, walletKit } = ready()
+
+    walletKit.emit('session_request', request(7, verifyContext(true)))
+    await flush()
+
+    expect(callsOf('wallet_invokeMethod')).toEqual([])
+    expect(walletKit.callsTo('respondSessionRequest')).toMatchObject([
+      { response: { error: getSdkError('USER_REJECTED'), id: 7 } },
+    ])
+  })
+
+  test('retries only the respond when the SDK emits a request again', async () => {
+    const { callsOf, walletKit } = ready()
+
+    walletKit.failOnce('respondSessionRequest', new Error('offline'))
+    walletKit.emit('session_request', request(7))
+    await flush()
+    walletKit.emit('session_request', request(7))
+    await flush()
+
+    expect(callsOf('wallet_invokeMethod')).toHaveLength(1)
+    expect(walletKit.callsTo('respondSessionRequest')).toHaveLength(2)
+  })
+
+  test('aborts the provider call when the request expires and answers nothing', async () => {
+    const { handlers, walletKit } = ready()
+    let signal: AbortSignal | undefined
+
+    handlers.wallet_invokeMethod = (_request, context) => {
+      signal = context?.signal
+
+      return untilAborted(signal)
+    }
+    walletKit.emit('session_request', request(7))
+    await flush()
+    walletKit.emit('session_request_expire', { id: 7 })
+    await flush()
+
+    expect(signal?.aborted).toBe(true)
+    expect(walletKit.callsTo('respondSessionRequest')).toEqual([])
+  })
+
+  test('the session id survives a restart through the SDK session store', async () => {
+    const { callsOf, transport, walletKit } = setup()
+
+    walletKit.propose(proposal(1), verifyContext())
+    await flush()
+    transport.stop()
+
+    const restarted = setup({ sessions: walletKit.sessions })
+
+    restarted.walletKit.emit('session_request', request(7))
+    await flush()
+
+    expect(callsOf('wallet_invokeMethod')).toEqual([])
+    expect(
+      restarted.callsOf('wallet_invokeMethod').map(([dappRequest]) => dappRequest.params),
+    ).toMatchObject([{ sessionId: SESSION_ID }])
+  })
+})
+
+describe('session changes', () => {
+  const ready = () => setup({ sessions: { 'topic-1': sessionStruct('topic-1', NOW_SECONDS) } })
+
+  test('a dApp deleting the session revokes it, even after the SDK dropped it', async () => {
+    const { callsOf, walletKit } = ready()
+
+    walletKit.sessions = {}
+    walletKit.emit('session_delete', { id: 1, topic: 'topic-1' })
+    await flush()
+
+    expect(callsOf('wallet_revokeSession').map(([dappRequest]) => dappRequest.params)).toEqual([
+      { sessionId: SESSION_ID },
+    ])
+  })
+
+  test('wallet_notify becomes a session event on its chain', async () => {
+    const { notify, walletKit } = ready()
+
+    notify({
+      method: 'wallet_notify',
+      params: {
+        notification: { method: 'accountsChanged', params: [ACCOUNT] },
+        scope: LIQUID,
+        sessionId: SESSION_ID,
+      },
+    })
+    await flush()
+
+    expect(walletKit.callsTo('emitSessionEvent')).toEqual([
+      { chainId: LIQUID, event: { data: [ACCOUNT], name: 'accountsChanged' }, topic: 'topic-1' },
+    ])
+  })
+
+  test('wallet_sessionChanged updates the namespaces, or disconnects when empty', async () => {
+    const { notify, walletKit } = ready()
+
+    notify({
+      method: 'wallet_sessionChanged',
+      params: { sessionId: SESSION_ID, sessionScopes: GRANTED_SCOPES },
+    })
+    notify({
+      method: 'wallet_sessionChanged',
+      params: { sessionId: SESSION_ID, sessionScopes: {} },
+    })
+    await flush()
+
+    expect(walletKit.callsTo('updateSession')).toEqual([
+      {
+        namespaces: {
+          bip122: {
+            accounts: [ACCOUNT],
+            chains: [LIQUID],
+            events: ['accountsChanged'],
+            methods: ['liquid_getAddresses'],
+          },
         },
         topic: 'topic-1',
       },
     ])
-    expect(errors).toEqual([])
-  })
-
-  test('answers an unexpected failure with -32603 and logs it without leaking it', async () => {
-    const { dapps, errors, walletKit } = setup()
-    const failure = new Error('ENOENT /private/vault.db')
-
-    dapps.invokeMethod.mockImplementationOnce(async () => {
-      throw failure
-    })
-    walletKit.emit('session_request', request(12))
-    await flush()
-
-    const [answer] = walletKit.callsTo('respondSessionRequest')
-
-    expect(answer).toEqual({
-      response: { error: { code: -32603, message: 'Internal error' }, id: 12, jsonrpc: '2.0' },
-      topic: 'topic-1',
-    })
-    expect(JSON.stringify(answer)).not.toContain('vault')
-    expect(errors).toEqual([failure])
-  })
-
-  test('refuses a request from a site flagged as a scam', async () => {
-    const { dapps, walletKit } = setup()
-
-    walletKit.emit('session_request', request(13, verifyContext('VALID', DAPP_URL, true)))
-    await flush()
-
-    expect(dapps.invokeMethod).not.toHaveBeenCalled()
-    expect(walletKit.callsTo('respondSessionRequest')).toEqual([
-      {
-        response: { error: expect.objectContaining({ code: 4100 }), id: 13, jsonrpc: '2.0' },
-        topic: 'topic-1',
-      },
+    expect(walletKit.callsTo('disconnectSession')).toEqual([
+      { reason: getSdkError('USER_DISCONNECTED'), topic: 'topic-1' },
     ])
-  })
-
-  test('a request whose respond failed is answered again with the stored answer, not run twice', async () => {
-    const { dapps, transport, walletKit } = setup()
-
-    walletKit.failOnce('respondSessionRequest', new Error('Relay unreachable'))
-    walletKit.pendingRequests = [request(14)]
-    walletKit.emit('session_request', request(14))
-    await flush()
-    await transport.resume()
-    await flush()
-
-    const answer = {
-      response: { id: 14, jsonrpc: '2.0', result: { ok: true } },
-      topic: 'topic-1',
-    }
-
-    expect(dapps.invokeMethod).toHaveBeenCalledTimes(1)
-    expect(walletKit.callsTo('respondSessionRequest')).toEqual([answer, answer])
-    expect(walletKit.pendingRequests).toEqual([])
-  })
-})
-
-describe('dApp and core session changes', () => {
-  test('a session the dApp ended is revoked in the core', async () => {
-    const { dapps, walletKit } = setup()
-
-    walletKit.emit('session_delete', { id: 1, topic: 'topic-1' })
-    await flush()
-
-    expect(dapps.revokeSession.mock.calls).toEqual([
-      [{ session: { id: 'topic-1', transport: WALLETCONNECT_TRANSPORT } }],
-    ])
-  })
-
-  test('core notices become session events, updates and disconnects', async () => {
-    const { dapps, notify, walletKit } = setup()
-    const session = { id: 'topic-1', transport: WALLETCONNECT_TRANSPORT }
-
-    notify({ chainId: LIQUID, data: ['a'], name: 'accountsChanged', session, type: 'event' })
-    notify({ session, type: 'scopesChanged' })
-    notify({ session: { id: 'other', transport: 'injected' }, type: 'ended' })
-    await flush()
-
-    expect(walletKit.callsTo('emitSessionEvent')).toEqual([
-      { chainId: LIQUID, event: { data: ['a'], name: 'accountsChanged' }, topic: 'topic-1' },
-    ])
-    expect(walletKit.callsTo('updateSession')).toEqual([
-      {
-        namespaces: expect.objectContaining({
-          [LIQUID]: expect.objectContaining({ chains: [LIQUID] }),
-        }),
-        topic: 'topic-1',
-      },
-    ])
-    expect(walletKit.callsTo('disconnectSession')).toEqual([])
-
-    dapps.getSession.mockImplementationOnce(async () => null)
-    notify({ session, type: 'scopesChanged' })
-    notify({ session: { id: 'topic-2', transport: WALLETCONNECT_TRANSPORT }, type: 'ended' })
-    await flush()
-
-    // Sessions do not wait for each other, so their disconnects may come in either order.
-    const disconnects = walletKit.callsTo('disconnectSession')
-
-    expect(disconnects).toHaveLength(2)
-    expect(disconnects).toContainEqual({
-      reason: expect.objectContaining({ code: 6000 }),
-      topic: 'topic-1',
-    })
-    expect(disconnects).toContainEqual({
-      reason: expect.objectContaining({ code: 6000 }),
-      topic: 'topic-2',
-    })
-  })
-
-  test('stop unsubscribes from WalletKit and the core', async () => {
-    const { dapps, noticeListeners, transport, walletKit } = setup()
-
-    transport.stop()
-    walletKit.emit('session_request', request(20))
-    await flush()
-
-    expect(dapps.invokeMethod).not.toHaveBeenCalled()
-    expect(noticeListeners.size).toBe(0)
   })
 })
 
 describe('resume', () => {
-  test('reconciles both ways and extends sessions close to expiry', async () => {
-    const { dapps, transport, walletKit } = setup()
-    const live = (id: string) => ({
-      expiresAt: GRANT.expiresAt,
-      session: { id, transport: WALLETCONNECT_TRANSPORT },
+  test('disconnects sessions the provider does not know and revokes ones WalletKit lost', async () => {
+    const { callsOf, listSessions, transport, walletKit } = setup({
+      sessions: {
+        legacy: sessionStruct('legacy', NOW_SECONDS + SESSION_EXPIRY, null),
+        stale: sessionStruct('stale', NOW_SECONDS + SESSION_EXPIRY, 'session-gone'),
+      },
     })
-
-    walletKit.sessions = {
-      ending: sessionStruct('ending', NOW / 1000 + 6 * DAY_SECONDS - 60),
-      fresh: sessionStruct('fresh', NOW / 1000 + 6 * DAY_SECONDS + 60),
-      orphan: sessionStruct('orphan', NOW / 1000 + 7 * DAY_SECONDS),
-    }
-    dapps.listSessions.mockImplementationOnce(async () => [
-      live('ending'),
-      live('fresh'),
-      live('lost'),
-    ])
 
     await transport.resume()
 
+    expect(listSessions).toHaveBeenCalled()
     expect(walletKit.callsTo('disconnectSession')).toEqual([
-      { reason: expect.objectContaining({ code: 6000 }), topic: 'orphan' },
+      { reason: getSdkError('USER_DISCONNECTED'), topic: 'legacy' },
+      { reason: getSdkError('USER_DISCONNECTED'), topic: 'stale' },
     ])
-    expect(walletKit.callsTo('extendSession')).toEqual([{ topic: 'ending' }])
-    expect(dapps.revokeSession.mock.calls).toEqual([
-      [{ session: { id: 'lost', transport: WALLETCONNECT_TRANSPORT } }],
+    expect(callsOf('wallet_revokeSession').map(([dappRequest]) => dappRequest.params)).toEqual([
+      { sessionId: SESSION_ID },
     ])
   })
 
-  test('handles a pending request once, however often it is seen', async () => {
-    const { dapps, transport, walletKit } = setup()
-    const answer = Promise.withResolvers<unknown>()
-
-    dapps.invokeMethod.mockImplementationOnce(() => answer.promise)
-    walletKit.pendingRequests = [request(30)]
-    walletKit.emit('session_request', request(30))
-    await transport.resume()
-    await transport.resume()
-    answer.resolve('done')
-    await flush()
-
-    expect(dapps.invokeMethod).toHaveBeenCalledTimes(1)
-    expect(walletKit.callsTo('respondSessionRequest')).toHaveLength(1)
-  })
-
-  test('handles pending proposals the SDK did not re-emit', async () => {
-    const { dapps, transport, walletKit } = setup()
-
-    walletKit.proposals.set(
-      40,
-      proposal(40, {
-        optionalNamespaces: {},
-        requiredNamespaces: { [LIQUID]: { events: [], methods: ['liquid_getAddresses'] } },
-      }),
-    )
-    await transport.resume()
-    await flush()
-
-    expect(dapps.createSession.mock.calls[0]?.[0].requester).toMatchObject({
-      origin: DAPP_URL,
-      verification: 'unverified',
+  test('extends a session once less than the SDK lifetime minus a day is left', async () => {
+    const threshold = SESSION_EXPIRY - ONE_DAY
+    const fresh = setup({
+      sessions: { 'topic-1': sessionStruct('topic-1', NOW_SECONDS + threshold) },
     })
+    const aging = setup({
+      sessions: { 'topic-1': sessionStruct('topic-1', NOW_SECONDS + threshold - 1) },
+    })
+
+    await fresh.transport.resume()
+    await aging.transport.resume()
+
+    expect(fresh.walletKit.callsTo('extendSession')).toEqual([])
+    expect(aging.walletKit.callsTo('extendSession')).toEqual([{ topic: 'topic-1' }])
   })
 
-  test('while locked it leaves sessions and proposals alone but hands requests to the core', async () => {
-    const { dapps, transport, walletKit } = setup({ unlocked: false })
+  test('does not reconcile while locked', async () => {
+    const { listSessions, transport } = setup({ unlocked: false })
 
-    walletKit.proposals.set(50, proposal(50, EMPTY_NAMESPACES))
-    walletKit.pendingRequests = [request(51)]
+    await transport.resume()
+
+    expect(listSessions).not.toHaveBeenCalled()
+  })
+
+  test('handles restored proposals as unverified and still refuses flagged ones', async () => {
+    const { callsOf, transport, walletKit } = setup()
+
+    walletKit.failOnce('rejectSession', new Error('offline'))
+    walletKit.propose(proposal(1), verifyContext(true))
+    await flush()
+    walletKit.proposals.set(2, proposal(2))
     await transport.resume()
     await flush()
 
-    expect(dapps.listSessions).not.toHaveBeenCalled()
-    expect(dapps.createSession).not.toHaveBeenCalled()
-    expect(dapps.invokeMethod).toHaveBeenCalledTimes(1)
+    expect(walletKit.callsTo('rejectSession')).toMatchObject([{ id: 1 }, { id: 1 }])
+    const [[, context]] = callsOf('wallet_createSession') as [[DappRequest, DappRequestContext]]
+
+    expect(context.requester?.verified).toEqual({ origin: '', validation: 'UNKNOWN' })
+    expect(callsOf('wallet_createSession')).toHaveLength(1)
   })
 })

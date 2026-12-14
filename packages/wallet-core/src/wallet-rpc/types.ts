@@ -44,4 +44,6 @@ export type WalletRpcMethodMap<Context> = Record<string, WalletRpcMethodHandler<
 export type WalletRpcDispatcher<Context> = {
   dispatch: (request: WalletRpcRequest, context: Context) => Promise<unknown>
   methods: string[]
+  /** The methods that share data without signing or spending; only these may run without asking. */
+  readMethods: string[]
 }

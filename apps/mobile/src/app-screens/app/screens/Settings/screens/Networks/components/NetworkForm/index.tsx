@@ -2,9 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   createCustomLiquidChainRecord,
   isBuiltInLiquidChainId,
+  isChainSettingsError,
   LIQUID_CHAIN_BACKENDS,
   LIQUID_NETWORK_KINDS,
   type LiquidChainRecord,
+  parseLiquidChainDraft,
   parseLiquidChainRecord,
 } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
@@ -12,6 +14,7 @@ import { router } from 'expo-router'
 import {
   Accordion,
   Alert,
+  Button,
   ControlField,
   Description,
   FieldError,
@@ -64,12 +67,14 @@ export function NetworkForm({ chain }: Props) {
   const addChain = useMutation(walletMutations.addChain())
   const updateChain = useMutation(walletMutations.updateChain())
   const removeChain = useMutation(walletMutations.removeChain())
-  // A new network gets its id and default settings once, as the extension's draft did.
-  const [base] = useState(() => chain ?? createCustomLiquidChainRecord(globalThis.crypto, ''))
+  // A new network starts from the default settings once; adding reads its id from its backend.
+  const [base] = useState(() => chain ?? createCustomLiquidChainRecord(''))
   const [openSection, setOpenSection] = useState<string | undefined>()
+  // The network the wallet already has when adding found the backend serves one of its own.
+  const [existingChainId, setExistingChainId] = useState<string | undefined>()
 
   const isEditing = chain !== undefined
-  const isRemovable = isEditing && !isBuiltInLiquidChainId(base.id)
+  const isRemovable = isEditing && !isBuiltInLiquidChainId(chain.id)
 
   const formSchema = useMemo(
     () => (isEditing ? networkFormSchemaOf(t) : addNetworkFormSchemaOf(t)),
@@ -99,12 +104,13 @@ export function NetworkForm({ chain }: Props) {
 
   const onSubmit = handleSubmit(
     async values => {
+      setExistingChainId(undefined)
+
       // The form's rules cover the core's chain model; its own check stays the final word.
       const record = (() => {
         try {
-          return parseLiquidChainRecord({
+          const draft = {
             chainGroupId: base.chainGroupId,
-            id: base.id,
             name: values.name,
             settings: {
               network: values.network,
@@ -121,7 +127,11 @@ export function NetworkForm({ chain }: Props) {
               },
               ...(values.explorerUrl ? { explorerUrl: values.explorerUrl } : {}),
             },
-          })
+          }
+
+          return chain === undefined
+            ? { draft: parseLiquidChainDraft(draft) }
+            : { chain: parseLiquidChainRecord({ ...draft, id: chain.id }) }
         } catch (error) {
           log.error('The network form built a record the chain model rejects', error)
 
@@ -135,16 +145,36 @@ export function NetworkForm({ chain }: Props) {
         return
       }
 
-      // The core's refusals (an unknown or duplicate network) carry no code and cannot follow
-      // from this form, so the user gets a localized message and the mutation cache records them.
+      // The core reads which network the backend serves before it stores anything; what it finds
+      // is a `ChainSettingsError` shown where it belongs. Other refusals cannot follow from this
+      // form, so the user gets a general message and the mutation cache records them.
       try {
-        if (isEditing) {
-          await updateChain.mutateAsync({ chain: record })
-          void emitter.emit('success', { message: t('{{name}} saved', { name: record.name }) })
-        } else {
-          await addChain.mutateAsync({ chain: record })
+        if (record.chain) {
+          await updateChain.mutateAsync({ chain: record.chain })
+          void emitter.emit('success', {
+            message: t('{{name}} saved', { name: record.chain.name }),
+          })
+        } else if (record.draft) {
+          await addChain.mutateAsync({ chain: record.draft })
         }
-      } catch {
+      } catch (error) {
+        if (isChainSettingsError(error, 'chain-exists')) {
+          setExistingChainId(error.chainId)
+          setError('root', { message: t('This network already exists. Edit it instead.') })
+
+          return
+        }
+        if (isChainSettingsError(error, 'chain-mismatch')) {
+          setError('backendUrl', { message: t('This backend serves a different network.') })
+
+          return
+        }
+        if (isChainSettingsError(error, 'backend-unreachable')) {
+          setError('backendUrl', { message: t("Couldn't reach this backend.") })
+
+          return
+        }
+
         void emitter.emit('error', {
           message: isEditing
             ? t("Couldn't save the network. Try again.")
@@ -164,8 +194,11 @@ export function NetworkForm({ chain }: Props) {
 
   // The extension removes a custom network without asking; so does this page.
   const remove = async () => {
+    // Only a custom network being edited offers removal.
+    if (!isRemovable) return
+
     try {
-      await removeChain.mutateAsync({ chainId: base.id })
+      await removeChain.mutateAsync({ chainId: chain.id })
     } catch {
       void emitter.emit('error', { message: t("Couldn't remove the network. Try again.") })
 
@@ -419,6 +452,21 @@ export function NetworkForm({ chain }: Props) {
             <Alert.Indicator />
             <Alert.Content>
               <Alert.Title>{errors.root.message}</Alert.Title>
+              {existingChainId !== undefined && (
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  className='mt-2 self-start'
+                  onPress={() =>
+                    router.replace({
+                      pathname: '/settings/networks/[chainId]',
+                      params: { chainId: existingChainId },
+                    })
+                  }
+                >
+                  {t('Edit network')}
+                </Button>
+              )}
             </Alert.Content>
           </Alert>
         )}

@@ -76,6 +76,7 @@ export const getLiquidBalance = createWalletMethod<
   },
   id: LIQUID_WALLET_RPC_METHODS.GET_BALANCE,
   parse: parseLiquidGetBalanceParams,
+  read: true,
   review: async ({ context, params }) => {
     const account = await resolveDappAccount(context)
 

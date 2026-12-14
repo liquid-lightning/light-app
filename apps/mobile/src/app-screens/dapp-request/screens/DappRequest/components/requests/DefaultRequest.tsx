@@ -21,7 +21,8 @@ export function DefaultRequest({ id, request }: Props) {
   const respond = useRespond(id)
   const readCopy = useReadRequestCopy()(request)
   const { confirmPhrase } = request
-  const title = readCopy?.title ?? request.title
+  // The dapp core sends no title of its own; wallet methods do.
+  const title = readCopy?.title ?? request.title ?? t('Confirmation needed')
   const message = readCopy?.message ?? request.message
   const isLocal = request.requester === undefined
 

@@ -19,6 +19,7 @@
 # many GB; the xcframework and jniLibs are derived from those sources and
 # differ between machines.
 **/packages/liquid-native/rust/target/**/*
+**/packages/liquid-native/vendor/*/target/**/*
 **/packages/liquid-native/ios/liquid_native.xcframework/**/*
 **/packages/liquid-native/android/src/main/jniLibs/**/*
 **/packages/liquid-native/android/build/**/*

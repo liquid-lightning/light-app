@@ -69,7 +69,8 @@ export type LiquidAccountRuntime = {
     input: ResolveLiquidWalletAccountInput,
     value: string,
   ) => Promise<LiquidAddressCheck>
-  resolveAccountIdentifier: (input: ResolveLiquidWalletAccountInput) => Promise<string>
+  /** The account's CAIP-10 account id as dapps know it (bip122 profile). */
+  resolveDappAccountId: (input: ResolveLiquidWalletAccountInput) => Promise<string>
   resolveScanTarget: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidScanTarget>
   scanPortfolio: (target: LiquidScanTarget) => Promise<LiquidPortfolio>
   /**

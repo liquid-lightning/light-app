@@ -1,30 +1,27 @@
 import type { IWalletKit, WalletKitTypes } from '@reown/walletkit'
 import type { Logger } from '@repo/logger'
-import type {
-  DappAuthorization,
-  DappSessionNotice,
-  DappTransportSessionRef,
-  PendingDappSession,
-} from '@repo/wallet-core'
-import type { PendingRequestTypes, ProposalTypes, Verify } from '@walletconnect/types'
-import { isConformingNamespaces } from '@walletconnect/utils'
-
-import { isFlaggedScam, requesterOf } from './requester'
 import {
-  errorResponse,
-  FLAGGED_PROPOSAL_REASON,
-  flaggedRequestResponse,
-  isJsonRpcError,
+  type DappNotification,
+  type DappProvider,
+  type DappRequester,
+  WALLET_RPC_ERROR_CODES,
+  WalletRpcError,
+} from '@repo/wallet-core'
+import { CAIP_METHODS, CAIP_NOTIFICATIONS, type Caip25CreateSessionResult } from '@repo/wallet-rpc'
+import {
+  formatJsonRpcError,
+  formatJsonRpcResult,
+  getError,
+  INTERNAL_ERROR,
+  type ErrorResponse,
   type JsonRpcResponse,
-  proposalRejectionReason,
-  resultResponse,
-  SETTLEMENT_FAILED_REASON,
-  UNSUPPORTED_CHAINS_REASON,
-  USER_DISCONNECTED_REASON,
-} from './responses'
-import { toCreateSessionParams, toSessionNamespaces } from './sessionNamespaces'
+} from '@walletconnect/jsonrpc-utils'
+import { SESSION_EXPIRY } from '@walletconnect/sign-client'
+import { ONE_DAY, toMiliseconds } from '@walletconnect/time'
+import type { PendingRequestTypes, ProposalTypes, SessionTypes } from '@walletconnect/types'
+import { getSdkError, parseNamespaceKey, type SdkErrorKey } from '@walletconnect/utils'
 
-export const WALLETCONNECT_TRANSPORT = 'walletconnect'
+import { toCreateSessionParams, toSessionNamespaces } from './sessionNamespaces'
 
 /** The part of WalletKit the transport drives. */
 export type WalletKitPort = Pick<
@@ -41,71 +38,95 @@ export type WalletKitPort = Pick<
   | 'disconnectSession'
   | 'getActiveSessions'
   | 'getPendingSessionProposals'
-  | 'getPendingSessionRequests'
 >
 
 export type WalletConnectTransport = {
-  /** Subscribes to WalletKit events and core notices. Idempotent. */
+  /** Subscribes to WalletKit events and provider notifications. Idempotent. */
   start: () => void
   /** Unsubscribes everything. */
   stop: () => void
   /** Pairs with a `wc:` URI; rejects with the SDK's error unchanged. */
   pair: (uri: string) => Promise<void>
   /**
-   * After unlock and on return to foreground: reconciles WalletKit and core sessions, extends live
-   * ones, handles pending proposals and requests the SDK did not re-emit. Never rejects (logs).
+   * After unlock and on return to the foreground: reconciles WalletKit and provider sessions,
+   * extends live ones and handles pending proposals, which the SDK does not re-emit. Never rejects
+   * (logs).
    */
   resume: () => Promise<void>
 }
 
 export type CreateWalletConnectTransportInput = {
   walletKit: WalletKitPort
-  dapps: DappAuthorization
+  dapps: DappProvider
+  /** The CAIP-2 namespaces the wallet serves; a proposal requiring another one is refused. */
+  namespaces: readonly string[]
   isUnlocked: () => boolean
   logger: Logger
   clock: { now(): number }
 }
 
-/** WalletConnect sessions last 7 days; a live one is extended once less than this is left. */
-const EXTEND_WITHIN_MS = 6 * 24 * 60 * 60 * 1000
+/**
+ * The CAIP-171 session id travels in the WalletConnect session's `sessionProperties`, so the
+ * topic → session mapping survives restarts with the SDK's own store.
+ */
+const SESSION_ID_PROPERTY = 'sessionId'
 
-type ProposalInput = {
-  id: number
-  proposal: ProposalTypes.Struct
-  /** Absent for a proposal read back from the SDK store, which keeps no Verify context. */
-  verifyContext: Verify.Context | undefined
+/** A WalletConnect session is extended once less than this is left of its lifetime (ms). */
+const EXTEND_WITHIN_MS = toMiliseconds(SESSION_EXPIRY - ONE_DAY)
+
+/** Why a proposal is refused, by the provider's error code; anything else is a plain refusal. */
+const PROPOSAL_REJECTION_REASONS: Partial<Record<number, SdkErrorKey>> = {
+  [WALLET_RPC_ERROR_CODES.UNSUPPORTED_CHAINS]: 'UNSUPPORTED_CHAINS',
+  [WALLET_RPC_ERROR_CODES.UNSUPPORTED_METHODS]: 'UNSUPPORTED_METHODS',
+  [WALLET_RPC_ERROR_CODES.UNSUPPORTED_NOTIFICATIONS]: 'UNSUPPORTED_EVENTS',
 }
 
 const noop = (): void => {}
 
+function proposalRejectionReason(error: unknown): ErrorResponse {
+  const key = error instanceof WalletRpcError ? PROPOSAL_REJECTION_REASONS[error.code] : undefined
+
+  return getSdkError(key ?? 'USER_REJECTED')
+}
+
+function sessionIdOf(session: SessionTypes.Struct): string | undefined {
+  return session.sessionProperties?.[SESSION_ID_PROPERTY]
+}
+
 /**
- * Connects WalletKit to the core's dApp authorization: proposals become `createSession`, requests
- * `invokeMethod`, and the core's notices reach the dApp as session events, updates and disconnects.
- * Every proposal and request is answered; failures past that point are logged, never thrown.
+ * Maps WalletKit to the wallet's CAIP Multichain API: proposals become `wallet_createSession`,
+ * requests `wallet_invokeMethod`, deletions `wallet_revokeSession`, and `wallet_notify` /
+ * `wallet_sessionChanged` become session events, updates and disconnects. Every proposal and
+ * request is answered; failures past that point are logged, never thrown.
  */
 export function createWalletConnectTransport({
   clock,
   dapps,
   isUnlocked,
   logger,
+  namespaces,
   walletKit,
 }: CreateWalletConnectTransportInput): WalletConnectTransport {
   const log = logger.child({ module: 'walletconnect' })
-  const proposalsInFlight = new Set<number>()
-  /** Flagged proposals whose rejection has not gone through; they never reach the user. */
+  /** Running proposals and requests by id; aborted when the SDK reports them expired. */
+  const proposalsInFlight = new Map<number, AbortController>()
+  const requestsInFlight = new Map<number, AbortController>()
+  /** Flagged proposals whose rejection has not gone through; they never reach the provider. */
   const flaggedProposals = new Set<number>()
-  const requestsInFlight = new Set<number>()
   /**
-   * Answers computed but not delivered yet. A request that comes back after a failed respond gets
-   * the stored answer again instead of running its method twice.
+   * Answers computed but not delivered. When the SDK emits the request again only the respond is
+   * retried; the method never runs twice.
    */
   const unsentAnswers = new Map<number, JsonRpcResponse>()
-  const noticeQueues = new Map<string, Promise<void>>()
-  let unsubscribeNotices: (() => void) | null = null
+  /** topic → session, kept for `session_delete`, which the SDK emits after dropping the session. */
+  const sessions = new Map<string, string>()
+  /** Sessions the provider created whose WalletConnect approval is still running. */
+  const settling = new Set<string>()
+  const notificationQueues = new Map<string, Promise<void>>()
+  let unsubscribe: (() => void) | null = null
 
-  // Between `approveSession` and `commit` a WalletConnect session exists that the core does not
-  // know yet. Approvals and the reconcile snapshot run one at a time so `resume` never mistakes it
-  // for an orphan, and requests wait for running approvals so the dApp's first call finds its session.
+  // Approvals and the reconcile snapshot run one at a time, so a reconcile never sees a
+  // WalletConnect session whose provider session it did not list.
   let exclusiveTail: Promise<void> = Promise.resolve()
   const exclusive = <T>(task: () => Promise<T>): Promise<T> => {
     const run = exclusiveTail.then(task)
@@ -115,14 +136,34 @@ export function createWalletConnectTransport({
     return run
   }
 
-  const refOf = (topic: string): DappTransportSessionRef => ({
-    id: topic,
-    transport: WALLETCONNECT_TRANSPORT,
-  })
+  const remember = (session: SessionTypes.Struct): string | undefined => {
+    const sessionId = sessionIdOf(session)
+
+    if (sessionId) sessions.set(session.topic, sessionId)
+
+    return sessionId
+  }
+
+  const rebuildSessions = (): SessionTypes.Struct[] => {
+    const active = Object.values(walletKit.getActiveSessions())
+
+    sessions.clear()
+    for (const session of active) remember(session)
+
+    return active
+  }
+
+  const topicOf = (sessionId: string): string | undefined => {
+    for (const [topic, id] of sessions) if (id === sessionId) return topic
+
+    return undefined
+  }
 
   const disconnect = async (topic: string): Promise<void> => {
+    sessions.delete(topic)
+
     try {
-      await walletKit.disconnectSession({ reason: USER_DISCONNECTED_REASON, topic })
+      await walletKit.disconnectSession({ reason: getSdkError('USER_DISCONNECTED'), topic })
     } catch (error) {
       log.warn('Could not disconnect a WalletConnect session', { error, topic })
     }
@@ -136,109 +177,111 @@ export function createWalletConnectTransport({
     }
   }
 
-  const revoke = async (topic: string): Promise<void> => {
+  /** The provider uses the requester stored on the session. */
+  const revoke = async (sessionId: string): Promise<void> => {
     try {
-      await dapps.revokeSession({ session: refOf(topic) })
+      await dapps.request({ method: CAIP_METHODS.revokeSession, params: { sessionId } })
     } catch (error) {
-      log.warn('Could not revoke a dApp session', { error, topic })
+      log.warn('Could not revoke a dApp session', { error, sessionId })
     }
   }
 
-  /**
-   * Approves on WalletConnect, then stores the session under its topic; never rejects. The grant's
-   * method policy is not sent as `scopedProperties`: the SDK accepts them only under bare namespace
-   * keys and cannot update them later, and the core enforces the policy itself.
-   */
-  const settle = (proposal: ProposalTypes.Struct, pending: PendingDappSession): Promise<void> =>
-    exclusive(async () => {
-      const { id } = proposal
-      const namespaces = toSessionNamespaces(pending.sessionScopes)
-      // The core refuses unsupported required scopes before asking; this catches what is left,
-      // e.g. a required chain the user granted no account on.
-      const nonConforming = isConformingNamespaces(
-        proposal.requiredNamespaces ?? {},
-        namespaces,
-        'approve()',
-      )
+  /** Approves on WalletConnect with the provider's scopes; revokes the session if that fails. */
+  const settle = (id: number, created: Caip25CreateSessionResult): Promise<void> => {
+    const { sessionId } = created
 
-      if (nonConforming) {
-        log.warn('The approved session does not cover the required namespaces', {
-          proposalId: id,
-          reason: nonConforming.message,
+    settling.add(sessionId)
+
+    return exclusive(async () => {
+      try {
+        const session = await walletKit.approveSession({
+          id,
+          namespaces: toSessionNamespaces(created.scopes),
+          sessionProperties: { [SESSION_ID_PROPERTY]: sessionId },
         })
 
-        try {
-          await walletKit.rejectSession({ id, reason: UNSUPPORTED_CHAINS_REASON })
-        } catch (error) {
-          log.warn('Could not reject a session proposal', { error, proposalId: id })
-        }
-
-        return
-      }
-
-      let topic: string
-
-      try {
-        const session = await walletKit.approveSession({ id, namespaces })
-
-        topic = session.topic
+        remember(session)
       } catch (error) {
         log.warn('Could not approve a session proposal', { error, proposalId: id })
+        await revoke(sessionId)
 
         try {
-          await walletKit.rejectSession({ id, reason: SETTLEMENT_FAILED_REASON })
+          await walletKit.rejectSession({ id, reason: getSdkError('SESSION_SETTLEMENT_FAILED') })
         } catch (rejectError) {
-          // The proposal is usually gone already (expired, or settled before the failure).
+          // Usually gone already (expired, or settled before the failure).
           log.debug('Could not reject the proposal after a failed approval', {
             error: rejectError,
             proposalId: id,
           })
         }
-
-        return
-      }
-
-      try {
-        await pending.commit(topic)
-      } catch (error) {
-        log.error('Could not store an approved WalletConnect session', error, { topic })
-        await disconnect(topic)
+      } finally {
+        settling.delete(sessionId)
       }
     })
+  }
 
-  const handleProposal = async ({ id, proposal, verifyContext }: ProposalInput): Promise<void> => {
+  const handleProposal = async (
+    proposal: ProposalTypes.Struct,
+    verified: DappRequester['verified'],
+  ): Promise<void> => {
+    const { id } = proposal
+
     if (proposalsInFlight.has(id)) return
-    proposalsInFlight.add(id)
+
+    const controller = new AbortController()
+
+    proposalsInFlight.set(id, controller)
 
     try {
-      if (flaggedProposals.has(id) || isFlaggedScam(verifyContext)) {
+      if (flaggedProposals.has(id) || verified.isScam === true) {
+        // CAIP-25: a refusal tells the dApp nothing more.
         flaggedProposals.add(id)
         log.warn('Refused a session proposal from a flagged site', { proposalId: id })
-        await walletKit.rejectSession({ id, reason: FLAGGED_PROPOSAL_REASON })
+        await walletKit.rejectSession({ id, reason: getSdkError('USER_REJECTED') })
         flaggedProposals.delete(id)
 
         return
       }
 
-      let pending: PendingDappSession
+      const requiresUnserved = Object.keys(proposal.requiredNamespaces ?? {}).some(
+        key => !namespaces.includes(parseNamespaceKey(key)),
+      )
 
-      try {
-        pending = await dapps.createSession({
-          params: toCreateSessionParams(proposal),
-          requester: requesterOf(verifyContext, proposal.proposer.metadata),
-          transport: WALLETCONNECT_TRANSPORT,
-        })
-      } catch (error) {
-        if (!isJsonRpcError(error)) {
-          log.error('A session proposal failed', error, { proposalId: id })
-        }
-
-        await walletKit.rejectSession({ id, reason: proposalRejectionReason(error) })
+      if (requiresUnserved) {
+        // The SDK would refuse the approval after the user approved; refuse before asking.
+        await walletKit.rejectSession({ id, reason: getSdkError('UNSUPPORTED_NAMESPACE_KEY') })
 
         return
       }
 
-      await settle(proposal, pending)
+      const requester: DappRequester = { metadata: proposal.proposer.metadata, verified }
+      let created: Caip25CreateSessionResult
+
+      try {
+        created = await dapps.request(
+          { method: CAIP_METHODS.createSession, params: toCreateSessionParams(proposal) },
+          { requester, signal: controller.signal },
+        )
+      } catch (error) {
+        if (!(error instanceof WalletRpcError)) {
+          log.error('A session proposal failed', error, { proposalId: id })
+        }
+
+        if (!controller.signal.aborted) {
+          await walletKit.rejectSession({ id, reason: proposalRejectionReason(error) })
+        }
+
+        return
+      }
+
+      if (controller.signal.aborted) {
+        // The proposal expired while the user approved: nothing left to settle.
+        await revoke(created.sessionId)
+
+        return
+      }
+
+      await settle(id, created)
     } catch (error) {
       log.warn('Could not answer a session proposal', { error, proposalId: id })
     } finally {
@@ -246,39 +289,60 @@ export function createWalletConnectTransport({
     }
   }
 
-  const answerRequest = async ({
-    id,
-    params,
-    topic,
-    verifyContext,
-  }: PendingRequestTypes.Struct): Promise<JsonRpcResponse> => {
-    if (isFlaggedScam(verifyContext)) {
+  const answerRequest = async (
+    { id, params, topic, verifyContext }: PendingRequestTypes.Struct,
+    signal: AbortSignal,
+  ): Promise<JsonRpcResponse> => {
+    if (verifyContext.verified.isScam === true) {
       log.warn('Refused a session request from a flagged site', { requestId: id, topic })
 
-      return flaggedRequestResponse(id)
+      return formatJsonRpcError(id, getSdkError('USER_REJECTED'))
     }
 
-    await exclusiveTail
+    const session = walletKit.getActiveSessions()[topic]
+    const sessionId = session && remember(session)
+
+    if (!session || !sessionId) {
+      // A WalletConnect session the provider never created: it is ended like on reconcile.
+      log.warn('A session request came on a session without a session id', { requestId: id, topic })
+      await disconnect(topic)
+
+      return formatJsonRpcError(id, getSdkError('USER_DISCONNECTED'))
+    }
 
     try {
-      const result = await dapps.invokeMethod({
-        chainId: params.chainId,
-        request: { method: params.request.method, params: params.request.params },
-        requester: requesterOf(verifyContext, walletKit.getActiveSessions()[topic]?.peer.metadata),
-        session: refOf(topic),
-      })
+      const envelope = await dapps.request(
+        {
+          method: CAIP_METHODS.invokeMethod,
+          params: { chainId: params.chainId, request: params.request, sessionId },
+        },
+        {
+          requester: { metadata: session.peer.metadata, verified: verifyContext.verified },
+          signal,
+        },
+      )
 
-      return resultResponse(id, result)
+      return 'result' in envelope
+        ? formatJsonRpcResult(id, envelope.result.result ?? null)
+        : // The SDK types `data` as a string but serializes any JSON value.
+          formatJsonRpcError(id, envelope.error as ErrorResponse)
     } catch (error) {
-      if (!isJsonRpcError(error)) {
-        log.error('A session request failed', error, {
-          method: params.request.method,
-          requestId: id,
-          topic,
+      if (error instanceof WalletRpcError) {
+        return formatJsonRpcError(id, {
+          code: error.code,
+          message: error.message,
+          // The SDK types `data` as a string but serializes any JSON value.
+          ...(error.data === undefined ? {} : { data: error.data as unknown as string }),
         })
       }
 
-      return errorResponse(id, error)
+      log.error('A session request failed', error, {
+        method: params.request.method,
+        requestId: id,
+        topic,
+      })
+
+      return formatJsonRpcError(id, getError(INTERNAL_ERROR))
     }
   }
 
@@ -286,149 +350,136 @@ export function createWalletConnectTransport({
     const { id, topic } = request
 
     if (requestsInFlight.has(id)) return
-    requestsInFlight.add(id)
+
+    const controller = new AbortController()
+
+    requestsInFlight.set(id, controller)
 
     try {
       let response = unsentAnswers.get(id)
 
       if (!response) {
-        response = await answerRequest(request)
+        response = await answerRequest(request, controller.signal)
+        if (controller.signal.aborted) return
         unsentAnswers.set(id, response)
       }
 
       await walletKit.respondSessionRequest({ response, topic })
       unsentAnswers.delete(id)
     } catch (error) {
-      // Offline, or the session or request is gone. The answer stays stored: if the request comes
-      // back, only the respond is retried.
+      // Offline, or the session is gone; the answer stays stored for the SDK's next emission.
       log.warn('Could not answer a session request', { error, requestId: id, topic })
     } finally {
       requestsInFlight.delete(id)
     }
   }
 
-  const deliverNotice = async (notice: DappSessionNotice): Promise<void> => {
-    const topic = notice.session.id
-
+  const deliverNotification = async (
+    topic: string,
+    notification: DappNotification,
+  ): Promise<void> => {
     try {
-      switch (notice.type) {
-        case 'event':
-          await walletKit.emitSessionEvent({
-            chainId: notice.chainId,
-            event: { data: notice.data, name: notice.name },
-            topic,
-          })
-          break
-        case 'scopesChanged': {
-          const grant = await dapps.getSession({ session: notice.session })
+      if (notification.method === CAIP_NOTIFICATIONS.notify) {
+        const { notification: event, scope } = notification.params
 
-          if (grant) {
-            await walletKit.updateSession({
-              namespaces: toSessionNamespaces(grant.sessionScopes),
-              topic,
-            })
-          } else {
-            await disconnect(topic)
-          }
-          break
-        }
-        case 'ended':
-          await disconnect(topic)
-          break
+        await walletKit.emitSessionEvent({
+          chainId: scope,
+          event: { data: event.params, name: event.method },
+          topic,
+        })
+      } else if (Object.keys(notification.params.sessionScopes).length > 0) {
+        await walletKit.updateSession({
+          namespaces: toSessionNamespaces(notification.params.sessionScopes),
+          topic,
+        })
+      } else {
+        // CAIP-316: empty scopes are the wallet ending the session.
+        await disconnect(topic)
       }
     } catch (error) {
       log.warn('Could not tell a dApp about a session change', {
         error,
-        notice: notice.type,
+        notification: notification.method,
         topic,
       })
     }
   }
 
-  /** Notices of one session reach the dApp in order; sessions do not wait for each other. */
-  const onNotice = (notice: DappSessionNotice): void => {
-    if (notice.session.transport !== WALLETCONNECT_TRANSPORT) return
+  /** Notifications of one session reach the dApp in order; sessions do not wait for each other. */
+  const onNotification = (notification: DappNotification): void => {
+    const { sessionId } = notification.params
+    const topic = sessionId === undefined ? undefined : topicOf(sessionId)
 
-    const topic = notice.session.id
-    const next = (noticeQueues.get(topic) ?? Promise.resolve()).then(() => deliverNotice(notice))
+    if (!topic) return
 
-    noticeQueues.set(topic, next)
+    const next = (notificationQueues.get(topic) ?? Promise.resolve()).then(() =>
+      deliverNotification(topic, notification),
+    )
+
+    notificationQueues.set(topic, next)
     void next.then(() => {
-      if (noticeQueues.get(topic) === next) noticeQueues.delete(topic)
+      if (notificationQueues.get(topic) === next) notificationQueues.delete(topic)
     })
   }
 
-  const onSessionProposal = ({ id, params, verifyContext }: WalletKitTypes.SessionProposal) => {
-    void handleProposal({ id, proposal: params, verifyContext })
+  const onSessionProposal = ({ params, verifyContext }: WalletKitTypes.SessionProposal) => {
+    void handleProposal(params, verifyContext.verified)
   }
   const onSessionRequest = (request: WalletKitTypes.SessionRequest) => {
     void handleRequest(request)
   }
   const onSessionDelete = ({ topic }: WalletKitTypes.SessionDelete) => {
-    // May wait for unlock; runs on its own so other events keep flowing.
-    void revoke(topic)
+    const sessionId = sessions.get(topic)
+
+    sessions.delete(topic)
+    if (sessionId) void revoke(sessionId)
+  }
+  const onProposalExpire = ({ id }: WalletKitTypes.ProposalExpire) => {
+    proposalsInFlight.get(id)?.abort()
+    flaggedProposals.delete(id)
   }
   const onRequestExpire = ({ id }: WalletKitTypes.SessionRequestExpire) => {
+    requestsInFlight.get(id)?.abort()
     unsentAnswers.delete(id)
   }
 
   const reconcile = async (): Promise<void> => {
     const { active, live } = await exclusive(async () => {
-      const active = walletKit.getActiveSessions()
-      const listed = await dapps.listSessions({ transport: WALLETCONNECT_TRANSPORT })
+      const listed = await dapps.listSessions()
 
-      return { active, live: new Set(listed.map(({ session }) => session.id)) }
+      return { active: rebuildSessions(), live: new Set(listed.map(({ sessionId }) => sessionId)) }
     })
     const now = clock.now()
     const tasks: Promise<void>[] = []
+    const covered = new Set<string>()
 
-    for (const session of Object.values(active)) {
-      if (!live.has(session.topic)) {
+    for (const session of active) {
+      const sessionId = sessionIdOf(session)
+
+      if (!sessionId || !live.has(sessionId)) {
         tasks.push(disconnect(session.topic))
-      } else if (session.expiry * 1000 - now < EXTEND_WITHIN_MS) {
-        tasks.push(extend(session.topic))
+      } else {
+        covered.add(sessionId)
+        if (toMiliseconds(session.expiry) - now < EXTEND_WITHIN_MS)
+          tasks.push(extend(session.topic))
       }
     }
 
-    for (const topic of live) {
-      if (!Object.hasOwn(active, topic)) tasks.push(revoke(topic))
+    for (const sessionId of live) {
+      if (covered.has(sessionId) || settling.has(sessionId)) continue
+      tasks.push(revoke(sessionId))
     }
 
     await Promise.all(tasks)
   }
 
-  /** Proposals and requests the SDK holds but did not (re-)emit, e.g. after a suspend. */
-  const handlePending = (unlocked: boolean): void => {
-    const nowSeconds = clock.now() / 1000
-
-    if (unlocked) {
-      // An array at runtime, though typed as a record keyed by id.
-      const proposals = Object.values(walletKit.getPendingSessionProposals())
-      const pendingIds = new Set(proposals.map(({ id }) => id))
-
-      // A flagged proposal the SDK dropped (expired) needs no rejection any more.
-      for (const id of flaggedProposals) if (!pendingIds.has(id)) flaggedProposals.delete(id)
-
-      for (const proposal of proposals) {
-        if (proposal.expiryTimestamp <= nowSeconds) continue
-        void handleProposal({ id: proposal.id, proposal, verifyContext: undefined })
-      }
-    }
-
-    const requests = walletKit.getPendingSessionRequests()
-    const pendingIds = new Set(requests.map(({ id }) => id))
-
-    // An answer whose request the SDK dropped (expired) can never be delivered.
-    for (const id of unsentAnswers.keys()) {
-      if (!pendingIds.has(id) && !requestsInFlight.has(id)) unsentAnswers.delete(id)
-    }
-
-    // Also while locked: the core answers or waits for unlock as each method requires.
-    for (const request of requests) {
-      const expiry = request.params.request.expiryTimestamp
-
-      if (expiry !== undefined && expiry <= nowSeconds) continue
-      void handleRequest(request)
+  /** Proposals the SDK holds but does not re-emit, e.g. after a restart. */
+  const handlePendingProposals = (): void => {
+    // An array at runtime, though typed as a record keyed by id.
+    for (const proposal of Object.values(walletKit.getPendingSessionProposals())) {
+      // The SDK keeps no Verify context for them; like sign-client's `getVerifyContext` when
+      // nothing was verified, the requester is UNKNOWN with no origin.
+      void handleProposal(proposal, { origin: '', validation: 'UNKNOWN' })
     }
   }
 
@@ -438,9 +489,7 @@ export function createWalletConnectTransport({
     },
 
     async resume() {
-      const unlocked = isUnlocked()
-
-      if (unlocked) {
+      if (isUnlocked()) {
         try {
           await reconcile()
         } catch (error) {
@@ -449,31 +498,34 @@ export function createWalletConnectTransport({
       }
 
       try {
-        handlePending(unlocked)
+        handlePendingProposals()
       } catch (error) {
-        log.warn('Could not read pending WalletConnect proposals and requests', { error })
+        log.warn('Could not read pending WalletConnect proposals', { error })
       }
     },
 
     start() {
-      if (unsubscribeNotices) return
+      if (unsubscribe) return
 
+      rebuildSessions()
       walletKit.on('session_proposal', onSessionProposal)
       walletKit.on('session_request', onSessionRequest)
       walletKit.on('session_delete', onSessionDelete)
+      walletKit.on('proposal_expire', onProposalExpire)
       walletKit.on('session_request_expire', onRequestExpire)
-      unsubscribeNotices = dapps.subscribe(onNotice)
+      unsubscribe = dapps.subscribe(onNotification)
     },
 
     stop() {
-      if (!unsubscribeNotices) return
+      if (!unsubscribe) return
 
       walletKit.off('session_proposal', onSessionProposal)
       walletKit.off('session_request', onSessionRequest)
       walletKit.off('session_delete', onSessionDelete)
+      walletKit.off('proposal_expire', onProposalExpire)
       walletKit.off('session_request_expire', onRequestExpire)
-      unsubscribeNotices()
-      unsubscribeNotices = null
+      unsubscribe()
+      unsubscribe = null
     },
   }
 }

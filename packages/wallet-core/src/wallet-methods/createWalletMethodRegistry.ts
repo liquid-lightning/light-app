@@ -23,6 +23,7 @@ export function createWalletMethodRegistry<
 ): WalletMethodRegistry<TDispatchContext> {
   const runtime = createWalletMethodRuntime(logger)
   const handlers: WalletRpcMethodMap<TDispatchContext> = {}
+  const readMethods: string[] = []
 
   for (const method of methods) {
     if (!method.id) {
@@ -34,7 +35,8 @@ export function createWalletMethodRegistry<
     }
 
     handlers[method.id] = (params, context) => method(params, injectContext(context), runtime)
+    if (method.read) readMethods.push(method.id)
   }
 
-  return createWalletRpcDispatcher<TDispatchContext>(handlers)
+  return createWalletRpcDispatcher<TDispatchContext>(handlers, readMethods)
 }

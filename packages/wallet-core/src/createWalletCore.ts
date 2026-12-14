@@ -13,7 +13,7 @@ import {
 } from './chains/liquid/application/transactionLabels'
 import { createBuiltInLiquidChains } from './chains/liquid/chains/createBuiltInLiquidChains'
 import { createLiquidChainGroup } from './chains/liquid/createLiquidChainGroup'
-import { createLiquidDappFamily } from './chains/liquid/dapps/createLiquidDappFamily'
+import { createLiquidChainGroupDapps } from './chains/liquid/createLiquidChainGroupDapps'
 import { createLiquidAccounts } from './chains/liquid/services/accounts'
 import {
   createLiquidPortfolio,
@@ -25,9 +25,9 @@ import {
   type Confirmations,
   createConfirmationQueue,
 } from './confirmations/createConfirmationQueue'
-import type { DappAuthorization } from './dapps/contract'
-import { createDappAuthorization } from './dapps/createDappAuthorization'
-import { createDappFamilies } from './dapps/dappFamilies'
+import type { DappProvider } from './dapps/contract'
+import { createDappProvider } from './dapps/createDappProvider'
+import { createDappChains } from './dapps/dappChains'
 import { createDappSessions, type DappSessions } from './dapps/dappSessions'
 import { createDappSessionStore } from './dapps/dappSessionStore'
 import { createLocalRootKeyManagerState } from './key-manager/state/local-root'
@@ -91,19 +91,22 @@ export type WalletCore = {
    * shows the txid. In memory: gone after process death.
    */
   pendingTransfers: PendingTransfersStore
-  /** State changes: `accountsChanged` on unlock, lock and account edits; `chainChanged`; … */
+  /**
+   * State changes: `accountsChanged` on unlock, lock and account edits; `chainChanged`;
+   * `dappSessionsUpdated`; …
+   */
   events: Pick<WalletEvents, 'on'>
   /**
-   * The confirmation on screen for dapp requests, one at a time. Every queued and active entry
-   * is rejected when the session locks.
+   * The confirmation on screen for dapp requests, one at a time, and the dapps waiting for an
+   * unlock. Every queued and active entry is rejected when the session locks.
    */
   confirmations: Confirmations
   /**
-   * What a dapp transport calls: sessions per transport session, method calls on their chains
-   * (add/switch chain included) and the notices for them. A request other than a read waits up
-   * to 120 s for an unlock; a read while locked rejects with 4900 at once.
+   * The wallet as a CAIP Multichain API provider, for dapp transports. A request other than a
+   * read waits up to `UNLOCK_WAIT_TIMEOUT_MS` for an unlock; a read while locked rejects with
+   * 4100 at once.
    */
-  dapps: DappAuthorization
+  dapps: DappProvider
   /** Connected dapps, as the wallet's settings show and edit them. */
   dappSessions: DappSessions
 }
@@ -189,22 +192,26 @@ export function createWalletCore({
         accountModel: update(state.accountModel),
       }))
     ).accountModel
-  const families = createDappFamilies([
-    createLiquidDappFamily({
-      accounts: liquidAccounts,
-      chainGroup,
-      chainStore,
-      confirm: confirmationQueue.confirm,
-      events,
-      keyManager,
-      portfolio,
-      random: crypto,
-    }),
-  ])
+  const chains = createChainsService({ chainGroups: [chainGroup], chainStore, events })
+  const dappChains = createDappChains({
+    chainGroups: [
+      {
+        ...chainGroup,
+        dapps: createLiquidChainGroupDapps({
+          accounts: liquidAccounts,
+          chainGroup,
+          chainStore,
+          keyManager,
+          portfolio,
+        }),
+      },
+    ],
+    listChains: async () => (await chains.getState()).chains,
+  })
   const dappSessionStore = createDappSessionStore({
+    chains: dappChains,
     clock,
     events,
-    families,
     getAccountModel,
     logger,
     registry,
@@ -219,13 +226,13 @@ export function createWalletCore({
       keyManager,
       purgeAccountPortfolio: portfolio.purgeAccountPortfolio,
     }),
-    chains: createChainsService({ chainGroups: [chainGroup], chainStore, events }),
+    chains,
     confirmations: confirmationQueue.confirmations,
-    dappSessions: createDappSessions({ families, registry, sessions: dappSessionStore }),
-    dapps: createDappAuthorization({
+    dappSessions: createDappSessions({ chains: dappChains, registry, sessions: dappSessionStore }),
+    dapps: createDappProvider({
+      chains: dappChains,
       clock,
       confirm: confirmationQueue.confirm,
-      families,
       registry,
       sessions: dappSessionStore,
       waitForUnlock: confirmationQueue.waitForUnlock,

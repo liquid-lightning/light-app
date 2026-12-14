@@ -1,5 +1,4 @@
 import type { Clock, Http, Logger } from '../../../../../ports'
-import { fetchWithTimeout } from '../../../../../shared/fetchWithTimeout'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcResourceUnavailableError,
@@ -7,6 +6,7 @@ import {
 import type { LiquidWalletAccount } from '../../../application/backends/LiquidWalletBackend'
 import type { SignedHold, TransactionNote } from '../../../application/signedHold'
 import type { LiquidChainBackend, LiquidChainRecord } from '../../../chains/LiquidChainRecord'
+import { fetchLiquidBackend } from '../../esplora/fetchLiquidBackend'
 import { getLwkImplementation } from './getLwkImplementation'
 
 // Long past an indexer's lag; a transaction never broadcast or dropped stops hiding its coins after this.
@@ -191,19 +191,8 @@ export class SentTransactions {
   }
 
   async #isKnown(backend: LiquidChainBackend, txid: string): Promise<boolean> {
-    const url = `${backend.url.replace(/\/+$/, '')}/tx/${txid}`
-    const init: RequestInit = {
-      headers: Object.fromEntries(
-        (backend.headers ?? []).filter(({ name }) => name).map(({ name, value }) => [name, value]),
-      ),
-    }
-    const { fetch } = this.#deps.http
-
     try {
-      const response =
-        backend.timeout === undefined
-          ? await fetch(url, init)
-          : await fetchWithTimeout(fetch, url, backend.timeout * 1000, init)
+      const response = await fetchLiquidBackend(this.#deps.http, backend, `/tx/${txid}`)
 
       return response.ok
     } catch {

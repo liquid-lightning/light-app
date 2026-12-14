@@ -1,13 +1,32 @@
 import { isRecord } from '../shared/guards'
 
+/**
+ * The one table of codes the wallet answers with, to dapps and to its own callers: JSON-RPC 2.0,
+ * EIP-1193 provider errors, CAIP-25 session errors and the CAIP-285 / CAIP-312 generic failure.
+ */
 export const WALLET_RPC_ERROR_CODES = {
   APPLICATION_ERROR: -32000,
   INTERNAL_ERROR: -32603,
   INVALID_PARAMS: -32602,
   METHOD_NOT_FOUND: -32601,
   RESOURCE_UNAVAILABLE: -32002,
+  /** CAIP-285 / CAIP-312 "Unknown error": an unknown or missing session, told apart from nothing. */
+  UNKNOWN_ERROR: 0,
+  /** EIP-1193 "User Rejected Request". */
+  USER_REJECTED: 4001,
+  /** EIP-1193 "Unauthorized": not authorized by the session, or the wallet is locked. */
   UNAUTHORIZED: 4100,
+  /** EIP-1193 "Unsupported Method". */
+  UNSUPPORTED_METHOD: 4200,
+  /** CAIP-25 "Requested networks are not supported". */
+  UNSUPPORTED_CHAINS: 5100,
+  /** CAIP-25 "Requested methods are not supported". */
+  UNSUPPORTED_METHODS: 5101,
+  /** CAIP-25 "Requested notifications are not supported". */
+  UNSUPPORTED_NOTIFICATIONS: 5102,
 } as const
+
+export const WALLET_LOCKED_MESSAGE = 'Wallet is locked. Open the wallet and unlock it, then retry.'
 
 export const WALLET_RPC_ERROR_REASONS = {
   ACCOUNT_MISMATCH: 'account_mismatch',
@@ -39,6 +58,7 @@ export const WALLET_RPC_ERROR_REASONS = {
   UNSUPPORTED_MEMO: 'unsupported_memo',
   UNSUPPORTED_MESSAGE_SIGNING_PROTOCOL: 'unsupported_message_signing_protocol',
   UNSUPPORTED_METHOD: 'unsupported_method',
+  UNKNOWN_SESSION: 'unknown_session',
   USER_REJECTED: 'user_rejected',
   WALLET_DESCRIPTOR_READ_FAILED: 'wallet_descriptor_read_failed',
   WALLET_DERIVATION_FAILED: 'wallet_derivation_failed',
@@ -143,7 +163,7 @@ export class WalletRpcUnauthorizedError extends WalletRpcError {
 export class WalletRpcUnsupportedMethodError extends WalletRpcError {
   constructor(method: string, reason?: string) {
     super(
-      WALLET_RPC_ERROR_CODES.METHOD_NOT_FOUND,
+      WALLET_RPC_ERROR_CODES.UNSUPPORTED_METHOD,
       reason ?? `Unsupported method: ${method}`,
       WALLET_RPC_ERROR_REASONS.UNSUPPORTED_METHOD,
       {
@@ -156,7 +176,7 @@ export class WalletRpcUnsupportedMethodError extends WalletRpcError {
 
 export class WalletRpcUserRejectedError extends WalletRpcError {
   constructor(message = 'User rejected the request.') {
-    super(WALLET_RPC_ERROR_CODES.APPLICATION_ERROR, message, WALLET_RPC_ERROR_REASONS.USER_REJECTED)
+    super(WALLET_RPC_ERROR_CODES.USER_REJECTED, message, WALLET_RPC_ERROR_REASONS.USER_REJECTED)
     this.name = 'WalletRpcUserRejectedError'
   }
 }

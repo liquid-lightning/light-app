@@ -125,9 +125,8 @@ function removeAccountGroupQueries(accountGroupIds: readonly AccountGroupId[]) {
 }
 
 export const walletQueries = {
-  // Accounts and networks change only through core events (including
-  // `chainsUpdated` when a dapp adds a network) and this module's mutations,
-  // which keep the cache current.
+  // Accounts and networks change only through core events and this module's
+  // mutations, which keep the cache current.
   accounts: () =>
     queryOptions({
       queryKey: walletKeys.accounts(),
@@ -293,10 +292,10 @@ export const walletMutations = {
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'add-chain'] as const,
       mutationFn: (input: AddChainInput) => walletCore.chains.addChain(input),
-      onSuccess: state => {
+      onSuccess: ({ chains }) => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
-        queryClient.setQueryData(walletQueries.chains().queryKey, state)
+        queryClient.setQueryData(walletQueries.chains().queryKey, chains)
       },
     }),
   updateChain: () =>
@@ -385,7 +384,7 @@ export const walletMutations = {
       },
     }),
   // Disconnecting or changing a policy emits `accountsChanged` or
-  // `wallet_sessionChanged`, which refetch the list too; settling refetches it
+  // `dappSessionsUpdated`, which refetch the list too; settling refetches it
   // however the change ended.
   revokeDappSession: () =>
     mutationOptions({
@@ -420,15 +419,10 @@ walletCore.events.on('accountsChanged', () => {
   void queryClient.invalidateQueries({ queryKey: walletKeys.accounts() })
   void queryClient.invalidateQueries({ queryKey: walletKeys.dappSessions() })
 })
-walletCore.events.on('wallet_sessionChanged', () => {
+walletCore.events.on('dappSessionsUpdated', () => {
   void invalidateDappSessions()
 })
 walletCore.events.on('chainChanged', () => {
-  void queryClient.invalidateQueries({ queryKey: walletKeys.chains() })
-})
-walletCore.events.on('chainsUpdated', () => {
-  if (!walletCore.session.getStatus().isUnlocked) return
-
   void queryClient.invalidateQueries({ queryKey: walletKeys.chains() })
 })
 // Results that land after a lock must not write the locked wallet's data back.

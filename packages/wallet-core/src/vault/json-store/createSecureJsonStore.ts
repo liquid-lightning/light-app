@@ -46,7 +46,7 @@ export function createSecureJsonStore<TValue>(
   }
 
   function decode(rawValue: string): TValue {
-    return input.parse(input.migrate(JSON.parse(rawValue) as unknown))
+    return input.parse(JSON.parse(rawValue) as unknown)
   }
 
   function enqueue<TResult>(task: () => Promise<TResult>): Promise<TResult> {

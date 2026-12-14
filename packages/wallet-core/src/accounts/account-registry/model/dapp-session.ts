@@ -1,25 +1,19 @@
-import type { DappVerification } from '../../../dapps/contract'
+import type { DappRequester } from '../../../dapps/contract'
 import type { AccountGroupId, ChainId, DappSessionId } from './identifiers'
 import type { TimestampMs } from './time'
 
-/** What a session may do on one chain. */
+/** What a session may do on one chain (a CAIP-217 scope object, as the wallet keeps it). */
 export type DappSessionChainScope = {
-  /** The chain family that serves the chain. */
-  familyId: string
-  /** Per granted method: whether it runs without asking (pre-approvable reads only). */
+  /** Per authorized method: whether it runs without asking (a pre-approved read). */
   methods: Record<string, boolean>
-  events: string[]
+  notifications: string[]
 }
 
-/** One dapp session of one transport (a WalletConnect topic). */
+/** One CAIP-25 session; its `id` is the CAIP-171 `sessionId` the dapp holds. */
 export type DappSessionRecord = {
   id: DappSessionId
-  transport: string
-  transportSessionId: string
-  origin: string
-  verification: DappVerification
-  name?: string
-  iconUrl?: string
+  /** Who created the session; its requests are shown as this requester's. */
+  requester: DappRequester
   accountGroupIds: AccountGroupId[]
   scopes: Record<ChainId, DappSessionChainScope>
   createdAt: TimestampMs

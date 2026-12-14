@@ -29,9 +29,14 @@ export type {
   LiquidWalletDescriptorEntry,
 } from '@repo/wallet-rpc'
 
+/** EIP-1193 events, as Jetty sends them on Liquid chains. */
+export const LIQUID_ACCOUNTS_CHANGED_EVENT = 'accountsChanged'
+export const LIQUID_CHAIN_CHANGED_EVENT = 'chainChanged'
+
+/** The notifications a dapp may hold on a Liquid chain. */
 export const LIQUID_WALLET_EVENTS = [
-  'accountsChanged',
-  'chainChanged',
+  LIQUID_ACCOUNTS_CHANGED_EVENT,
+  LIQUID_CHAIN_CHANGED_EVENT,
   LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT,
 ] as const
 

@@ -1,16 +1,19 @@
-import { LIQUID_DAPP_FAMILY_ID, type LiquidDappMethodId } from '@repo/wallet-core'
+import { LIQUID_CHAIN_GROUP_ID, type LiquidWalletRpcMethod } from '@repo/wallet-core'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 type MethodCopy = { label: string; description: string }
 
-type FamilyCopy<MethodId extends string> = { name: string; methods: Record<MethodId, MethodCopy> }
+type ChainGroupCopy<MethodId extends string> = {
+  name: string
+  methods: Record<MethodId, MethodCopy>
+}
 
-// The app's copy for every method of every dApp chain family, with static keys
-// so i18n typing and lint can see them. `satisfies` fails when a family adds a
+// The app's copy for every wallet method of every chain group, with static keys
+// so i18n typing and lint can see them. `satisfies` fails when a group adds a
 // method without copy here.
-const familyCopy = (t: TFunction) => ({
-  [LIQUID_DAPP_FAMILY_ID]: {
+const chainGroupCopy = (t: TFunction) => ({
+  [LIQUID_CHAIN_GROUP_ID]: {
     // A brand name, the same in every language.
     name: 'Liquid',
     methods: {
@@ -58,35 +61,28 @@ const familyCopy = (t: TFunction) => ({
         label: t('Process confidential transactions'),
         description: t("Unblind confidential transactions with this account's blinding keys."),
       },
-      wallet_addChain: {
-        label: t('Add networks'),
-        description: t('Ask to add a Liquid network to the wallet.'),
-      },
-      wallet_switchChain: {
-        label: t('Switch networks'),
-        description: t('Ask to use another network the wallet knows.'),
-      },
     },
-  } satisfies FamilyCopy<LiquidDappMethodId>,
+  } satisfies ChainGroupCopy<LiquidWalletRpcMethod>,
 })
 
 /**
- * Translates dApp chain families and their methods. An unknown family has no
+ * Translates chain groups and their wallet methods. An unknown group has no
  * name (callers show its chains' names, never the id); an unknown method has
  * no copy (callers show the method id as a machine value).
  */
 export function useWalletMethodPresentation(): {
-  familyName: (familyId: string) => string | undefined
-  method: (familyId: string, methodId: string) => MethodCopy | undefined
+  chainGroupName: (chainGroupId: string) => string | undefined
+  method: (chainGroupId: string, methodId: string) => MethodCopy | undefined
 } {
   const { t } = useTranslation()
-  const copy: Record<string, FamilyCopy<string>> = familyCopy(t)
-  const family = (familyId: string) => (Object.hasOwn(copy, familyId) ? copy[familyId] : undefined)
+  const copy: Record<string, ChainGroupCopy<string>> = chainGroupCopy(t)
+  const chainGroup = (chainGroupId: string) =>
+    Object.hasOwn(copy, chainGroupId) ? copy[chainGroupId] : undefined
 
   return {
-    familyName: familyId => family(familyId)?.name,
-    method: (familyId, methodId) => {
-      const methods = family(familyId)?.methods
+    chainGroupName: chainGroupId => chainGroup(chainGroupId)?.name,
+    method: (chainGroupId, methodId) => {
+      const methods = chainGroup(chainGroupId)?.methods
 
       return methods !== undefined && Object.hasOwn(methods, methodId)
         ? methods[methodId]

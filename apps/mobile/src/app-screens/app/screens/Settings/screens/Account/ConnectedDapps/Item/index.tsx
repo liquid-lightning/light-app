@@ -10,6 +10,7 @@ import { walletMutations, walletQueries } from '@/api/modules/wallet'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
 import { SettingsMenuItem } from '@/app-screens/app/screens/Settings/components/SettingsMenuItem'
 import { useDisconnectDapp } from '@/app-screens/app/screens/Settings/screens/Account/ConnectedDapps/hooks/use-disconnect-dapp'
+import { dappHost, dappName, DappVerification } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 import { emitter } from '@/core'
 import { useAppPaddings } from '@/theme/utils'
@@ -94,11 +95,13 @@ function ConnectedDappItemContent({ group, dapps, sessionId }: ContentProps) {
   }
 
   const isDisconnecting = disconnectingId === dapp.sessionId
-  const families = groupByFamily(dapp)
+  const chainGroups = groupByChainGroup(dapp)
+  const name = dappName(dapp.requester, t)
+  const host = dappHost(dapp.requester)
 
   return (
     <>
-      <Stack.Screen options={{ title: dapp.name ?? dapp.label }} />
+      <Stack.Screen options={{ title: name }} />
 
       <ScrollView
         className='bg-background flex-1'
@@ -107,43 +110,34 @@ function ConnectedDappItemContent({ group, dapps, sessionId }: ContentProps) {
         contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
       >
         <View className='mb-8 items-center gap-1'>
-          <UiAvatarInitial size='lg' name={dapp.name ?? dapp.label} className='mb-2' />
+          <UiAvatarInitial size='lg' name={name} className='mb-2' />
           <UiText variant='title-large' className='text-foreground text-center' numberOfLines={1}>
-            {dapp.name ?? dapp.label}
+            {name}
           </UiText>
           <UiText variant='caption2' className='text-muted text-center' numberOfLines={1}>
-            {`${dapp.url} · ${group.name}`}
+            {host === undefined ? group.name : `${host} · ${group.name}`}
           </UiText>
           <UiText variant='caption2' className='text-muted text-center' numberOfLines={1}>
             {dapp.chains.map(chain => chain.name).join(', ')}
           </UiText>
-          {dapp.verification === 'unverified' && (
-            <UiText variant='caption2' className='text-muted text-center'>
-              {t('Unverified')}
-            </UiText>
-          )}
-          {dapp.verification === 'mismatch' && (
-            <UiText variant='caption2' className='text-warning text-center'>
-              {t("The dapp's domain doesn't match what it claims to be")}
-            </UiText>
-          )}
+          <DappVerification requester={dapp.requester} className='text-center' />
         </View>
 
-        {families.map(family => (
-          <View key={family.familyId}>
-            {families.length > 1 && (
+        {chainGroups.map(chainGroup => (
+          <View key={chainGroup.chainGroupId}>
+            {chainGroups.length > 1 && (
               <UiText variant='title-medium' role='heading' className='mb-2'>
-                {presentation.familyName(family.familyId) ??
-                  family.chains.map(chain => chain.name).join(', ')}
+                {presentation.chainGroupName(chainGroup.chainGroupId) ??
+                  chainGroup.chains.map(chain => chain.name).join(', ')}
               </UiText>
             )}
-            <MethodPolicy dapp={dapp} family={family} />
+            <MethodPolicy dapp={dapp} chainGroup={chainGroup} />
           </View>
         ))}
 
         <Button
           variant='danger'
-          accessibilityLabel={t('Disconnect {{host}}', { host: dapp.label })}
+          accessibilityLabel={t('Disconnect {{host}}', { host: host ?? name })}
           isDisabled={isDisconnecting}
           onPress={() => disconnect(dapp.sessionId, () => router.back())}
         >
@@ -154,9 +148,9 @@ function ConnectedDappItemContent({ group, dapps, sessionId }: ContentProps) {
   )
 }
 
-/** The dapp's chains of one family and the methods served on any of them. */
-type FamilyPolicy = {
-  familyId: string
+/** The dapp's chains of one chain group and the methods served on any of them. */
+type ChainGroupPolicy = {
+  chainGroupId: string
   chains: ConnectedDappView['chains']
   reads: string[]
   writes: string[]
@@ -165,42 +159,48 @@ type FamilyPolicy = {
 const servesMethod = (chain: ConnectedDappView['chains'][number], method: string) =>
   chain.methods.some(served => served.id === method)
 
-function groupByFamily(dapp: ConnectedDappView): FamilyPolicy[] {
-  const families = new Map<string, FamilyPolicy>()
+function groupByChainGroup(dapp: ConnectedDappView): ChainGroupPolicy[] {
+  const chainGroups = new Map<string, ChainGroupPolicy>()
 
   for (const chain of dapp.chains) {
-    const family = families.get(chain.familyId) ?? {
-      familyId: chain.familyId,
+    const chainGroup = chainGroups.get(chain.chainGroupId) ?? {
+      chainGroupId: chain.chainGroupId,
       chains: [],
       reads: [],
       writes: [],
     }
-    family.chains.push(chain)
+    chainGroup.chains.push(chain)
     for (const method of chain.methods) {
-      if (family.reads.includes(method.id) || family.writes.includes(method.id)) continue
-      ;(method.preApprovable ? family.reads : family.writes).push(method.id)
+      if (chainGroup.reads.includes(method.id) || chainGroup.writes.includes(method.id)) continue
+      ;(method.read ? chainGroup.reads : chainGroup.writes).push(method.id)
     }
-    families.set(chain.familyId, family)
+    chainGroups.set(chain.chainGroupId, chainGroup)
   }
 
-  return [...families.values()]
+  return [...chainGroups.values()]
 }
 
-function MethodPolicy({ dapp, family }: { dapp: ConnectedDappView; family: FamilyPolicy }) {
+function MethodPolicy({
+  dapp,
+  chainGroup,
+}: {
+  dapp: ConnectedDappView
+  chainGroup: ChainGroupPolicy
+}) {
   const { t } = useTranslation()
   const setPolicy = useMutation(walletMutations.setDappSessionPolicy())
 
   const presentation = useWalletMethodPresentation()
 
-  const { familyId, reads, writes } = family
-  // A change sends this family's whole policy, so one at a time per family.
+  const { chainGroupId, reads, writes } = chainGroup
+  // A change sends this chain group's whole policy, so one at a time per chain group.
   const isSetting = setPolicy.isPending
 
-  // One choice per family: the method is allowed, or not, on every chain of it
-  // that serves it. Chains of other families are left out and keep their policy.
+  // One choice per chain group: the method is allowed, or not, on every chain of
+  // it that serves it. Chains of other groups are left out and keep their policy.
   const setAllowed = (method: string, allowed: boolean) => {
     const preApproved = Object.fromEntries(
-      family.chains.map(chain => {
+      chainGroup.chains.map(chain => {
         if (!servesMethod(chain, method)) return [chain.chainId, chain.preApproved]
         const others = chain.preApproved.filter(id => id !== method)
 
@@ -228,11 +228,11 @@ function MethodPolicy({ dapp, family }: { dapp: ConnectedDappView; family: Famil
             )}
           </PolicyHint>
           {reads.map(method => {
-            const isAllowed = family.chains
+            const isAllowed = chainGroup.chains
               .filter(chain => servesMethod(chain, method))
               .every(chain => chain.preApproved.includes(method))
             // A method the app has no copy for shows its id, untranslated.
-            const copy = presentation.method(familyId, method)
+            const copy = presentation.method(chainGroupId, method)
             const label = copy?.label ?? method
 
             return (
@@ -267,7 +267,7 @@ function MethodPolicy({ dapp, family }: { dapp: ConnectedDappView; family: Famil
             {t('Every request opens a confirmation. These can never be allowed in advance.')}
           </PolicyHint>
           {writes.map(method => {
-            const copy = presentation.method(familyId, method)
+            const copy = presentation.method(chainGroupId, method)
 
             return (
               <SettingsMenuItem

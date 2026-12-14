@@ -2,7 +2,6 @@ import {
   type ConfirmationOutcome,
   type ConfirmationRequest,
   type DappRequester,
-  hostOf,
   type TransactionReceiptData,
 } from '@repo/wallet-core'
 import * as Clipboard from 'expo-clipboard'
@@ -12,6 +11,7 @@ import { CopyIcon, ExternalLinkIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
+import { dappHost } from '@/common/DappRequesterIdentity'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { walletCore } from '@/core/wallet'
@@ -48,7 +48,7 @@ function TransactionReceipt({
 }) {
   const { t } = useTranslation()
   const shownAsset = useKnownAsset(receipt.assets)
-  const host = requester === undefined ? undefined : (hostOf(requester.origin) ?? requester.origin)
+  const host = requester === undefined ? undefined : dappHost(requester)
   const { txid, explorerUrl } = receipt
 
   const statement = (() => {

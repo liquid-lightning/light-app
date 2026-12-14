@@ -18,8 +18,8 @@ export type SelectedLiquidAccount = {
 export type LiquidAccounts = {
   /** The selected account group on the selected Liquid chain. Rejects while locked. */
   selected: () => Promise<SelectedLiquidAccount>
-  /** The account identifiers of `accountGroupIds` on `chainId`; none for a non-Liquid chain. */
-  identifiersOf: (chainId: string, accountGroupIds: readonly string[]) => Promise<string[]>
+  /** The CAIP-10 account ids of `accountGroupIds` on the Liquid chain `chainId`, in that order. */
+  dappAccountIdsOf: (chainId: string, accountGroupIds: readonly string[]) => Promise<string[]>
 }
 
 export type LiquidAccountsDependencies = {
@@ -64,18 +64,10 @@ export function createLiquidAccounts({
       return { accountGroupId: group.id, chainId: chain.id, input: inputFor(group, chain) }
     },
 
-    async identifiersOf(chainId, accountGroupIds) {
-      let liquidChainId
-
-      try {
-        liquidChainId = parseLiquidChainId(chainId)
-      } catch {
-        return []
-      }
-
-      const chain = await resolveUnlockedLiquidChain(chainSource, liquidChainId)
+    async dappAccountIdsOf(chainId, accountGroupIds) {
+      const chain = await resolveUnlockedLiquidChain(chainSource, parseLiquidChainId(chainId))
       const groups = Object.values(keyManager.getUnlockedState().accountModel.accountGroups)
-      const identifiers: string[] = []
+      const accountIds: string[] = []
 
       for (const accountGroupId of accountGroupIds) {
         const group = groups.find(candidate => candidate.id === accountGroupId)
@@ -83,14 +75,12 @@ export function createLiquidAccounts({
         if (!group) continue
 
         // One at a time: each resolution may update the key manager state.
-        const identifier = await chainGroup.accountRuntime.resolveAccountIdentifier(
-          inputFor(group, chain),
+        accountIds.push(
+          await chainGroup.accountRuntime.resolveDappAccountId(inputFor(group, chain)),
         )
-
-        identifiers.push(identifier)
       }
 
-      return identifiers
+      return accountIds
     },
   }
 }

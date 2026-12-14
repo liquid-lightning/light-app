@@ -53,6 +53,7 @@ export const getLiquidAddress = createWalletMethod<
   },
   id: LIQUID_WALLET_RPC_METHODS.GET_ADDRESS,
   parse: parseLiquidGetAddressParams,
+  read: true,
   review: async ({ context }) => ({
     account: await resolveDappAccount(context),
   }),

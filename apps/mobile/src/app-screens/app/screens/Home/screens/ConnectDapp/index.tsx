@@ -18,7 +18,7 @@ import { UiText } from '@/ui/UiText'
 /** Connects a dapp over WalletConnect from a QR code, a pasted `wc:` URI or a deep link. */
 export default function ConnectDapp() {
   const { t } = useTranslation()
-  const status = walletConnectStore.useStatus()
+  const status = walletConnectStore.useStore(state => state.status)
   // A deep link (`wc:…` or `lightspear://wc?uri=…`) lands here with its URI.
   const { uri } = useLocalSearchParams<'/connect-dapp'>()
   const linkedUri = typeof uri === 'string' ? uri : undefined
@@ -95,7 +95,7 @@ const withoutWhitespace = (text: string) => text.replace(/\s/gu, '')
 // this form with the URI filled in; the progress comes from the store.
 function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
   const { t } = useTranslation()
-  const pairing = walletConnectStore.usePairing()
+  const pairing = walletConnectStore.useStore(state => state.pairing)
   const invalidLinkMessage = t('This is not a WalletConnect link.')
 
   const formSchema = useMemo(

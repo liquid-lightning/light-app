@@ -35,18 +35,6 @@ export function createEmptyChainStoreState(createdAt: number): ChainStoreState {
   }
 }
 
-/** Version 1 is the first and current version, so it is the only one a stored record can have. */
-export function migrateChainStoreState(value: unknown): unknown {
-  const version =
-    typeof value === 'object' && value !== null && 'version' in value ? value.version : undefined
-
-  if (version !== CHAIN_STORE_VERSION) {
-    throw new Error(`Unknown chain store version: ${String(version)}`)
-  }
-
-  return value
-}
-
 export function parseChainStoreState(value: unknown): ChainStoreState {
   const parsed = chainStoreStateSchema.safeParse(value)
 

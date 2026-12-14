@@ -8,7 +8,7 @@ export type SecureVaultStatus = {
 
 /**
  * Encrypted item storage over an unlocked vault: each item is one AES-GCM record (fresh IV, AAD
- * `lightspear:vault:v3:item:<key>`) under `lightspear:vault:v3:item:<base64url(key)>` in the
+ * `lightspear:vault:v1:item:<key>`) under `lightspear:vault:v1:item:<base64url(key)>` in the
  * `KeyValueStore`. `getItem` resolves `null` for a missing item. `updateItem` reads, applies
  * `update` and writes, serialized per key. Every method rejects once the vault is locked.
  */
@@ -21,8 +21,8 @@ export type SecureVaultStorage = {
 
 /**
  * The encrypted vault (secret model Q1): a random AES-GCM-256 data key kept base64 in the
- * `SecureKeyStore` under `lightspear:vault:v3:data-key`, the v3 meta record in the
- * `KeyValueStore` under `lightspear:vault:v3:meta`. Unlocked state (the imported data key) lives
+ * `SecureKeyStore` under `lightspear:vault:v1:data-key`, the meta record in the
+ * `KeyValueStore` under `lightspear:vault:v1:meta`. Unlocked state (the imported data key) lives
  * only in this instance's memory: process death means locked.
  */
 export type SecureVault = {

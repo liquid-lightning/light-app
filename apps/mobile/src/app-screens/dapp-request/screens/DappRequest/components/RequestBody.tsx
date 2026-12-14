@@ -1,10 +1,8 @@
 import {
   type ConfirmationRequest,
   isDappConnectConfirmationData,
-  isDappSwitchChainConfirmationData,
   isIdentityPublicKeyConfirmationData,
   isIdentitySharedKeyConfirmationData,
-  isLiquidAddChainConfirmationData,
   isSendTransferConfirmationData,
   isSignIdentityConfirmationData,
   isSignMessageConfirmationData,
@@ -12,11 +10,9 @@ import {
 } from '@repo/wallet-core'
 
 import { DappConnectRequest } from './requests/DappConnectRequest'
-import { DappSwitchChainRequest } from './requests/DappSwitchChainRequest'
 import { DefaultRequest } from './requests/DefaultRequest'
 import { IdentityPublicKeyRequest } from './requests/IdentityPublicKeyRequest'
 import { IdentitySharedKeyRequest } from './requests/IdentitySharedKeyRequest'
-import { LiquidAddChainRequest } from './requests/LiquidAddChainRequest'
 import { SendTransferRequest } from './requests/SendTransferRequest'
 import { SignIdentityRequest } from './requests/SignIdentityRequest'
 import { SignMessageRequest } from './requests/SignMessageRequest'
@@ -30,12 +26,6 @@ export function RequestBody({ id, request }: Props) {
 
   if (isDappConnectConfirmationData(data)) {
     return <DappConnectRequest id={id} request={request} data={data} />
-  }
-  if (isLiquidAddChainConfirmationData(data)) {
-    return <LiquidAddChainRequest id={id} request={request} data={data} />
-  }
-  if (isDappSwitchChainConfirmationData(data)) {
-    return <DappSwitchChainRequest id={id} request={request} data={data} />
   }
   if (isSignPsetConfirmationData(data)) {
     return <SignPsetRequest id={id} request={request} data={data} />

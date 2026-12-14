@@ -1,4 +1,3 @@
-import type { DappTransportSessionRef } from '../../dapps/contract'
 import type { Clock } from '../../ports'
 import {
   createAccountTypeRegistry,
@@ -8,7 +7,6 @@ import type { RegisteredAccountTypeAdapter } from './adapters/AccountTypeAdapter
 import type { AccountModelIdCrypto } from './ids/createAccountModelId'
 import type { AccountModelState } from './model/account-model'
 import type { ChainAccountMetadata, ChainAccountTypeId } from './model/account-type'
-import type { DappSessionChainScope } from './model/dapp-session'
 import type {
   AccountGroupId,
   AccountIdentifier,
@@ -16,7 +14,6 @@ import type {
   DappSessionId,
   KeySourceId,
 } from './model/identifiers'
-import { addDappSessionChain } from './operations/addDappSessionChain'
 import {
   createLocalRootAccountModel,
   type CreateLocalRootAccountModelInput,
@@ -31,7 +28,6 @@ import {
   type EnsureChainAccountResult,
 } from './operations/ensureChainAccount'
 import { extendDappSession } from './operations/extendDappSession'
-import { findDappSession } from './operations/findDappSession'
 import { getSelectedAccountGroup } from './operations/getSelectedAccountGroup'
 import { getWalletByKeySource } from './operations/getWalletByKeySource'
 import { grantDappSession, type GrantDappSessionInput } from './operations/grantDappSession'
@@ -43,6 +39,7 @@ import { resolveChainAccount } from './operations/resolveChainAccount'
 import { revokeAccountFromDappSession } from './operations/revokeAccountFromDappSession'
 import { revokeDappSession } from './operations/revokeDappSession'
 import { setDappSessionMethodPolicy } from './operations/setDappSessionMethodPolicy'
+import { updateDappSession, type UpdateDappSessionInput } from './operations/updateDappSession'
 
 /** The ports every account-model write needs: timestamps and ids. */
 export type AccountRegistryDependencies = {
@@ -75,16 +72,6 @@ export class AccountRegistry {
     this.accountTypes = createAccountTypeRegistry(input.accountTypes)
     this.clock = input.clock
     this.crypto = input.crypto
-  }
-
-  addDappSessionChain(input: {
-    accountModel: AccountModelState
-    chainId: ChainId
-    scope: DappSessionChainScope
-    sessionId: DappSessionId
-    updatedAt?: number
-  }) {
-    return addDappSessionChain({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
   }
 
   createLocalRootAccountModel(
@@ -123,10 +110,6 @@ export class AccountRegistry {
     updatedAt?: number
   }) {
     return extendDappSession({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
-  }
-
-  findDappSession(accountModel: AccountModelState, ref: DappTransportSessionRef) {
-    return findDappSession(accountModel, ref)
   }
 
   getSelectedAccountGroup(accountModel: AccountModelState) {
@@ -194,6 +177,10 @@ export class AccountRegistry {
     updatedAt?: number
   }) {
     return revokeDappSession({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
+  }
+
+  updateDappSession(input: RegistryInput<UpdateDappSessionInput, 'updatedAt'>) {
+    return updateDappSession({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
   }
 
   setDappSessionMethodPolicy(input: {

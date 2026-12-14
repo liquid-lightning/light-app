@@ -1,8 +1,10 @@
 import { z } from 'zod'
 
+import type { DappRequester } from '../../../../dapps/contract'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcInvalidParamsError,
+  WalletRpcUnauthorizedError,
 } from '../../../../wallet-rpc/errors'
 import {
   LIQUID_IDENTITY_CURVE,
@@ -55,8 +57,28 @@ const liquidGetIdentitySharedKeyParamsSchema = z
   })
   .strict()
 
-export function requireIdentityOrigin(identity: string, origin: string | undefined): void {
-  if (origin === undefined || originOf(identity) === origin) return
+/**
+ * A dapp's identity belongs to the origin WalletConnect Verify attested: `VALID`, or `INVALID`,
+ * whose `origin` is the real one the request came from. With `UNKNOWN` no origin is attested, so
+ * no identity is served (4100); the self-declared `metadata.url` never stands in. The wallet's
+ * own requests (no requester) are not bound.
+ */
+export function requireIdentityOrigin(
+  identity: string,
+  requester: DappRequester | undefined,
+): void {
+  if (!requester) return
+
+  const { origin, validation } = requester.verified
+
+  if (validation === 'UNKNOWN') {
+    throw new WalletRpcUnauthorizedError(
+      'identity',
+      'The dapp origin could not be verified, so no identity can be used for it.',
+    )
+  }
+
+  if (originOf(identity) === origin) return
 
   throw new WalletRpcInvalidParamsError(
     'The identity does not belong to the requesting dapp.',

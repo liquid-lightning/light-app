@@ -47,6 +47,8 @@ const client = z.object({
   WALLETCONNECT_PROJECT_ID: z.string().min(1).optional(),
   /** The wallet's metadata URL that WalletKit shows to dApps. */
   WALLETCONNECT_WALLET_URL: z.url().optional(),
+  /** The wallet's icon that WalletKit shows to dApps; none when unset. */
+  WALLETCONNECT_WALLET_ICON_URL: z.url().optional(),
 })
 
 const buildTime = z.object({

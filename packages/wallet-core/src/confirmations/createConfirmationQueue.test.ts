@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import type { DappRequester } from '../dapps/contract'
 import { rejectionOf } from '../testing/rejection'
 import type { ConfirmationRequest } from '../wallet-rpc/confirmation'
 import {
@@ -83,6 +84,7 @@ function setup() {
     session: wallet.session,
     timer: clock.timer,
     timeoutMs: TIMEOUT_MS,
+    unlockTimeoutMs: TIMEOUT_MS,
   })
 
   return { clock, queue, wallet }
@@ -91,10 +93,12 @@ function setup() {
 /** Lets the queue's promise chains settle: one macrotask runs after every pending microtask. */
 const flush = () => new Promise(resolve => setTimeout(resolve, 0))
 
-const request = (title: string): ConfirmationRequest => ({
-  requester: { origin: 'https://a.example', verification: 'verified' },
-  title,
-})
+const DAPP: DappRequester = {
+  metadata: { icons: [], name: 'Example', url: 'https://a.example' },
+  verified: { origin: 'https://a.example', validation: 'VALID' },
+}
+
+const request = (title: string): ConfirmationRequest => ({ requester: DAPP, title })
 
 function activeId(queue: ConfirmationQueue): string {
   const active = queue.confirmations.getActive()
@@ -185,16 +189,10 @@ test('an entry left unanswered for the timeout is rejected and the next one is s
 
 test('a request still being prepared shows its requester, and its timeout runs meanwhile', async () => {
   const { clock, queue } = setup()
-  const stuck = queue.confirm(new Promise<ConfirmationRequest>(() => {}), undefined, {
-    origin: 'https://a.example',
-    verification: 'verified',
-  })
+  const stuck = queue.confirm(new Promise<ConfirmationRequest>(() => {}), undefined, DAPP)
 
   await flush()
-  expect(queue.confirmations.getActive()).toMatchObject({
-    requester: { origin: 'https://a.example', verification: 'verified' },
-    stage: 'preparing',
-  })
+  expect(queue.confirmations.getActive()).toMatchObject({ requester: DAPP, stage: 'preparing' })
 
   clock.advance(TIMEOUT_MS)
 
@@ -392,12 +390,12 @@ test('locking while a completion runs still shows its outcome once it settles', 
 test('waiting for an unlock resolves on the unlock, at once when unlocked', async () => {
   const { queue, wallet } = setup()
 
-  await queue.waitForUnlock()
+  await queue.waitForUnlock(null)
 
   wallet.lock()
 
   let resolved = false
-  const waiting = queue.waitForUnlock().then(() => {
+  const waiting = queue.waitForUnlock(null).then(() => {
     resolved = true
   })
 
@@ -409,14 +407,103 @@ test('waiting for an unlock resolves on the unlock, at once when unlocked', asyn
   expect(resolved).toBe(true)
 })
 
-test('waiting for an unlock fails with 4900 after the timeout', async () => {
+test('waiting for an unlock fails with 4100 after the timeout', async () => {
   const { clock, queue, wallet } = setup()
 
   wallet.lock()
 
-  const waiting = rejectionOf(queue.waitForUnlock())
+  const waiting = rejectionOf(queue.waitForUnlock(null))
 
   clock.advance(TIMEOUT_MS)
 
-  expect(await waiting).toMatchObject({ code: 4900 })
+  expect(await waiting).toMatchObject({ code: 4100 })
+})
+
+test('a dapp waiting for an unlock is listed until the unlock, one entry per waiting request', async () => {
+  const { queue, wallet } = setup()
+  let changes = 0
+
+  queue.confirmations.subscribe(() => changes++)
+  await queue.waitForUnlock(DAPP)
+  expect(queue.confirmations.getAwaitingUnlock()).toEqual([])
+
+  wallet.lock()
+
+  const first = queue.waitForUnlock(DAPP)
+  const second = queue.waitForUnlock(DAPP)
+  const unlisted = queue.waitForUnlock(null)
+  const listed = queue.confirmations.getAwaitingUnlock()
+
+  expect(listed).toEqual([DAPP, DAPP])
+  expect(queue.confirmations.getAwaitingUnlock()).toBe(listed)
+  expect(changes).toBe(2)
+
+  wallet.unlock()
+  await Promise.all([first, second, unlisted])
+
+  expect(queue.confirmations.getAwaitingUnlock()).toEqual([])
+})
+
+test('a dapp waiting for an unlock is no longer listed after the timeout', async () => {
+  const { clock, queue, wallet } = setup()
+
+  wallet.lock()
+
+  const waiting = rejectionOf(queue.waitForUnlock(DAPP))
+
+  clock.advance(TIMEOUT_MS)
+  await waiting
+
+  expect(queue.confirmations.getAwaitingUnlock()).toEqual([])
+})
+
+test('an aborted unlock wait rejects with 4001 and is no longer listed', async () => {
+  const { queue, wallet } = setup()
+  const controller = new AbortController()
+
+  wallet.lock()
+
+  const waiting = rejectionOf(queue.waitForUnlock(DAPP, controller.signal))
+
+  controller.abort()
+
+  expect(await waiting).toMatchObject({ code: 4001 })
+  expect(queue.confirmations.getAwaitingUnlock()).toEqual([])
+})
+
+test('an aborted request leaves the queue unseen, and one on screen is rejected', async () => {
+  const { queue } = setup()
+  const onScreen = new AbortController()
+  const queued = new AbortController()
+  const first = queue.confirm(request('First'), undefined, DAPP, onScreen.signal)
+  const second = queue.confirm(request('Second'), undefined, DAPP, queued.signal)
+  const third = queue.confirm(request('Third'))
+
+  await flush()
+  queued.abort()
+  expect(await second).toEqual({ approved: false })
+
+  onScreen.abort()
+  expect(await first).toEqual({ approved: false })
+  await flush()
+
+  expect(queue.confirmations.getActive()).toMatchObject({
+    request: { title: 'Third' },
+    stage: 'review',
+  })
+  queue.confirmations.respond(activeId(queue), { approved: true })
+  expect(await third).toEqual({ approved: true })
+})
+
+test('a request whose signal already aborted is rejected without showing anything', async () => {
+  const { queue } = setup()
+  const controller = new AbortController()
+
+  controller.abort()
+
+  expect(await queue.confirm(request('Late'), undefined, DAPP, controller.signal)).toEqual({
+    approved: false,
+  })
+  await flush()
+  expect(queue.confirmations.getActive()).toBeNull()
 })

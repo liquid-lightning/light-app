@@ -28,13 +28,6 @@ export function createTransactionLabelsStore(
 ): SecureJsonStore<TransactionLabelsRecord> {
   return createSecureJsonStore({
     key: TRANSACTION_LABELS_STORAGE_KEY,
-    migrate: value => {
-      const version = (value as { version?: unknown } | null)?.version
-
-      if (version !== 1) throw new Error(`Unknown transaction labels version: ${String(version)}`)
-
-      return value
-    },
     parse: value => transactionLabelsRecordSchema.parse(value),
     storage,
   })

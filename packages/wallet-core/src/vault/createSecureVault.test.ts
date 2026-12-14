@@ -49,7 +49,7 @@ describe('secure vault lifecycle', () => {
     expect(secureKeys.entries.has(SECURE_VAULT_DATA_KEY_STORAGE_KEY)).toBe(true)
     expect(JSON.parse(kv.entries.get(SECURE_VAULT_META_STORAGE_KEY) ?? '')).toMatchObject({
       dataKey: { key: SECURE_VAULT_DATA_KEY_STORAGE_KEY, storage: 'secure-store' },
-      version: 3,
+      version: 1,
     })
     expect([...kv.entries.values()].join()).not.toContain('words')
   })
@@ -103,7 +103,7 @@ describe('unlock failures are told apart', () => {
 
     await vault.create()
     vault.lock()
-    kv.set(SECURE_VAULT_META_STORAGE_KEY, '{"version":3}')
+    kv.set(SECURE_VAULT_META_STORAGE_KEY, '{"version":1}')
 
     expect(vault.getStatus()).toEqual({ hasVault: true, isUnlocked: false })
     await expectVaultError(vault.unlock(), 'meta-corrupt')

@@ -165,46 +165,12 @@ describe('the key manager store', () => {
   test('rejects a stored record of an unknown version', async () => {
     const { createStore, initial, memory } = setup()
 
-    memory.items.set(KEY_MANAGER_STATE_STORAGE_KEY, JSON.stringify({ ...initial, version: 4 }))
+    memory.items.set(KEY_MANAGER_STATE_STORAGE_KEY, JSON.stringify({ ...initial, version: 5 }))
 
     const error = await createStore()
       .loadUnlockedState()
       .catch((reason: unknown) => reason)
 
-    expect(error).toHaveProperty('message', 'Unsupported key manager state version: 4')
-  })
-
-  test('loads a version 2 record without its origin-keyed dapp sessions, keeping everything else', async () => {
-    const { createStore, initial, memory } = setup()
-    const [accountGroupId] = Object.keys(initial.accountModel.accountGroups)
-    const v2Session = {
-      createdAt: 1_000,
-      id: 'dapp-session:legacy',
-      origin: 'https://app.example.org',
-      scope: {
-        accountGroupIds: [accountGroupId],
-        chainAccountIds: [],
-        chains: ['bip122:a771da8e52ee6ad581ed1e9a99825e5b'],
-        events: ['accountsChanged'],
-        methods: { getBalance: true },
-      },
-      updatedAt: 1_000,
-    }
-
-    memory.items.set(
-      KEY_MANAGER_STATE_STORAGE_KEY,
-      JSON.stringify({
-        ...initial,
-        accountModel: {
-          ...initial.accountModel,
-          dappSessions: { [v2Session.id]: v2Session },
-        },
-        version: 2,
-      }),
-    )
-
-    const loaded = await createStore().loadUnlockedState()
-
-    expect(loaded).toEqual({ ...initial, version: 3 })
+    expect(error).toHaveProperty('message', 'Unsupported key manager state version: 5')
   })
 })

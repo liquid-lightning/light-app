@@ -31,6 +31,9 @@ export type {
 // Chains
 export type * from './chains/types'
 export type { ChainGroupId, ChainId, ChainRecord } from './chains/ChainRecord'
+export { ChainSettingsError, isChainSettingsError } from './chains/errors'
+export type { ChainSettingsErrorCode } from './chains/errors'
+export type { LiquidWalletRpcMethod } from '@repo/wallet-rpc'
 export type * from './chains/PortfolioView'
 export {
   isBuiltInLiquidChainId,
@@ -42,6 +45,7 @@ export {
   LIQUID_CHAIN_BACKENDS,
   LIQUID_CHAIN_GROUP_ID,
   LIQUID_NETWORK_KINDS,
+  parseLiquidChainDraft,
   parseLiquidChainRecord,
 } from './chains/liquid/chains/LiquidChainRecord'
 export type {
@@ -115,38 +119,24 @@ export {
 
 // Dapps
 export type {
-  DappAuthorization,
-  DappMethodDescriptor,
+  DappNotification,
+  DappProvider,
+  DappRequest,
+  DappRequestContext,
+  DappRequestResult,
   DappRequester,
-  DappSessionGrant,
-  DappSessionNotice,
-  DappTransportSessionRef,
-  DappVerification,
-  PendingDappSession,
 } from './dapps/contract'
 export {
   DAPP_CONNECT_CONFIRMATION_KIND,
-  DAPP_SWITCH_CHAIN_CONFIRMATION_KIND,
   isDappConnectConfirmationData,
-  isDappSwitchChainConfirmationData,
 } from './dapps/connectConfirmation'
 export type {
   DappConnectAccount,
   DappConnectChain,
   DappConnectConfirmationData,
   DappConnectResult,
-  DappSwitchChainConfirmationData,
+  DappMethod,
 } from './dapps/connectConfirmation'
-export { LIQUID_DAPP_FAMILY_ID } from './chains/liquid/dapps/liquidDappMethods'
-export type { LiquidDappMethodId } from './chains/liquid/dapps/liquidDappMethods'
-export {
-  isLiquidAddChainConfirmationData,
-  LIQUID_ADD_CHAIN_CONFIRMATION_KIND,
-} from './chains/liquid/dapps/addChainConfirmation'
-export type { LiquidAddChainConfirmationData } from './chains/liquid/dapps/addChainConfirmation'
-export { DAPP_AUTHORIZATION_ERROR_CODES, DappAuthorizationError } from './dapps/errors'
-export type { DappAuthorizationErrorCode } from './dapps/errors'
-export { CAIP25_METHODS } from './caip25'
 export type { ConnectedDappChain, ConnectedDappView, DappSessions } from './dapps/dappSessions'
 
 // Errors the services reject with
@@ -156,6 +146,7 @@ export {
   WalletRpcError,
   WalletRpcInvalidParamsError,
   WalletRpcResourceUnavailableError,
+  WalletRpcUserRejectedError,
 } from './wallet-rpc/errors'
 export type { WalletRpcErrorCode, WalletRpcErrorReason } from './wallet-rpc/errors'
 export { TransactionRefusedError } from './chains/liquid/adapters/lwk/wallet/sentTransactions'

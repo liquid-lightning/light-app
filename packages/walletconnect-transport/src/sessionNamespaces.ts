@@ -1,55 +1,74 @@
-import type { Caip25CreateSessionParams, Caip25Scopes } from '@repo/wallet-rpc'
+import type { Caip217Scopes, Caip25CreateSessionParams } from '@repo/wallet-rpc'
 import type { ProposalTypes, SessionTypes } from '@walletconnect/types'
+import { getChainsFromNamespace, parseNamespaceKey } from '@walletconnect/utils'
 
 /**
- * A proposal's required and optional namespaces as CAIP-25 required and optional scopes keyed by
- * chain id (a 2.26 dApp folds required into optional; older ones may still require chains). A
- * namespace is either an inline key (the key is the chain id, `chains` absent) or a bare key
- * listing its `chains`. A bare key without chains stays a bare scope naming no chain, which the
- * core refuses when it is required.
+ * A proposal as CAIP-25 `wallet_createSession` params: required and optional namespaces merged
+ * into one set of CAIP-217 scopes keyed by chain id (the 2025-08 revision has no required scopes),
+ * and the proposal's session properties as `properties`. A bare namespace key listing no chains
+ * names no chain and is dropped.
  */
 export function toCreateSessionParams(proposal: ProposalTypes.Struct): Caip25CreateSessionParams {
-  return {
-    optionalScopes: toScopes(proposal.optionalNamespaces),
-    requiredScopes: toScopes(proposal.requiredNamespaces),
-  }
-}
-
-function toScopes(namespaces: ProposalTypes.RequiredNamespaces | undefined): Caip25Scopes {
   const merged = new Map<string, { methods: Set<string>; notifications: Set<string> }>()
+  const namespaces = [proposal.requiredNamespaces, proposal.optionalNamespaces]
 
-  for (const [key, namespace] of Object.entries(namespaces ?? {})) {
-    for (const scopeString of namespace.chains ?? [key]) {
-      const scope = merged.get(scopeString) ?? { methods: new Set(), notifications: new Set() }
+  for (const [key, namespace] of namespaces.flatMap(entries => Object.entries(entries ?? {}))) {
+    for (const chainId of getChainsFromNamespace(key, namespace)) {
+      const scope = merged.get(chainId) ?? { methods: new Set(), notifications: new Set() }
 
       for (const method of namespace.methods) scope.methods.add(method)
       for (const event of namespace.events) scope.notifications.add(event)
-      merged.set(scopeString, scope)
+      merged.set(chainId, scope)
     }
   }
 
-  const scopes: Caip25Scopes = {}
+  const scopes: Caip217Scopes = {}
 
-  for (const [scopeString, scope] of merged) {
-    scopes[scopeString] = { methods: [...scope.methods], notifications: [...scope.notifications] }
+  for (const [chainId, { methods, notifications }] of merged) {
+    scopes[chainId] = { methods: [...methods], notifications: [...notifications] }
   }
 
-  return scopes
+  const { sessionProperties } = proposal
+
+  return sessionProperties ? { properties: sessionProperties, scopes } : { scopes }
 }
 
 /**
- * Granted CAIP-25 scopes as WalletConnect session namespaces, one inline key per chain so the SDK
- * enforces methods and events per chain.
+ * The provider's chain-keyed CAIP-217 scopes as WalletConnect session namespaces, one key per
+ * CAIP-2 namespace listing its chains, accounts and the union of their methods and events. dApp
+ * libraries (Reown AppKit) read accounts only under the namespace key; the provider still
+ * enforces methods per chain.
  */
-export function toSessionNamespaces(sessionScopes: Caip25Scopes): SessionTypes.Namespaces {
+export function toSessionNamespaces(scopes: Caip217Scopes): SessionTypes.Namespaces {
+  const merged = new Map<
+    string,
+    { accounts: Set<string>; chains: string[]; events: Set<string>; methods: Set<string> }
+  >()
+
+  for (const [chainId, scope] of Object.entries(scopes)) {
+    const key = parseNamespaceKey(chainId)
+    const namespace = merged.get(key) ?? {
+      accounts: new Set(),
+      chains: [],
+      events: new Set(),
+      methods: new Set(),
+    }
+
+    namespace.chains.push(chainId)
+    for (const account of scope.accounts ?? []) namespace.accounts.add(account)
+    for (const method of scope.methods) namespace.methods.add(method)
+    for (const event of scope.notifications) namespace.events.add(event)
+    merged.set(key, namespace)
+  }
+
   const namespaces: SessionTypes.Namespaces = {}
 
-  for (const [chainId, scope] of Object.entries(sessionScopes)) {
-    namespaces[chainId] = {
-      accounts: scope.accounts ?? [],
-      chains: [chainId],
-      events: scope.notifications,
-      methods: scope.methods,
+  for (const [key, { accounts, chains, events, methods }] of merged) {
+    namespaces[key] = {
+      accounts: [...accounts],
+      chains,
+      events: [...events],
+      methods: [...methods],
     }
   }
 

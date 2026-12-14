@@ -1,5 +1,4 @@
 import type { DappRequester } from '../dapps/contract'
-import { dappAuthorizationErrors, WALLET_LOCKED_MESSAGE } from '../dapps/errors'
 import type { CryptoPort } from '../ports'
 import type {
   ConfirmationCompletion,
@@ -7,10 +6,20 @@ import type {
   ConfirmationOutcome,
   ConfirmationRequest,
 } from '../wallet-rpc/confirmation'
+import {
+  WALLET_LOCKED_MESSAGE,
+  WALLET_RPC_ERROR_CODES,
+  WALLET_RPC_ERROR_REASONS,
+  WalletRpcError,
+  WalletRpcUserRejectedError,
+} from '../wallet-rpc/errors'
 import type { WalletSession } from '../wallet-session/types'
 
-/** How long an entry may stay on screen unanswered, and how long a request waits for an unlock. */
+/** How long an entry may stay on screen unanswered. */
 export const CONFIRMATION_TIMEOUT_MS = 120_000
+
+/** How long a dapp request waits for the person to unlock the wallet. */
+export const UNLOCK_WAIT_TIMEOUT_MS = 120_000
 
 export type ActiveConfirmation =
   | { id: string; stage: 'preparing'; requester: DappRequester | null }
@@ -23,7 +32,12 @@ export type ActiveConfirmation =
 export type Confirmations = {
   /** The entry on screen, or null. Same object until something changes (useSyncExternalStore-safe). */
   getActive(): ActiveConfirmation | null
-  /** Returns an unsubscribe function. */
+  /**
+   * The dapps whose requests wait for an unlock, one entry per waiting request. Same array until
+   * something changes (useSyncExternalStore-safe).
+   */
+  getAwaitingUnlock(): readonly DappRequester[]
+  /** Called when the active entry or the unlock waits change. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void
   /** Answers the review on screen; ignored for another id or another stage. */
   respond(id: string, decision: ConfirmationDecision): void
@@ -39,15 +53,21 @@ export type ConfirmationQueue = {
    * Queues `request` (or the request once it resolves) and resolves the person's decision. With
    * `complete`, an approval runs it and the outcome (receipt or error) is shown before the next
    * entry; a failing `complete` rejects. `requester` names the dapp while the request is prepared.
-   * While the wallet is locked, resolves rejected at once without showing anything.
+   * While the wallet is locked, resolves rejected at once without showing anything. An aborted
+   * `signal` withdraws the entry and resolves it rejected.
    */
   confirm: <TResult = unknown>(
     request: ConfirmationRequest | Promise<ConfirmationRequest>,
     complete?: ConfirmationCompletion,
     requester?: DappRequester,
+    signal?: AbortSignal,
   ) => Promise<ConfirmationDecision<TResult>>
-  /** Resolves at once when unlocked, else on the next unlock; rejects (4900) after the timeout. */
-  waitForUnlock: () => Promise<void>
+  /**
+   * Resolves at once when unlocked, else on the next unlock; rejects with 4100 after
+   * `UNLOCK_WAIT_TIMEOUT_MS`, and with 4001 when `signal` aborts. A wait for a `requester` is
+   * listed by `getAwaitingUnlock` while it lasts; one with no requester is not.
+   */
+  waitForUnlock: (requester: DappRequester | null, signal?: AbortSignal) => Promise<void>
   /**
    * Settles every queued and active entry as rejected and closes an outcome on screen; runs on
    * every lock. A completion already running still shows its outcome once it settles.
@@ -65,6 +85,7 @@ export type ConfirmationQueueDependencies = {
   session: Pick<WalletSession, 'onLocked' | 'onUnlocked' | 'touchActivity'>
   timer?: ConfirmationTimer
   timeoutMs?: number
+  unlockTimeoutMs?: number
 }
 
 type Deferred<T> = {
@@ -100,16 +121,30 @@ export function createConfirmationQueue({
   session,
   timer = defaultTimer,
   timeoutMs = CONFIRMATION_TIMEOUT_MS,
+  unlockTimeoutMs = UNLOCK_WAIT_TIMEOUT_MS,
 }: ConfirmationQueueDependencies): ConfirmationQueue {
   const listeners = new Set<() => void>()
   const pending: Entry[] = []
   let running: Entry | null = null
   let active: ActiveConfirmation | null = null
+  const unlockWaits = new Map<string, DappRequester>()
+  let awaitingUnlock: readonly DappRequester[] = []
+
+  const changed = (): void => {
+    for (const listener of [...listeners]) listener()
+  }
 
   const show = (next: ActiveConfirmation | null): void => {
     active = next
+    changed()
+  }
 
-    for (const listener of [...listeners]) listener()
+  const setUnlockWait = (id: string, requester: DappRequester | null): void => {
+    if (requester) unlockWaits.set(id, requester)
+    else unlockWaits.delete(id)
+
+    awaitingUnlock = [...unlockWaits.values()]
+    changed()
   }
 
   const showOutcome = (
@@ -194,16 +229,31 @@ export function createConfirmationQueue({
     request: ConfirmationRequest | Promise<ConfirmationRequest>,
     completes: boolean,
     requester: DappRequester | null,
+    signal: AbortSignal | undefined,
   ): Entry => {
     const entry = createEntry(crypto.randomUUID(), Promise.resolve(request), completes, requester)
 
     entry.request.catch(() => undefined)
 
     // Nobody can answer while locked, and a lock has already rejected everything queued.
-    if (!isUnlocked()) {
+    if (!isUnlocked() || signal?.aborted) {
       entry.settle(REJECTED)
 
       return entry
+    }
+
+    if (signal) {
+      const withdraw = (): void => {
+        const queued = pending.indexOf(entry)
+
+        if (queued !== -1) pending.splice(queued, 1)
+        entry.settle(REJECTED)
+      }
+
+      signal.addEventListener('abort', withdraw, { once: true })
+      void entry.decision.promise
+        .catch(() => undefined)
+        .finally(() => signal.removeEventListener('abort', withdraw))
     }
 
     pending.push(entry)
@@ -230,11 +280,13 @@ export function createConfirmationQueue({
       request: ConfirmationRequest | Promise<ConfirmationRequest>,
       complete?: ConfirmationCompletion,
       requester?: DappRequester,
+      signal?: AbortSignal,
     ): Promise<ConfirmationDecision<TResult>> {
       const entry = enqueue(
         request,
         complete !== undefined,
         requester ?? (request instanceof Promise ? undefined : request.requester) ?? null,
+        signal,
       )
       const decision = (await entry.decision.promise) as ConfirmationDecision<TResult>
 
@@ -265,6 +317,8 @@ export function createConfirmationQueue({
 
       getActive: () => active,
 
+      getAwaitingUnlock: () => awaitingUnlock,
+
       respond: (id, decision) => {
         if (!running || active?.id !== id || active.stage !== 'review') return
 
@@ -281,19 +335,35 @@ export function createConfirmationQueue({
       },
     },
 
-    waitForUnlock() {
+    waitForUnlock(requester, signal) {
+      if (signal?.aborted) return Promise.reject(new WalletRpcUserRejectedError())
+
       if (isUnlocked()) return Promise.resolve()
 
+      const id = crypto.randomUUID()
       const unlocked = createDeferred<void>()
       const unsubscribe = session.onUnlocked(() => unlocked.resolve())
       const cancelTimeout = timer(
-        () => unlocked.reject(dappAuthorizationErrors.walletLocked(WALLET_LOCKED_MESSAGE)),
-        timeoutMs,
+        () =>
+          unlocked.reject(
+            new WalletRpcError(
+              WALLET_RPC_ERROR_CODES.UNAUTHORIZED,
+              WALLET_LOCKED_MESSAGE,
+              WALLET_RPC_ERROR_REASONS.UNAUTHORIZED,
+            ),
+          ),
+        unlockTimeoutMs,
       )
+      const abort = (): void => unlocked.reject(new WalletRpcUserRejectedError())
+
+      signal?.addEventListener('abort', abort, { once: true })
+      if (requester) setUnlockWait(id, requester)
 
       return unlocked.promise.finally(() => {
         cancelTimeout()
         unsubscribe()
+        signal?.removeEventListener('abort', abort)
+        if (requester) setUnlockWait(id, null)
       })
     },
   }

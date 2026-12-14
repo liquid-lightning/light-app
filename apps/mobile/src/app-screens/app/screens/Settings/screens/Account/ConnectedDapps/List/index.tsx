@@ -9,6 +9,7 @@ import { walletQueries } from '@/api/modules/wallet'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
 import { SettingsMenuItem } from '@/app-screens/app/screens/Settings/components/SettingsMenuItem'
 import { useDisconnectDapp } from '@/app-screens/app/screens/Settings/screens/Account/ConnectedDapps/hooks/use-disconnect-dapp'
+import { dappHost, dappName } from '@/common/DappRequesterIdentity'
 import { useAppPaddings } from '@/theme/utils'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
@@ -126,6 +127,8 @@ function DappRows({
 
   return dapps.map(dapp => {
     const isDisconnecting = disconnectingId === dapp.sessionId
+    const name = dappName(dapp.requester, t)
+    const host = dappHost(dapp.requester) ?? name
     const methodCount = new Set(
       dapp.chains.flatMap(chain => chain.methods.map(method => method.id)),
     ).size
@@ -140,14 +143,14 @@ function DappRows({
         asChild
       >
         <SettingsMenuItem
-          leadingContent={<UiAvatarInitial size='sm' name={dapp.name ?? dapp.label} />}
-          title={dapp.name ?? dapp.label}
+          leadingContent={<UiAvatarInitial size='sm' name={name} />}
+          title={name}
           subtitle={`${t('{{count}} method', { count: methodCount })} · ${t('{{count}} network', { count: dapp.chains.length })}`}
           showChevron={false}
           // The nested "Disconnect" button is not reachable by a screen reader
           // inside the row, so the row offers the same action.
           accessibilityActions={[
-            { name: DISCONNECT_ACTION, label: t('Disconnect {{host}}', { host: dapp.label }) },
+            { name: DISCONNECT_ACTION, label: t('Disconnect {{host}}', { host }) },
           ]}
           onAccessibilityAction={event => {
             if (event.nativeEvent.actionName === DISCONNECT_ACTION) disconnect(dapp.sessionId)
@@ -156,7 +159,7 @@ function DappRows({
             <Button
               variant='danger-soft'
               size='sm'
-              accessibilityLabel={t('Disconnect {{host}}', { host: dapp.label })}
+              accessibilityLabel={t('Disconnect {{host}}', { host })}
               isDisabled={isDisconnecting}
               onPress={() => disconnect(dapp.sessionId)}
             >

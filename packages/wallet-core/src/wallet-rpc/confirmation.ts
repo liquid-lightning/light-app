@@ -3,7 +3,8 @@ import type { TransactionReceiptData } from '../shared/TransactionReceipt'
 
 export type ConfirmationRequest = {
   completes?: boolean
-  title: string
+  /** The wallet's own heading for the request; a page that knows the request's kind needs none. */
+  title?: string
   message?: string
   confirmLabel?: string
   confirmPhrase?: string

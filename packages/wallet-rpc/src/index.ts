@@ -1,2 +1,2 @@
-export * from './caip25'
+export * from './caip'
 export * from './liquid'

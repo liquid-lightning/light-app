@@ -48,7 +48,7 @@ export const signLiquidIdentity = createWalletMethod<
   id: LIQUID_WALLET_RPC_METHODS.SIGN_IDENTITY,
   parse: parseLiquidSignIdentityParams,
   review: ({ context, params }) => {
-    requireIdentityOrigin(params.identity, context.requester?.origin)
+    requireIdentityOrigin(params.identity, context.requester)
 
     return null
   },

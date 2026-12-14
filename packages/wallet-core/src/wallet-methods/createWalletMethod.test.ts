@@ -7,7 +7,11 @@ import type { WalletRpcBaseContext } from '../wallet-rpc/types'
 import { createWalletMethod, createWalletMethodRuntime } from './createWalletMethod'
 import { createWalletMethodRegistry } from './createWalletMethodRegistry'
 
-const granted = { authorization: { isGranted: () => true } } as unknown as WalletRpcBaseContext
+/** A caller that holds every grant and approves whatever it is asked. */
+const granted = {
+  authorization: { isGranted: () => true },
+  confirm: async () => ({ approved: true }),
+} as unknown as WalletRpcBaseContext
 
 function silentLogger(): Logger {
   const logger: Logger = {
@@ -136,4 +140,43 @@ test('a sent transaction is reported as sent even when its receipt cannot be bui
   })
   expect(shown).toMatchObject({ changes: [], txid: 'ab'.repeat(32) })
   expect(warn).toHaveBeenCalledTimes(1)
+})
+
+describe('a grant', () => {
+  const method = (read: boolean) =>
+    createWalletMethod<string, WalletRpcBaseContext, string, string>({
+      confirmation: () => ({ title: 'Allow?' }),
+      execute: () => 'done',
+      id: 'method',
+      parse: String,
+      read,
+      review: () => '',
+    })
+  const asking = (asked: string[]) =>
+    ({
+      authorization: { isGranted: () => true },
+      confirm: async () => {
+        asked.push('asked')
+
+        return { approved: true }
+      },
+    }) as unknown as WalletRpcBaseContext
+
+  test('lets a read run without asking', async () => {
+    const asked: string[] = []
+
+    expect(await method(true)('', asking(asked), createWalletMethodRuntime(silentLogger()))).toBe(
+      'done',
+    )
+    expect(asked).toEqual([])
+  })
+
+  test('never silences a method that is not a read', async () => {
+    const asked: string[] = []
+
+    expect(await method(false)('', asking(asked), createWalletMethodRuntime(silentLogger()))).toBe(
+      'done',
+    )
+    expect(asked).toEqual(['asked'])
+  })
 })

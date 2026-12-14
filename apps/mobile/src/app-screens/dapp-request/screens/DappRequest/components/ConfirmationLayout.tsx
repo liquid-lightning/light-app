@@ -1,4 +1,4 @@
-import { type DappRequester, hostOf } from '@repo/wallet-core'
+import type { DappRequester } from '@repo/wallet-core'
 import { Chip } from 'heroui-native'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +6,7 @@ import { Platform, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { dappHost, dappName, DappVerification } from '@/common/DappRequesterIdentity'
 import { useAppPaddings } from '@/theme/utils'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiText } from '@/ui/UiText'
@@ -13,7 +14,7 @@ import { UiText } from '@/ui/UiText'
 type Props = {
   /** The requesting dapp: its name when given, its host, and how far the transport vouched for it. */
   requester?: DappRequester
-  /** The page warns of a `mismatch` requester itself, prominently; the header then leaves it out. */
+  /** The page warns of an `INVALID` requester itself, prominently; the header then leaves it out. */
   warnsOfMismatch?: boolean
   network?: string
   title: string
@@ -36,7 +37,8 @@ export function ConfirmationLayout({
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const appPaddings = useAppPaddings()
-  const host = requester === undefined ? undefined : (hostOf(requester.origin) ?? requester.origin)
+  const name = requester === undefined ? undefined : dappName(requester, t)
+  const host = requester === undefined ? undefined : dappHost(requester)
   const horizontalPadding = { paddingLeft: appPaddings.left, paddingRight: appPaddings.right }
 
   return (
@@ -49,30 +51,21 @@ export function ConfirmationLayout({
           ...(Platform.OS === 'android' && { paddingTop: insets.top + 24 }),
         }}
       >
-        {(host !== undefined || network !== undefined) && (
+        {(requester !== undefined || network !== undefined) && (
           <View className='flex-row items-center gap-2'>
-            {requester !== undefined && host !== undefined && (
+            {requester !== undefined && name !== undefined && (
               <>
-                <UiAvatarInitial size='sm' name={requester.name ?? host} />
+                <UiAvatarInitial size='sm' name={name} />
                 <View className='flex-1'>
-                  {requester.name !== undefined && (
-                    <UiText variant='body-medium' numberOfLines={1}>
-                      {requester.name}
-                    </UiText>
-                  )}
-                  <UiText variant='body-small' className='text-muted' numberOfLines={1}>
-                    {host}
+                  <UiText variant='body-medium' numberOfLines={1}>
+                    {name}
                   </UiText>
-                  {requester.verification === 'unverified' && (
-                    <UiText variant='body-small' className='text-muted'>
-                      {t('Unverified')}
+                  {host !== undefined && host !== name && (
+                    <UiText variant='body-small' className='text-muted' numberOfLines={1}>
+                      {host}
                     </UiText>
                   )}
-                  {requester.verification === 'mismatch' && !warnsOfMismatch && (
-                    <UiText variant='body-small' className='text-warning'>
-                      {t("The dapp's domain doesn't match what it claims to be")}
-                    </UiText>
-                  )}
+                  <DappVerification requester={requester} hidesInvalid={warnsOfMismatch} />
                 </View>
               </>
             )}

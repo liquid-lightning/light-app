@@ -105,6 +105,32 @@ export function parseLiquidChainRecord(value: unknown): LiquidChainRecord {
   } as LiquidChainRecord
 }
 
+/**
+ * A user-added Liquid network before it is added: everything but the id, which `addChain` reads
+ * from its backend. Throws like `parseLiquidChainRecord`.
+ */
+export function parseLiquidChainDraft(value: unknown): Omit<LiquidChainRecord, 'id'> {
+  const parsed = liquidChainRecordSchema.omit({ id: true }).safeParse(value)
+
+  if (!parsed.success) {
+    throw new Error('Wallet item does not match the Jetty Wallet Liquid chain model.')
+  }
+
+  const { settings } = parsed.data
+
+  return {
+    ...parsed.data,
+    settings: { ...settings, network: settings.network ?? LIQUID_NETWORK_KINDS.REGTEST },
+  } as Omit<LiquidChainRecord, 'id'>
+}
+
+/** The backend settings of a Liquid chain record's `settings`; null when they are not valid. */
+export function parseLiquidChainBackend(settings: unknown): LiquidChainBackend | null {
+  const parsed = z.object({ backend: liquidChainBackendSchema }).safeParse(settings)
+
+  return parsed.success ? parsed.data.backend : null
+}
+
 /** A custom network carries its type, so its name alone never passes for another network. */
 export function liquidChainLabel(chain: LiquidChainRecord): string {
   return isBuiltInLiquidChainId(chain.id) ? chain.name : `${chain.name} · ${chain.settings.network}`

@@ -2,12 +2,12 @@ import { z } from 'zod'
 
 import { SECURE_VAULT_CRYPTO } from './crypto'
 
-export const SECURE_VAULT_VERSION = 3
+export const SECURE_VAULT_VERSION = 1
 /** Prefix of every `KeyValueStore` key the vault owns; reset removes all of them. */
-export const SECURE_VAULT_STORAGE_PREFIX = 'lightspear:vault:v3:'
+export const SECURE_VAULT_STORAGE_PREFIX = 'lightspear:vault:v1:'
 export const SECURE_VAULT_META_STORAGE_KEY = `${SECURE_VAULT_STORAGE_PREFIX}meta`
 export const SECURE_VAULT_ITEM_STORAGE_PREFIX = `${SECURE_VAULT_STORAGE_PREFIX}item:`
-export const SECURE_VAULT_ADDITIONAL_DATA = 'lightspear:vault:v3'
+export const SECURE_VAULT_ADDITIONAL_DATA = 'lightspear:vault:v1'
 /** `SecureKeyStore` key of the base64 raw data key. */
 export const SECURE_VAULT_DATA_KEY_STORAGE_KEY = `${SECURE_VAULT_STORAGE_PREFIX}data-key`
 
@@ -24,7 +24,7 @@ const secureVaultMetaRecordSchema = z.object({
     storage: z.literal('secure-store'),
   }),
   /**
-   * An empty string sealed under the data key (AAD `lightspear:vault:v3:key-check`): unlock
+   * An empty string sealed under the data key (AAD `lightspear:vault:v1:key-check`): unlock
    * proves the stored key opens this vault without touching any item.
    */
   keyCheck: sealedSchema,

@@ -1,21 +1,13 @@
-import {
-  LIQUID_MAINNET_CHAIN_ID,
-  LIQUID_REGTEST_CHAIN_ID,
-  LIQUID_TESTNET_CHAIN_ID,
-} from '@repo/wallet-rpc'
+import { LIQUID_MAINNET_CHAIN_ID, LIQUID_TESTNET_CHAIN_ID } from '@repo/wallet-rpc'
 
 export {
   LIQUID_MAINNET_CHAIN_ID,
   LIQUID_NAMESPACE,
-  LIQUID_REGTEST_CHAIN_ID,
   LIQUID_TESTNET_CHAIN_ID,
 } from '@repo/wallet-rpc'
 
-export const LIQUID_CHAIN_IDS = [
-  LIQUID_MAINNET_CHAIN_ID,
-  LIQUID_TESTNET_CHAIN_ID,
-  LIQUID_REGTEST_CHAIN_ID,
-] as const
+/** The networks every wallet has; any other one (a regtest included) is user-added. */
+export const LIQUID_CHAIN_IDS = [LIQUID_MAINNET_CHAIN_ID, LIQUID_TESTNET_CHAIN_ID] as const
 
 export type BuiltInLiquidChainId = (typeof LIQUID_CHAIN_IDS)[number]
 export type LiquidChainId = string

@@ -38,7 +38,6 @@ export type * from './chains/PortfolioView'
 export {
   isBuiltInLiquidChainId,
   LIQUID_MAINNET_CHAIN_ID,
-  LIQUID_REGTEST_CHAIN_ID,
   LIQUID_TESTNET_CHAIN_ID,
 } from './chains/liquid/domain/LiquidChain'
 export {

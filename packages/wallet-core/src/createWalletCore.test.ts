@@ -2,13 +2,12 @@ import { describe, expect, test } from 'bun:test'
 
 import type { NetworkLike, TransactionLike, UpdateLike, WolletLike } from '@repo/liquid-native'
 import type { Logger } from '@repo/logger'
+import { LIQUID_REGTEST_CHAIN_ID } from '@repo/wallet-rpc'
 
 import { pendingTransfersStorageKey } from './accounts/pending-transfers/pendingTransfersStore'
 import { TransactionRefusedError } from './chains/liquid/adapters/lwk/wallet/sentTransactions'
-import {
-  LIQUID_REGTEST_CHAIN_ID,
-  LIQUID_TESTNET_CHAIN_ID,
-} from './chains/liquid/domain/LiquidChain'
+import { createCustomLiquidChainRecord } from './chains/liquid/chains/createBuiltInLiquidChains'
+import { LIQUID_TESTNET_CHAIN_ID } from './chains/liquid/domain/LiquidChain'
 import { createWalletCore } from './createWalletCore'
 import type { LiquidNative, WalletEventName } from './ports'
 import { loadLiquidNativeHost } from './testing/liquidNativeHost'
@@ -119,6 +118,33 @@ function offlineRegtestLwk() {
   }
 }
 
+/** A regtest node's Esplora backend, which only tells its genesis block (Elements regtest). */
+const REGTEST_BACKEND_URL = 'http://regtest.test'
+const REGTEST_GENESIS_HASH = '00902a6b70c2ca83b5d9c815d96a0e2f4202179316970d14ea1847dae5b1ca21'
+
+// Nothing else listens, so fee estimates fall back to the default rate at once.
+const regtestHttp = {
+  fetch: (async (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : input.toString()
+
+    if (url === `${REGTEST_BACKEND_URL}/block-height/0`) {
+      return new Response(REGTEST_GENESIS_HASH)
+    }
+
+    throw new TypeError('Nothing listens there.')
+  }) as typeof fetch,
+}
+
+/** Adds the regtest network as a user would, then selects it. */
+async function selectRegtest(core: ReturnType<typeof createWalletCore>) {
+  const draft = createCustomLiquidChainRecord('Regtest')
+  const { chainId } = await core.chains.addChain({
+    chain: { ...draft, settings: { ...draft.settings, backend: { url: REGTEST_BACKEND_URL } } },
+  })
+
+  return core.chains.setSelected({ chainId })
+}
+
 function setup(lwk: LiquidNative) {
   const kv = createMemoryKeyValueStore()
   const secureKeys = createMemorySecureKeyStore()
@@ -126,12 +152,10 @@ function setup(lwk: LiquidNative) {
   const core = createWalletCore({
     clock,
     crypto: bunCryptoPort,
-    http: { fetch },
+    http: regtestHttp,
     kv,
     logger: silent,
     lwk,
-    // Nothing listens there, so fee estimates fall back to the default rate at once.
-    regtestBackendUrl: 'http://127.0.0.1:1',
     secureKeys,
   })
   const events: WalletEventName[] = []
@@ -168,9 +192,7 @@ describe('a wallet driven only through createWalletCore', () => {
     expect(accountGroups).toMatchObject([{ groupIndex: 0, kind: 'multichain', name: 'Account 1' }])
     expect(selectedAccountGroupId).toBe(accountGroups[0]!.id)
 
-    expect(
-      (await core.chains.setSelected({ chainId: LIQUID_REGTEST_CHAIN_ID })).selectedChainId,
-    ).toBe(LIQUID_REGTEST_CHAIN_ID)
+    expect((await selectRegtest(core)).selectedChainId).toBe(LIQUID_REGTEST_CHAIN_ID)
 
     const portfolio = await core.liquid.portfolio.refreshPortfolio()
 
@@ -257,7 +279,7 @@ describe('a send from a funded regtest wallet', () => {
     const { core } = setup(offline.lwk)
 
     await core.session.create({ seedMaterial: fixtures.ABANDON, idempotencyKey: 'create-abandon' })
-    await core.chains.setSelected({ chainId: LIQUID_REGTEST_CHAIN_ID })
+    await selectRegtest(core)
     await core.liquid.portfolio.refreshPortfolio()
 
     const recipientAddress = fixtures.foreignAddress(offline.funded.network).toString()

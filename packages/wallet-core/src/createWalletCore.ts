@@ -62,11 +62,6 @@ export type CreateWalletCoreInput = {
   lwk: LiquidNative
   /** Holds the vault data key (expo-secure-store in the app). */
   secureKeys: SecureKeyStore
-  /**
-   * The built-in regtest chain's Esplora URL; defaults to loopback, which on a phone is the
-   * phone itself.
-   */
-  regtestBackendUrl?: string
 }
 
 /**
@@ -118,7 +113,6 @@ export function createWalletCore({
   kv,
   logger,
   lwk,
-  regtestBackendUrl,
   secureKeys,
 }: CreateWalletCoreInput): WalletCore {
   const events = createWalletEvents()
@@ -139,7 +133,7 @@ export function createWalletCore({
     recordLabel: labels.record,
   })
   const chainGroup = createLiquidChainGroup({
-    chains: createBuiltInLiquidChains({ regtestBackendUrl }),
+    chains: createBuiltInLiquidChains(),
     clock,
     crypto,
     http,

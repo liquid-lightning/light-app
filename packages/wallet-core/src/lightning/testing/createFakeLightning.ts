@@ -4,7 +4,7 @@ import {
   type AccountSecretAccess,
   type AllFunds,
   type ChainGroupLightning,
-  type DecodedBolt11,
+  type DecodedRequest,
   type FaucetClaim,
   LIGHTNING_LABEL_ORIGIN,
   type LightningFaucet,
@@ -97,6 +97,12 @@ export class FakeBroadcastFailure extends Error {
     this.name = 'FakeBroadcastFailure'
   }
 }
+
+/**
+ * The fake's BOLT12 requests: `lno1<anything>` an offer, `lni1<anything>` an invoice; a trailing
+ * `-<msat>` fixes the amount.
+ */
+const FAKE_BOLT12 = /^ln([oi])1[^-]*(?:-(\d+))?$/
 
 /** The fake's asset invoices: `wrapped:<provider asset id>:<bolt11>`. */
 export const fakeWrapped = (providerAssetId: string, bolt11: string) =>
@@ -393,6 +399,7 @@ export function createFakeLightning({
         const invoice: ProviderInvoice = {
           amount: input.amount,
           bolt11,
+          bolt12: null,
           createdAt: 1_000,
           description: input.description,
           expiresAt: null,
@@ -418,8 +425,20 @@ export function createFakeLightning({
           invoice => !input?.paymentHash || invoice.paymentHash === input.paymentHash,
         )
       },
-      async decode(request): Promise<DecodedBolt11> {
+      async decode(request): Promise<DecodedRequest> {
         running('decode')
+
+        const bolt12 = FAKE_BOLT12.exec(request)
+
+        if (bolt12) {
+          return {
+            amount: bolt12[2] ?? null,
+            description: 'fake offer',
+            issuer: 'fake issuer',
+            kind: 'bolt12',
+            what: bolt12[1] === 'o' ? 'offer' : 'invoice',
+          }
+        }
 
         const paymentHash = hashOf(request)
 
@@ -427,7 +446,14 @@ export function createFakeLightning({
           throw new LightningError('invalid-request', 'Not a BOLT11.')
         }
 
-        return { amount: '1000', description: null, expiresAt: null, payee: '02payee', paymentHash }
+        return {
+          amount: '1000',
+          description: null,
+          expiresAt: null,
+          kind: 'bolt11',
+          payee: '02payee',
+          paymentHash,
+        }
       },
       async pay(input: ProviderPayInput) {
         const node = running(`pay:${input.kind}`)
@@ -435,14 +461,30 @@ export function createFakeLightning({
         const payable =
           input.kind === 'bolt11'
             ? { amount: input.amount ?? '1000', bolt11: input.request, providerAssetId: 'lbtc' }
-            : input.payable.kind === 'bolt11'
+            : input.kind === 'bolt12'
               ? {
-                  amount: input.payable.amount,
-                  bolt11: input.payable.request,
+                  amount: input.amount ?? FAKE_BOLT12.exec(input.request)?.[2] ?? '1000',
+                  bolt11: null,
                   providerAssetId: 'lbtc',
                 }
-              : { amount: '1000', ...readFakeWrapped(input.payable.wrapped) }
-        const paymentHash = hashOf(payable.bolt11) ?? payable.bolt11
+              : input.payable.kind === 'bolt11'
+                ? {
+                    amount: input.payable.amount,
+                    bolt11: input.payable.request,
+                    providerAssetId: 'lbtc',
+                  }
+                : { amount: '1000', ...readFakeWrapped(input.payable.wrapped) }
+        // A BOLT12 invoice is paid as is; an offer's payment fetches one, numbered per payment.
+        const bolt12 =
+          input.kind !== 'bolt12'
+            ? null
+            : input.request.startsWith('lni1')
+              ? input.request
+              : `lni1fetched${node.payments.length + 1}`
+        const paymentHash =
+          payable.bolt11 === null
+            ? String(node.payments.length + 1).padStart(64, 'c')
+            : (hashOf(payable.bolt11) ?? payable.bolt11)
         const from = input.kind === 'asset' ? input.fromProviderAssetId : null
 
         if (behaviour.kind === 'reject') throw behaviour.error
@@ -457,6 +499,7 @@ export function createFakeLightning({
         node.payments.push({
           amount: payable.amount,
           bolt11: payable.bolt11,
+          bolt12,
           completedAt: complete ? 2_000 : null,
           createdAt: 2_000,
           description: null,
@@ -756,7 +799,7 @@ export function createFakeLightning({
             : null,
         provider,
         async readPaymentInput(_scope, _chain, text, decode) {
-          return { ...(await decode(text)), kind: 'bolt11', request: text }
+          return { ...(await decode(text)), request: text }
         },
         registrar,
         toBaseUnits(amount) {

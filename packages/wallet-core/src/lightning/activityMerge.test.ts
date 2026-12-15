@@ -20,6 +20,7 @@ const payment = (
   detail: {
     amount: '1000',
     bolt11: null,
+    bolt12: null,
     completedAt: null,
     createdAt: at,
     description: null,

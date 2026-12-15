@@ -325,12 +325,48 @@ describe('createEmberNodeProvider', () => {
     ])
   })
 
-  test('decode rejects anything but a valid BOLT11 as invalid-request', async () => {
+  test('decode reads a valid BOLT12 offer or invoice; anything else not a valid BOLT11 is invalid-request', async () => {
+    const answers = [
+      { kind: StubDecodedKind.Bolt12Offer, valid: true },
+      { kind: StubDecodedKind.Bolt12Invoice, valid: true },
+      { kind: StubDecodedKind.Bolt12Offer, valid: false },
+      { kind: StubDecodedKind.Bolt12InvoiceRequest, valid: true },
+      { kind: StubDecodedKind.Rune, valid: true },
+    ]
+    const { node } = await connect({ decode: async () => answers.shift() })
+
+    expect(await node.decode('lno1')).toMatchObject({ kind: 'bolt12', what: 'offer' })
+    expect(await node.decode('lni1')).toMatchObject({ kind: 'bolt12', what: 'invoice' })
+
+    for (const request of ['lno1', 'lnr1', 'rune']) {
+      expect(isLightningError(await rejection(node.decode(request)), 'invalid-request')).toBe(true)
+    }
+  })
+
+  test('a BOLT12 offer is paid with xpay, the amount given when it has none', async () => {
+    const preimage = 'cd'.repeat(32)
+    const xpaid: unknown[] = []
     const { node } = await connect({
-      decode: async () => ({ kind: StubDecodedKind.Bolt12Offer, valid: true }),
+      xpay: async (input: unknown) => {
+        xpaid.push(input)
+
+        return {
+          amountMsat: 5_000n,
+          amountSentMsat: 5_001n,
+          failedParts: 0n,
+          paymentPreimage: preimage,
+          successfulParts: 1n,
+        }
+      },
     })
 
-    expect(isLightningError(await rejection(node.decode('lno1')), 'invalid-request')).toBe(true)
+    expect(await node.pay({ amount: '5000', kind: 'bolt12', request: 'lno1offer' })).toEqual({
+      fee: '1',
+      paymentHash: bytesToHex(sha256(hexToBytes(preimage))),
+      preimage,
+      status: 'complete',
+    })
+    expect(xpaid).toMatchObject([{ amountMsat: 5_000n, invstring: 'lno1offer' }])
   })
 
   test('funds: unspent node outputs and asset-wallet assets; its L-BTC, by name or id, is the fee balance', async () => {

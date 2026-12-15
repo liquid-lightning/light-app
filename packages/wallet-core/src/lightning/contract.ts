@@ -119,6 +119,18 @@ export type PaymentInput =
       expiresAt: number | null
       paymentHash: string
     }
+  /**
+   * A BOLT12 offer or BOLT12 invoice, paid in the native asset. No payment hash: paying an offer
+   * fetches its invoice first.
+   */
+  | {
+      kind: 'bolt12'
+      what: 'offer' | 'invoice'
+      request: string
+      amount: Msat | null
+      description: string | null
+      issuer: string | null
+    }
   | {
       kind: 'asset-invoice'
       wrapped: string
@@ -129,9 +141,10 @@ export type PaymentInput =
     }
   | { kind: 'invalid'; reason: PaymentInputInvalidReason }
   | { kind: 'wrong-network' }
-  | { kind: 'unsupported'; what: 'bolt12' | 'lnurl' }
+  /** `invoice-request`: a BOLT12 invoice request, which a payer sends and nobody pays. */
+  | { kind: 'unsupported'; what: 'invoice-request' | 'lnurl' }
 
-export type PayableRequest = Extract<PaymentInput, { kind: 'bolt11' | 'asset-invoice' }>
+export type PayableRequest = Extract<PaymentInput, { kind: 'bolt11' | 'bolt12' | 'asset-invoice' }>
 
 export type PayOptions = {
   maxFee?: Msat
@@ -143,17 +156,18 @@ export type PayOptions = {
 
 /**
  * `fromRawAssetId`: the asset to pay with. `null` = Automatic: an asset invoice is paid directly in
- * its asset, with a swap as the fallback; a BOLT11 is paid in the native asset. Another asset than
- * the request's pays through a swap (a BOLT11 then needs a fixed amount).
+ * its asset, with a swap as the fallback; a BOLT11 or BOLT12 is paid in the native asset. Another
+ * asset than the request's pays through a swap (a BOLT11 then needs a fixed amount; a BOLT12 pays
+ * in the native asset only).
  */
 export type PayInput = {
   request: PayableRequest
   fromRawAssetId: string | null
   /** Asset payments only: the swap pricing tier (`PaymentQuote.tiers`); absent = the provider's default. */
   tier?: string
-  /** BOLT11 paid in the native asset, amountless only. */
+  /** BOLT11 or BOLT12 paid in the native asset, amountless only. */
   amount?: Msat
-  /** BOLT11 paid in the native asset only. */
+  /** BOLT11 or BOLT12 paid in the native asset only. */
   options?: PayOptions
   idempotencyKey: string
 }
@@ -198,6 +212,8 @@ export type LightningPaymentDetail = {
   completedAt: number | null
   description: string | null
   bolt11: string | null
+  /** The BOLT12 invoice paid, for a payment of an offer or a BOLT12 invoice. */
+  bolt12: string | null
   swap: { fromRawAssetId: string; spent: Msat | null } | null
 }
 
@@ -227,9 +243,9 @@ export type LightningInvoice = {
   amount: Msat | null
   description: string | null
   label: string
-  /** The BOLT11 as is, or the wrapped asset invoice. */
+  /** The BOLT11 or BOLT12 invoice as is, or the wrapped asset invoice. */
   shareText: string
-  /** The BOLT11 uppercased (denser QR), or the wrapped asset invoice as is. */
+  /** The BOLT11 or BOLT12 invoice uppercased (denser QR), or the wrapped asset invoice as is. */
   qrText: string
   status: LightningInvoiceStatus
   createdAt: number | null
@@ -530,6 +546,7 @@ export type ProviderAssetPayable =
 export type SwapService = { nodeId: string; address: string }
 
 export type DecodedBolt11 = {
+  kind: 'bolt11'
   paymentHash: string
   amount: Msat | null
   description: string | null
@@ -537,13 +554,24 @@ export type DecodedBolt11 = {
   expiresAt: number | null
 }
 
+/** A BOLT12 offer or invoice: the offer's description and issuer, its amount if fixed. */
+export type DecodedBolt12 = {
+  kind: 'bolt12'
+  what: 'offer' | 'invoice'
+  amount: Msat | null
+  description: string | null
+  issuer: string | null
+}
+
+export type DecodedRequest = DecodedBolt11 | DecodedBolt12
+
+/** An invoice the node issued: a BOLT11, or a BOLT12 invoice answering an offer. */
 export type ProviderInvoice = {
   paymentHash: string
   providerAssetId: string
   amount: Msat | null
   description: string | null
   label: string
-  bolt11: string
   /** Set for an asset invoice: what the payer scans. */
   wrapped: string | null
   status: LightningInvoiceStatus
@@ -552,7 +580,7 @@ export type ProviderInvoice = {
   received: Msat | null
   expiresAt: number | null
   preimage: string | null
-}
+} & ({ bolt11: string; bolt12: null } | { bolt11: null; bolt12: string })
 
 export type ProviderPayment = Omit<LightningPaymentDetail, 'rawAssetId' | 'swap'> & {
   providerAssetId: string
@@ -568,11 +596,13 @@ export type ProviderCreateInvoiceInput = {
 }
 
 /**
- * `bolt11`: paid in the native asset (xpay). `asset`: paid through the provider's asset payments,
- * `fromProviderAssetId` null = direct in the payable's asset with a swap as the fallback.
+ * `bolt11`, `bolt12` (offer or invoice): paid in the native asset (xpay). `asset`: paid through the
+ * provider's asset payments, `fromProviderAssetId` null = direct in the payable's asset with a swap
+ * as the fallback.
  */
 export type ProviderPayInput =
   | { kind: 'bolt11'; request: string; amount?: Msat; options?: PayOptions }
+  | { kind: 'bolt12'; request: string; amount?: Msat; options?: PayOptions }
   | {
       kind: 'asset'
       payable: ProviderAssetPayable
@@ -617,10 +647,13 @@ export interface LightningNode {
   assets(): Promise<ProviderAsset[]>
   funds(): Promise<NodeFunds>
   channels(): Promise<ProviderChannel[]>
-  createInvoice(input: ProviderCreateInvoiceInput): Promise<ProviderInvoice>
+  /** The node creates BOLT11 invoices only. */
+  createInvoice(
+    input: ProviderCreateInvoiceInput,
+  ): Promise<Extract<ProviderInvoice, { bolt12: null }>>
   invoices(input?: { paymentHash?: string }): Promise<ProviderInvoice[]>
-  /** Rejects with `invalid-request` when `request` is no valid BOLT11. */
-  decode(request: string): Promise<DecodedBolt11>
+  /** Rejects with `invalid-request` when `request` is no valid BOLT11, BOLT12 offer or invoice. */
+  decode(request: string): Promise<DecodedRequest>
   pay(input: ProviderPayInput): Promise<PaymentResult>
   payments(input?: { paymentHash?: string }): Promise<ProviderPayment[]>
   /** Rejects with the provider's code when no price pair can pay the payable's asset. */
@@ -767,7 +800,7 @@ export type ChainGroupLightning = {
     scope: LightningScope,
     chain: ChainRecord,
     text: string,
-    decode: (request: string) => Promise<DecodedBolt11>,
+    decode: (request: string) => Promise<DecodedRequest>,
   ) => Promise<PaymentInput>
 }
 

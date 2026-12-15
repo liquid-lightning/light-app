@@ -87,12 +87,13 @@ export type LightningService = {
   invoice: (scope: LightningScope, paymentHash: string) => Promise<LightningInvoice>
   /** Created invoices, every status, newest first. */
   invoices: (scope: LightningScope) => Promise<LightningInvoice[]>
-  /** What paying `request` with another asset costs; a BOLT11 needs a fixed amount. */
+  /** What paying `request` with another asset costs; a BOLT11 needs a fixed amount, a BOLT12 cannot. */
   quotePayment: (scope: LightningScope, input: QuotePaymentInput) => Promise<PaymentQuote>
   /**
    * Pays `request` with `fromRawAssetId` (null = Automatic). A key repeats its first payment. An
    * unknown outcome is `pending` (never `failed`); `payment` and `activity` resolve it from the
-   * node. Emits `lightningChanged`.
+   * node. A BOLT12 request has no payment hash before it is paid: an unknown outcome rejects
+   * instead, and the key keeps rejecting so it never pays twice. Emits `lightningChanged`.
    */
   pay: (scope: LightningScope, input: PayInput) => Promise<PaymentResult>
   payment: (scope: LightningScope, paymentHash: string) => Promise<LightningPaymentDetail>
@@ -546,21 +547,25 @@ export function createLightningService({
     }
   }
 
-  const invoiceOf = (ids: LightningAssetIds, invoice: ProviderInvoice): LightningInvoice => ({
-    amount: invoice.amount,
-    createdAt: invoice.createdAt,
-    description: invoice.description,
-    expiresAt: invoice.expiresAt,
-    label: invoice.label,
-    paidAt: invoice.paidAt,
-    paymentHash: invoice.paymentHash,
-    preimage: invoice.preimage,
-    qrText: invoice.wrapped ?? invoice.bolt11.toUpperCase(),
-    rawAssetId: ids.toRaw(invoice.providerAssetId),
-    received: invoice.received,
-    shareText: invoice.wrapped ?? invoice.bolt11,
-    status: invoice.status,
-  })
+  const invoiceOf = (ids: LightningAssetIds, invoice: ProviderInvoice): LightningInvoice => {
+    const request = invoice.bolt11 === null ? invoice.bolt12 : invoice.bolt11
+
+    return {
+      amount: invoice.amount,
+      createdAt: invoice.createdAt,
+      description: invoice.description,
+      expiresAt: invoice.expiresAt,
+      label: invoice.label,
+      paidAt: invoice.paidAt,
+      paymentHash: invoice.paymentHash,
+      preimage: invoice.preimage,
+      qrText: invoice.wrapped ?? request.toUpperCase(),
+      rawAssetId: ids.toRaw(invoice.providerAssetId),
+      received: invoice.received,
+      shareText: invoice.wrapped ?? request,
+      status: invoice.status,
+    }
+  }
 
   const paymentOf = (
     ids: LightningAssetIds,
@@ -671,6 +676,7 @@ export function createLightningService({
 
   const startedPaymentOf = (payment: StartedPayment): LightningPaymentDetail => ({
     ...payment,
+    bolt12: null,
     completedAt: null,
     destination: null,
     fee: null,
@@ -899,7 +905,8 @@ export function createLightningService({
     quotePayment: (scope, { fromRawAssetId, request }) =>
       withNode(scope, async (node, { capability, chain }) => {
         const ids = capability.assetIds(chain)
-        const requestAsset = request.kind === 'bolt11' ? ids.nativeRawAssetId : request.rawAssetId
+        const requestAsset =
+          request.kind === 'asset-invoice' ? request.rawAssetId : ids.nativeRawAssetId
         // The request's own asset prices with the provider's first pair, as no choice does.
         const from =
           fromRawAssetId === undefined || fromRawAssetId === null || fromRawAssetId === requestAsset
@@ -921,22 +928,21 @@ export function createLightningService({
     async pay(scope, { amount, fromRawAssetId, idempotencyKey, options, request, tier }) {
       if (!idempotencyKey) throw new LightningError('invalid-request', 'Missing idempotency key')
 
-      const { paymentHash } = request
       const { capability, chain } = await requireContext(scope)
       const ids = capability.assetIds(chain)
       const nativePayment =
-        request.kind === 'bolt11' &&
+        request.kind !== 'asset-invoice' &&
         (fromRawAssetId === null || fromRawAssetId === ids.nativeRawAssetId)
-      let amountPaid: string
-      let providerInput: ProviderPayInput
-
-      if (request.kind === 'bolt11' && nativePayment) {
-        if ((request.amount === null) === (amount === undefined)) {
+      /** xpay's input, checked as light-app's Pay sheet does: an amount only when the request has none. */
+      const xpayInput = (
+        payable: Extract<PayableRequest, { kind: 'bolt11' | 'bolt12' }>,
+      ): ProviderPayInput => {
+        if ((payable.amount === null) === (amount === undefined)) {
           throw new LightningError(
             'invalid-request',
-            request.amount === null
-              ? 'This invoice needs an amount.'
-              : 'This invoice sets its own amount.',
+            payable.amount === null
+              ? 'This request needs an amount.'
+              : 'This request sets its own amount.',
           )
         }
 
@@ -948,8 +954,32 @@ export function createLightningService({
         if (options?.maxFee !== undefined) readMsat(options.maxFee, 'Maximum fee')
         if (options?.partial !== undefined) readMsat(options.partial, 'Partial amount')
 
+        return { amount, kind: payable.kind, options, request: payable.request }
+      }
+
+      if (request.kind === 'bolt12') {
+        if (!nativePayment) {
+          throw new LightningError('invalid-request', 'A BOLT12 request pays in the native asset.')
+        }
+
+        const providerInput = xpayInput(request)
+        // No payment hash to track it by until the node answers: the key alone guards it.
+        const result = await keyedMove(scope, idempotencyKey, handOver =>
+          withMovingNode(scope, node => handOver(() => node.pay(providerInput))),
+        )
+
+        changed(scope)
+
+        return result
+      }
+
+      const { paymentHash } = request
+      let amountPaid: string
+      let providerInput: ProviderPayInput
+
+      if (request.kind === 'bolt11' && nativePayment) {
         amountPaid = request.amount ?? amount!
-        providerInput = { amount, kind: 'bolt11', options, request: request.request }
+        providerInput = xpayInput(request)
       } else {
         if (amount !== undefined || options !== undefined) {
           throw new LightningError(
@@ -1449,6 +1479,10 @@ async function payOnNode(
 /** A request as an asset payment pays it; a BOLT11 so paid needs a fixed amount. */
 function assetPayableOf(request: PayableRequest): ProviderAssetPayable {
   if (request.kind === 'asset-invoice') return { kind: 'asset-invoice', wrapped: request.wrapped }
+
+  if (request.kind === 'bolt12') {
+    throw new LightningError('invalid-request', 'A BOLT12 request pays in the native asset only.')
+  }
 
   if (request.amount === null) {
     throw new LightningError('invalid-request', 'Paying with another asset needs a fixed amount.')

@@ -135,6 +135,15 @@ const bolt11 = (paymentHash: string, amount: string | null = '1000'): PayableReq
 
 const HASH = 'ab'.repeat(32)
 
+const bolt12 = (request: string, amount: string | null): PayableRequest => ({
+  amount,
+  description: 'fake offer',
+  issuer: 'fake issuer',
+  kind: 'bolt12',
+  request,
+  what: request.startsWith('lno1') ? 'offer' : 'invoice',
+})
+
 const channel = (
   fields: Partial<ProviderChannel> & Pick<ProviderChannel, 'id'>,
 ): ProviderChannel => ({
@@ -783,6 +792,93 @@ describe('pay', () => {
       ).status,
     ).toBe('complete')
   })
+
+  test('a BOLT12 offer or invoice pays with xpay in the native asset, an amount only when it has none', async () => {
+    const { fake, service } = await setupRunning()
+    const offer = bolt12('lno1shop', null)
+    const invoice = bolt12('lni1shop-7000', '7000')
+
+    const rejections = await Promise.all([
+      rejectionOf(
+        service.pay(SCOPE, { fromRawAssetId: null, idempotencyKey: 'a', request: offer }),
+      ),
+      rejectionOf(
+        service.pay(SCOPE, {
+          amount: '5',
+          fromRawAssetId: null,
+          idempotencyKey: 'b',
+          request: invoice,
+        }),
+      ),
+      rejectionOf(
+        service.pay(SCOPE, {
+          amount: '5000',
+          fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          idempotencyKey: 'c',
+          request: offer,
+        }),
+      ),
+      rejectionOf(
+        service.quotePayment(SCOPE, { fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID, request: invoice }),
+      ),
+    ])
+
+    expect(rejections.every(error => isLightningError(error, 'invalid-request'))).toBe(true)
+    expect(fake.calls.filter(name => name.startsWith('pay:'))).toHaveLength(0)
+
+    const paidOffer = await service.pay(SCOPE, {
+      amount: '5000',
+      fromRawAssetId: null,
+      idempotencyKey: 'd',
+      request: offer,
+    })
+    const paidInvoice = await service.pay(SCOPE, {
+      fromRawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      idempotencyKey: 'e',
+      request: invoice,
+    })
+
+    expect(paidOffer.status).toBe('complete')
+    expect(paidInvoice.status).toBe('complete')
+    // The node lists each payment with the BOLT12 invoice it paid: the one an offer fetched.
+    expect(await service.payment(SCOPE, paidOffer.paymentHash)).toMatchObject({
+      amount: '5000',
+      bolt11: null,
+      bolt12: 'lni1fetched1',
+      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+    })
+    expect(await service.payment(SCOPE, paidInvoice.paymentHash)).toMatchObject({
+      amount: '7000',
+      bolt12: 'lni1shop-7000',
+    })
+    expect(fake.calls.filter(name => name === 'pay:bolt12')).toHaveLength(2)
+  })
+
+  test('a BOLT12 payment of unknown outcome keeps its key, so a retry never pays twice', async () => {
+    const { fake, service } = await setupRunning()
+    const input = {
+      amount: '5000',
+      fromRawAssetId: null,
+      idempotencyKey: 'a',
+      request: bolt12('lno1shop', null),
+    }
+
+    fake.nextPay({ error: new LightningError('transport', 'Connection reset.'), kind: 'reject' })
+
+    expect(isLightningError(await rejectionOf(service.pay(SCOPE, input)), 'transport')).toBe(true)
+    expect(isLightningError(await rejectionOf(service.pay(SCOPE, input)), 'transport')).toBe(true)
+    expect(fake.calls.filter(name => name === 'pay:bolt12')).toHaveLength(1)
+
+    // A rejection that did not pay frees its key.
+    fake.nextPay({ error: new LightningError('invalid-request', 'Expired.'), kind: 'reject' })
+
+    const other = { ...input, idempotencyKey: 'b' }
+
+    expect(isLightningError(await rejectionOf(service.pay(SCOPE, other)), 'invalid-request')).toBe(
+      true,
+    )
+    expect((await service.pay(SCOPE, other)).status).toBe('complete')
+  })
 })
 
 describe('payment input', () => {
@@ -839,6 +935,31 @@ describe('invoices', () => {
     expect(isLightningError(missingAmount, 'invalid-request')).toBe(true)
     expect((await service.invoices(SCOPE)).map(item => item.paymentHash)).toHaveLength(2)
     expect((await service.invoice(SCOPE, invoice.paymentHash)).description).toBe('coffee')
+  })
+
+  test('a BOLT12 invoice the node issued is listed with its BOLT12 to share', async () => {
+    const { node, service } = await setupRunning()
+
+    node().invoices.push({
+      amount: '1000',
+      bolt11: null,
+      bolt12: 'lni1issued',
+      createdAt: 1_000,
+      description: 'tips',
+      expiresAt: null,
+      label: 'offer-1',
+      paidAt: 2_000,
+      paymentHash: HASH,
+      preimage: null,
+      providerAssetId: 'lbtc',
+      received: '1000',
+      status: 'paid',
+      wrapped: null,
+    })
+
+    expect(await service.invoices(SCOPE)).toMatchObject([
+      { paymentHash: HASH, qrText: 'LNI1ISSUED', shareText: 'lni1issued' },
+    ])
   })
 })
 

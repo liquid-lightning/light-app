@@ -1442,7 +1442,11 @@ export type DecodedInvoice = {
     paymentHash?: string,
     createdAt?: bigint,
     expiry?: bigint,
-    minFinalCltvExpiry?: number
+    minFinalCltvExpiry?: number,
+    offerDescription?: string,
+    offerIssuer?: string,
+    offerAmountMsat?: bigint,
+    invoiceAmountMsat?: bigint
 }
 
 /**
@@ -1475,7 +1479,11 @@ const FfiConverterTypeDecodedInvoice = (() => {
                 paymentHash: FfiConverterOptionalString.readFromCursor(c), 
                 createdAt: FfiConverterOptionalUInt64.readFromCursor(c), 
                 expiry: FfiConverterOptionalUInt64.readFromCursor(c), 
-                minFinalCltvExpiry: FfiConverterOptionalUInt32.readFromCursor(c)
+                minFinalCltvExpiry: FfiConverterOptionalUInt32.readFromCursor(c), 
+                offerDescription: FfiConverterOptionalString.readFromCursor(c), 
+                offerIssuer: FfiConverterOptionalString.readFromCursor(c), 
+                offerAmountMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
+                invoiceAmountMsat: FfiConverterOptionalUInt64.readFromCursor(c)
             };
         }
         writeIntoCursor(value: TypeName, c: UniffiCursor): void {
@@ -1489,6 +1497,10 @@ const FfiConverterTypeDecodedInvoice = (() => {
             FfiConverterOptionalUInt64.writeIntoCursor(value.createdAt, c);
             FfiConverterOptionalUInt64.writeIntoCursor(value.expiry, c);
             FfiConverterOptionalUInt32.writeIntoCursor(value.minFinalCltvExpiry, c);
+            FfiConverterOptionalString.writeIntoCursor(value.offerDescription, c);
+            FfiConverterOptionalString.writeIntoCursor(value.offerIssuer, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.offerAmountMsat, c);
+            FfiConverterOptionalUInt64.writeIntoCursor(value.invoiceAmountMsat, c);
         }
         allocationSize(value: TypeName): number {
             return FfiConverterTypeDecodedKind.allocationSize(value.kind) +
@@ -1500,7 +1512,11 @@ const FfiConverterTypeDecodedInvoice = (() => {
              FfiConverterOptionalString.allocationSize(value.paymentHash) +
              FfiConverterOptionalUInt64.allocationSize(value.createdAt) +
              FfiConverterOptionalUInt64.allocationSize(value.expiry) +
-             FfiConverterOptionalUInt32.allocationSize(value.minFinalCltvExpiry);
+             FfiConverterOptionalUInt32.allocationSize(value.minFinalCltvExpiry) +
+             FfiConverterOptionalString.allocationSize(value.offerDescription) +
+             FfiConverterOptionalString.allocationSize(value.offerIssuer) +
+             FfiConverterOptionalUInt64.allocationSize(value.offerAmountMsat) +
+             FfiConverterOptionalUInt64.allocationSize(value.invoiceAmountMsat);
             
         }
     };
@@ -2396,6 +2412,7 @@ export type Invoice = {
     amountMsat?: bigint,
     amountReceivedMsat?: bigint,
     bolt11?: string,
+    bolt12?: string,
     payIndex?: bigint,
     paidAt?: bigint,
     paymentPreimage?: string,
@@ -2432,6 +2449,7 @@ const FfiConverterTypeInvoice = (() => {
                 amountMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
                 amountReceivedMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
                 bolt11: FfiConverterOptionalString.readFromCursor(c), 
+                bolt12: FfiConverterOptionalString.readFromCursor(c), 
                 payIndex: FfiConverterOptionalUInt64.readFromCursor(c), 
                 paidAt: FfiConverterOptionalUInt64.readFromCursor(c), 
                 paymentPreimage: FfiConverterOptionalString.readFromCursor(c), 
@@ -2448,6 +2466,7 @@ const FfiConverterTypeInvoice = (() => {
             FfiConverterOptionalUInt64.writeIntoCursor(value.amountMsat, c);
             FfiConverterOptionalUInt64.writeIntoCursor(value.amountReceivedMsat, c);
             FfiConverterOptionalString.writeIntoCursor(value.bolt11, c);
+            FfiConverterOptionalString.writeIntoCursor(value.bolt12, c);
             FfiConverterOptionalUInt64.writeIntoCursor(value.payIndex, c);
             FfiConverterOptionalUInt64.writeIntoCursor(value.paidAt, c);
             FfiConverterOptionalString.writeIntoCursor(value.paymentPreimage, c);
@@ -2463,6 +2482,7 @@ const FfiConverterTypeInvoice = (() => {
              FfiConverterOptionalUInt64.allocationSize(value.amountMsat) +
              FfiConverterOptionalUInt64.allocationSize(value.amountReceivedMsat) +
              FfiConverterOptionalString.allocationSize(value.bolt11) +
+             FfiConverterOptionalString.allocationSize(value.bolt12) +
              FfiConverterOptionalUInt64.allocationSize(value.payIndex) +
              FfiConverterOptionalUInt64.allocationSize(value.paidAt) +
              FfiConverterOptionalString.allocationSize(value.paymentPreimage) +
@@ -3178,6 +3198,7 @@ export type Payment = {
     completedAt?: bigint,
     label?: string,
     bolt11?: string,
+    bolt12?: string,
     description?: string,
     amountMsat?: bigint,
     amountSentMsat: bigint,
@@ -3215,6 +3236,7 @@ const FfiConverterTypePayment = (() => {
                 completedAt: FfiConverterOptionalUInt64.readFromCursor(c), 
                 label: FfiConverterOptionalString.readFromCursor(c), 
                 bolt11: FfiConverterOptionalString.readFromCursor(c), 
+                bolt12: FfiConverterOptionalString.readFromCursor(c), 
                 description: FfiConverterOptionalString.readFromCursor(c), 
                 amountMsat: FfiConverterOptionalUInt64.readFromCursor(c), 
                 amountSentMsat: FfiConverterUInt64.readFromCursor(c), 
@@ -3232,6 +3254,7 @@ const FfiConverterTypePayment = (() => {
             FfiConverterOptionalUInt64.writeIntoCursor(value.completedAt, c);
             FfiConverterOptionalString.writeIntoCursor(value.label, c);
             FfiConverterOptionalString.writeIntoCursor(value.bolt11, c);
+            FfiConverterOptionalString.writeIntoCursor(value.bolt12, c);
             FfiConverterOptionalString.writeIntoCursor(value.description, c);
             FfiConverterOptionalUInt64.writeIntoCursor(value.amountMsat, c);
             FfiConverterUInt64.writeIntoCursor(value.amountSentMsat, c);
@@ -3248,6 +3271,7 @@ const FfiConverterTypePayment = (() => {
              FfiConverterOptionalUInt64.allocationSize(value.completedAt) +
              FfiConverterOptionalString.allocationSize(value.label) +
              FfiConverterOptionalString.allocationSize(value.bolt11) +
+             FfiConverterOptionalString.allocationSize(value.bolt12) +
              FfiConverterOptionalString.allocationSize(value.description) +
              FfiConverterOptionalUInt64.allocationSize(value.amountMsat) +
              FfiConverterUInt64.allocationSize(value.amountSentMsat) +

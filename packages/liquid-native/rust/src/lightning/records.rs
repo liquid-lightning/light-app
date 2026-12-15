@@ -777,6 +777,7 @@ pub struct Invoice {
     pub amount_msat: Option<u64>,
     pub amount_received_msat: Option<u64>,
     pub bolt11: Option<String>,
+    pub bolt12: Option<String>,
     pub pay_index: Option<u64>,
     pub paid_at: Option<u64>,
     pub payment_preimage: Option<String>,
@@ -802,6 +803,7 @@ impl TryFrom<pb::ListinvoicesInvoices> for Invoice {
             amount_msat: msat_of(i.amount_msat),
             amount_received_msat: msat_of(i.amount_received_msat),
             bolt11: i.bolt11,
+            bolt12: i.bolt12,
             pay_index: i.pay_index,
             paid_at: i.paid_at,
             payment_preimage: i.payment_preimage.as_deref().map(hexs),
@@ -829,6 +831,7 @@ impl TryFrom<pb::WaitanyinvoiceResponse> for Invoice {
             amount_msat: msat_of(i.amount_msat),
             amount_received_msat: msat_of(i.amount_received_msat),
             bolt11: i.bolt11,
+            bolt12: i.bolt12,
             pay_index: i.pay_index,
             paid_at: i.paid_at,
             payment_preimage: i.payment_preimage.as_deref().map(hexs),
@@ -850,6 +853,10 @@ pub struct DecodedInvoice {
     pub created_at: Option<u64>,
     pub expiry: Option<u64>,
     pub min_final_cltv_expiry: Option<u32>,
+    pub offer_description: Option<String>,
+    pub offer_issuer: Option<String>,
+    pub offer_amount_msat: Option<u64>,
+    pub invoice_amount_msat: Option<u64>,
 }
 
 impl TryFrom<pb::DecodeResponse> for DecodedInvoice {
@@ -876,6 +883,10 @@ impl TryFrom<pb::DecodeResponse> for DecodedInvoice {
             created_at: r.created_at,
             expiry: r.expiry,
             min_final_cltv_expiry: r.min_final_cltv_expiry,
+            offer_description: r.offer_description,
+            offer_issuer: r.offer_issuer,
+            offer_amount_msat: msat_of(r.offer_amount_msat),
+            invoice_amount_msat: msat_of(r.invoice_amount_msat),
         })
     }
 }
@@ -931,6 +942,7 @@ pub struct Payment {
     pub completed_at: Option<u64>,
     pub label: Option<String>,
     pub bolt11: Option<String>,
+    pub bolt12: Option<String>,
     pub description: Option<String>,
     pub amount_msat: Option<u64>,
     pub amount_sent_msat: u64,
@@ -957,6 +969,7 @@ impl TryFrom<pb::ListpaysPays> for Payment {
             completed_at: p.completed_at,
             label: p.label,
             bolt11: p.bolt11,
+            bolt12: p.bolt12,
             description: p.description,
             amount_msat: msat_of(p.amount_msat),
             amount_sent_msat: required_msat("amount_sent_msat", p.amount_sent_msat)?,
@@ -1443,6 +1456,46 @@ mod tests {
         assert_eq!(status(0), PaymentStatus::Pending);
         assert_eq!(status(1), PaymentStatus::Failed);
         assert_eq!(status(2), PaymentStatus::Complete);
+    }
+
+    #[test]
+    fn carries_bolt12_offer_fields_of_a_decode() {
+        let response = pb::DecodeResponse {
+            item_type: pb::decode_response::DecodeType::Bolt12Invoice as i32,
+            valid: true,
+            offer_description: Some("coffee".into()),
+            offer_issuer: Some("shop".into()),
+            offer_amount_msat: Some(amount(5_000)),
+            invoice_amount_msat: Some(amount(6_000)),
+            ..Default::default()
+        };
+        let decoded = DecodedInvoice::try_from(response).unwrap();
+        assert_eq!(decoded.kind, DecodedKind::Bolt12Invoice);
+        assert_eq!(decoded.offer_description.as_deref(), Some("coffee"));
+        assert_eq!(decoded.offer_issuer.as_deref(), Some("shop"));
+        assert_eq!(decoded.offer_amount_msat, Some(5_000));
+        assert_eq!(decoded.invoice_amount_msat, Some(6_000));
+        assert_eq!(decoded.amount_msat, None);
+    }
+
+    #[test]
+    fn carries_the_bolt12_string_of_invoices_and_payments() {
+        let invoice = pb::ListinvoicesInvoices {
+            bolt12: Some("lni1".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            Invoice::try_from(invoice).unwrap().bolt12.as_deref(),
+            Some("lni1")
+        );
+        let pay = pb::ListpaysPays {
+            bolt12: Some("lni1".into()),
+            amount_sent_msat: Some(amount(1)),
+            ..Default::default()
+        };
+        let payment = Payment::try_from(pay).unwrap();
+        assert_eq!(payment.bolt12.as_deref(), Some("lni1"));
+        assert_eq!(payment.bolt11, None);
     }
 
     #[test]

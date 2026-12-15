@@ -16,6 +16,7 @@ import type {
   AllFunds,
   ChannelSide,
   CloseChannelResult,
+  DecodedRequest,
   LightningChannelState,
   LightningInvoiceStatus,
   LightningNode,
@@ -389,7 +390,7 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
       }),
 
     createInvoice: ({ amount, description, label, options = {}, providerAssetId }) =>
-      call(async (): Promise<ProviderInvoice> => {
+      call(async (): Promise<Extract<ProviderInvoice, { bolt12: null }>> => {
         if (providerAssetId !== WRAPPED_NATIVE_ASSET) {
           if (amount === null)
             throw new LightningError('invalid-request', 'An asset invoice needs an amount.')
@@ -404,6 +405,7 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
           return {
             amount,
             bolt11: created.bolt11,
+            bolt12: null,
             createdAt: null,
             description,
             expiresAt: null,
@@ -444,6 +446,7 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
         return {
           amount,
           bolt11: created.bolt11,
+          bolt12: null,
           createdAt: null,
           description,
           expiresAt: msOrNull(created.expiresAt),
@@ -459,8 +462,25 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
       }),
 
     decode: request =>
-      call(async () => {
+      call(async (): Promise<DecodedRequest> => {
         const decoded = await node.decode(request)
+
+        if (
+          decoded.valid &&
+          (decoded.kind === native.DecodedKind.Bolt12Offer ||
+            decoded.kind === native.DecodedKind.Bolt12Invoice)
+        ) {
+          const isOffer = decoded.kind === native.DecodedKind.Bolt12Offer
+          const amount = isOffer ? decoded.offerAmountMsat : decoded.invoiceAmountMsat
+
+          return {
+            amount: amount === undefined ? null : msat(amount),
+            description: decoded.offerDescription ?? null,
+            issuer: decoded.offerIssuer ?? null,
+            kind: 'bolt12',
+            what: isOffer ? 'offer' : 'invoice',
+          }
+        }
 
         if (
           decoded.kind !== native.DecodedKind.Bolt11Invoice ||
@@ -468,7 +488,7 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
           decoded.paymentHash === undefined ||
           decoded.payee === undefined
         )
-          throw new LightningError('invalid-request', 'Not a valid BOLT11 invoice.')
+          throw new LightningError('invalid-request', 'Not a valid BOLT11 or BOLT12 request.')
 
         return {
           amount: decoded.amountMsat === undefined ? null : msat(decoded.amountMsat),
@@ -477,6 +497,7 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
             decoded.createdAt === undefined || decoded.expiry === undefined
               ? null
               : Number(decoded.createdAt + decoded.expiry) * 1000,
+          kind: 'bolt11',
           payee: decoded.payee,
           paymentHash: decoded.paymentHash,
         }
@@ -567,22 +588,28 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
           readNotedAssets(node, native.NotedAssetKind.Invoice),
         ])
 
-        // Newest first. BOLT12 invoices carry no BOLT11; the contract has no place for them.
+        // Newest first. An invoice with neither string has no text to show and is left out.
         return invoices
           .sort((a, b) =>
             b.createdIndex > a.createdIndex ? 1 : b.createdIndex < a.createdIndex ? -1 : 0,
           )
           .flatMap((invoice): ProviderInvoice[] => {
-            const { bolt11 } = invoice
+            const { bolt11, bolt12 } = invoice
+            const text =
+              bolt11 !== undefined
+                ? { bolt11, bolt12: null }
+                : bolt12 !== undefined
+                  ? { bolt11: null, bolt12 }
+                  : undefined
 
-            if (bolt11 === undefined) return []
+            if (text === undefined) return []
 
             const providerAssetId = assetIdOf(notedAssetOf(noted, invoice.paymentHash))
 
             return [
               {
                 amount: invoice.amountMsat === undefined ? null : msat(invoice.amountMsat),
-                bolt11,
+                ...text,
                 createdAt: null,
                 description: invoice.description ?? null,
                 expiresAt: msOrNull(invoice.expiresAt),
@@ -646,7 +673,8 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
 
     pay: input =>
       call(async (): Promise<PaymentResult> => {
-        if (input.kind === 'bolt11') {
+        // xpay pays a BOLT11, a BOLT12 invoice, and an offer by fetching its invoice.
+        if (input.kind === 'bolt11' || input.kind === 'bolt12') {
           const { amount, options = {}, request } = input
           const paid = await node.xpay({
             amountMsat: amount === undefined ? undefined : BigInt(amount),
@@ -691,6 +719,7 @@ function createEmberNode(native: EmberNative, node: EmberNodeLike): LightningNod
         return payments.map((payment): ProviderPayment => ({
           amount: payment.amountMsat === undefined ? null : msat(payment.amountMsat),
           bolt11: payment.bolt11 ?? null,
+          bolt12: payment.bolt12 ?? null,
           completedAt: msOrNull(payment.completedAt),
           createdAt: Number(payment.createdAt) * 1000,
           description: payment.description || null,

@@ -17,6 +17,7 @@ const DECODED: DecodedBolt11 = {
   amount: '1000',
   description: null,
   expiresAt: null,
+  kind: 'bolt11',
   payee: '02payee',
   paymentHash: HASH,
 }

@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { ParseAddressResult } from '../../../accounts/types'
-import type { DecodedBolt11, PaymentInputInvalidReason } from '../../../lightning/contract'
+import type {
+  DecodedBolt11,
+  DecodedBolt12,
+  PaymentInputInvalidReason,
+} from '../../../lightning/contract'
 import { LightningError } from '../../../lightning/errors'
 import { readLiquidPaymentInput, type ReadLiquidPaymentInputDependencies } from './paymentInput'
 
@@ -10,8 +14,16 @@ const TOKEN = 'cd'.repeat(32)
 const HASH = 'ab'.repeat(32)
 const BOLT11 = 'lnert10u1pexamplebolt11data'
 const ADDRESS = 'el1qqexampleaddress'
+const OFFER = 'lno1qexampleoffer'
+const DECODED_OFFER: DecodedBolt12 = {
+  amount: null,
+  description: 'tips',
+  issuer: 'shop',
+  kind: 'bolt12',
+  what: 'offer',
+}
 
-/** A node that decodes `BOLT11` only, to `HASH` and 1,000,000 msat. */
+/** A node that decodes `BOLT11`, to `HASH` and 1,000,000 msat, and `OFFER`. */
 function dependencies(decoded: Partial<DecodedBolt11> = {}): ReadLiquidPaymentInputDependencies & {
   decoded: string[]
 } {
@@ -21,12 +33,14 @@ function dependencies(decoded: Partial<DecodedBolt11> = {}): ReadLiquidPaymentIn
     decode: async request => {
       decodedRequests.push(request)
 
+      if (request === OFFER) return DECODED_OFFER
       if (request !== BOLT11) throw new LightningError('invalid-request', 'Not a BOLT11.')
 
       return {
         amount: '1000000',
         description: 'coffee',
         expiresAt: 9,
+        kind: 'bolt11',
         payee: '02payee',
         paymentHash: HASH,
         ...decoded,
@@ -170,13 +184,9 @@ describe('the Send field', () => {
     expect(await readLiquidPaymentInput('lntex10u1pexampledata', deps)).toEqual({
       kind: 'wrong-network',
     })
-    expect(await readLiquidPaymentInput('lno1qexampleoffer', deps)).toEqual({
+    expect(await readLiquidPaymentInput('lnr1qexamplerequest', deps)).toEqual({
       kind: 'unsupported',
-      what: 'bolt12',
-    })
-    expect(await readLiquidPaymentInput('lni1qexampleinvoice', deps)).toEqual({
-      kind: 'unsupported',
-      what: 'bolt12',
+      what: 'invoice-request',
     })
     // An `@` in a URI parameter does not make an address a Lightning address.
     expect(
@@ -195,5 +205,24 @@ describe('the Send field', () => {
       reason: 'unrecognized',
     })
     expect(deps.decoded).toEqual([])
+  })
+
+  test('a BOLT12 offer, scanned uppercase, is decoded by the node with its description and issuer', async () => {
+    const deps = dependencies()
+
+    expect(await readLiquidPaymentInput(`lightning:${OFFER.toUpperCase()}`, deps)).toEqual({
+      amount: null,
+      description: 'tips',
+      issuer: 'shop',
+      kind: 'bolt12',
+      request: OFFER,
+      what: 'offer',
+    })
+    // A BOLT12 string the node cannot read, or reads as a BOLT11, is no payable request.
+    expect(await readLiquidPaymentInput('lni1qgarbage', deps)).toEqual({
+      kind: 'invalid',
+      reason: 'bad-invoice',
+    })
+    expect(deps.decoded).toEqual([OFFER, 'lni1qgarbage'])
   })
 })

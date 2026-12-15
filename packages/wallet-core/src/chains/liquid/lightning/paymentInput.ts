@@ -1,5 +1,5 @@
 import type { ParseAddressResult } from '../../../accounts/types'
-import type { DecodedBolt11, PaymentInput } from '../../../lightning/contract'
+import type { DecodedRequest, PaymentInput } from '../../../lightning/contract'
 import { isLightningError } from '../../../lightning/errors'
 import { readWrappedAssetInvoice, WRAPPED_NATIVE_ASSET } from './assetInvoice'
 import { isWholeBaseUnits } from './units'
@@ -10,14 +10,16 @@ export type ReadLiquidPaymentInputDependencies = {
   nativeRawAssetId: string
   /** The account's address rules on the chain. */
   parseAddress: (value: string) => Promise<ParseAddressResult>
-  decode: (request: string) => Promise<DecodedBolt11>
+  decode: (request: string) => Promise<DecodedRequest>
 }
 
 /** `ln` + currency + optional amount, `1`, then bech32 data: a BOLT11 of some network. */
 const BOLT11_SHAPE = /^ln[a-z]+[0-9]*[munp]?1[02-9ac-hj-np-z]+$/
 const LIGHTNING_ADDRESS = /^[^@]+@[^@]+\.[^@]+$/
-/** BOLT12 offers (`lno`), invoice requests (`lnr`) and invoices (`lni`). */
-const BOLT12 = /^ln[oir]1/
+/** BOLT12 offers (`lno`) and invoices (`lni`), which carry no network prefix. */
+const BOLT12 = /^ln[oi]1/
+/** BOLT12 invoice requests: what a payer sends, not something to pay. */
+const INVOICE_REQUEST = /^lnr1/
 const URI_WITH_LIGHTNING = /^(liquidnetwork|bitcoin):/i
 const LIGHTNING_URI = /^lightning:/i
 
@@ -42,7 +44,7 @@ function normalise(text: string): string {
 async function decodeOrInvalid(
   decode: ReadLiquidPaymentInputDependencies['decode'],
   request: string,
-): Promise<DecodedBolt11 | null> {
+): Promise<DecodedRequest | null> {
   try {
     return await decode(request)
   } catch (error) {
@@ -54,8 +56,8 @@ async function decodeOrInvalid(
 
 /**
  * Classifies one Send field's text on a Liquid chain (plan §7.6): an address, a BOLT11 of the
- * chain, a wrapped asset invoice whose BOLT11 agrees with its wrapper, or why it is none of them.
- * BOLT11 requests are decoded by the node.
+ * chain, a BOLT12 offer or invoice, a wrapped asset invoice whose BOLT11 agrees with its wrapper,
+ * or why it is none of them. Lightning requests are decoded by the node.
  */
 export async function readLiquidPaymentInput(
   text: string,
@@ -63,8 +65,24 @@ export async function readLiquidPaymentInput(
 ): Promise<PaymentInput> {
   const value = normalise(text)
 
-  if (BOLT12.test(value)) return { kind: 'unsupported', what: 'bolt12' }
+  if (INVOICE_REQUEST.test(value)) return { kind: 'unsupported', what: 'invoice-request' }
   if (value.startsWith('lnurl')) return { kind: 'unsupported', what: 'lnurl' }
+
+  // The node checks the offer's chain when it pays.
+  if (BOLT12.test(value)) {
+    const decoded = await decodeOrInvalid(decode, value)
+
+    if (decoded?.kind !== 'bolt12') return { kind: 'invalid', reason: 'bad-invoice' }
+
+    return {
+      amount: decoded.amount,
+      description: decoded.description,
+      issuer: decoded.issuer,
+      kind: 'bolt12',
+      request: value,
+      what: decoded.what,
+    }
+  }
 
   if (value.startsWith('ln')) {
     if (!value.startsWith(invoicePrefix)) {
@@ -75,7 +93,7 @@ export async function readLiquidPaymentInput(
 
     const decoded = await decodeOrInvalid(decode, value)
 
-    if (!decoded) return { kind: 'invalid', reason: 'bad-invoice' }
+    if (decoded?.kind !== 'bolt11') return { kind: 'invalid', reason: 'bad-invoice' }
 
     return {
       amount: decoded.amount,
@@ -111,7 +129,7 @@ export async function readLiquidPaymentInput(
 
   const decoded = await decodeOrInvalid(decode, bolt11)
 
-  if (!decoded) return { kind: 'invalid', reason: 'bad-invoice' }
+  if (decoded?.kind !== 'bolt11') return { kind: 'invalid', reason: 'bad-invoice' }
   if (decoded.paymentHash.toLowerCase() !== invoice.paymentHash) {
     return { kind: 'invalid', reason: 'hash-mismatch' }
   }

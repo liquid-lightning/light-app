@@ -1,10 +1,13 @@
 import {
   pendingTransfersStorageKey,
   type AccountGroupId,
+  type AccountGroupRecord,
   type AccountsState,
   type ActivityPage,
   type AddChainInput,
   type ChainId,
+  type ChainRecord,
+  type ChainsState,
   type CreateAccountInput,
   type EstimateMaxSendInput,
   type ImportAccountInput,
@@ -26,6 +29,7 @@ import {
   infiniteQueryOptions,
   mutationOptions,
   queryOptions,
+  useQuery,
 } from '@tanstack/react-query'
 
 import { queryClient } from '@/api/client'
@@ -489,6 +493,76 @@ export const walletMutations = {
       onSettled: (_data, _error, scope) =>
         queryClient.invalidateQueries({ queryKey: walletKeys.heldTransactions(scope) }),
     }),
+}
+
+/** The selected account and network, with the lists they are picked from. */
+export type WalletSelection = {
+  accountGroup: AccountGroupRecord
+  accountGroups: AccountGroupRecord[]
+  chain: ChainRecord
+  chains: ChainRecord[]
+  /** The selected account and network: the scope of every portfolio query. */
+  scope: WalletScope
+}
+
+function useSelectionQueries() {
+  const accounts = useQuery(walletQueries.accounts())
+  const chains = useQuery(walletQueries.chains())
+
+  return { accounts, chains }
+}
+
+function toWalletSelection(
+  accounts: AccountsState | undefined,
+  chains: ChainsState | undefined,
+): WalletSelection | null {
+  if (!accounts || !chains) return null
+
+  const accountGroup = accounts.accountGroups.find(
+    group => group.id === accounts.selectedAccountGroupId,
+  )
+  const chain = chains.chains.find(candidate => candidate.id === chains.selectedChainId)
+
+  if (!accountGroup || !chain) return null
+
+  return {
+    accountGroup,
+    accountGroups: accounts.accountGroups,
+    chain,
+    chains: chains.chains,
+    scope: { accountGroupId: accountGroup.id, chainId: chain.id },
+  }
+}
+
+/**
+ * The selection for the guard that renders a branch only once it is there:
+ * `null` while the accounts and networks load (`isPending`) or after they
+ * failed to, which `retry` reads again.
+ */
+export function useWalletSelectionStatus() {
+  const queries = useSelectionQueries()
+  const selection = toWalletSelection(queries.accounts.data, queries.chains.data)
+  const isPending = queries.accounts.isPending || queries.chains.isPending
+
+  return {
+    selection,
+    isPending,
+    retry: () => {
+      void queries.accounts.refetch()
+      void queries.chains.refetch()
+    },
+  }
+}
+
+/** The selected account and network, for screens rendered inside the selection guard. */
+export function useWalletSelection(): WalletSelection {
+  const { accounts, chains } = useSelectionQueries()
+  const selection = toWalletSelection(accounts.data, chains.data)
+
+  if (!selection)
+    throw new Error('useWalletSelection must render inside the wallet selection guard')
+
+  return selection
 }
 
 // Core changes the cache cannot observe otherwise. A lock (and a reset) also

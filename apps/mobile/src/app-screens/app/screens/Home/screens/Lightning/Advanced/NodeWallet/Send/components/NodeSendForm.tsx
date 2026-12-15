@@ -6,14 +6,14 @@ import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { RecipientAddressField } from '@/app-screens/app/screens/Home/components/RecipientAddressField'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import { useRecipientAddressIssue } from '@/app-screens/app/screens/Home/hooks/use-recipient-address-issue'
-import { FeeBalanceRow } from '@/app-screens/app/screens/Home/lightning/components/FeeBalanceRow'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/lightning/components/MsatAmountField'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/lightning/hooks/use-read-msat-amount'
+import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
 
 const valuesSchema = z.object({ address: z.string(), amount: z.string() })
 

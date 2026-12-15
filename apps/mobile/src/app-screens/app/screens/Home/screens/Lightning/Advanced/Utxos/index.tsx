@@ -7,12 +7,12 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { MsatAmount } from '@/app-screens/app/screens/Home/lightning/components/MsatAmount'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import type { MsatDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import type { MsatDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { openExplorer } from '@/app-screens/app/screens/Home/open-explorer'
+import { MsatAmount } from '@/app-screens/app/screens/Home/screens/Lightning/Advanced/components/MsatAmount'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import {
   RegionEmpty,
@@ -40,7 +40,7 @@ export default function Utxos() {
 
 function UtxosView() {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { filter: filterParam } = useLocalSearchParams<'/lightning/advanced/utxos'>()
   const filter = FILTERS.find(candidate => candidate === filterParam) ?? DEFAULT_FILTER
   const utxos = useQuery(lightningQueries.utxos(scope))
@@ -147,7 +147,7 @@ type RowProps = {
 
 function UtxoRow({ utxo, asset, statusLabel }: RowProps) {
   const { t } = useTranslation()
-  const { chain } = useHome()
+  const { chain } = useWalletSelection()
   const explorerUrl = liquidExplorerTxUrl(chain, utxo.txid)
 
   // Which wallet holds the output, and for the native asset which coin it is (light-app's tag).

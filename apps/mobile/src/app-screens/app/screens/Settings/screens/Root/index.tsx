@@ -6,14 +6,14 @@ import { ScrollView } from 'react-native'
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated'
 
 import AppContainer from '@/app-screens/app/components/AppContainer'
-import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import { GroupedList } from '@/common/GroupedList'
 import { Config } from '@/config'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { shareLogs } from '@/core/logging/share'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 import { useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 import { AccountsGroup } from './components/AccountsGroup'
@@ -59,7 +59,7 @@ export default function SettingsScreen() {
         </Animated.View>
 
         <Animated.View entering={FadeInDown.duration(400).delay(100).springify()}>
-          <SettingsGroup title={t('Wallet')}>
+          <GroupedList title={t('Wallet')}>
             <ListGroup.Item accessibilityRole='button' onPress={walletSessionStore.lock}>
               <ListGroup.ItemPrefix>
                 <UiLucideIcon as={LockIcon} size={20} className='text-warning' />
@@ -84,17 +84,17 @@ export default function SettingsScreen() {
             </Link>
             <Separator />
             <LocalAuthMethodMenuItem />
-          </SettingsGroup>
+          </GroupedList>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.duration(400).delay(200).springify()}>
-          <SettingsGroup title={t('Preferences')}>
+          <GroupedList title={t('Preferences')}>
             <LangMenuItem />
             <Separator />
             <ThemeMenuItem />
             {/* Leads with its own separator: it shows only once Lightning is on. */}
             <LightningDisplayUnitMenuItem />
-          </SettingsGroup>
+          </GroupedList>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.duration(400).delay(300).springify()}>
@@ -102,7 +102,7 @@ export default function SettingsScreen() {
         </Animated.View>
 
         <Animated.View entering={FadeInDown.duration(400).delay(400).springify()}>
-          <SettingsGroup title={t('Support')}>
+          <GroupedList title={t('Support')}>
             <ListGroup.Item accessibilityRole='button' onPress={() => void exportDiagnostics()}>
               <ListGroup.ItemPrefix>
                 <UiLucideIcon as={ScrollTextIcon} size={20} className='text-muted' />
@@ -127,7 +127,7 @@ export default function SettingsScreen() {
                 </ListGroup.ItemDescription>
               </ListGroup.ItemContent>
             </ListGroup.Item>
-          </SettingsGroup>
+          </GroupedList>
         </Animated.View>
       </ScrollView>
     </AppContainer>

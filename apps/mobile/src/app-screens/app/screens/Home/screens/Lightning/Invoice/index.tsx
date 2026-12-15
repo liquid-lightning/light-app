@@ -6,20 +6,17 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
 import {
   SheetCopyCard,
   SheetDetailRow,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { InvoiceQr } from '@/app-screens/app/screens/Home/components/InvoiceQr'
+import { InvoiceStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatus'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
-import { InvoiceQr } from '@/app-screens/app/screens/Home/lightning/components/InvoiceQr'
-import { InvoiceStatusChip } from '@/app-screens/app/screens/Home/lightning/components/LightningRecordStatus'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import {
-  UNKNOWN_AMOUNT,
-  useMsatFormat,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { UNKNOWN_AMOUNT, useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
 import { SkeletonList } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { UiText } from '@/ui/UiText'
@@ -32,7 +29,7 @@ import { UiText } from '@/ui/UiText'
 export default function LightningInvoicePage() {
   const { t } = useTranslation()
   const { paymentHash } = useLocalSearchParams<'/lightning/invoice/[paymentHash]'>()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const invoice = useQuery(lightningQueries.invoice(scope, paymentHash))
 
   return (
@@ -74,7 +71,7 @@ type ViewProps = {
 
 function InvoiceView({ invoice, refetch }: ViewProps) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const dates = useActivityDates()

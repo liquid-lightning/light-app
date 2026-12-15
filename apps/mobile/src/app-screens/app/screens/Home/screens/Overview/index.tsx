@@ -1,28 +1,23 @@
 import { useMutation } from '@tanstack/react-query'
-import { Link } from 'expo-router'
-import { BottomSheet, type BottomSheetRef, Button } from 'heroui-native'
-import { QrCodeIcon } from 'lucide-react-native'
+import { BottomSheet, type BottomSheetRef } from 'heroui-native'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 
 import { refreshLightningData } from '@/api/modules/lightning'
-import { walletMutations } from '@/api/modules/wallet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
 import { PortfolioPlaceholder } from '@/app-screens/app/screens/Home/components/PortfolioPlaceholder'
 import { useHomeAssets } from '@/app-screens/app/screens/Home/hooks/use-home-assets'
 import { useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 
-import { AccountMenu } from './components/AccountMenu'
+import { AccountSwitcher } from './components/AccountSwitcher'
 import { ActivityPreview } from './components/ActivityPreview'
 import { AssetAboutContent } from './components/AssetAboutContent'
 import { AssetActions } from './components/AssetActions'
 import { AssetsCarousel, AssetsCarouselSkeleton } from './components/AssetsCarousel'
 import { AssetsCarouselDots } from './components/AssetsCarouselDots'
-import { ChainSelect } from './components/ChainSelect'
-import { ConnectedDappsMenu } from './components/ConnectedDappsMenu'
+import { HeaderActions } from './components/HeaderActions'
 import { HiddenAmountsToggle } from './components/HiddenAmountsToggle'
 import { LightningNodeCard } from './components/LightningNodeCard'
 import { SyncStatus } from './components/SyncStatus'
@@ -30,18 +25,25 @@ import { SyncStatus } from './components/SyncStatus'
 /**
  * Home around the account's assets (plan §7.0.1): the assets carousel, the
  * selected asset's actions and newest activity, then the node once Lightning
- * is enabled. The selection starts over on another account or network.
+ * is enabled. The selection starts over on another account or network, which
+ * the header's switchers pick.
  */
 export default function Overview() {
-  const { accountGroup, chain } = useHome()
+  const { accountGroup, chain } = useWalletSelection()
 
-  return <OverviewPage key={`${accountGroup.id}:${chain.id}`} />
+  return (
+    <>
+      <AccountSwitcher />
+      <HeaderActions />
+      <OverviewPage key={`${accountGroup.id}:${chain.id}`} />
+    </>
+  )
 }
 
 function OverviewPage() {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { assets, portfolio, isLightningEnabled } = useHomeAssets(scope)
   const refreshPortfolio = useMutation(walletMutations.refreshPortfolio())
   // The carousel keeps its slide by asset when the list reorders, so the selection follows the
@@ -60,7 +62,7 @@ function OverviewPage() {
     <>
       <ScrollView
         className='bg-background flex-1'
-        // The system insets the content by the safe area and the tab bar.
+        // The system insets the content by the safe area, the header and the tab bar.
         contentInsetAdjustmentBehavior='automatic'
         contentContainerClassName='gap-6 pb-6'
         contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
@@ -75,24 +77,6 @@ function OverviewPage() {
           />
         }
       >
-        <View className='flex-row items-center justify-between gap-3'>
-          <ChainSelect />
-          <View className='flex-row items-center gap-1'>
-            <Link href='/connect-dapp' asChild>
-              <Button
-                variant='ghost'
-                size='sm'
-                isIconOnly
-                accessibilityLabel={t('Connect a dapp with WalletConnect')}
-              >
-                <UiLucideIcon as={QrCodeIcon} size={20} className='text-foreground' />
-              </Button>
-            </Link>
-            <ConnectedDappsMenu />
-            <AccountMenu />
-          </View>
-        </View>
-
         {(() => {
           // Until a sync produced data there are no assets, only how the sync goes.
           if (!assets || !selected) {

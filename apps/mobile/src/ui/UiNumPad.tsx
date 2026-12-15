@@ -5,7 +5,7 @@ import { TouchableOpacity, TouchableOpacityProps, View, type ViewProps } from 'r
 
 import { cn } from '@/theme/utils'
 
-import { UiLucideIcon } from './icons/UiLucideIcon'
+import { UiLucideIcon } from './UiIcons/UiLucideIcon'
 import { UiText } from './UiText'
 
 type Props = {

@@ -5,11 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
-import { walletQueries } from '@/api/modules/wallet'
+import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { AddressPanel } from '@/app-screens/app/screens/Home/components/AddressPanel'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import { useLightning } from '@/common/Lightning/use-lightning'
 import { useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 import { UiText } from '@/ui/UiText'
@@ -29,7 +28,7 @@ export default function Receive() {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
   const assetId = useAssetIdParam()
-  const { accountGroup, chain, scope } = useHome()
+  const { accountGroup, chain, scope } = useWalletSelection()
   const receiveAddress = useQuery(walletQueries.receiveAddress(scope))
   const walletAssets = useQuery({
     ...walletQueries.portfolio(scope),

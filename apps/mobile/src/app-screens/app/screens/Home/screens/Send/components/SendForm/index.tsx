@@ -17,9 +17,10 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { walletMutations } from '@/api/modules/wallet'
+import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { RecipientAddressField } from '@/app-screens/app/screens/Home/components/RecipientAddressField'
@@ -28,9 +29,7 @@ import {
   isInsufficientFunds,
   useSendErrorMessage,
 } from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
-import { useLightning } from '@/common/Lightning/use-lightning'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
-import { useFormatUnits } from '@/helpers/use-format-units'
+import { useFormatUnits } from '@/common/use-format-units'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
@@ -77,7 +76,7 @@ const isPayable = (input: PaymentInput | undefined): input is PayableRequest =>
  */
 export function SendForm({ assets, draft, onInspected, onLightningRequest }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const queryClient = useQueryClient()
   const isLightningOn = useLightning(scope).isEnabled
   const lightningErrors = useLightningErrorMessage()

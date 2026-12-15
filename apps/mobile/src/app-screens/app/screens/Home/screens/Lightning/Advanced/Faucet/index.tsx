@@ -5,7 +5,7 @@ import { View } from 'react-native'
 
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 
 import { NodeAssetsLoader } from '../components/NodeAssetsLoader'

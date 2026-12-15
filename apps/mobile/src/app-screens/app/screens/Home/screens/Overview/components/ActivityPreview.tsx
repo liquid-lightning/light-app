@@ -13,10 +13,10 @@ import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { useWalletSelection } from '@/api/modules/wallet'
 import { ActivityRowsSkeleton } from '@/app-screens/app/screens/Home/components/ActivityRowsSkeleton'
 import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { useActivityFeed } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
 import { UiText } from '@/ui/UiText'
 
@@ -36,7 +36,7 @@ type Props = {
  */
 export function ActivityPreview({ rawAssetId }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { history, pending, confirmed, showsLightning } = useActivityFeed(scope, rawAssetId)
 
   const sheetRef = useRef<BottomSheetRef>(null)

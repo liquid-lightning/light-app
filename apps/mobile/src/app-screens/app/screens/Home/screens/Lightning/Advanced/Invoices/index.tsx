@@ -7,15 +7,15 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { InvoiceStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatus'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
-import { InvoiceStatusChip } from '@/app-screens/app/screens/Home/lightning/components/LightningRecordStatus'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import {
   type MsatDisplayAsset,
   useMsatFormat,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+} from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import {
   RegionEmpty,
@@ -38,7 +38,7 @@ export default function Invoices() {
 
 function InvoicesView() {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const invoices = useQuery(lightningQueries.invoices(scope))
   const { providerAssets, assetOf } = useLightningAssets(scope)
 

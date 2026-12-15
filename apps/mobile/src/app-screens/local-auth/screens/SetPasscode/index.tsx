@@ -10,7 +10,7 @@ import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiNumPad from '@/ui/UiNumPad'
 import { UiText } from '@/ui/UiText'
 

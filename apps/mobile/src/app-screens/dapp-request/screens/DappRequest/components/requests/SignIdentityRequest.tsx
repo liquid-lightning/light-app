@@ -7,7 +7,7 @@ import {
   ConfirmationDetails,
   ConfirmationRow,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
-import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/components/use-respond'
+import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 
 import { IdentitySection, UnreadableText } from './IdentityParts'
 import { TextBlock } from './TextBlock'

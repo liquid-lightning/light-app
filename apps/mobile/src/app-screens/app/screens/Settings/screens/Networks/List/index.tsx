@@ -8,14 +8,11 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
-import {
-  SettingsGroupSkeleton,
-  SettingsPageSkeleton,
-} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
+import { GroupedList } from '@/common/GroupedList'
+import { GroupedListSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
 import { useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 /** The Liquid networks, built-in and custom; each opens its settings. */
 export default function NetworkList() {
@@ -41,9 +38,9 @@ export default function NetworkList() {
 
         if (!data && chains.isPending) {
           return (
-            <SettingsPageSkeleton accessibilityLabel={t('Loading networks')}>
-              <SettingsGroupSkeleton rows={2} leading='icon' />
-            </SettingsPageSkeleton>
+            <GroupedListPageSkeleton accessibilityLabel={t('Loading networks')}>
+              <GroupedListSkeleton rows={2} leading='icon' />
+            </GroupedListPageSkeleton>
           )
         }
 
@@ -72,7 +69,7 @@ export default function NetworkList() {
             contentContainerClassName='py-4'
             contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
           >
-            <SettingsGroup title='Liquid'>
+            <GroupedList title='Liquid'>
               {liquidChains.map((chain, index) => (
                 <Fragment key={chain.id}>
                   {index > 0 && <Separator />}
@@ -95,7 +92,7 @@ export default function NetworkList() {
                   </Link>
                 </Fragment>
               ))}
-            </SettingsGroup>
+            </GroupedList>
           </ScrollView>
         )
       })()}

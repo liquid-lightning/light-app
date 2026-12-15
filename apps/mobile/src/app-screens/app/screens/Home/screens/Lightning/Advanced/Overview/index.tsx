@@ -13,12 +13,12 @@ import {
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
-import { useLightning } from '@/common/Lightning/use-lightning'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 type Item = { href: Href; icon: LucideIcon; title: string; description: string | null }
 
@@ -35,7 +35,7 @@ export default function Advanced() {
 
 function AdvancedItems() {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { isTestNetwork } = useLightning(scope)
   const { native } = useLightningAssets(scope)
 

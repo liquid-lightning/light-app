@@ -3,15 +3,15 @@ import { Alert, Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import {
   SheetCopyCard,
   SheetDetailRow,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { UiText } from '@/ui/UiText'
 
 import type { PaidRequest } from './LightningReview'
@@ -21,7 +21,7 @@ type Props = { paid: PaidRequest }
 /** How a Lightning payment ended, with the way to its tracker on the payment page. */
 export function LightningResult({ paid: { result, amount, asset } }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { native } = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()

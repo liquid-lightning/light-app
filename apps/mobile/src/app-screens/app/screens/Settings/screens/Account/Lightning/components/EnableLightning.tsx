@@ -4,8 +4,8 @@ import { Alert } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
 import { lightningMutations } from '@/api/modules/lightning'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { emitter } from '@/core'
 import UiButtonPending from '@/ui/UiButton/pending'
 

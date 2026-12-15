@@ -6,16 +6,16 @@ import { useTranslation } from 'react-i18next'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
-import { FeeBalanceRow } from '@/app-screens/app/screens/Home/lightning/components/FeeBalanceRow'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
 import {
   DEFAULT_NODE_FEE_RATE,
   NodeFeeRatePicker,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/NodeFeeRatePicker'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { UiText } from '@/ui/UiText'
 
 import type { InspectedWithdrawal } from './WithdrawForm'
@@ -36,7 +36,7 @@ type Props = {
  */
 export function WithdrawReview({ reviewed, onBack, onSent }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const withdraw = useMutation(lightningMutations.withdraw(scope))

@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { priceAtRate } from '@/app-screens/app/screens/Home/lightning/msat-units'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { priceAtRate } from '@/app-screens/app/screens/Home/msat-units'
 import { UiText } from '@/ui/UiText'
 
 /** The tier light-app quotes, and the one the provider uses when Pay names none (`SheetHost.kt:1027`). */

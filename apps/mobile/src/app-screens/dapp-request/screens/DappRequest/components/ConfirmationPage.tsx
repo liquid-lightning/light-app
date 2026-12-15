@@ -8,7 +8,7 @@ import { walletCore } from '@/core/wallet'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
-import { useConfirmationEntry } from './confirmation-entry'
+import { useConfirmationEntry } from '../confirmation-entry'
 import { ConfirmationLayout } from './ConfirmationLayout'
 
 type Props = {

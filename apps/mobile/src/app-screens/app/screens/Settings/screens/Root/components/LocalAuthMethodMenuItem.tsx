@@ -19,7 +19,7 @@ import {
   localAuthStore,
   PasscodeStatuses,
 } from '@/store/modules/local-auth'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 export function LocalAuthMethodMenuItem() {
   const { t } = useTranslation()

@@ -5,14 +5,16 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { useNow } from '@/app-screens/app/hooks/use-now'
 import {
   SheetCopyCard,
   SheetDetailRow,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import {
   RegionEmpty,
   RegionFailed,
@@ -21,8 +23,6 @@ import {
   SkeletonLine,
   SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
-import { useNow } from '@/helpers/use-now'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
@@ -47,7 +47,7 @@ function countdownOf(totalSeconds: number) {
 /** One asset's faucet: what a claim gives, how often, and the claim. */
 export function FaucetPanel({ asset }: { asset: LightningDisplayAsset }) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const faucet = useQuery(lightningQueries.faucet(scope, asset.rawAssetId))
   const errorMessage = useLightningErrorMessage()
 
@@ -103,7 +103,7 @@ function EnabledFaucet({
   faucet: LightningFaucet
 }) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   // A refused claim leaves the faucet read again in the cache, so its wait shows.

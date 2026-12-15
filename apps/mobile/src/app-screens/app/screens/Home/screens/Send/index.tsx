@@ -5,8 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { createIdempotencyKey } from '@/api/idempotency-key'
-import { walletQueries } from '@/api/modules/wallet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { PortfolioPlaceholder } from '@/app-screens/app/screens/Home/components/PortfolioPlaceholder'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { useAppPaddings } from '@/theme/utils'
@@ -29,7 +28,7 @@ export default function Send() {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
   const requestedAssetId = useAssetIdParam()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const portfolio = useQuery(walletQueries.portfolio(scope))
   // The core lists the native asset first, once a sync produced data.
   const [nativeAsset, ...otherAssets] = portfolio.data?.data?.assets ?? []

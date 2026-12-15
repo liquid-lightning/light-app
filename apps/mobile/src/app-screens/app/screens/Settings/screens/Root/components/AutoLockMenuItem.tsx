@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { TranslationKey } from '@/core/localization/resources'
 import { walletSessionStore } from '@/store/modules/wallet-session'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 // `label` holds the source key, not a translated string: this constant is
 // evaluated once at module scope, so translating here would freeze the copy at

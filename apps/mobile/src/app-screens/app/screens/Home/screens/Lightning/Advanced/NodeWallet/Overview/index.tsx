@@ -3,10 +3,10 @@ import { Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { MsatAmount } from '@/app-screens/app/screens/Home/lightning/components/MsatAmount'
-import { useLightningBalances } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-balances'
+import { useLightningBalances } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
+import { MsatAmount } from '@/app-screens/app/screens/Home/screens/Lightning/Advanced/components/MsatAmount'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import {
   RegionFailed,
@@ -30,7 +30,7 @@ export default function NodeWallet() {
 
 function NodeWalletView() {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const balances = useLightningBalances(scope, true)
   const { rows, native } = balances
 

@@ -3,8 +3,8 @@ import { RotateCcwIcon, ShieldOffIcon, TimerIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiIconBadge } from '@/ui/UiIconBadge'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 import { LockoutCountdown } from './LockoutCountdown'

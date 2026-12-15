@@ -8,12 +8,12 @@ import { useQuery } from '@tanstack/react-query'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { walletQueries, type WalletScope } from '@/api/modules/wallet'
-import { isLiveChannel } from '@/app-screens/app/screens/Home/lightning/channels'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
+import { isLiveChannel } from '@/app-screens/app/screens/Home/channels'
 import {
   type LightningAssetBalance,
   useLightningBalances,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-balances'
-import { useLightning } from '@/common/Lightning/use-lightning'
+} from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
 
 /** What the account can do with an asset; each has one action in the registry. */
 export type AssetCapability = 'send' | 'receive' | 'topUp' | 'withdraw' | 'openChannel'

@@ -4,9 +4,9 @@ import type { PropsWithChildren } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
-import { useLightning } from '@/common/Lightning/use-lightning'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useAppPaddings } from '@/theme/utils'
 
 import { RegionFailed } from './RegionStates'
@@ -20,7 +20,7 @@ import { RegionFailed } from './RegionStates'
 export function LightningGuard({ children }: PropsWithChildren) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const lightning = useLightning(scope)
   const errorMessage = useLightningErrorMessage()
 

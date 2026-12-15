@@ -4,10 +4,10 @@ import { View } from 'react-native'
 import { useActiveConfirmation } from '@/app-screens/dapp-request/hooks/use-active-confirmation'
 import { walletCore } from '@/core/wallet'
 
-import { ConfirmationEntryContext } from './components/confirmation-entry'
 import { PreparingRequest } from './components/PreparingRequest'
 import { RequestBody } from './components/RequestBody'
 import { RequestOutcome } from './components/RequestOutcome'
+import { ConfirmationEntryContext } from './confirmation-entry'
 
 /**
  * The dapp confirmation on screen, by stage: preparing, under review,

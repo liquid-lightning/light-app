@@ -1,18 +1,17 @@
 import type { ActivityEntry } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 
-import { walletQueries } from '@/api/modules/wallet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { isListedAsset } from '@/app-screens/app/screens/Home/is-listed-asset'
+import { useFormatUnits } from '@/common/use-format-units'
 import { shortId } from '@/helpers/formatters'
-import { useFormatUnits } from '@/helpers/use-format-units'
 
 /**
  * Amounts in activity, named by the portfolio's assets. Activity is never
  * masked: only balances honour the hidden-amounts toggle.
  */
 export function useActivityAmounts() {
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const portfolio = useQuery(walletQueries.portfolio(scope))
   const formatUnits = useFormatUnits()
   const assets = portfolio.data?.data?.assets ?? []

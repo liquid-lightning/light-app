@@ -6,12 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { ConnectedDappsList } from '@/app-screens/app/components/ConnectedDapps'
-import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
-import {
-  SettingsGroupSkeleton,
-  SettingsPageSkeleton,
-} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
+import { ConnectedDappsList } from '@/common/ConnectedDapps'
+import { GroupedList } from '@/common/GroupedList'
+import { GroupedListSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
 import { useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 
@@ -27,9 +24,9 @@ export default function ConnectedDappsListScreen() {
 
   if (!data && accounts.isPending) {
     return (
-      <SettingsPageSkeleton accessibilityLabel={t('Loading the accounts')}>
-        <SettingsGroupSkeleton rows={3} leading='avatar' hasDescription />
-      </SettingsPageSkeleton>
+      <GroupedListPageSkeleton accessibilityLabel={t('Loading the accounts')}>
+        <GroupedListSkeleton rows={3} leading='avatar' hasDescription />
+      </GroupedListPageSkeleton>
     )
   }
 
@@ -60,6 +57,10 @@ function ConnectedDappsListContent({ group }: { group: AccountGroupRecord }) {
   return (
     <ConnectedDappsList
       accountGroupId={group.id}
+      dappHref={sessionId => ({
+        pathname: '/settings/account/[accountGroupId]/connected-dapps/[sessionId]',
+        params: { accountGroupId: group.id, sessionId },
+      })}
       renderState={state => (
         <View
           className='bg-background flex-1 items-center justify-center'
@@ -75,7 +76,7 @@ function ConnectedDappsListContent({ group }: { group: AccountGroupRecord }) {
           contentContainerClassName='py-4'
           contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
         >
-          <SettingsGroup title={group.name}>{rows}</SettingsGroup>
+          <GroupedList title={group.name}>{rows}</GroupedList>
         </ScrollView>
       )}
     />

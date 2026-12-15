@@ -11,8 +11,8 @@ import {
 
 import { logger } from '@/core/logging'
 import { useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 const log = logger.child({ module: 'qr-scanner' })

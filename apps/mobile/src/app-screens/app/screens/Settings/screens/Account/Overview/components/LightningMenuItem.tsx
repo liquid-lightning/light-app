@@ -4,9 +4,9 @@ import { ListGroup, Separator } from 'heroui-native'
 import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { useLightningScope } from '@/app-screens/app/screens/Settings/hooks/use-lightning-scope'
-import { useLightning } from '@/common/Lightning/use-lightning'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 type Props = {
   accountGroupId: AccountGroupId

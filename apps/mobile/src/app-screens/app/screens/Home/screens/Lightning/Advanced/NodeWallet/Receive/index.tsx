@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AddressPanel } from '@/app-screens/app/screens/Home/components/AddressPanel'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import {
   RegionFailed,
@@ -17,7 +18,6 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 
 import { NodeAssetsLoader } from '../../components/NodeAssetsLoader'
 
@@ -67,7 +67,7 @@ type ViewProps = {
 
 function NodeReceiveView({ asset, native }: ViewProps) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const errorMessage = useLightningErrorMessage()
   // light-app derives an address as the sheet opens; each read derives a new one.
   const address = useQuery(lightningQueries.nodeReceiveAddress(scope, asset.rawAssetId))

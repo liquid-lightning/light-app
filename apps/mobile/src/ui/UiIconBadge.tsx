@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { View } from 'react-native'
 
 import { cn } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 const badgeVariants = cva('rounded-3xl p-5', {
   variants: {

@@ -3,7 +3,7 @@ import { EyeIcon, EyeOffIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 /** The toggle hiding every amount on Home. */
 export function HiddenAmountsToggle() {

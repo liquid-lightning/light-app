@@ -6,7 +6,7 @@ import {
   ConfirmationSection,
   DappProvided,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
-import type { ShownAsset } from '@/app-screens/dapp-request/screens/DappRequest/components/use-known-asset'
+import type { ShownAsset } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
 import { UiText } from '@/ui/UiText'
 
 /** One input, output, or asset of a transaction, in its details. */

@@ -1,7 +1,7 @@
 import {
   type MsatDisplayAsset,
   useMsatFormat,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+} from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 
 /**
  * A signed node amount as light-app shows it: "+1 234 sats" gained, "−1 234 sats"

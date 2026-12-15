@@ -3,14 +3,14 @@ import { BottomSheet, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { useWalletSelection } from '@/api/modules/wallet'
 import {
   SheetCopyCard,
   SheetDetailRow,
   SheetExplorerButton,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { shortId } from '@/helpers/formatters'
 import { UiText } from '@/ui/UiText'
 
@@ -28,7 +28,7 @@ type Props = {
 /** A node transaction's details (light-app's expanded transaction card). */
 export function NodeTransactionSheetContent({ transaction, summary, nativeAssetId, tip }: Props) {
   const { t } = useTranslation()
-  const { chain, scope } = useHome()
+  const { chain, scope } = useWalletSelection()
   const { assetOf } = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const signed = useSignedMsat()

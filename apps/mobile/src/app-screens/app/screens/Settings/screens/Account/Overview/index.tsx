@@ -9,16 +9,13 @@ import { ScrollView, View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
-import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
-import {
-  SettingsGroupSkeleton,
-  SettingsPageSkeleton,
-} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
+import { GroupedList } from '@/common/GroupedList'
+import { GroupedListSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
 import { useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 import { LightningMenuItem } from './components/LightningMenuItem'
@@ -37,13 +34,13 @@ export default function AccountOverview() {
 
   if (!data && accounts.isPending) {
     return (
-      <SettingsPageSkeleton accessibilityLabel={t('Loading the accounts')}>
+      <GroupedListPageSkeleton accessibilityLabel={t('Loading the accounts')}>
         <View className='mb-8 items-center gap-3'>
           <SkeletonGroup.Item className='size-16 rounded-full' />
           <SkeletonGroup.Item className='h-7 w-40 rounded-md' />
         </View>
-        <SettingsGroupSkeleton rows={3} leading='icon' />
-      </SettingsPageSkeleton>
+        <GroupedListSkeleton rows={3} leading='icon' />
+      </GroupedListPageSkeleton>
     )
   }
 
@@ -105,7 +102,7 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
           </UiText>
         </View>
 
-        <SettingsGroup title={t('Account')}>
+        <GroupedList title={t('Account')}>
           <ListGroup.Item accessibilityRole='button' onPress={() => setOpenDialog('rename')}>
             <ListGroup.ItemPrefix>
               <UiLucideIcon as={PencilIcon} size={20} className='text-accent' />
@@ -152,10 +149,10 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
           </Link>
           {/* Leads with its own separator: it shows only where Lightning is available. */}
           <LightningMenuItem accountGroupId={group.id} />
-        </SettingsGroup>
+        </GroupedList>
 
         {canRemoveAccount && (
-          <SettingsGroup title={t('Danger zone')}>
+          <GroupedList title={t('Danger zone')}>
             <ListGroup.Item accessibilityRole='button' onPress={() => setOpenDialog('remove')}>
               <ListGroup.ItemPrefix>
                 <UiLucideIcon as={Trash2Icon} size={20} className='text-danger' />
@@ -166,7 +163,7 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
                 </ListGroup.ItemTitle>
               </ListGroup.ItemContent>
             </ListGroup.Item>
-          </SettingsGroup>
+          </GroupedList>
         )}
       </ScrollView>
 

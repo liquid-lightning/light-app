@@ -8,15 +8,12 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
-import {
-  SettingsGroupSkeleton,
-  SettingsPageSkeleton,
-} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
+import { GroupedList } from '@/common/GroupedList'
+import { GroupedListSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
 import { useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 import { RecoveryPhraseGate } from './components/RecoveryPhraseGate'
 import { RecoveryPhraseView } from './components/RecoveryPhraseView'
@@ -43,17 +40,17 @@ export default function WalletPage() {
   if (!data && accounts.isPending) {
     // The gate: its note, its button, then the page's groups.
     return (
-      <SettingsPageSkeleton accessibilityLabel={t('Loading the accounts')} className='gap-4'>
+      <GroupedListPageSkeleton accessibilityLabel={t('Loading the accounts')} className='gap-4'>
         <View className='gap-2'>
           <SkeletonGroup.Item className='h-4 w-full rounded-md' />
           <SkeletonGroup.Item className='h-4 w-2/3 rounded-md' />
         </View>
         <View className='gap-3 pt-4'>
           <SkeletonGroup.Item className='h-12 w-full rounded-full' />
-          <SettingsGroupSkeleton rows={1} leading='icon' />
-          <SettingsGroupSkeleton rows={1} leading='icon' />
+          <GroupedListSkeleton rows={1} leading='icon' />
+          <GroupedListSkeleton rows={1} leading='icon' />
         </View>
-      </SettingsPageSkeleton>
+      </GroupedListPageSkeleton>
     )
   }
 
@@ -84,7 +81,7 @@ export default function WalletPage() {
 
       {phrase === null ? (
         <RecoveryPhraseGate walletId={entry.walletId} onRevealed={setPhrase}>
-          <SettingsGroup title={t('Accounts')}>
+          <GroupedList title={t('Accounts')}>
             <Link
               href={{ pathname: '/settings/add-account', params: { walletId: entry.walletId } }}
               asChild
@@ -99,8 +96,8 @@ export default function WalletPage() {
                 <ListGroup.ItemSuffix />
               </ListGroup.Item>
             </Link>
-          </SettingsGroup>
-          <SettingsGroup title={t('Danger zone')}>
+          </GroupedList>
+          <GroupedList title={t('Danger zone')}>
             <ListGroup.Item accessibilityRole='button' onPress={() => setIsRemoveOpen(true)}>
               <ListGroup.ItemPrefix>
                 <UiLucideIcon as={Trash2Icon} size={20} className='text-danger' />
@@ -111,7 +108,7 @@ export default function WalletPage() {
                 </ListGroup.ItemTitle>
               </ListGroup.ItemContent>
             </ListGroup.Item>
-          </SettingsGroup>
+          </GroupedList>
         </RecoveryPhraseGate>
       ) : (
         <RecoveryPhraseView phrase={phrase} />

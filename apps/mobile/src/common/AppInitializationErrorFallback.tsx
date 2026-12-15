@@ -4,7 +4,7 @@ import type { ViewProps } from 'react-native'
 import { View } from 'react-native'
 
 import { cn } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 type Props = {

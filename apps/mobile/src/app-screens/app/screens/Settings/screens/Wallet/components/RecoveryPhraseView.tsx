@@ -9,7 +9,7 @@ import { PhraseWordGrid } from '@/common/RecoveryPhrase/PhraseWordGrid'
 import { useSensitiveClipboard } from '@/common/RecoveryPhrase/use-sensitive-clipboard'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 import { RecoveryPhrasePage } from './RecoveryPhrasePage'
 

@@ -5,14 +5,14 @@ import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
-import { isLiveChannel } from '@/app-screens/app/screens/Home/lightning/channels'
-import { useLightningBalances } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-balances'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { LightningNodeWait } from '@/common/Lightning/LightningNodeWait'
-import { LightningStatusChip } from '@/common/Lightning/LightningStatusChip'
-import { useLightningNodeStatus } from '@/common/Lightning/use-lightning-node-status'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { LightningNodeWait } from '@/app-screens/app/components/LightningNodeWait'
+import { LightningStatusChip } from '@/app-screens/app/components/LightningStatusChip'
+import { useLightningNodeStatus } from '@/app-screens/app/hooks/use-lightning-node-status'
+import { isLiveChannel } from '@/app-screens/app/screens/Home/channels'
+import { useLightningBalances } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 /**
  * The account's node, at the end of Home once Lightning is enabled: its
@@ -21,7 +21,7 @@ import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
  */
 export function LightningNodeCard() {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const { status: node, failure, reconnect, isReconnecting } = useLightningNodeStatus(scope)
   const isRunning = node?.state === 'on'

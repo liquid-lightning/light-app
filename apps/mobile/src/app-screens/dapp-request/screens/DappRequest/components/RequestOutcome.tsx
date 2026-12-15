@@ -15,11 +15,11 @@ import { dappHost } from '@/common/DappRequesterIdentity'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { walletCore } from '@/core/wallet'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
+import { useKnownAsset } from '../hooks/use-known-asset'
 import { ConfirmationLayout } from './ConfirmationLayout'
 import { ConfirmationNote, ConfirmationRow, ConfirmationSection } from './ConfirmationParts'
-import { useKnownAsset } from './use-known-asset'
 
 const log = logger.child({ module: 'dapp-request' })
 

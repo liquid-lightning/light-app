@@ -2,8 +2,8 @@ import { isLightningError } from '@repo/wallet-core'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 
 import { RegionFailed, RegionLoading } from './RegionStates'
 

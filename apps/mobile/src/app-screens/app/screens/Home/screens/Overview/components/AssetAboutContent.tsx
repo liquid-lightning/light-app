@@ -2,12 +2,12 @@ import { isLiquidAssetMetadata, liquidExplorerAssetUrl } from '@repo/wallet-core
 import { BottomSheet, Chip, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
+import { useWalletSelection } from '@/api/modules/wallet'
 import {
   SheetCopyCard,
   SheetDetailRow,
   SheetExplorerButton,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import type { HomeAsset } from '@/app-screens/app/screens/Home/hooks/use-home-assets'
 import { isListedAsset } from '@/app-screens/app/screens/Home/is-listed-asset'
 
@@ -20,7 +20,7 @@ type Props = { asset: HomeAsset }
  */
 export function AssetAboutContent({ asset }: Props) {
   const { t } = useTranslation()
-  const { chain } = useHome()
+  const { chain } = useWalletSelection()
   const { onChain } = asset
   const explorerUrl = liquidExplorerAssetUrl(chain, asset.rawAssetId)
   const isUnlisted = onChain !== null && !isListedAsset(onChain)

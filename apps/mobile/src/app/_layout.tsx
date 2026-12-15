@@ -2,28 +2,30 @@ import '../../global.css'
 import '@/core/crypto/install'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { type Href, Stack } from 'expo-router'
-import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation'
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation'
 import * as SplashScreen from 'expo-splash-screen'
 // import '@react-native/js-polyfills'
 import { Spinner } from 'heroui-native'
 import { HeroUINativeProvider } from 'heroui-native'
 import { PropsWithChildren } from 'react'
+import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { useCSSVariable } from 'uniwind'
+import { useCSSVariable, useUniwind } from 'uniwind'
 
 import { APIProvider } from '@/api/client'
+import WalletSessionGate from '@/app-screens/components/WalletSessionGate'
 import { useActiveConfirmation } from '@/app-screens/dapp-request/hooks/use-active-confirmation'
 import AppInitializationErrorFallback from '@/common/AppInitializationErrorFallback'
-import WalletSessionGate from '@/common/WalletSessionGate'
 import { localAttention } from '@/core/attention/local-adapter'
 import { initLogging } from '@/core/logging'
 import { localAuthStore, UserActionsInLocalAuth } from '@/store/modules/local-auth'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 import { walletConnectStore } from '@/store/modules/walletconnect'
-import Toasts from '@/ui/Toasts'
+import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
+import UiToasts from '@/ui/UiToasts'
 
 initLogging()
 
@@ -93,6 +95,7 @@ export default function RootLayout() {
 }
 
 function AppStack() {
+  const { t } = useTranslation()
   const { hasVault, isUnlocked } = walletSessionStore.useStatus()
   const hasPendingWallet = walletSessionStore.useHasPendingWallet()
   const localAuthAction = localAuthStore.useCurrentLocalAuthAction()
@@ -118,6 +121,10 @@ function AppStack() {
     return undefined
   })()
 
+  // Native headers and bars take their light/dark style from the navigation
+  // theme's `dark` flag, so it follows the app theme rather than the default.
+  const { theme } = useUniwind()
+  const navigationTheme = theme === 'dark' ? DarkTheme : DefaultTheme
   const background = useCSSVariable('--background')
   const foreground = useCSSVariable('--foreground')
   const surface = useCSSVariable('--surface')
@@ -127,9 +134,9 @@ function AppStack() {
   return (
     <ThemeProvider
       value={{
-        ...DefaultTheme,
+        ...navigationTheme,
         colors: {
-          ...DefaultTheme.colors,
+          ...navigationTheme.colors,
           primary: String(accent),
           background: String(background),
           text: String(foreground),
@@ -153,6 +160,21 @@ function AppStack() {
             </Stack.Protected>
             <Stack.Protected guard={!needsOnboarding && !needsLocalAuth} redirectTo={allowedRoute}>
               <Stack.Screen name='(app)' />
+              {/* The WalletConnect scanner, over whichever tab opened it. */}
+              <Stack.Screen
+                name='connect-dapp'
+                options={{
+                  presentation: 'modal',
+                  headerShown: true,
+                  headerShadowVisible: false,
+                  headerTitle: ({ children }) => (
+                    <UiStackHeaderTitle>{children}</UiStackHeaderTitle>
+                  ),
+                  title: t('Connect a dapp'),
+                }}
+              />
+              {/* The selected account's dapps, over the tabs; its stack draws the headers. */}
+              <Stack.Screen name='dapps' options={{ presentation: 'modal' }} />
               {/* A dapp's request, over whatever is on screen; swiping it down rejects.
                   It leaves once the core has nothing on screen: a guard turning false
                   removes the route without asking its prevent-remove. */}
@@ -164,7 +186,7 @@ function AppStack() {
         )
       })()}
 
-      <Toasts />
+      <UiToasts />
     </ThemeProvider>
   )
 }

@@ -6,9 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { SettingsPageSkeleton } from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { useLightningScope } from '@/app-screens/app/screens/Settings/hooks/use-lightning-scope'
-import { useLightning } from '@/common/Lightning/use-lightning'
+import { GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
 import { useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 
@@ -66,10 +66,10 @@ function Loading() {
   const { t } = useTranslation()
 
   return (
-    <SettingsPageSkeleton accessibilityLabel={t('Loading')} className='gap-6'>
+    <GroupedListPageSkeleton accessibilityLabel={t('Loading')} className='gap-6'>
       <SkeletonGroup.Item className='h-64 w-full rounded-3xl' />
       <SkeletonGroup.Item className='h-12 w-full rounded-full' />
-    </SettingsPageSkeleton>
+    </GroupedListPageSkeleton>
   )
 }
 

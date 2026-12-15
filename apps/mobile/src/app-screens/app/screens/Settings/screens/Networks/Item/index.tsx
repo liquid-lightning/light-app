@@ -6,11 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import {
-  SettingsFieldSkeleton,
-  SettingsPageSkeleton,
-} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { NetworkForm } from '@/app-screens/app/screens/Settings/screens/Networks/components/NetworkForm'
+import { GroupedListFieldSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
 import { logger } from '@/core/logging'
 import { useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
@@ -29,13 +26,13 @@ export default function NetworkItem() {
   if (!data && chains.isPending) {
     // The network form: its fields, then its save.
     return (
-      <SettingsPageSkeleton accessibilityLabel={t('Loading networks')} className='gap-6'>
-        <SettingsFieldSkeleton />
-        <SettingsFieldSkeleton />
-        <SettingsFieldSkeleton />
-        <SettingsFieldSkeleton />
+      <GroupedListPageSkeleton accessibilityLabel={t('Loading networks')} className='gap-6'>
+        <GroupedListFieldSkeleton />
+        <GroupedListFieldSkeleton />
+        <GroupedListFieldSkeleton />
+        <GroupedListFieldSkeleton />
         <SkeletonGroup.Item className='h-12 w-full rounded-full' />
-      </SettingsPageSkeleton>
+      </GroupedListPageSkeleton>
     )
   }
 

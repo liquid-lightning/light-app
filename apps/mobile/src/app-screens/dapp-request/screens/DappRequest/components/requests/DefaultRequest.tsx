@@ -6,9 +6,10 @@ import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+
+import { useReadRequestCopy } from '../../hooks/use-read-request-copy'
 import { ConfirmationPage } from '../ConfirmationPage'
-import { useRespond } from '../use-respond'
-import { useReadRequestCopy } from './use-read-request-copy'
 
 type Props = { id: string; request: ConfirmationRequest }
 

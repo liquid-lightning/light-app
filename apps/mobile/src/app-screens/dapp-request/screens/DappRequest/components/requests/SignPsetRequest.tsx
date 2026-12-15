@@ -13,14 +13,14 @@ import {
   ConfirmationNote,
   ConfirmationRow,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
-import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/components/use-known-asset'
-import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/components/use-respond'
+import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
+import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
-import { useFormatUnits } from '@/helpers/use-format-units'
+import { useFormatUnits } from '@/common/use-format-units'
 import { UiText } from '@/ui/UiText'
 
+import { usePsetNotes } from '../../hooks/use-pset-notes'
 import { AssetsSection, DetailsGroup } from './DetailsParts'
-import { usePsetNotes } from './use-pset-notes'
 
 type Props = { id: string; request: ConfirmationRequest; data: SignPsetConfirmationData }
 

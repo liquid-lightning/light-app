@@ -4,11 +4,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
 import {
   type LightningDisplayAsset,
   useLightningAssets,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+} from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 
 import { CreatedInvoice } from './components/CreatedInvoice'
 import { InvoiceForm } from './components/InvoiceForm'
@@ -23,7 +23,7 @@ type Props = {
 /** Receive over Lightning: create an invoice, then follow it until it is paid or expires. */
 export function LightningPanel({ requestedAssetId }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const [created, setCreated] = useState<Created | null>(null)
   const [native] = assets.all

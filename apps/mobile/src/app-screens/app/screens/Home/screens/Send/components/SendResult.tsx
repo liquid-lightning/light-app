@@ -4,14 +4,14 @@ import { Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { useWalletSelection } from '@/api/modules/wallet'
 import {
   SheetCopyCard,
   SheetDetailRow,
   SheetExplorerButton,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { useFormatUnits } from '@/helpers/use-format-units'
+import { useFormatUnits } from '@/common/use-format-units'
 import { UiText } from '@/ui/UiText'
 
 import { BalanceChanges } from './BalanceChanges'
@@ -28,7 +28,7 @@ type Props = {
 /** The receipt of a sent transfer, until the activity shows it. */
 export function SendResult({ sent: { asset, quote, txid }, nativeAsset }: Props) {
   const { t } = useTranslation()
-  const { chain } = useHome()
+  const { chain } = useWalletSelection()
   const formatUnits = useFormatUnits()
   const explorerUrl = liquidExplorerTxUrl(chain, txid)
 

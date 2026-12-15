@@ -7,11 +7,8 @@ import { View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
 import { walletQueries } from '@/api/modules/wallet'
-import {
-  SettingsFieldSkeleton,
-  SettingsPageSkeleton,
-} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { listWallets, type WalletEntry } from '@/app-screens/app/screens/Settings/wallets'
+import { GroupedListFieldSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
 import { useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 import { UiText } from '@/ui/UiText'
@@ -37,7 +34,7 @@ export default function AddAccount() {
   if (!data && accounts.isPending) {
     // The tabs, the helper text, the account type, then the create form.
     return (
-      <SettingsPageSkeleton accessibilityLabel={t('Loading the accounts')} className='gap-6'>
+      <GroupedListPageSkeleton accessibilityLabel={t('Loading the accounts')} className='gap-6'>
         <SkeletonGroup.Item className='h-10 w-full rounded-full' />
         <View className='gap-2'>
           <SkeletonGroup.Item className='h-4 w-full rounded-md' />
@@ -47,9 +44,9 @@ export default function AddAccount() {
           <SkeletonGroup.Item className='h-4 w-28 rounded-md' />
           <SkeletonGroup.Item className='h-6 w-14 rounded-full' />
         </View>
-        <SettingsFieldSkeleton />
+        <GroupedListFieldSkeleton />
         <SkeletonGroup.Item className='h-12 w-full rounded-full' />
-      </SettingsPageSkeleton>
+      </GroupedListPageSkeleton>
     )
   }
 

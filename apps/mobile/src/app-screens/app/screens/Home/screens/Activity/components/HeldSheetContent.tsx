@@ -4,13 +4,12 @@ import { Alert, Chip } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { walletMutations } from '@/api/modules/wallet'
+import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
 import {
   SheetCopyCard,
   SheetDetailRow,
   TransactionSheetContent,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { useActionLabel } from '@/app-screens/app/screens/Home/hooks/use-action-label'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
 import { emitter } from '@/core'
@@ -26,7 +25,7 @@ type Props = {
 /** A held transaction's details, with the release of its locked coins. */
 export function HeldSheetContent({ held, onReleased }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const amounts = useActivityAmounts()
   const actionLabel = useActionLabel()
   const release = useMutation(walletMutations.releaseHeldTransaction())

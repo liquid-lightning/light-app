@@ -28,23 +28,23 @@ import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
 import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
+import { parseWholeNumber } from '@/app-screens/app/screens/Home/form-scalars'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import { FeeBalanceRow } from '@/app-screens/app/screens/Home/lightning/components/FeeBalanceRow'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/lightning/components/MsatAmountField'
-import { parseWholeNumber } from '@/app-screens/app/screens/Home/lightning/form-scalars'
-import { useFeeBalance } from '@/app-screens/app/screens/Home/lightning/hooks/use-fee-balance'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import {
   type LightningAssetBalance,
   useLightningBalances,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-balances'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/lightning/hooks/use-read-msat-amount'
+} from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
 import {
@@ -58,7 +58,7 @@ import {
   SkeletonField,
   SkeletonParagraph,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
+import { useFeeBalance } from '@/app-screens/app/screens/Home/screens/Lightning/hooks/use-fee-balance'
 
 /** The channel the form describes, without its fee rate and key (the review picks those). */
 type ChannelMove = Pick<OpenChannelInput, 'rawAssetId' | 'amount' | 'announce' | 'minConf'>
@@ -94,7 +94,7 @@ export default function OpenChannel() {
 function OpenChannelPage() {
   const { t } = useTranslation()
   const requested = useAssetIdParam()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const balances = useLightningBalances(scope, true)
   const { rows } = balances
 
@@ -209,7 +209,7 @@ type FormProps = {
 
 function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const channelFeeBalance = useFeeBalance(scope, 'channel')
@@ -416,7 +416,7 @@ type ReviewProps = {
 
 function OpenChannelReview({ asset, move, onBack, onOpened }: ReviewProps) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const channelFeeBalance = useFeeBalance(scope, 'channel')

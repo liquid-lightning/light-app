@@ -11,21 +11,22 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
 import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { theirSideOf } from '@/app-screens/app/screens/Home/channels'
 import {
   SheetCopyCard,
   SheetDetailRow,
   SheetExplorerButton,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { theirSideOf } from '@/app-screens/app/screens/Home/lightning/channels'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import {
   type MsatDisplayAsset,
   useMsatFormat,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+} from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import {
   RegionFailed,
@@ -33,7 +34,6 @@ import {
   SkeletonLine,
   SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
@@ -53,7 +53,7 @@ export default function ChannelItem() {
 function ChannelItemPage() {
   const { t } = useTranslation()
   const { channelId } = useLocalSearchParams<'/lightning/channels/[channelId]'>()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const channels = useQuery(lightningQueries.channels(scope))
   const channel = channels.data?.open.find(candidate => candidate.id === channelId)
@@ -104,7 +104,7 @@ type DetailProps = {
 
 function ChannelDetail({ channel, asset }: DetailProps) {
   const { t } = useTranslation()
-  const { chain, scope } = useHome()
+  const { chain, scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const close = useMutation(lightningMutations.closeChannel(scope))

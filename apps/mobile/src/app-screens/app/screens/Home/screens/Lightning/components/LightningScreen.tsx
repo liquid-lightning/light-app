@@ -4,13 +4,13 @@ import { type PropsWithChildren, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
-import { LightningNodeWait } from '@/common/Lightning/LightningNodeWait'
-import { useLightning } from '@/common/Lightning/use-lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { LightningNodeWait } from '@/app-screens/app/components/LightningNodeWait'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import {
   type LightningNodeStatus,
   useLightningNodeStatus,
-} from '@/common/Lightning/use-lightning-node-status'
+} from '@/app-screens/app/hooks/use-lightning-node-status'
 import { useAppPaddings } from '@/theme/utils'
 
 import { RegionFailed } from './RegionStates'
@@ -47,7 +47,7 @@ type GateProps = PropsWithChildren<{ requiresTestNetwork?: boolean }>
 function NodeGate({ requiresTestNetwork = false, children }: GateProps) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const lightning = useLightning(scope)
   const node = useLightningNodeStatus(scope)
   const isRunning = node.status?.state === 'on'

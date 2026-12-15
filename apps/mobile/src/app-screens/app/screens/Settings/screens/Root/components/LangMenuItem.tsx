@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useSelectedLanguage } from '@/core'
 import { type Language, resources } from '@/core/localization/resources'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 // Endonyms: a language is named in its own language on a language picker, so
 // these are proper nouns rather than translatable copy.

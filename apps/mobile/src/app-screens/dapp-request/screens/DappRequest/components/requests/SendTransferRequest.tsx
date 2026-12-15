@@ -6,14 +6,14 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/components/confirmation-entry'
 import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationPage'
 import { ConfirmationDetails } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
+import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/confirmation-entry'
 import {
   type ShownAsset,
   useKnownAsset,
-} from '@/app-screens/dapp-request/screens/DappRequest/components/use-known-asset'
-import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/components/use-respond'
+} from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
+import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
 import { TransferRecipient } from '@/common/TransferRecipient'

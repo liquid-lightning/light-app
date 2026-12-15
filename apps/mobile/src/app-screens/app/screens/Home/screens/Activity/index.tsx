@@ -5,11 +5,10 @@ import { BottomSheet, type BottomSheetRef } from 'heroui-native'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { walletQueries } from '@/api/modules/wallet'
-import { ActivityList } from '@/app-screens/app/screens/Home/components/ActivityList'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { useHomeAssets } from '@/app-screens/app/screens/Home/hooks/use-home-assets'
+import { ActivityList } from '@/app-screens/app/screens/Home/screens/Activity/components/ActivityList'
 
 import { HeldRow } from './components/HeldRow'
 import { HeldSheetContent } from './components/HeldSheetContent'
@@ -22,7 +21,7 @@ import { HeldSheetContent } from './components/HeldSheetContent'
 export default function Activity() {
   const { t } = useTranslation()
   const requestedAssetId = useAssetIdParam()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { assets } = useHomeAssets(scope)
   const asset = assets?.find(candidate => candidate.rawAssetId === requestedAssetId)
   const assetId = asset?.rawAssetId ?? null

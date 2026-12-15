@@ -1,8 +1,7 @@
 import { BottomSheet, type BottomSheetRef } from 'heroui-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { LocalAuthForm } from '@/common/LocalAuthForm'
-import { LocalAuthPurposes } from '@/common/LocalAuthForm/purposes'
+import { LocalAuthForm, LocalAuthPurposes } from '@/common/LocalAuthForm'
 import ResetWalletDialog from '@/common/ResetWalletDialog'
 import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'

@@ -7,7 +7,7 @@ import QRCode from 'react-native-qrcode-svg'
 
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 const log = logger.child({ module: 'qr-share-panel' })

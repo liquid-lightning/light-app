@@ -2,13 +2,13 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import {
   type LightningAssetBalance,
   useLightningBalances,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-balances'
+} from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
 import {
@@ -41,7 +41,7 @@ export default function Withdraw() {
 function WithdrawPage() {
   const { t } = useTranslation()
   const requestedAssetId = useAssetIdParam()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const balances = useLightningBalances(scope, true)
   const { rows } = balances
 

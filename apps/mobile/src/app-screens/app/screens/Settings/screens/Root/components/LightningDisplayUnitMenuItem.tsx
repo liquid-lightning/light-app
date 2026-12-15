@@ -3,14 +3,14 @@ import { ListGroup, Select, Separator } from 'heroui-native'
 import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { useLightningScope } from '@/app-screens/app/screens/Settings/hooks/use-lightning-scope'
-import { useLightning } from '@/common/Lightning/use-lightning'
 import type { TranslationKey } from '@/core/localization/resources'
 import {
   type LightningDisplayUnit,
   lightningDisplayUnitStore,
 } from '@/store/modules/lightning-display-unit'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 // Source keys, translated at render: module scope would freeze the first locale.
 // light-app's labels (`SettingsTab.kt:65-87`).

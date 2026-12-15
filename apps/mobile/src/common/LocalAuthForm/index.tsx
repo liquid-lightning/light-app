@@ -6,13 +6,15 @@ import { View } from 'react-native'
 
 import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { BiometricStatuses, localAuthStore, PasscodeStatuses } from '@/store/modules/local-auth'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 import { BiometricStep } from './components/BiometricStep'
 import { LockoutStep } from './components/LockoutStep'
 import { PasscodeStep } from './components/PasscodeStep'
 import { LocalAuthPurposes } from './purposes'
 import { useBiometricMethod } from './use-biometric-method'
+
+export { LocalAuthPurposes }
 
 type Props = {
   /** The escape out of a lockout: resetting the wallet together with local auth. */

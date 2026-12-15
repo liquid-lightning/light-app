@@ -1,6 +1,6 @@
 import Emittery from 'emittery'
 
-import { DefaultToastPayload } from '@/ui/Toasts'
+import { DefaultToastPayload } from '@/ui/UiToasts'
 
 export const emitter = new Emittery<{
   error: Partial<DefaultToastPayload>

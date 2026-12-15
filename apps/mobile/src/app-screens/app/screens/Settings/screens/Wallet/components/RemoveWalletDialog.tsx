@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 
 import { walletMutations } from '@/api/modules/wallet'
 import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
-import { usePopHomeToRoot } from '@/app-screens/app/screens/Settings/hooks/use-pop-home-to-root'
 import { emitter } from '@/core'
 
 type Props = {
@@ -25,7 +24,6 @@ export function RemoveWalletDialog({ walletId, isLastWallet, isOpen, onOpenChang
   const { t } = useTranslation()
   const forgetWallet = useMutation(walletMutations.forgetWallet())
   const resetWallet = useMutation(walletMutations.resetWallet())
-  const popHomeToRoot = usePopHomeToRoot()
 
   // The core refuses only states this page never offers (an unknown wallet or
   // the last one), so its message is not product copy: the mutation cache
@@ -44,7 +42,6 @@ export function RemoveWalletDialog({ walletId, isLastWallet, isOpen, onOpenChang
     }
 
     onOpenChange(false)
-    popHomeToRoot()
     router.dismissTo('/settings')
   }
 

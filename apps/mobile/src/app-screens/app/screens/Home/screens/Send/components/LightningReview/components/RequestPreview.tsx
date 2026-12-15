@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 
 import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { shortId } from '@/helpers/formatters'
 
 type Props = {

@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 
 import { walletMutations } from '@/api/modules/wallet'
 import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
-import { usePopHomeToRoot } from '@/app-screens/app/screens/Settings/hooks/use-pop-home-to-root'
 import { emitter } from '@/core'
 
 type Props = {
@@ -19,7 +18,6 @@ type Props = {
 export function RemoveAccountDialog({ accountGroupId, name, isOpen, onOpenChange }: Props) {
   const { t } = useTranslation()
   const removeAccount = useMutation(walletMutations.removeAccount())
-  const popHomeToRoot = usePopHomeToRoot()
 
   // The core refuses only states this page never offers (an unknown account or
   // a wallet's last one), so its message is not product copy: the mutation
@@ -33,7 +31,6 @@ export function RemoveAccountDialog({ accountGroupId, name, isOpen, onOpenChange
     }
 
     onOpenChange(false)
-    popHomeToRoot()
     router.dismissTo('/settings')
   }
 

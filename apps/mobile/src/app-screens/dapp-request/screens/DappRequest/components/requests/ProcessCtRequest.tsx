@@ -7,21 +7,21 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/components/confirmation-entry'
 import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationPage'
 import {
   ConfirmationDetails,
   ConfirmationNote,
   DappProvided,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
-import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/components/use-known-asset'
-import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/components/use-respond'
+import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/confirmation-entry'
+import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
+import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
 import { UiText } from '@/ui/UiText'
 
+import { usePsetNotes } from '../../hooks/use-pset-notes'
 import { AssetsSection, DetailsGroup, type DetailsRow } from './DetailsParts'
-import { usePsetNotes } from './use-pset-notes'
 
 type Props = { id: string; request: ConfirmationRequest; data: ProcessCtConfirmationData }
 

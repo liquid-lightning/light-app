@@ -9,13 +9,13 @@ import { useTranslation } from 'react-i18next'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useSendErrorMessage } from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { baseUnitsToMsat } from '@/app-screens/app/screens/Home/lightning/msat-units'
+import { baseUnitsToMsat } from '@/app-screens/app/screens/Home/msat-units'
 import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 
 import type { InspectedTopUp } from './TopUpForm'
 
@@ -31,7 +31,7 @@ type Props = {
 /** The top-up as the wallet would send it, its fee speed, and the send itself. */
 export function TopUpReview({ reviewed, onBack, onSent }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const lightningErrorMessage = useLightningErrorMessage()
   const sendErrorMessage = useSendErrorMessage()

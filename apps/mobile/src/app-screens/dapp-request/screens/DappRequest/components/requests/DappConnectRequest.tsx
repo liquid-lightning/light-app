@@ -11,12 +11,12 @@ import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { dappClaimedHost, dappHost, dappName } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 
 import { ConfirmationPage } from '../ConfirmationPage'
 import { ConfirmationNote, ConfirmationSection } from '../ConfirmationParts'
-import { useRespond } from '../use-respond'
 
 type Props = { id: string; request: ConfirmationRequest; data: DappConnectConfirmationData }
 

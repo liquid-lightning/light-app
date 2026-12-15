@@ -2,8 +2,8 @@ import type { ConfirmationRequest } from '@repo/wallet-core'
 import { Alert, Button } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
-import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/components/confirmation-entry'
 import { ConfirmationLayout } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationLayout'
+import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/confirmation-entry'
 import { walletCore } from '@/core/wallet'
 
 type Props = { request: ConfirmationRequest; network: string | undefined }

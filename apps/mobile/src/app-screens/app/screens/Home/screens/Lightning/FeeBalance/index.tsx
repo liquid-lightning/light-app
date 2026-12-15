@@ -10,15 +10,16 @@ import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
-import { FeeBalanceRow } from '@/app-screens/app/screens/Home/lightning/components/FeeBalanceRow'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/lightning/components/MsatAmountField'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useLightningBalances } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-balances'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/lightning/hooks/use-read-msat-amount'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useLightningBalances } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
 import {
@@ -33,7 +34,6 @@ import {
   SkeletonList,
   SkeletonParagraph,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { UiText } from '@/ui/UiText'
 
 // light-app prefills 5 000 sat (`SheetHost.kt:1503`).
@@ -54,7 +54,7 @@ export default function FeeBalance() {
 
 function FeeBalancePage() {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const balances = useLightningBalances(scope, true)
   const nativeRow = balances.rows?.find(row => row.asset.isNative)
 
@@ -210,7 +210,7 @@ type ReviewProps = {
 
 function TopUpFeeBalanceReview({ native, amount, onBack, onSent }: ReviewProps) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const topUp = useMutation(lightningMutations.topUpFeeBalance(scope))

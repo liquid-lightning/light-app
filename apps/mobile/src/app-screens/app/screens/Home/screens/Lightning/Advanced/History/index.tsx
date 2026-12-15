@@ -6,10 +6,10 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import {
   RegionEmpty,
@@ -44,7 +44,7 @@ export default function History() {
 
 function HistoryView() {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const history = useQuery(lightningQueries.nodeHistory(scope))
   // The Lightning wallet's own outputs say which inputs and outputs are the node's.
   const utxos = useQuery(lightningQueries.utxos(scope))
@@ -125,7 +125,7 @@ function HistoryView() {
 
 function TransactionRow({ entry, onPress }: { entry: Entry; onPress: () => void }) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { assetOf } = useLightningAssets(scope)
   const signed = useSignedMsat()
   const dates = useActivityDates()

@@ -7,7 +7,7 @@ import { View } from 'react-native'
 
 import { openExplorer } from '@/app-screens/app/screens/Home/open-explorer'
 import { emitter } from '@/core'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 type Props = PropsWithChildren<{

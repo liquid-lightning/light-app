@@ -4,7 +4,7 @@ import { type PropsWithChildren, type ReactNode, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
@@ -66,7 +66,7 @@ export function ReviewPage({
   children,
 }: Props) {
   const { t } = useTranslation()
-  const { accountGroup, chain } = useHome()
+  const { accountGroup, chain } = useWalletSelection()
   const navigation = useNavigation()
   // Done is the one way out of a locked review: its own navigation passes.
   const isLeavingRef = useRef(false)

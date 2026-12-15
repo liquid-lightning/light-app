@@ -2,7 +2,7 @@ import { AuthenticationType } from 'expo-local-authentication'
 import { FingerprintIcon, ScanFaceIcon } from 'lucide-react-native'
 
 import { localAuthStore } from '@/store/modules/local-auth'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 type Props = {
   size?: number

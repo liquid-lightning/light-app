@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import { useNow } from '@/app-screens/app/hooks/use-now'
 import { formatDateDiff } from '@/helpers/formatters'
-import { useNow } from '@/helpers/use-now'
 import { UiText } from '@/ui/UiText'
 
 // Below this age a sync reads as "just now" rather than a count of seconds.

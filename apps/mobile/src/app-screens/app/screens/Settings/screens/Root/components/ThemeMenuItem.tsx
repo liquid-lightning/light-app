@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Uniwind, useUniwind } from 'uniwind'
 
 import type { TranslationKey } from '@/core/localization/resources'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 type ThemeValue = 'light' | 'dark' | 'system'
 

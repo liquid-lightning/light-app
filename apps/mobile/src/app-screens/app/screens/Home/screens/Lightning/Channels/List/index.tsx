@@ -7,14 +7,14 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { theirSideOf } from '@/app-screens/app/screens/Home/channels'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { theirSideOf } from '@/app-screens/app/screens/Home/lightning/channels'
 import {
   type LightningDisplayAsset,
   useLightningAssets,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+} from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import {
   RegionEmpty,
@@ -50,7 +50,7 @@ export default function ChannelList() {
 
 function ChannelListPage() {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const channels = useQuery(lightningQueries.channels(scope))
 

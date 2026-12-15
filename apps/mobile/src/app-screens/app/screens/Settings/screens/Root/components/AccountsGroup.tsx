@@ -8,12 +8,12 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
-import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
-import { SettingsRowsSkeleton } from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
+import { GroupedList } from '@/common/GroupedList'
+import { GroupedListRowsSkeleton } from '@/common/GroupedListSkeleton'
 import { emitter } from '@/core'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 const SWITCH_ACTION = 'switch'
@@ -36,7 +36,7 @@ export function AccountsGroup() {
   }
 
   return (
-    <SettingsGroup
+    <GroupedList
       title={t('Accounts')}
       action={
         <Link href='/settings/add-account' asChild>
@@ -52,7 +52,7 @@ export function AccountsGroup() {
         if (!data && accounts.isPending) {
           return (
             <SkeletonGroup accessibilityLabel={t('Loading the accounts')}>
-              <SettingsRowsSkeleton rows={2} leading='avatar' />
+              <GroupedListRowsSkeleton rows={2} leading='avatar' />
             </SkeletonGroup>
           )
         }
@@ -160,6 +160,6 @@ export function AccountsGroup() {
           </Fragment>
         ))
       })()}
-    </SettingsGroup>
+    </GroupedList>
   )
 }

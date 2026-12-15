@@ -17,20 +17,20 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/lightning/components/MsatAmountField'
 import {
   DEFAULT_FINAL_CLTV,
   parseWholeNumber,
   splitList,
   U32_MAX,
-} from '@/app-screens/app/screens/Home/lightning/form-scalars'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/lightning/hooks/use-read-msat-amount'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
+} from '@/app-screens/app/screens/Home/form-scalars'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import UiButtonPending from '@/ui/UiButton/pending'
 
 import { RouteCheckResult } from './RouteCheckResult'
@@ -57,7 +57,7 @@ const valuesSchema = z.object({
 /** Where from, where to and how much; the check asks the node for routes without paying. */
 export function RouteCheckForm({ nativeAsset }: { nativeAsset: LightningDisplayAsset }) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const msat = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const errorMessage = useLightningErrorMessage()

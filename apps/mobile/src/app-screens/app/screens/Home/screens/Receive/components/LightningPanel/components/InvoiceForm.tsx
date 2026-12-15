@@ -22,20 +22,20 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/lightning/components/MsatAmountField'
 import {
   DEFAULT_FINAL_CLTV,
   parseWholeNumber,
   splitList,
   U32_MAX,
-} from '@/app-screens/app/screens/Home/lightning/form-scalars'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/lightning/hooks/use-read-msat-amount'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
+} from '@/app-screens/app/screens/Home/form-scalars'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
@@ -57,7 +57,7 @@ const EXPOSE_MODES = ['default', 'true', 'false', 'scids'] as const
 /** light-app's "Create invoice": the asset, amount or any, description, expiry, and Advanced. */
 export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format, parse, unitLabel } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const errorMessage = useLightningErrorMessage()

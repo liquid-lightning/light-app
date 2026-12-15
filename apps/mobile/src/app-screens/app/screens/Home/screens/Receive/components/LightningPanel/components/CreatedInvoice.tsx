@@ -6,12 +6,12 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
 import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { InvoiceQr } from '@/app-screens/app/screens/Home/components/InvoiceQr'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
-import { InvoiceQr } from '@/app-screens/app/screens/Home/lightning/components/InvoiceQr'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 
 type Props = {
   /** As created; the query follows it until it is paid or expires. */
@@ -23,7 +23,7 @@ type Props = {
 /** A created invoice: its QR while it waits to be paid, then how it ended. */
 export function CreatedInvoice({ created, asset, onNew }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const dates = useActivityDates()
   // Polled while unpaid; the creation put the first reading in the cache.

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import {
   type LightningDisplayAsset,
   useLightningAssets,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+} from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import {
   RegionFailed,
   RegionLoading,
@@ -22,7 +22,7 @@ type Props = {
 /** Reads the node's assets for a page about one of them; their loading and failure fill the page. */
 export function NodeAssetsLoader({ skeleton, children }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const { providerAssets } = assets
 

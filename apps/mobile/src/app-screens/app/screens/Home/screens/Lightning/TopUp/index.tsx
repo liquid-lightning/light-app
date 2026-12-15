@@ -3,12 +3,11 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { walletQueries } from '@/api/modules/wallet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { baseUnitsToMsat } from '@/app-screens/app/screens/Home/lightning/msat-units'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { baseUnitsToMsat } from '@/app-screens/app/screens/Home/msat-units'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
 import {
@@ -41,7 +40,7 @@ export default function TopUp() {
 function TopUpPage() {
   const { t } = useTranslation()
   const requested = useAssetIdParam()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const lightningAssets = useLightningAssets(scope)
   const portfolio = useQuery({
     ...walletQueries.portfolio(scope),

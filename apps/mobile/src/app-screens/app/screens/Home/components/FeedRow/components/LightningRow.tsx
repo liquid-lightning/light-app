@@ -3,12 +3,12 @@ import { router } from 'expo-router'
 import { HourglassIcon, ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
+import { useWalletSelection } from '@/api/modules/wallet'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { PaymentStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatus'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
-import { PaymentStatusChip } from '@/app-screens/app/screens/Home/lightning/components/LightningRecordStatus'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 
 type Props = {
   item: LightningActivityItem
@@ -21,7 +21,7 @@ type Props = {
  */
 export function LightningRow({ item }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const dates = useActivityDates()

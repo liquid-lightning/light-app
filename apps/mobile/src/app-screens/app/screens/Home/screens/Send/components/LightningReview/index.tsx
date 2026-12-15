@@ -37,22 +37,18 @@ import {
   lightningMutations,
   lightningQueries,
 } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/lightning/components/MsatAmountField'
-import {
-  parseWholeNumber,
-  splitList,
-  U32_MAX,
-} from '@/app-screens/app/screens/Home/lightning/form-scalars'
+import { parseWholeNumber, splitList, U32_MAX } from '@/app-screens/app/screens/Home/form-scalars'
 import {
   type LightningDisplayAsset,
   useLightningAssets,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/lightning/hooks/use-read-msat-amount'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
+} from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import { UiText } from '@/ui/UiText'
 
 import { PayAgainDialog } from './components/PayAgainDialog'
@@ -77,7 +73,7 @@ type Props = {
 /** A Lightning request from the Send field: its decoded preview, how to pay it, and Pay. */
 export function LightningReview({ request, onBack, onPaid }: Props) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const { native } = assets
   const requestAsset = request.kind === 'asset-invoice' ? assets.find(request.rawAssetId) : native
@@ -174,7 +170,7 @@ type FormProps = Props & {
 
 function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }: FormProps) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const { format, parse, unitLabel } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const errorMessage = useLightningErrorMessage()

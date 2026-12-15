@@ -10,8 +10,8 @@ import {
   ConfirmationSection,
   DappProvided,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
-import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/components/use-respond'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 import { Fingerprint, IdentitySection, UnreadableText } from './IdentityParts'
 import { TextBlock } from './TextBlock'

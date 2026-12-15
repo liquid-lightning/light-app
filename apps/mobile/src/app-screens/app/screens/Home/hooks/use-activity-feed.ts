@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { walletQueries, type WalletScope } from '@/api/modules/wallet'
-import { useLightning } from '@/common/Lightning/use-lightning'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 
 /** One row of the feed: a wallet transaction or a Lightning payment or paid invoice. */
 export type FeedItem = MergedActivityItem

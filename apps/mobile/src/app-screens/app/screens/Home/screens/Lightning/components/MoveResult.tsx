@@ -3,11 +3,11 @@ import { Button } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { useWalletSelection } from '@/api/modules/wallet'
 import {
   SheetCopyCard,
   SheetExplorerButton,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { UiText } from '@/ui/UiText'
 
@@ -25,7 +25,7 @@ type Props = {
  */
 export function MoveResult({ title, description, txid, onDone }: Props) {
   const { t } = useTranslation()
-  const { chain } = useHome()
+  const { chain } = useWalletSelection()
   const explorerUrl = liquidExplorerTxUrl(chain, txid)
 
   return (

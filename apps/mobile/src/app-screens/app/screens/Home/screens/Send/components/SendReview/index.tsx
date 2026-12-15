@@ -12,8 +12,7 @@ import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { walletMutations } from '@/api/modules/wallet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import {
@@ -48,7 +47,7 @@ type Props = {
 /** The transfer as it would go out, its fee speed, and the send itself. */
 export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
   const { t } = useTranslation()
-  const { accountGroup, chain, scope } = useHome()
+  const { accountGroup, chain, scope } = useWalletSelection()
   const shown = useShownAsset()
   const errorMessage = useSendErrorMessage()
   const send = useMutation(walletMutations.sendTransfer())

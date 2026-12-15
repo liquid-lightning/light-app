@@ -6,26 +6,23 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningKeys, lightningQueries } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import {
   SheetCopyCard,
   SheetDetailRow,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { PaymentStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatus'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
-import { PaymentStatusChip } from '@/app-screens/app/screens/Home/lightning/components/LightningRecordStatus'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import {
-  UNKNOWN_AMOUNT,
-  useMsatFormat,
-} from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
+import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { UNKNOWN_AMOUNT, useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
 import {
   RegionFailed,
   RegionLoading,
   SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { UiText } from '@/ui/UiText'
 
 /**
@@ -37,7 +34,7 @@ import { UiText } from '@/ui/UiText'
 export default function LightningPayment() {
   const { t } = useTranslation()
   const { paymentHash } = useLocalSearchParams<'/lightning/payment/[paymentHash]'>()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const payment = useQuery(lightningQueries.payment(scope, paymentHash))
   const errorMessage = useLightningErrorMessage()
   // The Pay that opened this page: the core records the payment only once the
@@ -117,7 +114,7 @@ type ViewProps = {
 
 function PaymentView({ payment, refetch }: ViewProps) {
   const { t } = useTranslation()
-  const { scope } = useHome()
+  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const dates = useActivityDates()

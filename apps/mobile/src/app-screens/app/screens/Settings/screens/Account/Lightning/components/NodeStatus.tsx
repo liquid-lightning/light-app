@@ -7,15 +7,15 @@ import { useTranslation } from 'react-i18next'
 
 import { lightningMutations } from '@/api/modules/lightning'
 import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
-import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import { LightningCustodyLabel } from '@/app-screens/app/components/LightningCustodyLabel'
+import { LightningNodeWait } from '@/app-screens/app/components/LightningNodeWait'
+import { LightningStatusChip } from '@/app-screens/app/components/LightningStatusChip'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { useLightningNodeStatus } from '@/app-screens/app/hooks/use-lightning-node-status'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
-import { LightningCustodyLabel } from '@/common/Lightning/LightningCustodyLabel'
-import { LightningNodeWait } from '@/common/Lightning/LightningNodeWait'
-import { LightningStatusChip } from '@/common/Lightning/LightningStatusChip'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
-import { useLightningNodeStatus } from '@/common/Lightning/use-lightning-node-status'
+import { GroupedList } from '@/common/GroupedList'
 import { emitter } from '@/core'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 type Props = {
   scope: LightningScope
@@ -54,7 +54,7 @@ export function NodeStatus({ scope }: Props) {
 
   return (
     <>
-      <SettingsGroup title={t('Status')}>
+      <GroupedList title={t('Status')}>
         <ListGroup.Item>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle>{t('Lightning node')}</ListGroup.ItemTitle>
@@ -66,7 +66,7 @@ export function NodeStatus({ scope }: Props) {
             </ListGroup.ItemSuffix>
           )}
         </ListGroup.Item>
-      </SettingsGroup>
+      </GroupedList>
 
       {/* Offline, or the first read failed: why, and the reconnect. */}
       {failure !== null && (
@@ -89,7 +89,7 @@ export function NodeStatus({ scope }: Props) {
       {status && <LightningNodeWait status={status} />}
 
       {isNodeFailed && (
-        <SettingsGroup title={t('Danger zone')}>
+        <GroupedList title={t('Danger zone')}>
           <ListGroup.Item
             accessibilityRole='button'
             disabled={recreate.isPending}
@@ -107,7 +107,7 @@ export function NodeStatus({ scope }: Props) {
               )}
             </ListGroup.ItemContent>
           </ListGroup.Item>
-        </SettingsGroup>
+        </GroupedList>
       )}
 
       <DangerConfirmDialog

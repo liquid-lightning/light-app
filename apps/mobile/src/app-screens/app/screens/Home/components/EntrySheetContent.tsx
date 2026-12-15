@@ -2,13 +2,13 @@ import { type ActivityEntry, hostOf, liquidExplorerTxUrl } from '@repo/wallet-co
 import { Chip } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
+import { useWalletSelection } from '@/api/modules/wallet'
 import {
   SheetCopyCard,
   SheetDetailRow,
   SheetExplorerButton,
   TransactionSheetContent,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import {
   useActionLabel,
   useLightningMoveLabel,
@@ -28,7 +28,7 @@ type Props = {
  */
 export function EntrySheetContent({ entry, rawAssetId }: Props) {
   const { t } = useTranslation()
-  const { chain } = useHome()
+  const { chain } = useWalletSelection()
   const amounts = useActivityAmounts()
   const dates = useActivityDates()
   const actionLabel = useActionLabel()

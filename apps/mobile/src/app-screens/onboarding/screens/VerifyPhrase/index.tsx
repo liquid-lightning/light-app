@@ -11,7 +11,7 @@ import { useGeneratedPhrase } from '@/app-screens/onboarding/components/Generate
 import { OnboardingPage } from '@/app-screens/onboarding/components/OnboardingPage'
 import { PHRASE_WORD_INPUT_PROPS } from '@/common/RecoveryPhrase/phrase-word-input-props'
 import { walletSessionStore } from '@/store/modules/wallet-session'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 const VERIFIED_WORD_COUNT = 3
 

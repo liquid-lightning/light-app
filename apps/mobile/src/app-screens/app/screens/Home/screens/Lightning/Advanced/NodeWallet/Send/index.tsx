@@ -5,10 +5,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useWalletSelection } from '@/api/modules/wallet'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
+import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
 import {
@@ -17,7 +18,6 @@ import {
   SkeletonButton,
   SkeletonField,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
-import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 
 import { NodeAssetsLoader } from '../../components/NodeAssetsLoader'
 import { type NodeSendDraft, NodeSendForm, type NodeSendMove } from './components/NodeSendForm'
@@ -63,7 +63,7 @@ function NodeSendAsset({ assets }: { assets: LightningDisplayAsset[] }) {
 
 function NodeSendView({ asset }: { asset: LightningDisplayAsset }) {
   const { t } = useTranslation()
-  const { chain, scope } = useHome()
+  const { chain, scope } = useWalletSelection()
   const errorMessage = useLightningErrorMessage()
   // What the node can send of the asset, and the fee balance an asset send needs.
   const review = useQuery(

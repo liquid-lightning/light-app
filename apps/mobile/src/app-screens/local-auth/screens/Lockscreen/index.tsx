@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { LocalAuthForm } from '@/common/LocalAuthForm'
-import { LocalAuthPurposes } from '@/common/LocalAuthForm/purposes'
+import { LocalAuthForm, LocalAuthPurposes } from '@/common/LocalAuthForm'
 import ResetWalletDialog from '@/common/ResetWalletDialog'
 import { useAppPaddings } from '@/theme/utils'
 

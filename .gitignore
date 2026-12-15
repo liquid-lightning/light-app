@@ -44,7 +44,6 @@ coverage/
 .env
 .env.local
 apps/mobile/envs/local.env
-apps/mobile/envs/secrets/
 
 .expo
 /apps/*/android

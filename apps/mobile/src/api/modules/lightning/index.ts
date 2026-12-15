@@ -153,10 +153,14 @@ function invalidateWalletBalance(scope: LightningScope) {
   return queryClient.invalidateQueries({ queryKey: walletKeys.portfolio(scope) })
 }
 
-function writeActiveStatus(scope: LightningScope, status: LightningStatus) {
+// Enable and recreate return the woken node's status: it becomes the active
+// read, and the passive one (the gate every Lightning surface reads) is read
+// again, since it was `off` before an enable.
+function writeNodeStatus(scope: LightningScope, status: LightningStatus) {
   if (!isUnlocked()) return
 
   queryClient.setQueryData(lightningKeys.status(scope, 'active'), status)
+  void queryClient.invalidateQueries({ queryKey: lightningKeys.status(scope, 'passive') })
 }
 
 export const lightningQueries = {
@@ -313,7 +317,7 @@ export const lightningMutations = {
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'enable'] as const,
       mutationFn: () => walletCore.lightning.enable(scope),
-      onSuccess: ({ status }) => writeActiveStatus(scope, status),
+      onSuccess: ({ status }) => writeNodeStatus(scope, status),
       onError: () => {
         void invalidateStatus(scope)
         void invalidateNodeData(scope)
@@ -324,7 +328,7 @@ export const lightningMutations = {
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'recreate-node'] as const,
       mutationFn: () => walletCore.lightning.recreateNode(scope),
-      onSuccess: status => writeActiveStatus(scope, status),
+      onSuccess: status => writeNodeStatus(scope, status),
       onError: () => {
         void invalidateStatus(scope)
         void invalidateNodeData(scope)

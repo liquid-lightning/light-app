@@ -14,7 +14,10 @@ import {
 import { createBuiltInLiquidChains } from './chains/liquid/chains/createBuiltInLiquidChains'
 import { createLiquidChainGroup } from './chains/liquid/createLiquidChainGroup'
 import { createLiquidChainGroupDapps } from './chains/liquid/createLiquidChainGroupDapps'
-import { createLiquidChainGroupLightning } from './chains/liquid/lightning/createLiquidChainGroupLightning'
+import {
+  createLiquidChainGroupLightning,
+  type LightningSetup,
+} from './chains/liquid/lightning/createLiquidChainGroupLightning'
 import { createLiquidAccounts } from './chains/liquid/services/accounts'
 import {
   createLiquidPortfolio,
@@ -40,7 +43,6 @@ import {
   createKeyManagerStore,
   keyManagerJsonStoreOptions,
 } from './key-manager/storage/keyManagerStore'
-import type { LightningSetup } from './lightning/contract'
 import { createLightningService, type LightningService } from './lightning/createLightningService'
 import { createLightningNodeRecords, createLightningNodesStore } from './lightning/nodeRecords'
 import type {
@@ -64,8 +66,7 @@ export type CreateWalletCoreInput = {
   crypto: CryptoPort
   http: Http
   /**
-   * Where Lightning runs per chain (`createEmberEndpoint`), and the provider. Absent: only chains
-   * naming their own service (`settings.lightning`) offer Lightning; the others answer
+   * The ember deployment per chain id. Absent, or without an entry for a chain: the chain answers
    * `no-service-for-chain`.
    */
   lightning?: LightningSetup
@@ -217,9 +218,11 @@ export function createWalletCore({
           ...lightningSetup,
           accounts: liquidAccounts,
           chainGroup,
+          clock,
           keyedSend,
           labels,
           lwk,
+          storage: vault.storage,
         }),
       },
     ],

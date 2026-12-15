@@ -1,17 +1,14 @@
 import * as Clipboard from 'expo-clipboard'
-import { openBrowserAsync } from 'expo-web-browser'
 import { BottomSheet, Button, ListGroup } from 'heroui-native'
 import { CopyIcon, ExternalLinkIcon } from 'lucide-react-native'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { openExplorer } from '@/app-screens/app/screens/Home/open-explorer'
 import { emitter } from '@/core'
-import { logger } from '@/core/logging'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
-
-const log = logger.child({ module: 'detail-sheet' })
 
 type Props = PropsWithChildren<{
   /** The amount the transaction is about. */
@@ -71,14 +68,8 @@ export function SheetDetailRow({ label, value, children }: RowProps) {
 
 /** Opens a block explorer page in the in-app browser. */
 export function SheetExplorerButton({ label, url }: { label: string; url: string }) {
-  const open = () => {
-    openBrowserAsync(url).catch((error: unknown) => {
-      log.error('Opening the explorer failed', error)
-    })
-  }
-
   return (
-    <Button variant='outline' onPress={open}>
+    <Button variant='outline' onPress={() => openExplorer(url)}>
       <Button.Label>{label}</Button.Label>
       <UiLucideIcon as={ExternalLinkIcon} size={16} className='text-foreground' />
     </Button>

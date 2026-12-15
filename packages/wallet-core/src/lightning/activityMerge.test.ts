@@ -30,6 +30,7 @@ const payment = (
     paymentHash,
     preimage: null,
     rawAssetId: 'aa',
+    routing: false,
     sent: null,
     status,
     swap: null,

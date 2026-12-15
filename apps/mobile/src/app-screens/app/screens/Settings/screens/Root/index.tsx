@@ -1,12 +1,5 @@
 import { Link } from 'expo-router'
-import {
-  CpuIcon,
-  InfoIcon,
-  KeyRoundIcon,
-  LockIcon,
-  NetworkIcon,
-  ScrollTextIcon,
-} from 'lucide-react-native'
+import { InfoIcon, LockIcon, NetworkIcon, ScrollTextIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated'
@@ -19,8 +12,6 @@ import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
 import { Config } from '@/config'
 import { emitter } from '@/core'
-import { runCryptoSmokeTest } from '@/core/crypto/smoke-test'
-import { runGpuSmokeTest } from '@/core/gpu/smoke-test'
 import { logger } from '@/core/logging'
 import { shareLogs } from '@/core/logging/share'
 import { walletSessionStore } from '@/store/modules/wallet-session'
@@ -30,6 +21,7 @@ import { UiText } from '@/ui/UiText'
 import { AccountsGroup } from './components/AccountsGroup'
 import { AutoLockMenuItem } from './components/AutoLockMenuItem'
 import { LangMenuItem } from './components/LangMenuItem'
+import { LightningDisplayUnitMenuItem } from './components/LightningDisplayUnitMenuItem'
 import { LocalAuthMethodMenuItem } from './components/LocalAuthMethodMenuItem'
 import { ThemeMenuItem } from './components/ThemeMenuItem'
 
@@ -43,26 +35,6 @@ export default function SettingsScreen() {
 
   const accentColor = useCSSVariable('--accent')
   const backgroundColor = useCSSVariable('--background')
-
-  const runGpuCheck = async () => {
-    const result = await runGpuSmokeTest()
-
-    void emitter.emit(result.ok ? 'success' : 'error', {
-      message: result.ok
-        ? t('GPU compute OK — {{detail}}', { detail: result.detail })
-        : t('GPU check failed — {{detail}}', { detail: result.detail }),
-    })
-  }
-
-  const runCryptoCheck = () => {
-    const result = runCryptoSmokeTest()
-
-    void emitter.emit(result.ok ? 'success' : 'error', {
-      message: result.ok
-        ? t('Crypto OK — {{detail}}', { detail: result.detail })
-        : t('Crypto check failed — {{detail}}', { detail: result.detail }),
-    })
-  }
 
   const exportDiagnostics = async () => {
     try {
@@ -127,6 +99,7 @@ export default function SettingsScreen() {
           <SettingsGroup title={t('Preferences')}>
             <LangMenuItem />
             <ThemeMenuItem />
+            <LightningDisplayUnitMenuItem />
           </SettingsGroup>
         </Animated.View>
 
@@ -136,25 +109,6 @@ export default function SettingsScreen() {
 
         <Animated.View entering={FadeInDown.duration(400).delay(400).springify()}>
           <SettingsGroup title={t('Support')}>
-            {/* Self-tests are developer diagnostics, not product features. */}
-            {__DEV__ && (
-              <>
-                <SettingsMenuItem
-                  icon={CpuIcon}
-                  iconTone='muted'
-                  title={t('GPU Self-Test')}
-                  subtitle={t('Run a TypeGPU compute pass')}
-                  onPress={() => void runGpuCheck()}
-                />
-                <SettingsMenuItem
-                  icon={KeyRoundIcon}
-                  iconTone='muted'
-                  title={t('Crypto Self-Test')}
-                  subtitle={t('Verify native hashing and RNG')}
-                  onPress={runCryptoCheck}
-                />
-              </>
-            )}
             <SettingsMenuItem
               icon={ScrollTextIcon}
               iconTone='muted'

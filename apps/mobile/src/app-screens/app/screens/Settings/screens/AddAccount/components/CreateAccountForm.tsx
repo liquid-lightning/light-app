@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { WalletId } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { FieldError, Input, Label, TextField } from 'heroui-native'
@@ -13,8 +14,12 @@ import { MAX_ACCOUNT_NAME_LENGTH } from '@/app-screens/app/components/account-na
 import { emitter } from '@/core'
 import UiButtonPending from '@/ui/UiButton/pending'
 
-/** Derives the next account from the selected account's wallet. */
-export function CreateAccountForm() {
+type Props = {
+  walletId: WalletId
+}
+
+/** Derives the next account from `walletId`'s recovery phrase. */
+export function CreateAccountForm({ walletId }: Props) {
   const { t } = useTranslation()
   const createAccount = useMutation(walletMutations.createAccount())
 
@@ -36,12 +41,12 @@ export function CreateAccountForm() {
   })
 
   // The core selects the new account. It refuses only a wallet that is gone,
-  // which this page never offers, so the user gets a localized message and
-  // the mutation cache records the failure.
+  // which the page leaves as soon as it is, so the user gets a localized
+  // message and the mutation cache records the failure.
   const onSubmit = handleSubmit(async values => {
     try {
       // An empty name lets the core number the account.
-      await createAccount.mutateAsync({ name: values.name || undefined })
+      await createAccount.mutateAsync({ name: values.name || undefined, walletId })
     } catch {
       void emitter.emit('error', { message: t("Couldn't create the account. Try again.") })
       return

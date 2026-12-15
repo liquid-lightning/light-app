@@ -3,16 +3,10 @@ import { Chip } from 'heroui-native'
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-import { useActivityDates } from '@/app-screens/app/screens/Home/components/ActivityList/hooks/use-activity-dates'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
-
-// The first six and last four characters, as the extension shortens a txid.
-function shortTxid(txid: string) {
-  if (txid.length <= 11) return txid
-
-  return `${txid.slice(0, 6)}…${txid.slice(-4)}`
-}
+import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
+import { shortId } from '@/helpers/formatters'
 
 type Props = {
   entry: ActivityEntry
@@ -30,7 +24,8 @@ export function AssetEntryRow({ entry, rawAssetId, onPress }: Props) {
   const amountSats =
     entry.changes.find(change => change.rawAssetId === rawAssetId)?.amountSats ?? '0'
   const isSent = amountSats.startsWith('-')
-  const txid = shortTxid(entry.txid)
+  // The first six and last four characters, as the extension shortens a txid.
+  const txid = shortId(entry.txid, 6, 4)
 
   return (
     <ActivityRow
@@ -45,7 +40,7 @@ export function AssetEntryRow({ entry, rawAssetId, onPress }: Props) {
       }
       description={isSent ? t('To: {{txid}}', { txid }) : t('From: {{txid}}', { txid })}
       amount={amounts.formatAmount(amountSats, rawAssetId, true)}
-      amountCaption={entry.timestamp === null ? undefined : dates.time(entry.timestamp)}
+      amountCaption={entry.timestamp === null ? undefined : dates.time(entry.timestamp * 1000)}
       onPress={onPress}
     />
   )

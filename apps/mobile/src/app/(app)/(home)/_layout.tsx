@@ -28,6 +28,8 @@ export default function HomeLayout() {
         <Stack.Screen name='connect-dapp' options={{ title: t('Connect a dapp') }} />
         {/* The asset screen titles itself with the asset's name. */}
         <Stack.Screen name='asset/[assetId]' options={{ title: '' }} />
+        {/* The Lightning branch has a stack of its own, which draws the headers. */}
+        <Stack.Screen name='lightning' options={{ headerShown: false }} />
       </Stack>
     </HomeProvider>
   )

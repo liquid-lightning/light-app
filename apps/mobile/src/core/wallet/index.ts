@@ -7,6 +7,8 @@ import { createMMKV } from 'react-native-mmkv'
 
 import { logger } from '@/core/logging'
 
+import { lightningSetup } from './lightning-endpoints'
+
 // Only on this device and only while it is unlocked: the data key never
 // reaches a backup, so a restored device holds the encrypted vault without the
 // key that opens it, and the wallet comes back from the recovery phrase.
@@ -38,6 +40,7 @@ export const walletCore = createWalletCore({
   // Its own MMKV instance: the encrypted vault records and the wallet's plain
   // settings stay apart from the app's other storage.
   kv: createMMKV({ id: 'wallet-core' }),
+  lightning: lightningSetup,
   logger: logger.child({ module: 'wallet-core' }),
   lwk: liquidNative,
   secureKeys,

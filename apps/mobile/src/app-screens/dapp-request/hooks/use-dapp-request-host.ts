@@ -7,7 +7,8 @@ const DAPP_REQUEST_PATH = '/dapp-request'
 
 /**
  * Opens the dapp request page whenever the core has a confirmation on screen
- * and the page is not shown. The page closes itself once nothing is active.
+ * and the page is not shown. The root layout's guard removes the page once
+ * nothing is active.
  */
 export function useDappRequestHost() {
   const hasActive = useActiveConfirmation() !== null

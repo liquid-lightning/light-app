@@ -5,6 +5,7 @@ import { QrCodeIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, View } from 'react-native'
 
+import { refreshLightningData } from '@/api/modules/lightning'
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { useWaitingCount } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
@@ -15,6 +16,7 @@ import { AccountMenu } from './components/AccountMenu'
 import { BalanceSection } from './components/BalanceSection'
 import { ChainSelect } from './components/ChainSelect'
 import { ConnectedDappsMenu } from './components/ConnectedDappsMenu'
+import { LightningCard } from './components/LightningCard'
 import { TokenList } from './components/TokenList'
 
 export default function Overview() {
@@ -35,7 +37,11 @@ export default function Overview() {
       refreshControl={
         <RefreshControl
           refreshing={refreshPortfolio.isPending}
-          onRefresh={() => refreshPortfolio.mutate(scope)}
+          // light-app's pull reads the node's funds, invoices and payments too (`MainTab.kt:204-210`).
+          onRefresh={() => {
+            refreshPortfolio.mutate(scope)
+            void refreshLightningData(scope)
+          }}
         />
       }
     >
@@ -58,6 +64,8 @@ export default function Overview() {
       </View>
 
       <BalanceSection portfolio={portfolio} isRefreshing={refreshPortfolio.isPending} />
+
+      <LightningCard />
 
       <View className='flex-row gap-3'>
         <Link href='/receive' asChild>

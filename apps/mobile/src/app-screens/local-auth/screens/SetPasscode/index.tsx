@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'
@@ -40,6 +41,7 @@ function PasscodeDot({ filled, index, totalFilled }: PasscodeDotProps) {
 export default function SetPasscode() {
   const { t } = useTranslation()
   const enrollPasscode = localAuthStore.useSetPasscode()
+  const openWalletSession = useOpenWalletSession()
 
   const insets = useSafeAreaInsets()
   const appPaddings = useAppPaddings()
@@ -71,6 +73,7 @@ export default function SetPasscode() {
 
     try {
       await enrollPasscode(passcode)
+      openWalletSession()
     } catch (error) {
       log.error('Storing the passcode failed', error)
 

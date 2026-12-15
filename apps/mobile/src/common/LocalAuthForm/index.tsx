@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, View } from 'react-native'
 
+import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { BiometricStatuses, localAuthStore, PasscodeStatuses } from '@/store/modules/local-auth'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
@@ -32,8 +33,9 @@ type Props = {
  * fallback or the only method; a lockout from wrong passcodes outranks both.
  *
  * Unlocking and confirming share the form and the attempt counter. They differ
- * in what success does: an unlock opens the app (the lockscreen goes away with
- * the lock), a confirmation leaves the lock as it is and calls `onConfirmed`.
+ * in what success does: an unlock opens the wallet session (the lockscreen
+ * goes away with the lock), a confirmation leaves the lock as it is and calls
+ * `onConfirmed`.
  * The form fills the slot its parent places it in.
  */
 export function LocalAuthForm(props: Props) {
@@ -45,6 +47,7 @@ export function LocalAuthForm(props: Props) {
   const checkLockDeadline = localAuthStore.useCheckLockDeadline()
   const tryUnlockWithPasscode = localAuthStore.useTryUnlockWithPasscode()
   const tryUnlockWithBiometrics = localAuthStore.useTryUnlockWithBiometrics()
+  const openWalletSession = useOpenWalletSession()
   const { Icon: BiometricIcon, label: biometricLabel } = useBiometricMethod()
 
   const [isUsingPasscode, setIsUsingPasscode] = useState(false)
@@ -60,8 +63,8 @@ export function LocalAuthForm(props: Props) {
         biometricHintOf: (method: string) => t('Tap to unlock with {{method}}', { method }),
         authenticateWithPasscode: tryUnlockWithPasscode,
         authenticateWithBiometrics: tryUnlockWithBiometrics,
-        // Nothing more to do: the unlocked store takes the app past the lockscreen.
-        onAuthenticated: undefined,
+        // The unlocked store takes the app past the lockscreen; the wallet opens behind it.
+        onAuthenticated: openWalletSession,
       }
     }
 

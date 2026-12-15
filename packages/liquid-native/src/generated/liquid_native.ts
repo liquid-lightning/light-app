@@ -2713,7 +2713,12 @@ export type NodeInfo = {
     numActiveChannels: number,
     numInactiveChannels: number,
     numPendingChannels: number,
-    feesCollectedMsat: bigint
+    feesCollectedMsat: bigint,
+    /**
+     * The addresses the node announces, as `host:port`, in CLN's order;
+     * one without a host is left out.
+     */
+    addresses: Array<string>
 }
 
 /**
@@ -2747,7 +2752,8 @@ const FfiConverterTypeNodeInfo = (() => {
                 numActiveChannels: FfiConverterUInt32.readFromCursor(c), 
                 numInactiveChannels: FfiConverterUInt32.readFromCursor(c), 
                 numPendingChannels: FfiConverterUInt32.readFromCursor(c), 
-                feesCollectedMsat: FfiConverterUInt64.readFromCursor(c)
+                feesCollectedMsat: FfiConverterUInt64.readFromCursor(c), 
+                addresses: FfiConverterSequenceString.readFromCursor(c)
             };
         }
         writeIntoCursor(value: TypeName, c: UniffiCursor): void {
@@ -2762,6 +2768,7 @@ const FfiConverterTypeNodeInfo = (() => {
             FfiConverterUInt32.writeIntoCursor(value.numInactiveChannels, c);
             FfiConverterUInt32.writeIntoCursor(value.numPendingChannels, c);
             FfiConverterUInt64.writeIntoCursor(value.feesCollectedMsat, c);
+            FfiConverterSequenceString.writeIntoCursor(value.addresses, c);
         }
         allocationSize(value: TypeName): number {
             return FfiConverterString.allocationSize(value.id) +
@@ -2774,7 +2781,8 @@ const FfiConverterTypeNodeInfo = (() => {
              FfiConverterUInt32.allocationSize(value.numActiveChannels) +
              FfiConverterUInt32.allocationSize(value.numInactiveChannels) +
              FfiConverterUInt32.allocationSize(value.numPendingChannels) +
-             FfiConverterUInt64.allocationSize(value.feesCollectedMsat);
+             FfiConverterUInt64.allocationSize(value.feesCollectedMsat) +
+             FfiConverterSequenceString.allocationSize(value.addresses);
             
         }
     };

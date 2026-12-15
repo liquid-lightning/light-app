@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { DecodedBolt11, LightningScope } from '../../../lightning/contract'
-import { createFakeLightning } from '../../../lightning/testing/createFakeLightning'
+import { STUB_ENDPOINT_DATA } from '../../../lightning/ember/testing/createStubEmberNative'
 import { loadLiquidNativeHost } from '../../../testing/liquidNativeHost'
+import { createManualClock } from '../../../testing/memoryPorts'
 import { rejectionOf } from '../../../testing/rejection'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
 import type { LiquidChainGroup } from '../contract'
@@ -22,31 +23,31 @@ const DECODED: DecodedBolt11 = {
   paymentHash: HASH,
 }
 
+/** On ember's client; no test reaches the vault. */
 function compose() {
-  const fake = createFakeLightning({ network: 'liquid-testnet' })
   const chainGroup = {
     accountRuntime: { parseAddress: async () => ({ status: 'invalid' }) },
   } as unknown as LiquidChainGroup
-  const lightning = createLiquidChainGroupLightning({
+
+  return createLiquidChainGroupLightning({
     accounts: { inputOf: () => null },
     chainGroup,
-    endpoints: { [testnet!.id]: fake.endpoint() },
+    clock: createManualClock(),
+    endpoints: { [testnet!.id]: STUB_ENDPOINT_DATA },
     keyedSend: createLiquidKeyedSend({ chainGroup, onLocked: () => () => {} }),
     labels: { read: async () => ({}), record: async () => {} },
     lwk,
-    provider: fake.provider,
-    registrar: fake.registrar,
+    storage: () => {
+      throw new Error('The vault is locked.')
+    },
   })
-
-  return { fake, lightning }
 }
 
 describe('the Liquid chain group’s Lightning', () => {
   test('offers Lightning where the app has an endpoint, on the chain’s network', () => {
-    const { fake, lightning } = compose()
+    const lightning = compose()
 
     expect(lightning.network(testnet!)).toEqual({
-      endpoint: fake.endpoint(),
       expectedNetwork: 'liquid-testnet',
       isTestNetwork: true,
     })
@@ -54,7 +55,7 @@ describe('the Liquid chain group’s Lightning', () => {
   })
 
   test('reads a request of the chain through the node, and another network’s as wrong', async () => {
-    const { lightning } = compose()
+    const lightning = compose()
     const decoded: string[] = []
     const decode = async (request: string) => {
       decoded.push(request)
@@ -72,19 +73,19 @@ describe('the Liquid chain group’s Lightning', () => {
   })
 
   test('names the chain’s L-BTC `lbtc` to the provider', () => {
-    const { lightning } = compose()
+    const lightning = compose()
     const ids = lightning.assetIds(testnet!)
 
     expect(ids.toProvider(ids.nativeRawAssetId)).toBe('lbtc')
     expect(ids.nativeRawAssetId).not.toBe(lightning.assetIds(mainnet!).nativeRawAssetId)
   })
 
-  test('has no secret, and sends nothing, for an unknown account', async () => {
-    const { lightning } = compose()
+  test('has no node key, and sends nothing, for an unknown account', async () => {
+    const lightning = compose()
 
-    expect(
-      await rejectionOf(lightning.accountSecret(SCOPE, testnet!)(async mnemonic => mnemonic)),
-    ).toMatchObject({ code: 'invalid-request' })
+    expect(await rejectionOf(lightning.client.attach(SCOPE, testnet!))).toMatchObject({
+      code: 'invalid-request',
+    })
     expect(
       await rejectionOf(
         lightning.wallet.send(SCOPE, testnet!, {

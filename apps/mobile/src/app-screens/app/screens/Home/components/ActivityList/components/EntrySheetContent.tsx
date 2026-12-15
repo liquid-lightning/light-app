@@ -2,7 +2,6 @@ import { type ActivityEntry, hostOf, liquidExplorerTxUrl } from '@repo/wallet-co
 import { Chip } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
-import { useActivityDates } from '@/app-screens/app/screens/Home/components/ActivityList/hooks/use-activity-dates'
 import {
   SheetCopyCard,
   SheetDetailRow,
@@ -10,8 +9,12 @@ import {
   TransactionSheetContent,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
-import { useActionLabel } from '@/app-screens/app/screens/Home/hooks/use-action-label'
+import {
+  useActionLabel,
+  useLightningMoveLabel,
+} from '@/app-screens/app/screens/Home/hooks/use-action-label'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
+import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 
 type Props = {
   entry: ActivityEntry
@@ -29,6 +32,7 @@ export function EntrySheetContent({ entry, rawAssetId }: Props) {
   const amounts = useActivityAmounts()
   const dates = useActivityDates()
   const actionLabel = useActionLabel()
+  const lightningMoveLabel = useLightningMoveLabel()
 
   const primary =
     rawAssetId === null
@@ -44,6 +48,7 @@ export function EntrySheetContent({ entry, rawAssetId }: Props) {
     entry.feeSats !== '0' && amounts.nativeAsset
       ? amounts.formatAmount(entry.feeSats, amounts.nativeAsset.rawAssetId, false)
       : null
+  const lightningMove = entry.label ? lightningMoveLabel(entry.label) : null
   const explorerUrl = liquidExplorerTxUrl(chain, entry.txid)
   const unlistedAssetIds = [
     ...new Set(entry.changes.map(change => change.rawAssetId).filter(id => !amounts.isListed(id))),
@@ -54,7 +59,8 @@ export function EntrySheetContent({ entry, rawAssetId }: Props) {
       headline={primary ? amounts.formatAmount(primary.amountSats, primary.rawAssetId, true) : ''}
       rows={
         <>
-          {entry.label && (
+          {lightningMove !== null && <SheetDetailRow label={t('Action')} value={lightningMove} />}
+          {entry.label && lightningMove === null && (
             <>
               <SheetDetailRow
                 label={t('Dapp')}
@@ -86,7 +92,7 @@ export function EntrySheetContent({ entry, rawAssetId }: Props) {
             value={
               entry.timestamp === null
                 ? t('Waiting for the confirmation')
-                : dates.date(entry.timestamp)
+                : dates.date(entry.timestamp * 1000)
             }
           />
           {entry.changes.length > 1 &&

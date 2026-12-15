@@ -37,9 +37,9 @@ export function createLiquidLightningWallet({
     lightningAccountInput(accounts, scope.accountGroupId, parseLiquidChainRecord(chain))
 
   return {
-    async activityPage(scope, chain, cursor) {
+    async activityPage(scope, chain, cursor, rawAssetId) {
       const [page, labelsByTxid] = await Promise.all([
-        accountRuntime.getActivity(inputOf(scope, chain), null, cursor),
+        accountRuntime.getActivity(inputOf(scope, chain), rawAssetId, cursor),
         labels.read(),
       ])
 

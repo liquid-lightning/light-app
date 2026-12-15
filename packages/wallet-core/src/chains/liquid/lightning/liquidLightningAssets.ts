@@ -1,8 +1,8 @@
 import type { LightningAssetIds } from '../../../lightning/contract'
+import { WRAPPED_NATIVE_ASSET } from '../../../lightning/ember/wrappedAssetInvoice'
 import type { LiquidNative } from '../../../ports'
 import { createLwkNetwork } from '../adapters/lwk/createLwkNetwork'
 import type { LiquidChainRecord } from '../chains/LiquidChainRecord'
-import { WRAPPED_NATIVE_ASSET } from './assetInvoice'
 
 /** `chain`'s policy asset (L-BTC) as a raw asset id. */
 export function liquidNativeRawAssetId(lwk: LiquidNative, chain: LiquidChainRecord): string {

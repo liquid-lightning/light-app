@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { walletQueries } from '@/api/modules/wallet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { isListedAsset } from '@/app-screens/app/screens/Home/is-listed-asset'
+import { shortId } from '@/helpers/formatters'
 import { useFormatUnits } from '@/helpers/use-format-units'
 
 /**
@@ -29,7 +30,7 @@ export function useActivityAmounts() {
 
     if (asset) return `${sign}${formatUnits(magnitude, asset.decimals)} ${asset.symbol}`
 
-    return `${sign}${formatUnits(magnitude, 0)} ${rawAssetId.slice(0, 4)}…${rawAssetId.slice(-4)}`
+    return `${sign}${formatUnits(magnitude, 0)} ${shortId(rawAssetId, 4)}`
   }
 
   return {

@@ -7,17 +7,19 @@ import {
 } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
 import { Stack, usePreventRemove } from 'expo-router'
-import { Accordion, Alert, Button, ListGroup, Separator } from 'heroui-native'
+import { Accordion, Button, ListGroup, Separator } from 'heroui-native'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletMutations } from '@/api/modules/wallet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
+import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import {
   isOutcomeUnknown,
   useSendErrorMessage,
-} from '@/app-screens/app/screens/Home/screens/Send/hooks/use-send-error-message'
+} from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
 import { useShownAsset } from '@/app-screens/app/screens/Home/screens/Send/hooks/use-shown-asset'
 import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
 import { TransferRecipient } from '@/common/TransferRecipient'
@@ -25,7 +27,6 @@ import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
 import { BalanceChanges } from '../BalanceChanges'
-import { SendPage } from '../SendPage'
 
 /** A transfer the core quoted, ready to send once at the chosen speed. */
 export type ReviewedTransfer = {
@@ -84,7 +85,7 @@ export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
   }
 
   return (
-    <SendPage
+    <PageFrame
       footer={
         <View className='flex-row gap-3'>
           <Button
@@ -176,14 +177,7 @@ export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
         </Accordion.Item>
       </Accordion>
 
-      {send.error && (
-        <Alert status='danger'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{errorMessage('send', send.error)}</Alert.Title>
-          </Alert.Content>
-        </Alert>
-      )}
-    </SendPage>
+      {send.error && <MutationErrorAlert message={errorMessage('send', send.error)} />}
+    </PageFrame>
   )
 }

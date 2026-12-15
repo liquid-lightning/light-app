@@ -76,7 +76,9 @@ export type LightningAsset = {
 /**
  * Per asset the provider supports or the node holds: `inChannels` = our side of normal channels,
  * `moving` = our side of opening or closing channels, `onNode` = on-chain on the node (unspent,
- * confirmed or not). `feeBalance`: the native funds paying the asset wallet's on-chain fees.
+ * confirmed or not), `onNodeConfirmed` = the part of `onNode` confirmed and not being spent (what
+ * a withdrawal can take; light-app's on-chain amount). `feeBalance`: the native funds paying the
+ * asset wallet's on-chain fees.
  */
 export type LightningBalances = {
   assets: {
@@ -84,6 +86,7 @@ export type LightningBalances = {
     inChannels: Msat
     moving: Msat
     onNode: Msat
+    onNodeConfirmed: Msat
     canSend: Msat
     canReceive: Msat
   }[]
@@ -215,6 +218,12 @@ export type LightningPaymentDetail = {
   /** The BOLT12 invoice paid, for a payment of an offer or a BOLT12 invoice. */
   bolt12: string | null
   swap: { fromRawAssetId: string; spent: Msat | null } | null
+  /**
+   * This phone's pay call for it is still running (light-app's "Routing…"). False once the call
+   * answered, while the node may still report it `pending` (in flight), and for a payment started
+   * elsewhere.
+   */
+  routing: boolean
 }
 
 export type InvoiceOptions = {
@@ -260,10 +269,24 @@ export type LightningActivityItem =
   /** Paid invoices only. */
   | { kind: 'invoice'; at: number; invoice: LightningInvoice }
 
-/** Moves between the wallet and the node: amounts in msat, whole base units only. */
+/**
+ * Which wallet entries `lightning.activity` merges with the Lightning items. `walletEntries`:
+ * `lightning` (default) only the wallet's top-ups and withdrawals; `all` every wallet transaction,
+ * so the page is the account's whole activity on the chain. `rawAssetId`: the wallet entries of
+ * this asset only (null or absent: every asset); the Lightning items are every asset's either way.
+ */
+export type LightningActivityOptions = {
+  walletEntries?: 'all' | 'lightning'
+  rawAssetId?: string | null
+}
+
+/**
+ * Moves between the wallet and the node: amounts in msat, whole base units only. `AllFunds`: the
+ * wallet's send-all, native asset only (the fee comes out of the amount).
+ */
 export type TopUpInput = {
   rawAssetId: string
-  amount: Msat
+  amount: Msat | AllFunds
   /** One of the review's quotes; absent = the wallet's default speed. */
   fee?: TransferFee
   idempotencyKey: string
@@ -325,6 +348,11 @@ export type LightningChannel = {
   fundingTxid: string | null
   opener: ChannelSide
   isPrivate: boolean | null
+  /** What we must keep in the channel; null when the node does not report it. */
+  ourReserve: Msat | null
+  /** Our routing fee for payments forwarded through the channel: base, and parts per million. */
+  feeBase: Msat | null
+  feePpm: number | null
 }
 
 export type ChannelCloseCause = 'unknown' | 'local' | 'user' | 'remote' | 'protocol' | 'onchain'
@@ -444,25 +472,16 @@ export type FaucetClaimResult =
 
 export type OnChainMoveResult = { txid: string }
 
-// Provider-side data (opaque to the core where it says so)
-
-/** One deployment of a provider for one chain; `id` fingerprints its config (URL + CA). */
-export type ProviderEndpoint = {
-  readonly provider: string
-  readonly id: string
-  readonly data: unknown
-}
-
-/** A device's credentials for one node; `data` is JSON-serialisable and only its adapter reads it. */
-export type NodeCredentials = {
-  readonly provider: string
-  /** Unix milliseconds. */
-  readonly expiresAt: number | null
-  readonly data: unknown
-}
+// Provider-side data
 
 /** How the node secret comes from the account secret. */
 export type NodeDerivation = { scheme: 'bip85'; index: number; words: 12 | 24 }
+
+/**
+ * The service-held node's secret: `bip85(account, 0, 24)`, path `m/83696968'/39'/0'/24'/0'`.
+ * Account seeds are 12-word children (`…/12'/N'`), so a node secret never equals one.
+ */
+export const SERVICE_NODE_DERIVATION: NodeDerivation = { index: 0, scheme: 'bip85', words: 24 }
 
 /** Hands the account's mnemonic to `run` and forgets it; the core owns the account secret. */
 export type AccountSecretAccess = <T>(run: (accountMnemonic: string) => Promise<T>) => Promise<T>
@@ -509,6 +528,10 @@ export type LightningNodeInfo = {
   inactiveChannels: number
   pendingChannels: number
   feesCollected: Msat
+  /** The addresses the node announces, as `host:port`. */
+  addresses: string[]
+  /** What a peer connects with: `id@host:port` of the first address, else the id alone. */
+  connectString: string
 }
 
 export type ProviderUtxo = Omit<LightningUtxo, 'rawAssetId'> & { providerAssetId: string }
@@ -582,7 +605,7 @@ export type ProviderInvoice = {
   preimage: string | null
 } & ({ bolt11: string; bolt12: null } | { bolt11: null; bolt12: string })
 
-export type ProviderPayment = Omit<LightningPaymentDetail, 'rawAssetId' | 'swap'> & {
+export type ProviderPayment = Omit<LightningPaymentDetail, 'rawAssetId' | 'swap' | 'routing'> & {
   providerAssetId: string
   swap: { fromProviderAssetId: string; spent: Msat | null } | null
 }
@@ -612,31 +635,25 @@ export type ProviderPayInput =
 
 // Ports
 
-/** Keys and registration of a node. */
-export interface LightningRegistrar {
+/** The provider's client: owns its transport, authentication and stored credentials. */
+export interface LightningProviderClient {
   readonly provider: string
   readonly custody: LightningCustody
-  /** How this registrar derives the node secret from the account secret. */
+  /** How the client derives the node secret from the account secret. */
   readonly derivation: NodeDerivation
-  /**
-   * Finds the account's node, or registers one only when the provider has none. `created` tells
-   * which happened.
-   */
-  attach(input: {
-    endpoint: ProviderEndpoint
-    account: AccountSecretAccess
-  }): Promise<{ providerNodeId: string; credentials: NodeCredentials; created: boolean }>
-  /** New credentials for the existing node (rejected credentials, expiry, endpoint change). */
-  renew(input: {
-    endpoint: ProviderEndpoint
-    account: AccountSecretAccess
-  }): Promise<{ providerNodeId: string; credentials: NodeCredentials }>
+  /** Finds the scope's node, or registers one only when the provider has none. */
+  attach(
+    scope: LightningScope,
+    chain: ChainRecord,
+  ): Promise<{ providerNodeId: string; created: boolean }>
   /** For a node the provider reports as failed: delete it and register a new one, same key. */
-  recreate(input: {
-    endpoint: ProviderEndpoint
-    account: AccountSecretAccess
-    credentials: NodeCredentials
-  }): Promise<{ providerNodeId: string; credentials: NodeCredentials }>
+  recreate(scope: LightningScope, chain: ChainRecord): Promise<{ providerNodeId: string }>
+  /** A live node; rejects with `not-enabled` when the scope was never attached. */
+  connect(scope: LightningScope, chain: ChainRecord): Promise<LightningNode>
+  /** Passive: the stored phase; never wakes the node. */
+  summary(scope: LightningScope, chain: ChainRecord): Promise<{ phase: ProviderPhase }>
+  /** Drops what the client stored for the account's nodes. */
+  forgetAccount(accountGroupId: AccountGroupId): Promise<void>
 }
 
 /** A live connection to one node. Rejects with a `LightningError` whose code the core reads. */
@@ -707,23 +724,8 @@ export interface LightningNode {
   close(): void
 }
 
-export interface LightningNodeProvider {
-  /** `account` lets a phone-signer provider derive keys; a custodial provider ignores it. */
-  connect(input: {
-    endpoint: ProviderEndpoint
-    credentials: NodeCredentials
-    account: AccountSecretAccess
-  }): Promise<LightningNode>
-  /** Passive: the stored phase; never wakes the node. */
-  summary(input: {
-    endpoint: ProviderEndpoint
-    credentials: NodeCredentials
-  }): Promise<{ phase: ProviderPhase }>
-}
-
-/** Where a chain's Lightning runs. */
+/** The network a chain's Lightning runs on. */
 export type LightningNetwork = {
-  endpoint: ProviderEndpoint
   /** The network the node must report (`LightningNodeInfo.network`). */
   expectedNetwork: string
   isTestNetwork: boolean
@@ -760,11 +762,12 @@ export type LightningWalletSide = {
   receiveAddress: (scope: LightningScope, chain: ChainRecord) => Promise<string>
   /** Labels a wallet transaction `{ origin: LIGHTNING_LABEL_ORIGIN, action }`. */
   label: (txid: string, action: LightningWalletAction) => Promise<void>
-  /** A page of the scope's wallet activity, every asset, with labels. */
+  /** A page of the scope's wallet activity with labels: `rawAssetId`'s, or every asset's (null). */
   activityPage: (
     scope: LightningScope,
     chain: ChainRecord,
     cursor: string | null,
+    rawAssetId: string | null,
   ) => Promise<ActivityPage>
 }
 
@@ -780,10 +783,7 @@ export type LightningAssetIds = {
 export type ChainGroupLightning = {
   /** Null when no provider serves the chain. */
   network: (chain: ChainRecord) => LightningNetwork | null
-  registrar: LightningRegistrar
-  provider: LightningNodeProvider
-  /** The scope's account secret, for the registrar and the provider. */
-  accountSecret: (scope: LightningScope, chain: ChainRecord) => AccountSecretAccess
+  client: LightningProviderClient
   assetIds: (chain: ChainRecord) => LightningAssetIds
   /**
    * `amount` in the chain's base units, what its wallet and on-chain sends take; rejects with
@@ -802,15 +802,4 @@ export type ChainGroupLightning = {
     text: string,
     decode: (request: string) => Promise<DecodedRequest>,
   ) => Promise<PaymentInput>
-}
-
-/**
- * Where a wallet core runs Lightning (`CreateWalletCoreInput.lightning`). `registrar` and
- * `provider` replace the chain's own (test seam).
- */
-export type LightningSetup = {
-  /** Where Lightning runs, per chain id; a chain without an entry has no Lightning. */
-  endpoints: Readonly<Record<ChainId, ProviderEndpoint>>
-  registrar?: LightningRegistrar
-  provider?: LightningNodeProvider
 }

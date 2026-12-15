@@ -1,7 +1,7 @@
+import type { AccountGroupId } from '../../accounts/account-registry/model/identifiers'
 import type { ActivityEntry, SendTransferInput } from '../../accounts/types'
 import type { ChainRecord } from '../../chains/ChainRecord'
 import {
-  type AccountSecretAccess,
   type AllFunds,
   type ChainGroupLightning,
   type DecodedRequest,
@@ -9,12 +9,10 @@ import {
   LIGHTNING_LABEL_ORIGIN,
   type LightningFaucet,
   type LightningNode,
-  type LightningNodeProvider,
-  type LightningRegistrar,
+  type LightningProviderClient,
   type LightningScope,
   type LightningWalletSide,
   type Msat,
-  type NodeCredentials,
   type NodeFeeRate,
   type NodeFunds,
   type PaymentResult,
@@ -22,7 +20,6 @@ import {
   type ProviderAssetTransaction,
   type ProviderChannel,
   type ProviderClosedChannel,
-  type ProviderEndpoint,
   type ProviderInvoice,
   type ProviderNodeTransaction,
   type ProviderPayInput,
@@ -36,7 +33,7 @@ import { LightningError } from '../errors'
 export const FAKE_NATIVE_RAW_ASSET_ID = 'aa'.repeat(32)
 export const FAKE_ISSUED_RAW_ASSET_ID = 'bb'.repeat(32)
 export const FAKE_NETWORK = 'fake-regtest'
-/** The node secret the fake registrar derives from an account mnemonic. */
+/** The node secret the fake client derives from an account mnemonic. */
 export const fakeNodeSecret = (accountMnemonic: string): string => `node-secret(${accountMnemonic})`
 
 type FakeNodeState = {
@@ -114,8 +111,6 @@ function readFakeWrapped(wrapped: string): { providerAssetId: string; bolt11: st
   return { bolt11: bolt11.join(':'), providerAssetId }
 }
 
-type FakeCredentialsData = { providerNodeId: string; serial: number }
-
 type Deferred<T> = {
   promise: Promise<T>
   resolve: (value: T) => void
@@ -144,17 +139,20 @@ export type FakePayBehaviour =
   /** `started` resolves once the node has the payment. */
   | { kind: 'hold'; settle: Deferred<PaymentResult>; started: Deferred<void> }
 
+/** The account mnemonic the fake client derives a scope's node secret from. */
+type FakeMnemonicOf = (scope: LightningScope) => string
+
+const defaultMnemonicOf: FakeMnemonicOf = scope => `mnemonic(${scope.accountGroupId})`
+
 /**
- * Both Lightning ports in memory, for tests: nodes keyed by their derived secret, stored and live
+ * The Lightning ports in memory, for tests: nodes keyed by their derived secret, stored and live
  * phases, channels, funds, invoices and payments, and failures injected per call. `calls` records
  * every port call in order.
  */
 export function createFakeLightning({
-  endpoint = { data: { url: 'fake://one' }, id: 'endpoint-1', provider: 'fake' },
   invoicePrefix = 'lnfake',
   network = FAKE_NETWORK,
 }: {
-  endpoint?: ProviderEndpoint
   /** The BOLT11 prefix of the invoices the nodes create and decode. */
   invoicePrefix?: string
   /** The network every node reports. */
@@ -166,8 +164,8 @@ export function createFakeLightning({
   const nodes = new Map<string, FakeNodeState>()
   const calls: string[] = []
   const failures = new Map<string, unknown[]>()
-  /** Credentials serials the provider no longer accepts. */
-  const rejectedSerials = new Set<number>()
+  /** The client's own store: the attached node per scope. */
+  const attached = new Map<string, { accountGroupId: AccountGroupId; providerNodeId: string }>()
   const payBehaviours: FakePayBehaviour[] = []
   /** Calls held at their start until the test opens the gate. */
   const gates = new Map<string, Deferred<void>[]>()
@@ -177,9 +175,7 @@ export function createFakeLightning({
   let nextNode = 1
   let nextTxid = 1
   let nextAddress = 1
-  let nextSerial = 1
   let openConnections = 0
-  let currentEndpoint = endpoint
 
   const call = (name: string): void => {
     calls.push(name)
@@ -191,23 +187,23 @@ export function createFakeLightning({
 
   const nodeBySecret = (secret: string) => [...nodes.values()].find(node => node.secret === secret)
 
-  const credentialsFor = (providerNodeId: string): NodeCredentials => ({
-    data: { providerNodeId, serial: nextSerial++ } satisfies FakeCredentialsData,
-    expiresAt: null,
-    provider: 'fake',
-  })
+  const scopeKey = ({ accountGroupId, chainId }: LightningScope) => `${accountGroupId}::${chainId}`
 
-  const authorised = (credentials: NodeCredentials): FakeNodeState => {
-    const data = credentials.data as FakeCredentialsData
-    const node = nodes.get(data.providerNodeId)
-
-    if (rejectedSerials.has(data.serial)) {
-      throw new LightningError('credentials', 'Device certificate rejected.')
-    }
+  const nodeById = (providerNodeId: string): FakeNodeState => {
+    const node = nodes.get(providerNodeId)
 
     if (!node) throw new LightningError('not-found', 'No such node.')
 
     return node
+  }
+
+  /** The scope's attached node; `not-enabled` before an attach, `not-found` once it is gone. */
+  const attachedNode = (scope: LightningScope): FakeNodeState => {
+    const known = attached.get(scopeKey(scope))
+
+    if (!known) throw new LightningError('not-enabled', 'Never attached.')
+
+    return nodeById(known.providerNodeId)
   }
 
   const register = (secret: string, requestedNetwork: string): FakeNodeState => {
@@ -242,79 +238,81 @@ export function createFakeLightning({
     return node
   }
 
-  const secretOf = (account: AccountSecretAccess) =>
-    account(async mnemonic => fakeNodeSecret(mnemonic))
-
-  const recover = async (account: AccountSecretAccess, endpointUsed: ProviderEndpoint) => {
-    const secret = await secretOf(account)
+  const recover = (scope: LightningScope, mnemonicOf: FakeMnemonicOf) => {
+    const secret = fakeNodeSecret(mnemonicOf(scope))
 
     call('recover')
-
-    if (endpointUsed.id !== currentEndpoint.id)
-      throw new LightningError('transport', 'Old endpoint.')
 
     return { node: nodeBySecret(secret), secret }
   }
 
-  const registrar: LightningRegistrar = {
+  const remember = (scope: LightningScope, providerNodeId: string) => {
+    attached.set(scopeKey(scope), { accountGroupId: scope.accountGroupId, providerNodeId })
+  }
+
+  /** The provider's client, with `mnemonicOf` as each account's secret. */
+  const client = ({
+    mnemonicOf = defaultMnemonicOf,
+  }: { mnemonicOf?: FakeMnemonicOf } = {}): LightningProviderClient => ({
+    async attach(scope) {
+      const { node, secret } = recover(scope, mnemonicOf)
+      const providerNodeId = (node ?? register(secret, '')).providerNodeId
+
+      remember(scope, providerNodeId)
+
+      return { created: !node, providerNodeId }
+    },
+
+    async connect(scope) {
+      call('connect')
+
+      const { providerNodeId } = attachedNode(scope)
+
+      openConnections += 1
+
+      return connection(providerNodeId)
+    },
+
     custody: 'service',
     derivation: { index: 0, scheme: 'bip85', words: 24 },
+
+    async forgetAccount(accountGroupId) {
+      for (const [key, known] of [...attached]) {
+        if (known.accountGroupId === accountGroupId) attached.delete(key)
+      }
+    },
+
     provider: 'fake',
 
-    async attach({ account, endpoint: endpointUsed }) {
-      const { node, secret } = await recover(account, endpointUsed)
-
-      if (node)
-        return {
-          created: false,
-          credentials: credentialsFor(node.providerNodeId),
-          providerNodeId: node.providerNodeId,
-        }
-
-      const created = register(secret, '')
-
-      return {
-        created: true,
-        credentials: credentialsFor(created.providerNodeId),
-        providerNodeId: created.providerNodeId,
-      }
-    },
-
-    async renew({ account, endpoint: endpointUsed }) {
-      const { node } = await recover(account, endpointUsed)
-
-      if (!node) throw new LightningError('not-found', 'No node for this key.')
-
-      return {
-        credentials: credentialsFor(node.providerNodeId),
-        providerNodeId: node.providerNodeId,
-      }
-    },
-
     // As ember's: a node already gone (a re-create that failed after the delete) is registered.
-    async recreate({ account, endpoint: endpointUsed }) {
-      const { node, secret } = await recover(account, endpointUsed)
+    async recreate(scope) {
+      const { node, secret } = recover(scope, mnemonicOf)
 
       if (node) {
         call('delete')
         nodes.delete(node.providerNodeId)
       }
 
-      const created = register(secret, '')
+      const { providerNodeId } = register(secret, '')
 
-      return {
-        credentials: credentialsFor(created.providerNodeId),
-        providerNodeId: created.providerNodeId,
-      }
+      remember(scope, providerNodeId)
+
+      return { providerNodeId }
     },
-  }
 
-  const connection = (providerNodeId: string, credentials: NodeCredentials): LightningNode => {
+    async summary(scope) {
+      call('summary')
+
+      return { phase: attachedNode(scope).phase }
+    },
+  })
+
+  const connection = (providerNodeId: string): LightningNode => {
     let closed = false
     const live = () => {
       if (closed) throw new Error('The connection is closed.')
 
-      return authorised(credentials)
+      return nodeById(providerNodeId)
     }
     const running = (name: string) => {
       call(name)
@@ -352,9 +350,11 @@ export function createFakeLightning({
 
         return {
           activeChannels: node.channels.filter(channel => channel.state === 'normal').length,
+          addresses: [],
           alias: null,
           blockHeight: 100,
           color: '000000',
+          connectString: node.lnNodeId,
           feesCollected: '0',
           id: node.lnNodeId,
           inactiveChannels: 0,
@@ -699,34 +699,14 @@ export function createFakeLightning({
     }
   }
 
-  const provider: LightningNodeProvider = {
-    async connect({ credentials, endpoint: endpointUsed }) {
-      call('connect')
-
-      if (endpointUsed.id !== currentEndpoint.id) {
-        throw new LightningError('transport', 'Old endpoint.')
-      }
-
-      const node = authorised(credentials)
-
-      openConnections += 1
-
-      return connection(node.providerNodeId, credentials)
-    },
-    async summary({ credentials }) {
-      call('summary')
-
-      return { phase: authorised(credentials).phase }
-    },
-  }
-
   /** The account wallet's side: keyed sends per scope, labels, one page of activity. */
   const wallet: LightningWalletSide = {
-    async inspectSend(_scope, _chain, { amount, rawAssetId, recipientAddress }) {
+    async inspectSend(_scope, _chain, { amount, rawAssetId, recipientAddress, sendAll }) {
       calls.push('wallet:inspectSend')
 
       return {
-        amount,
+        // Send-all: the fake wallet holds this much after the fee.
+        amount: sendAll ? '70000' : amount,
         assetId: rawAssetId ?? FAKE_NATIVE_RAW_ASSET_ID,
         quotes: [{ amount, feeRateSatsPerKvb: 100, feeSats: '30', targetBlocks: 2 }],
         recipientAddress,
@@ -757,13 +737,18 @@ export function createFakeLightning({
       call('wallet:label')
       walletLabels.set(txid, { action, origin: LIGHTNING_LABEL_ORIGIN })
     },
-    async activityPage() {
+    async activityPage(_scope, _chain, _cursor, rawAssetId) {
       return {
-        items: walletActivity.map(entry => {
-          const label = walletLabels.get(entry.txid)
+        items: walletActivity
+          .filter(
+            entry =>
+              rawAssetId === null || entry.changes.some(change => change.rawAssetId === rawAssetId),
+          )
+          .map(entry => {
+            const label = walletLabels.get(entry.txid)
 
-          return label ? { ...entry, label } : entry
-        }),
+            return label ? { ...entry, label } : entry
+          }),
         nextCursor: null,
       }
     },
@@ -771,37 +756,30 @@ export function createFakeLightning({
 
   const fake = {
     calls,
-    /** The endpoint the provider serves now. */
-    endpoint: () => currentEndpoint,
-    provider,
-    registrar,
+    client,
     /** Lightning offered on the chains in `chainIds`, with `mnemonicOf` as each account's secret. */
     capability({
       chainIds,
       isTestNetwork = true,
-      mnemonicOf = scope => `mnemonic(${scope.accountGroupId})`,
+      mnemonicOf,
     }: {
       chainIds: readonly string[]
       isTestNetwork?: boolean
-      mnemonicOf?: (scope: LightningScope) => string
+      mnemonicOf?: FakeMnemonicOf
     }): ChainGroupLightning {
       return {
-        accountSecret: scope => run => run(mnemonicOf(scope)),
         assetIds: () => ({
           nativeRawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
           toProvider: rawAssetId => (rawAssetId === FAKE_NATIVE_RAW_ASSET_ID ? 'lbtc' : rawAssetId),
           toRaw: providerAssetId =>
             providerAssetId === 'lbtc' ? FAKE_NATIVE_RAW_ASSET_ID : providerAssetId,
         }),
+        client: client({ mnemonicOf }),
         network: (chain: ChainRecord) =>
-          chainIds.includes(chain.id)
-            ? { endpoint: currentEndpoint, expectedNetwork: network, isTestNetwork }
-            : null,
-        provider,
+          chainIds.includes(chain.id) ? { expectedNetwork: network, isTestNetwork } : null,
         async readPaymentInput(_scope, _chain, text, decode) {
           return { ...(await decode(text)), request: text }
         },
-        registrar,
         toBaseUnits(amount) {
           if (BigInt(amount) % 1000n !== 0n) {
             throw new LightningError('invalid-request', 'Not whole base units.')
@@ -834,15 +812,6 @@ export function createFakeLightning({
     /** The next call named `name` rejects with `error`. */
     failNext(name: string, error: unknown) {
       failures.set(name, [...(failures.get(name) ?? []), error])
-    },
-    /** The provider stops accepting every credentials issued so far. */
-    rejectIssuedCredentials() {
-      for (let serial = 1; serial < nextSerial; serial += 1) rejectedSerials.add(serial)
-    },
-    /** A new deployment config (e.g. a new CA): old credentials and endpoint stop working. */
-    rotateEndpoint(next: ProviderEndpoint) {
-      currentEndpoint = next
-      fake.rejectIssuedCredentials()
     },
     nextPay(behaviour: FakePayBehaviour) {
       payBehaviours.push(behaviour)

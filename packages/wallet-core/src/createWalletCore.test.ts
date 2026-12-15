@@ -12,7 +12,8 @@ import {
   LIQUID_TESTNET_CHAIN_ID,
 } from './chains/liquid/domain/LiquidChain'
 import { createWalletCore } from './createWalletCore'
-import { createFakeLightning, fakeNodeSecret } from './lightning/testing/createFakeLightning'
+import { STUB_ENDPOINT_DATA } from './lightning/ember/testing/createStubEmberNative'
+import { createFakeLightning } from './lightning/testing/createFakeLightning'
 import type { LiquidNative, WalletEventName } from './ports'
 import { loadLiquidNativeHost } from './testing/liquidNativeHost'
 import {
@@ -391,9 +392,8 @@ describe('Lightning composed through createWalletCore', () => {
       http: regtestHttp,
       kv: createMemoryKeyValueStore(),
       lightning: {
-        endpoints: { [LIQUID_TESTNET_CHAIN_ID]: fake.endpoint() },
-        provider: fake.provider,
-        registrar: fake.registrar,
+        client: fake.client(),
+        endpoints: { [LIQUID_TESTNET_CHAIN_ID]: STUB_ENDPOINT_DATA },
       },
       logger: silent,
       lwk: host,
@@ -422,10 +422,8 @@ describe('Lightning composed through createWalletCore', () => {
 
     expect((await core.lightning.enable(scope)).status).toMatchObject({ state: 'starting' })
 
-    // The node key came from the account's own mnemonic (account 0: the root phrase).
     const [node] = fake.nodes()
 
-    expect(node?.secret).toBe(fakeNodeSecret(fixtures.ABANDON))
     node!.phase = 'running'
     expect(await core.lightning.status(scope, 'active')).toMatchObject({
       readiness: 'needs-funds',

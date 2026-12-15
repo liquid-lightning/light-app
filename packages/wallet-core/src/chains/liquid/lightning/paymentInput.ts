@@ -1,7 +1,10 @@
 import type { ParseAddressResult } from '../../../accounts/types'
 import type { DecodedRequest, PaymentInput } from '../../../lightning/contract'
+import {
+  readWrappedAssetInvoice,
+  WRAPPED_NATIVE_ASSET,
+} from '../../../lightning/ember/wrappedAssetInvoice'
 import { isLightningError } from '../../../lightning/errors'
-import { readWrappedAssetInvoice, WRAPPED_NATIVE_ASSET } from './assetInvoice'
 import { isWholeBaseUnits } from './units'
 
 export type ReadLiquidPaymentInputDependencies = {

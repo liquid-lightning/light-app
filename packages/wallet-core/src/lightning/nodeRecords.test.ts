@@ -17,17 +17,11 @@ import {
 
 const RECORD: LightningNodeRecord = {
   accountGroupId: 'account-group:1',
-  backup: { at: 5, emergencyRecover: null, staticBackup: 'backup' },
+  backup: { at: 5, emergencyRecover: null, staticBackup: 'STATIC-BACKUP' },
   chainId: 'liquid:regtest',
-  credentials: {
-    data: { certPem: 'CERT', keyPem: 'KEY', notAfter: 99 },
-    expiresAt: 99_000,
-    provider: 'ember',
-  },
   custody: 'service',
   derivation: { index: 0, scheme: 'bip85', words: 24 },
   enabledAt: 1,
-  endpointId: 'endpoint-1',
   lnNodeId: '02abc',
   provider: 'ember',
   providerNodeId: 'node-1',
@@ -55,7 +49,7 @@ test('a node record survives a lock and a new instance, encrypted at rest', asyn
   await createLightningNodeRecords(createLightningNodesStore(vault.storage)).put(RECORD)
   vault.lock()
 
-  expect([...kv.entries.values()].some(value => value.includes('CERT'))).toBe(false)
+  expect([...kv.entries.values()].some(value => value.includes('STATIC-BACKUP'))).toBe(false)
 
   const reopened = createSecureVault({
     clock: createManualClock(),

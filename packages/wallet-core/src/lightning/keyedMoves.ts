@@ -1,5 +1,6 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
 import type { LightningScope } from './contract'
+import { markOutcomeUnknown } from './errors'
 
 /**
  * Moves of money started on this phone, by idempotency key per scope, in memory. A key in flight
@@ -8,8 +9,8 @@ import type { LightningScope } from './contract'
 export type KeyedMoves = {
   /**
    * Runs `move` under `idempotencyKey`. A failure of `move` frees the key, so a retry moves anew,
-   * unless `outcomeUnknown` says the move may have happened despite it: then the key stays bound
-   * and a retry rejects the same way.
+   * unless `outcomeUnknown` says the move may have happened despite it: then the error is marked
+   * (`isLightningOutcomeUnknown`), the key stays bound and a retry rejects the same way.
    */
   run: <T>(
     scope: LightningScope,
@@ -40,15 +41,15 @@ export function createKeyedMoves(): KeyedMoves {
       // The entry holds the move's own promise, whose type `run`'s caller for this key set.
       if (known) return known.result as Promise<T>
 
-      const result = move()
+      const result = move().catch((error: unknown) => {
+        if (outcomeUnknown(error)) markOutcomeUnknown(error)
+        else if (entries.get(key) === entry) entries.delete(key)
+
+        throw error
+      })
       const entry: Entry = { accountGroupId: scope.accountGroupId, result }
 
       entries.set(key, entry)
-      result.catch((error: unknown) => {
-        if (outcomeUnknown(error)) return
-
-        if (entries.get(key) === entry) entries.delete(key)
-      })
 
       return result
     },

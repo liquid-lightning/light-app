@@ -18,6 +18,7 @@ import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 import { AssetAboutContent } from './components/AssetAboutContent'
+import { LightningSection } from './components/LightningSection'
 
 /** One asset of the portfolio: its balance, identity and activity. */
 export default function Asset() {
@@ -91,6 +92,7 @@ function AssetView({ asset }: { asset: PortfolioAsset }) {
                 </Button>
               </Link>
             </View>
+            <LightningSection rawAssetId={asset.rawAssetId} />
             <SheetCopyCard
               label={t('Asset ID')}
               value={asset.rawAssetId}

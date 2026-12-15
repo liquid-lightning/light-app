@@ -408,6 +408,9 @@ pub struct NodeInfo {
     pub num_inactive_channels: u32,
     pub num_pending_channels: u32,
     pub fees_collected_msat: u64,
+    /// The addresses the node announces, as `host:port`, in CLN's order;
+    /// one without a host is left out.
+    pub addresses: Vec<String>,
 }
 
 impl TryFrom<pb::GetinfoResponse> for NodeInfo {
@@ -426,6 +429,11 @@ impl TryFrom<pb::GetinfoResponse> for NodeInfo {
             num_inactive_channels: r.num_inactive_channels,
             num_pending_channels: r.num_pending_channels,
             fees_collected_msat: required_msat("fees_collected_msat", r.fees_collected_msat)?,
+            addresses: r
+                .address
+                .iter()
+                .filter_map(|a| a.address.as_ref().map(|host| format!("{host}:{}", a.port)))
+                .collect(),
         })
     }
 }
@@ -1496,6 +1504,28 @@ mod tests {
         let payment = Payment::try_from(pay).unwrap();
         assert_eq!(payment.bolt12.as_deref(), Some("lni1"));
         assert_eq!(payment.bolt11, None);
+    }
+
+    #[test]
+    fn lists_the_announced_addresses_with_a_host() {
+        let address = |address: Option<&str>, port| pb::GetinfoAddress {
+            address: address.map(Into::into),
+            port,
+            ..Default::default()
+        };
+        let response = pb::GetinfoResponse {
+            address: vec![
+                address(Some("203.0.113.7"), 9735),
+                address(None, 9736),
+                address(Some("node.example"), 9737),
+            ],
+            fees_collected_msat: Some(amount(0)),
+            ..Default::default()
+        };
+        assert_eq!(
+            NodeInfo::try_from(response).unwrap().addresses,
+            ["203.0.113.7:9735", "node.example:9737"]
+        );
     }
 
     #[test]

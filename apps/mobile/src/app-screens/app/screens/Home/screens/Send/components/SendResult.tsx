@@ -10,11 +10,11 @@ import {
   SheetExplorerButton,
 } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useFormatUnits } from '@/helpers/use-format-units'
 import { UiText } from '@/ui/UiText'
 
 import { BalanceChanges } from './BalanceChanges'
-import { SendPage } from './SendPage'
 
 /** A broadcast transfer, at the quote it was sent with. */
 export type SentTransfer = { asset: PortfolioAsset; quote: TransferQuote; txid: string }
@@ -33,7 +33,7 @@ export function SendResult({ sent: { asset, quote, txid }, nativeAsset }: Props)
   const explorerUrl = liquidExplorerTxUrl(chain, txid)
 
   return (
-    <SendPage footer={<Button onPress={() => router.dismissTo('/')}>{t('Done')}</Button>}>
+    <PageFrame footer={<Button onPress={() => router.dismissTo('/')}>{t('Done')}</Button>}>
       <View className='gap-1'>
         <UiText variant='headline-small'>{t('Transaction sent')}</UiText>
         <UiText variant='body-medium' className='text-muted'>
@@ -62,6 +62,6 @@ export function SendResult({ sent: { asset, quote, txid }, nativeAsset }: Props)
         copiedMessage={t('Transaction ID copied')}
       />
       {explorerUrl && <SheetExplorerButton label={t('View on explorer')} url={explorerUrl} />}
-    </SendPage>
+    </PageFrame>
   )
 }

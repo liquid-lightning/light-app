@@ -7,8 +7,8 @@ import { View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { z } from 'zod'
 
+import { walletMutations } from '@/api/modules/wallet'
 import { emitter } from '@/core'
-import { walletSessionStore } from '@/store/modules/wallet-session'
 import UiButtonPending from '@/ui/UiButton/pending'
 
 // Typed by the user, never translated: the confirmation is the same word in
@@ -25,7 +25,7 @@ type Props = {
 }
 
 /**
- * Erases the wallet and local auth from this device after a typed
+ * Erases every wallet and local auth from this device after a typed
  * confirmation. A successful reset needs no navigation: without a vault the
  * root guard returns to onboarding.
  */
@@ -47,10 +47,7 @@ export default function ResetWalletDialog({ isOpen, onOpenChange }: Props) {
 
 function ResetWalletForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
-  const resetWallet = useMutation({
-    mutationKey: ['wallet', 'reset'],
-    mutationFn: walletSessionStore.reset,
-  })
+  const resetWallet = useMutation(walletMutations.resetWallet())
 
   const {
     control,
@@ -80,7 +77,7 @@ function ResetWalletForm({ onClose }: { onClose: () => void }) {
         <Dialog.Title>{t('Reset wallet?')}</Dialog.Title>
         <Dialog.Description>
           {t(
-            'The funds stay on-chain. Only the recovery phrase can bring the wallet back to this device.',
+            'This erases every wallet and account on this device. The funds stay on-chain; only their recovery phrases can bring them back.',
           )}
         </Dialog.Description>
       </View>

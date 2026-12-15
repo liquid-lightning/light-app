@@ -12,9 +12,15 @@ import {
 } from '../testing/memoryPorts'
 import { rejectionOf } from '../testing/rejection'
 import { createSecureVault } from '../vault/createSecureVault'
-import type { LightningScope, PayableRequest, PaymentResult, ProviderChannel } from './contract'
+import type {
+  LightningScope,
+  PayableRequest,
+  PayInput,
+  PaymentResult,
+  ProviderChannel,
+} from './contract'
 import { createLightningService } from './createLightningService'
-import { isLightningError, LightningError } from './errors'
+import { isLightningError, isLightningOutcomeUnknown, LightningError } from './errors'
 import {
   createLightningNodeRecords,
   createLightningNodesStore,
@@ -147,9 +153,12 @@ const bolt12 = (request: string, amount: string | null): PayableRequest => ({
 const channel = (
   fields: Partial<ProviderChannel> & Pick<ProviderChannel, 'id'>,
 ): ProviderChannel => ({
+  feeBase: null,
+  feePpm: null,
   fundingTxid: null,
   isPrivate: null,
   opener: 'local',
+  ourReserve: null,
   ours: '0',
   peerConnected: true,
   peerId: '02swap',
@@ -178,7 +187,7 @@ describe('enable', () => {
     })
   })
 
-  test('a registrar failure surfaces its code and stores nothing', async () => {
+  test('a client failure surfaces its code and stores nothing', async () => {
     const { fake, service } = await setup()
 
     fake.failNext('recover', new LightningError('service-full', 'Full.'))
@@ -303,26 +312,13 @@ describe('status', () => {
     })
   })
 
-  test('a changed endpoint re-attaches the node before it is used', async () => {
+  test('credentials the client could not renew are a failed status', async () => {
     const { fake, service } = await setupRunning()
 
-    fake.rotateEndpoint({ data: { url: 'fake://two' }, id: 'endpoint-2', provider: 'fake' })
-
-    expect(await service.status(SCOPE, 'active')).toMatchObject({ state: 'on' })
-    expect(fake.calls.indexOf('recover')).toBeGreaterThanOrEqual(0)
-    expect(fake.calls.indexOf('recover')).toBeLessThan(fake.calls.indexOf('connect'))
-  })
-
-  test('rejected credentials are renewed once, then reported', async () => {
-    const { fake, service } = await setupRunning()
-
-    fake.rejectIssuedCredentials()
-    expect(await service.status(SCOPE, 'active')).toMatchObject({ state: 'on' })
-    expect(fake.calls).toContain('recover')
-
-    fake.failNext('phase', new LightningError('credentials', 'Rejected.'))
     fake.failNext('phase', new LightningError('credentials', 'Rejected.'))
     expect(await service.status(SCOPE, 'active')).toEqual({ code: 'credentials', state: 'failed' })
+    fake.failNext('summary', new LightningError('credentials', 'Rejected.'))
+    expect(await service.status(SCOPE, 'passive')).toEqual({ code: 'credentials', state: 'failed' })
   })
 
   test('readiness and balances come from channels by normalised state and on-chain funds', async () => {
@@ -333,6 +329,8 @@ describe('status', () => {
       feeBalance: '3000000',
       outputs: [
         { amount: '5000', confirmed: true, providerAssetId: 'lbtc', reserved: false },
+        // Being spent: on the node, but not confirmed and free.
+        { amount: '2000', confirmed: true, providerAssetId: 'lbtc', reserved: true },
         {
           amount: '7000',
           confirmed: false,
@@ -364,7 +362,8 @@ describe('status', () => {
           inChannels: '100',
           moving: '40',
           rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
-          onNode: '5000',
+          onNode: '7000',
+          onNodeConfirmed: '5000',
         },
         {
           canReceive: '0',
@@ -373,6 +372,7 @@ describe('status', () => {
           moving: '0',
           rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
           onNode: '7000',
+          onNodeConfirmed: '0',
         },
         {
           canReceive: '0',
@@ -381,6 +381,7 @@ describe('status', () => {
           moving: '0',
           rawAssetId: SETTLED_ASSET,
           onNode: '9000',
+          onNodeConfirmed: '9000',
         },
       ],
       feeBalance: '3000000',
@@ -464,13 +465,16 @@ describe('connections', () => {
     expect(fake.openConnections()).toBe(0)
   })
 
-  test('removing the account purges its record and closes its connection', async () => {
+  test('removing the account purges its record, its client state and its connection', async () => {
     const { fake, purgeAccount, service } = await setupRunning()
 
     await purgeAccount(SCOPE.accountGroupId)
 
     expect(fake.openConnections()).toBe(0)
     expect(await service.status(SCOPE, 'passive')).toEqual({ state: 'off' })
+    expect(await rejectionOf(fake.client().connect(SCOPE, CHAIN))).toMatchObject({
+      code: 'not-enabled',
+    })
   })
 })
 
@@ -553,6 +557,43 @@ describe('pay', () => {
       ),
     ).toHaveLength(2)
     expect(fake.calls.filter(name => name === 'pay:bolt11')).toHaveLength(2)
+  })
+
+  test('a resolved payment tells the app, failed too', async () => {
+    const { emitted, fake, service } = await setupRunning()
+    const before = changes(emitted)
+
+    fake.nextPay({ kind: 'failed' })
+    await service.pay(SCOPE, {
+      fromRawAssetId: null,
+      idempotencyKey: 'a',
+      request: bolt11('01'.repeat(32)),
+    })
+    expect(changes(emitted)).toBe(before + 1)
+
+    await service.pay(SCOPE, { fromRawAssetId: null, idempotencyKey: 'b', request: bolt11(HASH) })
+    expect(changes(emitted)).toBe(before + 2)
+  })
+
+  test('a payment is routing while this phone’s pay call runs, then pending until the node says', async () => {
+    const { fake, service } = await setupRunning()
+    const settle = fake.deferred<PaymentResult>()
+    const started = fake.deferred<void>()
+
+    fake.nextPay({ kind: 'hold', settle, started })
+
+    const paying = service.pay(SCOPE, {
+      fromRawAssetId: null,
+      idempotencyKey: 'key-1',
+      request: bolt11(HASH),
+    })
+
+    await started.promise
+    expect(await service.payment(SCOPE, HASH)).toMatchObject({ routing: true, status: 'pending' })
+
+    settle.resolve({ paymentHash: HASH, status: 'pending' })
+    expect((await paying).status).toBe('pending')
+    expect(await service.payment(SCOPE, HASH)).toMatchObject({ routing: false, status: 'pending' })
   })
 
   test('a payment hash pays once across keys, unless its payment failed', async () => {
@@ -865,19 +906,97 @@ describe('pay', () => {
 
     fake.nextPay({ error: new LightningError('transport', 'Connection reset.'), kind: 'reject' })
 
-    expect(isLightningError(await rejectionOf(service.pay(SCOPE, input)), 'transport')).toBe(true)
-    expect(isLightningError(await rejectionOf(service.pay(SCOPE, input)), 'transport')).toBe(true)
+    const unknown = await rejectionOf(service.pay(SCOPE, input))
+
+    expect(isLightningError(unknown, 'transport')).toBe(true)
+    expect(isLightningOutcomeUnknown(unknown)).toBe(true)
+    expect(await rejectionOf(service.pay(SCOPE, input))).toBe(unknown)
     expect(fake.calls.filter(name => name === 'pay:bolt12')).toHaveLength(1)
 
     // A rejection that did not pay frees its key.
     fake.nextPay({ error: new LightningError('invalid-request', 'Expired.'), kind: 'reject' })
 
-    const other = { ...input, idempotencyKey: 'b' }
+    const other = { ...input, idempotencyKey: 'b', request: bolt12('lno1other', null) }
+    const refused = await rejectionOf(service.pay(SCOPE, other))
 
-    expect(isLightningError(await rejectionOf(service.pay(SCOPE, other)), 'invalid-request')).toBe(
-      true,
-    )
+    expect(isLightningError(refused, 'invalid-request')).toBe(true)
+    expect(isLightningOutcomeUnknown(refused)).toBe(false)
     expect((await service.pay(SCOPE, other)).status).toBe('complete')
+  })
+
+  test('a BOLT12 request of unknown outcome refuses new keys until the node lists it or it is cleared', async () => {
+    const { fake, node, service } = await setupRunning()
+    const transport = () => new LightningError('transport', 'Connection reset.')
+    const invoice = {
+      fromRawAssetId: null,
+      idempotencyKey: 'a',
+      request: bolt12('lni1shop-7000', '7000'),
+    }
+    const offer = {
+      amount: '5000',
+      fromRawAssetId: null,
+      idempotencyKey: 'b',
+      request: bolt12('lno1shop', null),
+    }
+    const refusal = async (input: PayInput) => {
+      const error = await rejectionOf(service.pay(SCOPE, input))
+
+      return isLightningError(error, 'invalid-state') && !isLightningOutcomeUnknown(error)
+    }
+
+    fake.nextPay({ error: transport(), kind: 'reject' })
+    fake.nextPay({ error: transport(), kind: 'reject' })
+    await rejectionOf(service.pay(SCOPE, invoice))
+    await rejectionOf(service.pay(SCOPE, offer))
+
+    expect(await refusal({ ...invoice, idempotencyKey: 'c' })).toBe(true)
+    expect(await refusal({ ...offer, idempotencyKey: 'c' })).toBe(true)
+    expect(fake.calls.filter(name => name === 'pay:bolt12')).toHaveLength(2)
+
+    // The node lists the BOLT12 invoice paid: its payment is known now.
+    node().payments.push({
+      amount: '7000',
+      bolt11: null,
+      bolt12: 'lni1shop-7000',
+      completedAt: 2_000,
+      createdAt: 2_000,
+      description: null,
+      destination: null,
+      fee: '1',
+      parts: 1,
+      paymentHash: 'dd'.repeat(32),
+      preimage: 'ff'.repeat(32),
+      providerAssetId: 'lbtc',
+      sent: null,
+      status: 'complete',
+      swap: null,
+    })
+    expect((await service.pay(SCOPE, { ...invoice, idempotencyKey: 'd' })).status).toBe('complete')
+
+    // An offer's payment lists the invoice it fetched; only clearing frees the offer.
+    service.clearUnresolvedPayment(SCOPE, 'lno1shop')
+    expect((await service.pay(SCOPE, { ...offer, idempotencyKey: 'd' })).status).toBe('complete')
+    expect(isLightningOutcomeUnknown(await rejectionOf(service.pay(SCOPE, offer)))).toBe(true)
+  })
+
+  test('a BOLT12 payment refused before it reached the node is no unknown outcome', async () => {
+    const { node, service } = await setupRunning()
+    const input = {
+      amount: '5000',
+      fromRawAssetId: null,
+      idempotencyKey: 'a',
+      request: bolt12('lno1shop', null),
+    }
+
+    node().phase = 'stopped'
+
+    const refused = await rejectionOf(service.pay(SCOPE, input))
+
+    expect(isLightningError(refused, 'unavailable')).toBe(true)
+    expect(isLightningOutcomeUnknown(refused)).toBe(false)
+
+    node().phase = 'running'
+    expect((await service.pay(SCOPE, input)).status).toBe('complete')
   })
 })
 
@@ -1066,11 +1185,45 @@ describe('top-up', () => {
     const input = { amount: SATS(10), idempotencyKey: 'k', rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }
 
     fake.failNext('wallet:send', new FakeBroadcastFailure())
-    expect(await rejectionOf(service.topUp(SCOPE, input))).toBeInstanceOf(FakeBroadcastFailure)
+
+    const unknown = await rejectionOf(service.topUp(SCOPE, input))
+
+    expect(unknown).toBeInstanceOf(FakeBroadcastFailure)
+    expect(isLightningOutcomeUnknown(unknown)).toBe(true)
 
     lock()
-    expect(await rejectionOf(service.topUp(SCOPE, input))).toBeInstanceOf(FakeBroadcastFailure)
+    expect(await rejectionOf(service.topUp(SCOPE, input))).toBe(unknown)
     expect(fake.calls.filter(name => name === 'wallet:send')).toHaveLength(1)
+  })
+
+  test('all funds is the wallet’s send-all, native asset only', async () => {
+    const { fake, service } = await setupRunning()
+    const all = { all: true as const }
+
+    expect(
+      await service.inspectTopUp(SCOPE, { amount: all, rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }),
+    ).toMatchObject({ amount: '70000' })
+
+    await service.topUp(SCOPE, {
+      amount: all,
+      idempotencyKey: 'top-up-1',
+      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+    })
+
+    expect(fake.walletSends()).toEqual([expect.objectContaining({ amount: '0', sendAll: true })])
+    expect(
+      isLightningError(
+        await rejectionOf(
+          service.topUp(SCOPE, {
+            amount: all,
+            idempotencyKey: 'top-up-2',
+            rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          }),
+        ),
+        'invalid-request',
+      ),
+    ).toBe(true)
+    expect(fake.walletSends()).toHaveLength(1)
   })
 
   test('a key sends once; a failed send frees it; an amount below whole units sends nothing', async () => {
@@ -1078,7 +1231,11 @@ describe('top-up', () => {
     const input = { amount: SATS(10), idempotencyKey: 'k', rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }
 
     fake.failNext('wallet:send', new Error('Broadcast refused.'))
-    expect(await rejectionOf(service.topUp(SCOPE, input))).toBeInstanceOf(Error)
+
+    const refused = await rejectionOf(service.topUp(SCOPE, input))
+
+    expect(refused).toBeInstanceOf(Error)
+    expect(isLightningOutcomeUnknown(refused)).toBe(false)
 
     const [first, second] = await Promise.all([
       service.topUp(SCOPE, input),
@@ -1216,15 +1373,30 @@ describe('withdraw', () => {
 
     fake.failNext('withdraw', new LightningError('transport', 'Connection reset.'))
 
-    expect(isLightningError(await rejectionOf(service.withdraw(SCOPE, input)), 'transport')).toBe(
-      true,
-    )
-    expect(isLightningError(await rejectionOf(service.withdraw(SCOPE, input)), 'transport')).toBe(
-      true,
-    )
+    const unknown = await rejectionOf(service.withdraw(SCOPE, input))
+
+    expect(isLightningError(unknown, 'transport')).toBe(true)
+    expect(isLightningOutcomeUnknown(unknown)).toBe(true)
+    expect(await rejectionOf(service.withdraw(SCOPE, input))).toBe(unknown)
     expect(fake.calls.filter(name => name === 'withdraw')).toHaveLength(1)
 
     await service.withdraw(SCOPE, { ...input, idempotencyKey: 'w-2' })
+    expect(node().moves).toHaveLength(1)
+  })
+
+  test('a withdrawal refused while the node wakes moved nothing: no unknown outcome, the key is free', async () => {
+    const { node, service } = await setupRunning()
+    const input = { amount: SATS(10), idempotencyKey: 'w-1', rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }
+
+    node().phase = 'stopped'
+
+    const refused = await rejectionOf(service.withdraw(SCOPE, input))
+
+    expect(isLightningError(refused, 'unavailable')).toBe(true)
+    expect(isLightningOutcomeUnknown(refused)).toBe(false)
+
+    node().phase = 'running'
+    await service.withdraw(SCOPE, input)
     expect(node().moves).toHaveLength(1)
   })
 })
@@ -1291,7 +1463,13 @@ describe('channels', () => {
   test('without a swap service nothing opens', async () => {
     const { node, service } = await setupRunning()
 
+    expect(await service.advanced.swapService(SCOPE)).toEqual({
+      address: 'swap.example:9735',
+      nodeId: '02swap',
+    })
+
     node().swapService = null
+    expect(await service.advanced.swapService(SCOPE)).toBeNull()
 
     expect(
       isLightningError(
@@ -1564,5 +1742,24 @@ describe('activity', () => {
       page.items.map(entry => (entry.source === 'wallet' ? entry.entry.txid : entry.source)),
     ).toEqual([txid, 'lightning'])
     expect(page.nextCursor).toBeNull()
+  })
+
+  test('with every wallet entry, of all assets or one asset, the Lightning items stay', async () => {
+    const { fake, service } = await setupRunning()
+    const change = (rawAssetId: string) => [{ amountSats: '-1', rawAssetId }]
+
+    fake.walletActivity.push(
+      { changes: change(FAKE_NATIVE_RAW_ASSET_ID), feeSats: '1', timestamp: 3, txid: 'native' },
+      { changes: change(FAKE_ISSUED_RAW_ASSET_ID), feeSats: '1', timestamp: 2, txid: 'issued' },
+    )
+    await service.pay(SCOPE, { fromRawAssetId: null, idempotencyKey: 'p', request: bolt11(HASH) })
+
+    const txids = async (rawAssetId?: string) =>
+      (await service.activity(SCOPE, null, { rawAssetId, walletEntries: 'all' })).items.map(entry =>
+        entry.source === 'wallet' ? entry.entry.txid : entry.source,
+      )
+
+    expect(await txids()).toEqual(['native', 'issued', 'lightning'])
+    expect(await txids(FAKE_ISSUED_RAW_ASSET_ID)).toEqual(['issued', 'lightning'])
   })
 })

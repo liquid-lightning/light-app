@@ -537,6 +537,32 @@ test('an expired session is revoked by the wallet with empty scopes', async () =
   ])
 })
 
+// The WalletConnect transport ends the dApp's session on these empty scopes.
+test('removing the only account a session holds revokes it with empty scopes', async () => {
+  const { accountGroupIds, connect, events, notifications, provider, registry, setAnswer, state } =
+    setup()
+  const [, second] = accountGroupIds
+
+  setAnswer(() => ({
+    approved: true,
+    result: { grantedAccountGroupIds: [second], preApproved: {} },
+  }))
+  const { sessionId } = await connect({ [A_CHAIN]: { methods: ['getBalance'] } })
+
+  notifications.length = 0
+  state.model = registry.removeAccountGroup({
+    accountGroupId: second,
+    accountModel: state.model!,
+  }).accountModel
+  events.emit('accountsChanged')
+  await settle()
+
+  expect(await provider.listSessions()).toEqual([])
+  expect(notifications).toEqual([
+    { method: 'wallet_sessionChanged', params: { sessionId, sessionScopes: {} } },
+  ])
+})
+
 test('a used session lives on past its first lifetime', async () => {
   const { advance, connect, invoke, provider } = setup()
   const { sessionId } = await connect({ [A_CHAIN]: { methods: ['getBalance'] } })

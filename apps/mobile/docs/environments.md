@@ -26,6 +26,20 @@ cp envs/staging.env envs/local.env
 Without it they read `envs/dev.env`. After editing, restart Metro: the app gets
 its config from Metro, so nothing is rebuilt.
 
+### Lightning (ember) For Development
+
+Lightning is available only on a network with an ember deployment. To use one:
+
+1. Put the operator's CA, app certificate and app key PEMs in `envs/secrets/` (git-ignored).
+2. In `envs/local.env` set all five: `LIGHTNING_EMBER_URL` (`https://host:port`),
+   `LIGHTNING_EMBER_NETWORK` (`liquid`, `liquid-testnet` or `liquid-regtest`), and
+   `LIGHTNING_EMBER_CA_PEM_FILE`, `LIGHTNING_EMBER_APP_CERT_PEM_FILE`,
+   `LIGHTNING_EMBER_APP_KEY_PEM_FILE` (paths relative to `apps/mobile`, e.g. `envs/secrets/ca.pem`).
+3. Restart Metro (`bun run start`, which clears its cache).
+
+They are all or none, and config loading fails if they are set for `staging` or
+`production`: release builds embed their config in the binary.
+
 ## The Config Is One File
 
 [`env.ts`](../env.ts) picks the file — `envs/$APP_ENV.env` when `APP_ENV` is

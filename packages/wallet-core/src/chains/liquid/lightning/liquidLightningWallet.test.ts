@@ -140,7 +140,7 @@ describe('the wallet side of a Liquid Lightning account', () => {
 
     await wallet.label('tx-top-up', 'withdraw')
 
-    expect((await wallet.activityPage(ALICE, testnet!, null)).items).toEqual([
+    expect((await wallet.activityPage(ALICE, testnet!, null, null)).items).toEqual([
       { label: { action: 'withdraw', origin: 'lightning' }, txid: 'tx-top-up' },
       { txid: 'tx-other' },
     ] as never)

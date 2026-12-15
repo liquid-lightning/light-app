@@ -303,39 +303,28 @@ const useIsUnlocked = () =>
 
 // ─── Logic hooks ──────────────────────────────────────────────────────────────
 
-const useCheckBiometricStatus = () => {
-  const biometricStatus = useLocalAuthStore(state => state.biometricStatus)
-  const setBiometricStatus = useLocalAuthStore(state => state.setBiometricStatus)
+async function checkBiometricStatus() {
+  const { biometricStatus, setBiometricStatus } = useLocalAuthStore.getState()
 
-  return useCallback(async () => {
-    // Respect the user's explicit opt-out — never override Disabled.
-    if (biometricStatus === BiometricStatuses.Disabled) return
+  // Respect the user's explicit opt-out — never override Disabled.
+  if (biometricStatus === BiometricStatuses.Disabled) return
 
-    const rawStatus = await getRawBiometricStatus()
+  const rawStatus = await getRawBiometricStatus()
 
-    if (biometricStatus === BiometricStatuses.Enabled) {
-      // Bug fix: old code skipped the hardware check when status was Enabled.
-      // If user removed biometric enrollment in system settings while app was closed,
-      // downgrade to NotEnrolled so the biometric unlock UI disappears.
-      if (
-        rawStatus === BiometricStatuses.NotEnrolled ||
-        rawStatus === BiometricStatuses.NotSupported
-      ) {
-        setBiometricStatus(rawStatus)
-      }
-      return
+  if (biometricStatus === BiometricStatuses.Enabled) {
+    // Bug fix: old code skipped the hardware check when status was Enabled.
+    // If user removed biometric enrollment in system settings while app was closed,
+    // downgrade to NotEnrolled so the biometric unlock UI disappears.
+    if (
+      rawStatus === BiometricStatuses.NotEnrolled ||
+      rawStatus === BiometricStatuses.NotSupported
+    ) {
+      setBiometricStatus(rawStatus)
     }
+    return
+  }
 
-    setBiometricStatus(rawStatus)
-  }, [biometricStatus, setBiometricStatus])
-}
-
-const useCheckBiometricAuthTypes = () => {
-  const setBiometricAuthTypes = useLocalAuthStore(state => state.setBiometricAuthTypes)
-
-  return useCallback(async () => {
-    setBiometricAuthTypes(await supportedAuthenticationTypesAsync())
-  }, [setBiometricAuthTypes])
+  setBiometricStatus(rawStatus)
 }
 
 const useEnableBiometrics = () => {
@@ -486,22 +475,37 @@ async function resetLocalAuth() {
   state.setBiometricStatus(await getRawBiometricStatus())
 }
 
-// ─── Lifecycle hooks ──────────────────────────────────────────────────────────
+// ─── Lifecycle ────────────────────────────────────────────────────────────────
 
-const useInitLocalAuthStore = () => {
-  const checkBiometricStatus = useCheckBiometricStatus()
-  const checkBiometricAuthTypes = useCheckBiometricAuthTypes()
-  const checkLockDeadline = useCheckLockDeadline()
+/**
+ * Brings the hydrated store up to date with the device: the biometric
+ * hardware and enrollment, the supported methods, and an expired lockout.
+ * Runs once per process, after hydration.
+ */
+async function initLocalAuth() {
+  await checkBiometricStatus()
 
-  return useCallback(async () => {
-    await checkBiometricStatus()
-    await checkBiometricAuthTypes()
+  const { setBiometricAuthTypes } = useLocalAuthStore.getState()
+  setBiometricAuthTypes(await supportedAuthenticationTypesAsync())
 
-    checkLockDeadline()
-  }, [checkBiometricAuthTypes, checkBiometricStatus, checkLockDeadline])
+  // Read after the awaits, as the lockout may have changed meanwhile.
+  const { lockDeadline, resetLockDeadline } = useLocalAuthStore.getState()
+  if (lockDeadline !== null && lockDeadline < Date.now()) resetLockDeadline()
 }
 
-// ─── Routing hooks ────────────────────────────────────────────────────────────
+// ─── Routing ──────────────────────────────────────────────────────────────────
+
+/** The local-auth step the user owes right now, read outside React; null once it has passed. */
+function getCurrentLocalAuthAction(): UserActionsInLocalAuth | null {
+  const { passcodeStatus, biometricStatus, lockStatus, setupRequest } = useLocalAuthStore.getState()
+
+  return getLocalAuthAction(
+    passcodeStatus,
+    biometricStatus,
+    lockStatus === AppLockStatuses.Unlocked,
+    setupRequest,
+  )
+}
 
 const useCurrentLocalAuthAction = (): UserActionsInLocalAuth | null => {
   const passcodeStatus = useLocalAuthStore(state => state.passcodeStatus)
@@ -529,8 +533,9 @@ export const localAuthStore = {
   confirmWithPasscode,
   confirmWithBiometrics,
 
-  useInitLocalAuthStore,
+  initLocalAuth,
   useCheckLockDeadline,
 
   useCurrentLocalAuthAction,
+  getCurrentLocalAuthAction,
 }

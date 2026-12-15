@@ -162,6 +162,7 @@ export type {
   InspectWithdrawInput,
   InvoiceOptions,
   LightningActivityItem,
+  LightningActivityOptions,
   LightningAsset,
   LightningAvailability,
   LightningBalances,
@@ -179,10 +180,8 @@ export type {
   LightningNodeTransaction,
   LightningPaymentDetail,
   LightningPaymentStatus,
-  LightningNodeProvider,
-  LightningRegistrar,
+  LightningProviderClient,
   LightningScope,
-  LightningSetup,
   LightningStatus,
   LightningUtxo,
   LightningWalletAction,
@@ -198,23 +197,22 @@ export type {
   PaymentResult,
   PayInput,
   PayOptions,
-  ProviderEndpoint,
   QuotePaymentInput,
   Readiness,
   RouteCheck,
   RouteCheckInput,
+  SwapService,
   TopUpInput,
   UtxoStatus,
   WithdrawInput,
   WithdrawReview,
 } from './lightning/contract'
-export { isLightningError, LightningError } from './lightning/errors'
+export { isLightningError, isLightningOutcomeUnknown, LightningError } from './lightning/errors'
 export type { LightningErrorCode } from './lightning/errors'
 export type { MergedActivityItem, MergedActivityPage } from './lightning/activityMerge'
-export {
-  createEmberEndpoint,
-  type EmberEndpointData,
-} from './chains/liquid/lightning/ember/emberTypes'
+export type { LightningSetup } from './chains/liquid/lightning/createLiquidChainGroupLightning'
+export type { EmberEndpointData } from './lightning/ember/emberTypes'
+export { MSAT_PER_BASE_UNIT, msatToBaseUnits } from './chains/liquid/lightning/units'
 
 // Errors the services reject with
 export {

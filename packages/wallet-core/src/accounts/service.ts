@@ -32,8 +32,8 @@ export type AccountsService = {
   /** Emits `accountsChanged`. */
   setSelected: (input: SetSelectedAccountInput) => Promise<AccountsState>
   rename: (input: RenameAccountInput) => Promise<AccountsState>
-  /** Adds the next account group of the selected wallet and selects it. */
-  createAccount: (input?: CreateAccountInput) => Promise<AccountsState>
+  /** Adds the next account group of the given wallet and selects it. */
+  createAccount: (input: CreateAccountInput) => Promise<AccountsState>
   /** Adds a wallet for a valid 12-word phrase (stored normalized) and selects it. */
   importAccount: (input: ImportAccountInput) => Promise<AccountsState>
   removeAccount: (input: RemoveAccountInput) => Promise<AccountsState>
@@ -47,6 +47,16 @@ function readAccountsState(model: AccountModelState): AccountsState {
   return {
     accountGroups: Object.values(model.accountGroups),
     selectedAccountGroupId: getSelectedAccountGroup(model).id,
+    wallets: Object.values(model.wallets).map(wallet => {
+      // A wallet was imported when its key source is; the device's first wallet is the local root.
+      const keySourceKind = model.keySources[wallet.keySourceId]?.kind
+
+      return {
+        id: wallet.id,
+        createdAt: wallet.createdAt,
+        imported: keySourceKind === 'imported-mnemonic' || keySourceKind === 'imported-private-key',
+      }
+    }),
   }
 }
 
@@ -109,13 +119,12 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
       return readAccountsState(next.accountModel)
     },
 
-    async createAccount({ name }: CreateAccountInput = {}): Promise<AccountsState> {
+    async createAccount({ name, walletId }: CreateAccountInput): Promise<AccountsState> {
       const next = await keyManager.updateUnlockedState(current => {
-        const selectedGroup = getSelectedAccountGroup(current.accountModel)
         const { accountGroup, accountModel } = accountRegistry.createNextAccountGroup({
           accountModel: current.accountModel,
           name,
-          walletId: selectedGroup.walletId,
+          walletId,
         })
 
         return {
@@ -182,17 +191,16 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
       return readAccountsState(next.accountModel)
     },
 
-    revealRecoveryPhrase({ accountGroupId }: RevealRecoveryPhraseInput): RecoveryPhrase {
+    revealRecoveryPhrase({ walletId }: RevealRecoveryPhraseInput): RecoveryPhrase {
       const state = keyManager.getUnlockedState()
-      const group = state.accountModel.accountGroups[accountGroupId]
+      const wallet = state.accountModel.wallets[walletId]
 
-      if (!group) throw new Error(`Unknown account group: ${accountGroupId}`)
+      if (!wallet) throw new Error(`Unknown wallet: ${walletId}`)
 
-      const wallet = state.accountModel.wallets[group.walletId]
-      const secret = wallet ? state.secretMaterials[wallet.keySourceId] : undefined
+      const secret = state.secretMaterials[wallet.keySourceId]
 
       if (!secret || (secret.kind !== 'seed' && secret.kind !== 'mnemonic')) {
-        throw new Error('This account has no revealable recovery phrase.')
+        throw new Error('This wallet has no revealable recovery phrase.')
       }
 
       return { phrase: secret.value }

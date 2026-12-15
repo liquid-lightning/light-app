@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button, Spinner } from 'heroui-native'
-import { createContext, type PropsWithChildren, useContext } from 'react'
+import { createContext, Fragment, type PropsWithChildren, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -54,7 +54,15 @@ export function HomeProvider({ children }: PropsWithChildren) {
   const queries = useHomeQueries()
   const value = toHomeValue(queries)
 
-  if (value) return <HomeContext value={value}>{children}</HomeContext>
+  // Screens opened for one account keep nothing of it once another is
+  // selected (a switch, or the removal of the selected one): they remount.
+  if (value) {
+    return (
+      <HomeContext value={value}>
+        <Fragment key={value.accountGroup.id}>{children}</Fragment>
+      </HomeContext>
+    )
+  }
 
   const isPending = queries.accounts.isPending || queries.chains.isPending
 

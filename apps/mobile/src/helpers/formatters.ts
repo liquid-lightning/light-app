@@ -26,6 +26,17 @@ export function formatDateDiff(dateEnd: TimeDate) {
   return time(dateEnd).fromNow
 }
 
+/**
+ * A long id (txid, node id, asset id) as its first `head` and last `tail`
+ * characters around an ellipsis, as light-app's `shortId` and the extension
+ * shorten them; an id that short already shows whole.
+ */
+export function shortId(id: string, head: number, tail = head) {
+  if (id.length <= head + tail + 1) return id
+
+  return `${id.slice(0, head)}…${tail > 0 ? id.slice(-tail) : ''}`
+}
+
 // number
 const defaultBnFormatConfig: BnFormatConfig = {
   decimals: 2,

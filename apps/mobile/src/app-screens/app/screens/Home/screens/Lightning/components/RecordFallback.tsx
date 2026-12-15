@@ -1,0 +1,52 @@
+import { isLightningError } from '@repo/wallet-core'
+import { useTranslation } from 'react-i18next'
+
+import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
+
+import { RegionFailed, RegionLoading } from './RegionStates'
+
+type Props = {
+  /** Null while the record loads. */
+  error: Error | null
+  loadingLabel: string
+  failedTitle: string
+  /** Why the node has no such record (`not-found`, a hash from a link). */
+  notFoundDescription: string
+  onRetry: () => void
+}
+
+/** A payment's or an invoice's page while its record loads, or once reading it failed. */
+export function RecordFallback({
+  error,
+  loadingLabel,
+  failedTitle,
+  notFoundDescription,
+  onRetry,
+}: Props) {
+  const { t } = useTranslation()
+  const errorMessage = useLightningErrorMessage()
+
+  return (
+    <PageFrame>
+      {(() => {
+        if (error === null) return <RegionLoading label={loadingLabel} />
+
+        // A record the core is still writing (a just-settled pay) turns up on a later read.
+        if (isLightningError(error, 'not-found')) {
+          return (
+            <RegionFailed title={failedTitle} description={notFoundDescription} onRetry={onRetry} />
+          )
+        }
+
+        return (
+          <RegionFailed
+            title={failedTitle}
+            description={errorMessage.ofError(error, t('Try again in a moment.'))}
+            onRetry={onRetry}
+          />
+        )
+      })()}
+    </PageFrame>
+  )
+}

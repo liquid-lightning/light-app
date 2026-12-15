@@ -1,11 +1,11 @@
-import type { LightningNetwork, ProviderEndpoint } from '../../../lightning/contract'
+import type { LightningNetwork } from '../../../lightning/contract'
+import type { EmberEndpointData } from '../../../lightning/ember/emberTypes'
 import type { ChainId } from '../../ChainRecord'
 import {
   LIQUID_NETWORK_KINDS,
   type LiquidChainRecord,
   type LiquidNetworkKind,
 } from '../chains/LiquidChainRecord'
-import { createEmberEndpoint } from './ember/emberTypes'
 
 export type LiquidLightningNetworkKind = {
   /** What the node reports (`getinfo.network`); ember runs one of these per deployment. */
@@ -39,20 +39,14 @@ export const LIQUID_LIGHTNING_NETWORKS: Readonly<
   },
 }
 
-/**
- * Where `chain`'s Lightning runs: the service in its own settings (user-added networks), else the
- * app's endpoint for its id; null when it has neither.
- */
+/** The network `chain`'s Lightning runs on; null when the app has no ember deployment for it. */
 export function liquidLightningNetwork(
   chain: LiquidChainRecord,
-  endpoints: Readonly<Record<ChainId, ProviderEndpoint>>,
+  endpoints: Readonly<Record<ChainId, EmberEndpointData>>,
 ): LightningNetwork | null {
-  const { lightning, network } = chain.settings
-  const endpoint = lightning ? createEmberEndpoint(lightning) : endpoints[chain.id]
+  if (!endpoints[chain.id]) return null
 
-  if (!endpoint) return null
+  const { expectedNetwork, isTestNetwork } = LIQUID_LIGHTNING_NETWORKS[chain.settings.network]
 
-  const { expectedNetwork, isTestNetwork } = LIQUID_LIGHTNING_NETWORKS[network]
-
-  return { endpoint, expectedNetwork, isTestNetwork }
+  return { expectedNetwork, isTestNetwork }
 }

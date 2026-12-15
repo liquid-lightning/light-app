@@ -16,6 +16,16 @@ import { logger } from '@/core/logging'
 
 const queryLog = logger.child({ module: 'query' })
 
+/** What a failure record says instead of the generic one, for an operation that knows more. */
+type LogContext = { message: string; fields?: LogFields }
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    queryMeta: { logContext?: LogContext }
+    mutationMeta: { logContext?: LogContext }
+  }
+}
+
 // React Native has no window focus: the app being in the foreground is the
 // focus that polling pauses without and that `refetchOnWindowFocus` reacts to.
 focusManager.setEventListener(setFocused => {
@@ -37,15 +47,18 @@ function isExpectedCancellation(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError'
 }
 
-// Transport identifiers stay queryable so offline and authorization outcomes
-// can be filtered out of the logs without dropping them at the source.
-function transportFields(error: unknown): LogFields {
-  if (!axios.isAxiosError(error)) return {}
+// Error codes (a transport's, the wallet core's) and HTTP statuses stay
+// queryable, so offline, authorization and vault outcomes can be filtered out
+// of the logs without dropping them at the source.
+function errorFields(error: unknown): LogFields {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+      ? { code: error.code }
+      : {}
 
-  return {
-    ...(error.code === undefined ? {} : { code: error.code }),
-    ...(error.response === undefined ? {} : { status: error.response.status }),
-  }
+  if (!axios.isAxiosError(error) || error.response === undefined) return code
+
+  return { ...code, status: error.response.status }
 }
 
 export const queryClient = new QueryClient({
@@ -54,12 +67,13 @@ export const queryClient = new QueryClient({
       if (isExpectedCancellation(error)) return
 
       queryLog.error(
-        'Query failed',
+        query.meta?.logContext?.message ?? 'Query failed',
         error,
         {
           queryFamily: typeof query.queryKey[0] === 'string' ? query.queryKey[0] : 'unknown',
           hasCachedData: query.state.data !== undefined,
-          ...transportFields(error),
+          ...errorFields(error),
+          ...query.meta?.logContext?.fields,
         },
         { captureOrigin: false },
       )
@@ -73,14 +87,15 @@ export const queryClient = new QueryClient({
       if (isExpectedCancellation(error)) return
 
       queryLog.error(
-        'Mutation failed',
+        mutation.meta?.logContext?.message ?? 'Mutation failed',
         error,
         {
           mutationFamily:
             typeof mutation.options.mutationKey?.[0] === 'string'
               ? mutation.options.mutationKey[0]
               : 'unknown',
-          ...transportFields(error),
+          ...errorFields(error),
+          ...mutation.meta?.logContext?.fields,
         },
         {
           originStack: mutationOrigins.get(mutation)?.stack,

@@ -13,6 +13,7 @@ import {
   type InspectWithdrawInput,
   LIGHTNING_LABEL_ORIGIN,
   type LightningActivityItem,
+  type LightningActivityOptions,
   type LightningAsset,
   type LightningAssetIds,
   type LightningAvailability,
@@ -49,6 +50,7 @@ import {
   type QuotePaymentInput,
   type RouteCheck,
   type RouteCheckInput,
+  type SwapService,
   type TopUpInput,
   type WithdrawInput,
   type WithdrawReview,
@@ -58,8 +60,9 @@ import { createKeyedMoves } from './keyedMoves'
 import { readMsat } from './msat'
 import type { LightningNodeRecord, LightningNodeRecords } from './nodeRecords'
 import { createNodeSessions } from './nodeSessions'
-import { createPendingPayments, type StartedPayment } from './pendingPayments'
+import { createPendingPayments, type PendingPayment } from './pendingPayments'
 import { assetReadiness, combinedReadiness } from './readiness'
+import { createUnresolvedRequests } from './unresolvedRequests'
 
 /** `WalletCore.lightning`. Every operation needs an unlocked wallet. */
 export type LightningService = {
@@ -93,12 +96,23 @@ export type LightningService = {
    * Pays `request` with `fromRawAssetId` (null = Automatic). A key repeats its first payment. An
    * unknown outcome is `pending` (never `failed`); `payment` and `activity` resolve it from the
    * node. A BOLT12 request has no payment hash before it is paid: an unknown outcome rejects
-   * instead, and the key keeps rejecting so it never pays twice. Emits `lightningChanged`.
+   * instead (`isLightningOutcomeUnknown`), the key keeps rejecting so it never pays twice, and a
+   * new key for the same request rejects with `invalid-state` until the node lists a final
+   * payment of the request or `clearUnresolvedPayment` clears it. Emits `lightningChanged` once
+   * the payment resolves (complete, failed or pending).
    */
   pay: (scope: LightningScope, input: PayInput) => Promise<PaymentResult>
+  /**
+   * Lets a new key pay the BOLT12 `request` again after a payment of it whose outcome is unknown
+   * (the user checked the node's activity). The old key keeps rejecting.
+   */
+  clearUnresolvedPayment: (scope: LightningScope, request: string) => void
   payment: (scope: LightningScope, paymentHash: string) => Promise<LightningPaymentDetail>
 
-  /** A wallet send to a fresh node address, as it would be sent, quoted at each fee speed. */
+  /**
+   * A wallet send to a fresh node address, as it would be sent, quoted at each fee speed; the
+   * review's `amount` is what a send-all moves.
+   */
   inspectTopUp: (
     scope: LightningScope,
     input: Pick<TopUpInput, 'amount' | 'rawAssetId'>,
@@ -127,15 +141,22 @@ export type LightningService = {
   ) => Promise<{ txid: string; channelId: string }>
   /**
    * Lightning activity (payments, pending first, and paid invoices) merged with the wallet's
-   * top-ups and withdrawals, a page at a time; `cursor` is the previous page's `nextCursor`.
+   * top-ups and withdrawals (or every wallet transaction, per `options`), a page at a time;
+   * `cursor` is the previous page's `nextCursor`, read with the same `options`.
    */
-  activity: (scope: LightningScope, cursor: string | null) => Promise<MergedActivityPage>
+  activity: (
+    scope: LightningScope,
+    cursor: string | null,
+    options?: LightningActivityOptions,
+  ) => Promise<MergedActivityPage>
 
   advanced: {
     channels: (scope: LightningScope) => Promise<LightningChannels>
     /** Emits `lightningChanged`. */
     closeChannel: (scope: LightningScope, channelId: string) => Promise<CloseChannelResult>
     node: (scope: LightningScope) => Promise<LightningNodeInfo>
+    /** The provider's node every channel opens with; null when the service has none. */
+    swapService: (scope: LightningScope) => Promise<SwapService | null>
     /** A fresh node address for the asset: the Lightning wallet's or the asset wallet's. */
     nodeReceiveAddress: (scope: LightningScope, rawAssetId: string) => Promise<string>
     /** Sends node funds to any address, with the rules of `withdraw`. Emits `lightningChanged`. */
@@ -179,9 +200,6 @@ export type LightningServiceDependencies = {
   onLocked: (listener: () => void) => () => void
 }
 
-/** Credentials this close to expiry are renewed before use. */
-const CREDENTIALS_RENEW_BEFORE_MS = 30 * 24 * 60 * 60 * 1000
-
 type ScopeContext = {
   chain: ChainRecord
   capability: ChainGroupLightning
@@ -205,6 +223,7 @@ export function createLightningService({
   const log = logger.child({ module: 'lightning' })
   const sessions = createNodeSessions()
   const pending = createPendingPayments()
+  const unresolved = createUnresolvedRequests()
   const moves = createKeyedMoves()
   const serial = createKeyedSerialQueue()
 
@@ -295,86 +314,30 @@ export function createLightningService({
     }
   }
 
-  const renew = async (
-    scope: LightningScope,
-    { capability, chain, network }: ScopeContext,
-  ): Promise<LightningNodeRecord> => {
-    const renewed = await capability.registrar.renew({
-      account: capability.accountSecret(scope, chain),
-      endpoint: network.endpoint,
-    })
-    const record = await records.update(scope, current => ({
-      ...current,
-      credentials: renewed.credentials,
-      endpointId: network.endpoint.id,
-      lnNodeId: current.providerNodeId === renewed.providerNodeId ? current.lnNodeId : null,
-      providerNodeId: renewed.providerNodeId,
-    }))
-
-    if (!record) throw new LightningError('not-enabled', 'Lightning is not on for this account.')
-
-    sessions.drop(scope)
-
-    return record
-  }
-
-  /** The scope's record, renewed first when its endpoint changed or its credentials expire soon. */
-  const usableRecord = async (
-    scope: LightningScope,
-    context: ScopeContext,
-  ): Promise<LightningNodeRecord> => {
+  const requireRecord = async (scope: LightningScope): Promise<LightningNodeRecord> => {
     const record = await records.current(scope)
 
     if (!record) throw new LightningError('not-enabled', 'Lightning is not on for this account.')
 
-    const { expiresAt } = record.credentials
-    const expiresSoon = expiresAt !== null && expiresAt - clock.now() < CREDENTIALS_RENEW_BEFORE_MS
-
-    return record.endpointId !== context.network.endpoint.id || expiresSoon
-      ? renew(scope, context)
-      : record
-  }
-
-  /** Runs `run` with the scope's record; rejected credentials are renewed once, then `run` reruns. */
-  const withRecord = async <T>(
-    scope: LightningScope,
-    context: ScopeContext,
-    run: (record: LightningNodeRecord) => Promise<T>,
-  ): Promise<T> => {
-    const record = await usableRecord(scope, context)
-
-    try {
-      return await run(record)
-    } catch (error) {
-      if (!isLightningError(error, 'credentials')) throw error
-
-      return run(await renew(scope, context))
-    }
+    return record
   }
 
   const openNode = (
     scope: LightningScope,
-    { capability, chain, network }: ScopeContext,
+    { capability, chain }: ScopeContext,
     record: LightningNodeRecord,
   ): Promise<LightningNode> =>
-    // Credentials change only through renew, enable and re-create, which drop the session.
-    sessions.node(scope, `${record.endpointId}:${record.providerNodeId}`, () =>
-      capability.provider.connect({
-        account: capability.accountSecret(scope, chain),
-        credentials: record.credentials,
-        endpoint: network.endpoint,
-      }),
-    )
+    // The node changes only through enable and re-create, which drop the session.
+    sessions.node(scope, record.providerNodeId, () => capability.client.connect(scope, chain))
 
   const withNode = async <T>(
     scope: LightningScope,
     run: (node: LightningNode, context: ScopeContext, record: LightningNodeRecord) => Promise<T>,
   ): Promise<T> => {
     const context = await requireContext(scope)
+    const record = await requireRecord(scope)
 
-    return withRecord(scope, context, async record =>
-      run(await openNode(scope, context, record), context, record),
-    )
+    return run(await openNode(scope, context, record), context, record)
   }
 
   /**
@@ -414,6 +377,22 @@ export function createLightningService({
     if (units === '0') throw new LightningError('invalid-request', 'The amount must be above zero.')
 
     return units
+  }
+
+  /** A top-up's wallet transfer amount: base units, or the wallet's send-all (native asset). */
+  const topUpTransfer = (
+    capability: ChainGroupLightning,
+    ids: LightningAssetIds,
+    { amount, rawAssetId }: Pick<TopUpInput, 'amount' | 'rawAssetId'>,
+  ): { amount: string; sendAll?: true } => {
+    if (typeof amount === 'string') return { amount: baseUnitsOf(capability, amount) }
+
+    if (rawAssetId !== ids.nativeRawAssetId) {
+      throw new LightningError('invalid-request', 'Sending all applies to the native asset only.')
+    }
+
+    // The wallet's send-all takes no amount.
+    return { amount: '0', sendAll: true }
   }
 
   const startingStatus = (record: LightningNodeRecord, since: number): LightningStatus =>
@@ -467,47 +446,47 @@ export function createLightningService({
     let seen: LightningNodeRecord | null = null
 
     try {
-      return await withRecord(scope, context, async record => {
-        seen = record
+      const record = await requireRecord(scope)
 
-        const node = await openNode(scope, context, record)
-        const phase = await node.phase()
+      seen = record
 
-        if (phase !== 'running') {
-          return notRunningStatus(phase, record, sessions.notRunningSince(scope, clock.now()))
-        }
+      const node = await openNode(scope, context, record)
+      const phase = await node.phase()
 
-        sessions.markRunning(scope)
+      if (phase !== 'running') {
+        return notRunningStatus(phase, record, sessions.notRunningSince(scope, clock.now()))
+      }
 
-        const info = await node.info()
+      sessions.markRunning(scope)
 
-        if (info.network !== context.network.expectedNetwork) {
-          return { code: 'wrong-network', state: 'failed' }
-        }
+      const info = await node.info()
 
-        if (record.lnNodeId !== info.id) {
-          await records.update(scope, current => ({ ...current, lnNodeId: info.id }))
-        }
+      if (info.network !== context.network.expectedNetwork) {
+        return { code: 'wrong-network', state: 'failed' }
+      }
 
-        const [funds, channels] = await Promise.all([node.funds(), node.channels()])
-        const ids = context.capability.assetIds(context.chain)
-        const assets = perAsset(funds, channels).map(row => ({
-          canReceive: row.canReceive.toString(),
-          canSend: row.canSend.toString(),
-          rawAssetId: ids.toRaw(row.providerAssetId),
-          readiness: assetReadiness({
-            channelStates: row.channelStates,
-            hasArrivingFunds: row.arriving > 0n,
-          }),
-        }))
+      if (record.lnNodeId !== info.id) {
+        await records.update(scope, current => ({ ...current, lnNodeId: info.id }))
+      }
 
-        return {
-          assets,
-          custody: record.custody,
-          readiness: combinedReadiness(assets.map(asset => asset.readiness)),
-          state: 'on',
-        }
-      })
+      const [funds, channels] = await Promise.all([node.funds(), node.channels()])
+      const ids = context.capability.assetIds(context.chain)
+      const assets = perAsset(funds, channels).map(row => ({
+        canReceive: row.canReceive.toString(),
+        canSend: row.canSend.toString(),
+        rawAssetId: ids.toRaw(row.providerAssetId),
+        readiness: assetReadiness({
+          channelStates: row.channelStates,
+          hasArrivingFunds: row.arriving > 0n,
+        }),
+      }))
+
+      return {
+        assets,
+        custody: record.custody,
+        readiness: combinedReadiness(assets.map(asset => asset.readiness)),
+        state: 'on',
+      }
     } catch (error) {
       const status = failureStatus(error, scope, seen)
 
@@ -524,20 +503,17 @@ export function createLightningService({
     let seen: LightningNodeRecord | null = null
 
     try {
-      return await withRecord(scope, context, async record => {
-        seen = record
+      const record = await requireRecord(scope)
 
-        const { phase } = await context.capability.provider.summary({
-          credentials: record.credentials,
-          endpoint: context.network.endpoint,
-        })
+      seen = record
 
-        if (phase === 'running') {
-          return { assets: [], custody: record.custody, readiness: null, state: 'on' }
-        }
+      const { phase } = await context.capability.client.summary(scope, context.chain)
 
-        return notRunningStatus(phase, record, sessions.notRunningSince(scope, clock.now()))
-      })
+      if (phase === 'running') {
+        return { assets: [], custody: record.custody, readiness: null, state: 'on' }
+      }
+
+      return notRunningStatus(phase, record, sessions.notRunningSince(scope, clock.now()))
     } catch (error) {
       const status = failureStatus(error, scope, seen)
 
@@ -568,11 +544,13 @@ export function createLightningService({
   }
 
   const paymentOf = (
+    scope: LightningScope,
     ids: LightningAssetIds,
     { providerAssetId, swap, ...payment }: ProviderPayment,
   ): LightningPaymentDetail => ({
     ...payment,
     rawAssetId: ids.toRaw(providerAssetId),
+    routing: payment.status === 'pending' && pending.routing(scope, payment.paymentHash),
     swap: swap && { fromRawAssetId: ids.toRaw(swap.fromProviderAssetId), spent: swap.spent },
   })
 
@@ -650,7 +628,7 @@ export function createLightningService({
       const reported = new Set(payments.map(payment => payment.paymentHash))
       const items: LightningActivityItem[] = [
         ...payments.map(payment => {
-          const detail = paymentOf(ids, payment)
+          const detail = paymentOf(scope, ids, payment)
 
           return { at: detail.completedAt ?? detail.createdAt, detail, kind: 'payment' as const }
         }),
@@ -674,7 +652,7 @@ export function createLightningService({
       return sortLightningActivity(items)
     })
 
-  const startedPaymentOf = (payment: StartedPayment): LightningPaymentDetail => ({
+  const startedPaymentOf = (payment: PendingPayment): LightningPaymentDetail => ({
     ...payment,
     bolt12: null,
     completedAt: null,
@@ -688,8 +666,9 @@ export function createLightningService({
   })
 
   /**
-   * The payments the node reports: final ones are no longer this phone's to track, and a hash of
-   * `asked` it does not report frees a payment of it that never reached the node.
+   * The payments the node reports: final ones are no longer this phone's to track (by hash, and
+   * by BOLT12 request for those of unknown outcome), and a hash of `asked` it does not report
+   * frees a payment of it that never reached the node.
    */
   const reconcile = (
     scope: LightningScope,
@@ -714,6 +693,14 @@ export function createLightningService({
     for (const paymentHash of asked) {
       if (!attemptsByHash.has(paymentHash)) pending.forgetUnforwarded(scope, paymentHash)
     }
+
+    // The node lists a BOLT12 invoice as paid as is; an offer's payment lists the invoice it
+    // fetched, so only clearing resolves an offer.
+    for (const request of unresolved.list(scope)) {
+      if (reportedOutcome(payments.filter(payment => payment.bolt12 === request))) {
+        unresolved.delete(scope, request)
+      }
+    }
   }
 
   const service: LightningService = {
@@ -737,13 +724,9 @@ export function createLightningService({
 
     async enable(scope) {
       const context = await requireContext(scope)
-      const { capability, chain, network } = context
-      const { registrar } = capability
+      const { client } = context.capability
       const previous = await records.current(scope)
-      const attached = await registrar.attach({
-        account: capability.accountSecret(scope, chain),
-        endpoint: network.endpoint,
-      })
+      const attached = await client.attach(scope, context.chain)
       const known = previous?.providerNodeId === attached.providerNodeId ? previous : null
 
       // Written before anything else talks to the node: a later failure leaves a usable record.
@@ -751,13 +734,11 @@ export function createLightningService({
         accountGroupId: scope.accountGroupId,
         backup: known?.backup ?? null,
         chainId: scope.chainId,
-        credentials: attached.credentials,
-        custody: registrar.custody,
-        derivation: registrar.derivation,
+        custody: client.custody,
+        derivation: client.derivation,
         enabledAt: known?.enabledAt ?? clock.now(),
-        endpointId: network.endpoint.id,
         lnNodeId: known?.lnNodeId ?? null,
-        provider: registrar.provider,
+        provider: client.provider,
         providerNodeId: attached.providerNodeId,
         role: 'current',
       })
@@ -775,23 +756,13 @@ export function createLightningService({
         throw new LightningError('invalid-state', 'Only a failed node can be created anew.')
       }
 
-      const { capability, chain, network } = context
-      // As stored: renewing needs the node, which may be gone.
-      const record = await records.current(scope)
+      await requireRecord(scope)
 
-      if (!record) throw new LightningError('not-enabled', 'Lightning is not on for this account.')
-
-      const created = await capability.registrar.recreate({
-        account: capability.accountSecret(scope, chain),
-        credentials: record.credentials,
-        endpoint: network.endpoint,
-      })
+      const created = await context.capability.client.recreate(scope, context.chain)
 
       await records.update(scope, current => ({
         ...current,
         backup: null,
-        credentials: created.credentials,
-        endpointId: network.endpoint.id,
         lnNodeId: null,
         providerNodeId: created.providerNodeId,
       }))
@@ -836,6 +807,7 @@ export function createLightningService({
             inChannels: row.inChannels.toString(),
             moving: row.moving.toString(),
             onNode: row.onNode.toString(),
+            onNodeConfirmed: row.onNodeConfirmed.toString(),
             rawAssetId: ids.toRaw(row.providerAssetId),
           })),
           feeBalance: funds.feeBalance,
@@ -963,9 +935,30 @@ export function createLightningService({
         }
 
         const providerInput = xpayInput(request)
-        // No payment hash to track it by until the node answers: the key alone guards it.
+        // No payment hash to track it by until the node answers: the key guards a repeat, the
+        // request string a new key while a payment of it may have gone out.
         const result = await keyedMove(scope, idempotencyKey, handOver =>
-          withMovingNode(scope, node => handOver(() => node.pay(providerInput))),
+          withMovingNode(scope, async node => {
+            if (unresolved.has(scope, request.request)) {
+              // The node may list it by now.
+              reconcile(scope, await node.payments(), [])
+
+              if (unresolved.has(scope, request.request)) {
+                throw new LightningError(
+                  'invalid-state',
+                  'A payment of this request may have gone out; its outcome is unknown.',
+                )
+              }
+            }
+
+            try {
+              return await handOver(() => node.pay(providerInput))
+            } catch (error) {
+              if (isProviderOutcomeUnknown(error)) unresolved.add(scope, request.request)
+
+              throw error
+            }
+          }),
         )
 
         changed(scope)
@@ -1041,10 +1034,12 @@ export function createLightningService({
         )
       })
 
-      if (result.status !== 'failed') changed(scope)
+      changed(scope)
 
       return result
     },
+
+    clearUnresolvedPayment: (scope, request) => unresolved.delete(scope, request),
 
     payment: (scope, paymentHash) =>
       withNode(scope, async (node, { capability, chain }) => {
@@ -1053,7 +1048,7 @@ export function createLightningService({
 
         reconcile(scope, payments, [paymentHash])
 
-        if (payment) return paymentOf(capability.assetIds(chain), payment)
+        if (payment) return paymentOf(scope, capability.assetIds(chain), payment)
 
         const started = pending.pending(scope).find(entry => entry.paymentHash === paymentHash)
 
@@ -1062,14 +1057,15 @@ export function createLightningService({
         return startedPaymentOf(started)
       }),
 
-    inspectTopUp: (scope, { amount, rawAssetId }) =>
+    inspectTopUp: (scope, input) =>
       withNode(scope, async (node, { capability, chain }) => {
-        const units = baseUnitsOf(capability, amount)
-        const address = await nodeAddressFor(node, capability.assetIds(chain), rawAssetId)
+        const ids = capability.assetIds(chain)
+        const transfer = topUpTransfer(capability, ids, input)
+        const address = await nodeAddressFor(node, ids, input.rawAssetId)
 
         return capability.wallet.inspectSend(scope, chain, {
-          amount: units,
-          rawAssetId,
+          ...transfer,
+          rawAssetId: input.rawAssetId,
           recipientAddress: address,
         })
       }),
@@ -1079,12 +1075,13 @@ export function createLightningService({
     topUp: (scope, { amount, fee, idempotencyKey, rawAssetId }) =>
       keyedMove(scope, idempotencyKey, handOver =>
         withMovingNode(scope, async (node, { capability, chain }) => {
-          const units = baseUnitsOf(capability, amount)
-          const address = await nodeAddressFor(node, capability.assetIds(chain), rawAssetId)
+          const ids = capability.assetIds(chain)
+          const transfer = topUpTransfer(capability, ids, { amount, rawAssetId })
+          const address = await nodeAddressFor(node, ids, rawAssetId)
           const { txid } = await handOver(
             () =>
               capability.wallet.send(scope, chain, {
-                amount: units,
+                ...transfer,
                 idempotencyKey,
                 rawAssetId,
                 recipientAddress: address,
@@ -1188,15 +1185,19 @@ export function createLightningService({
         }),
       ),
 
-    async activity(scope, cursor) {
+    async activity(scope, cursor, { rawAssetId = null, walletEntries = 'lightning' } = {}) {
       const lightning = await lightningActivity(scope)
       const { capability, chain } = await requireContext(scope)
 
       return mergeActivityPage({
         cursor,
         lightning,
-        loadWalletPage: walletCursor => capability.wallet.activityPage(scope, chain, walletCursor),
-        showsWalletEntry: entry => entry.label?.origin === LIGHTNING_LABEL_ORIGIN,
+        loadWalletPage: walletCursor =>
+          capability.wallet.activityPage(scope, chain, walletCursor, rawAssetId),
+        showsWalletEntry:
+          walletEntries === 'all'
+            ? () => true
+            : entry => entry.label?.origin === LIGHTNING_LABEL_ORIGIN,
       })
     },
 
@@ -1237,6 +1238,8 @@ export function createLightningService({
         ),
 
       node: scope => withNode(scope, node => node.info()),
+
+      swapService: scope => withNode(scope, node => node.swapService()),
 
       nodeReceiveAddress: (scope, rawAssetId) =>
         withNode(scope, (node, { capability, chain }) =>
@@ -1374,8 +1377,8 @@ export function createLightningService({
 
               return { claim, status: 'claimed' as const }
             } catch (error) {
-              // Rejected credentials are renewed by `withNode`; anything else not the provider's
-              // answer is not a refusal.
+              // Credentials rejected even after renewal, or anything else not the provider's
+              // answer, is no refusal.
               if (!isLightningError(error) || error.code === 'credentials') throw error
 
               // The refusal may be a wait, an empty faucet, or a faucet turned off: the faucet
@@ -1396,8 +1399,14 @@ export function createLightningService({
     async purgeAccount(accountGroupId) {
       sessions.dropAccount(accountGroupId)
       pending.removeAccount(accountGroupId)
+      unresolved.removeAccount(accountGroupId)
       moves.removeAccount(accountGroupId)
-      await records.removeAccount(accountGroupId)
+      await Promise.all([
+        records.removeAccount(accountGroupId),
+        ...chainGroups.flatMap(group =>
+          group.lightning ? [group.lightning.client.forgetAccount(accountGroupId)] : [],
+        ),
+      ])
     },
     service,
   }
@@ -1504,6 +1513,8 @@ type AssetTotals = {
   onNode: bigint
   /** The unconfirmed part of `onNode`. */
   arriving: bigint
+  /** The confirmed part of `onNode` not being spent. */
+  onNodeConfirmed: bigint
   canSend: bigint
   canReceive: bigint
 }
@@ -1530,6 +1541,7 @@ function perAsset(
         inChannels: 0n,
         moving: 0n,
         onNode: 0n,
+        onNodeConfirmed: 0n,
         providerAssetId,
       }
       totals.set(providerAssetId, row)
@@ -1545,6 +1557,7 @@ function perAsset(
 
     row.onNode += BigInt(output.amount)
     if (!output.confirmed) row.arriving += BigInt(output.amount)
+    else if (!output.reserved) row.onNodeConfirmed += BigInt(output.amount)
   }
 
   for (const channel of channels) {

@@ -8,12 +8,6 @@ import type { LiquidChainRecord } from '../chains/LiquidChainRecord'
 import type { LiquidAccounts } from '../services/accounts'
 
 /**
- * The service-held node's secret: `bip85(account, 0, 24)`, path `m/83696968'/39'/0'/24'/0'`.
- * Account seeds are 12-word children (`…/12'/N'`), so a node secret never equals one.
- */
-export const SERVICE_NODE_DERIVATION: NodeDerivation = { index: 0, scheme: 'bip85', words: 24 }
-
-/**
  * The node mnemonic of `accountMnemonic`. LWK derives BIP-85 in English on a Bitcoin master
  * whatever the signer's network is, so the phrase is the same on every chain.
  */

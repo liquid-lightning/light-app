@@ -101,6 +101,21 @@ function unlock() {
   return session.unlock()
 }
 
+/**
+ * Whether local auth has just passed for a wallet whose session is not open:
+ * the moment to store the pending wallet or unlock the stored one. Read
+ * outside React, so a local-auth handler can ask right after it succeeded.
+ */
+function isOpenDue() {
+  const { hasVault, isUnlocked } = session.getStatus()
+
+  return (
+    (hasVault || pendingWallet !== null) &&
+    !isUnlocked &&
+    localAuthStore.getCurrentLocalAuthAction() === null
+  )
+}
+
 function getAutoLockMinutes() {
   return session.getAutoLockMinutes()
 }
@@ -170,6 +185,7 @@ export const walletSessionStore = {
   stagePendingWallet,
   commitPendingWallet,
   unlock,
+  isOpenDue,
   forgetLocalAuthWithoutWallet,
   getAutoLockMinutes,
   setAutoLockMinutes,

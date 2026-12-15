@@ -29,7 +29,12 @@ import {
 } from '@tanstack/react-query'
 
 import { queryClient } from '@/api/client'
+import { logger } from '@/core/logging'
 import { walletCore } from '@/core/wallet'
+import { localAuthStore } from '@/store/modules/local-auth'
+import { walletSessionStore } from '@/store/modules/wallet-session'
+
+const log = logger.child({ module: 'wallet-api' })
 
 // `getPortfolio` returns the cached snapshot and starts a sync when one is due,
 // and the core announces no finished sync: polling is how its result arrives.
@@ -69,6 +74,20 @@ export const walletKeys = {
   receiveAddress: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.receiveAddresses(), accountGroupId, chainId] as const,
   mutations: () => [...walletKeys.all, 'mutation'] as const,
+  openSession: () => [...walletKeys.mutations(), 'open-session'] as const,
+}
+
+const syncedListeners = new Set<(scope: WalletScope) => void>()
+
+/**
+ * Runs `listener` whenever a wallet sync of a scope finished (its snapshot's
+ * `syncedAt` moved): for other sources whose data follows the chain. Returns
+ * the unsubscribe.
+ */
+export function onWalletSynced(listener: (scope: WalletScope) => void) {
+  syncedListeners.add(listener)
+
+  return () => void syncedListeners.delete(listener)
 }
 
 // A finished sync changes what the scan holds: the activity read from it, the
@@ -78,6 +97,8 @@ function invalidateSyncedData(scope: WalletScope) {
   void queryClient.invalidateQueries({ queryKey: walletKeys.scopeActivities(scope) })
   void queryClient.invalidateQueries({ queryKey: walletKeys.heldTransactions(scope) })
   void queryClient.invalidateQueries({ queryKey: walletKeys.receiveAddress(scope) })
+
+  for (const listener of syncedListeners) listener(scope)
 }
 
 /**
@@ -89,7 +110,7 @@ export function parseRecipientAddress(value: string) {
 }
 
 /**
- * The recovery phrase of an account's wallet. The caller confirms local auth
+ * A wallet's recovery phrase. The caller confirms local auth
  * first; the phrase is never cached and lives only in the screen showing it.
  */
 export function revealRecoveryPhrase(input: RevealRecoveryPhraseInput) {
@@ -122,6 +143,31 @@ function removeAccountGroupQueries(accountGroupIds: readonly AccountGroupId[]) {
     queryKey: walletKeys.all,
     predicate: query => removed.has(query.queryKey[2]),
   })
+}
+
+// Ends a removal, however it went: the accounts come back from the core, and a
+// selection they no longer hold moves to the first account. The removal's own
+// outcome stands, so a failure here is only logged.
+async function verifySelectedAccount() {
+  if (!walletCore.session.getStatus().isUnlocked) return
+
+  try {
+    await queryClient.invalidateQueries({ queryKey: walletKeys.accounts() })
+
+    const { accountGroups, selectedAccountGroupId } = await queryClient.query(
+      walletQueries.accounts(),
+    )
+    const [first] = accountGroups
+
+    if (!first || accountGroups.some(group => group.id === selectedAccountGroupId)) return
+
+    await queryClient
+      .getMutationCache()
+      .build(queryClient, walletMutations.selectAccount())
+      .execute({ accountGroupId: first.id })
+  } catch (error) {
+    log.error('Verifying the selected account after a removal failed', error)
+  }
 }
 
 export const walletQueries = {
@@ -200,6 +246,32 @@ export const walletQueries = {
 }
 
 export const walletMutations = {
+  // Opens the session once local auth has passed: stores the wallet onboarding
+  // produced (`isCreating`), or unlocks the stored one. Each local-auth success
+  // starts one; the session gate shows the latest. That one stays in the cache
+  // however long its failure is on screen, and is dropped when the next starts.
+  // A repeated store joins the first through the pending wallet's idempotency key.
+  openSession: (isCreating: boolean) =>
+    mutationOptions({
+      mutationKey: walletKeys.openSession(),
+      mutationFn: () =>
+        isCreating ? walletSessionStore.commitPendingWallet() : walletSessionStore.unlock(),
+      // Local work on the device: it never waits for a connection.
+      networkMode: 'always',
+      gcTime: Infinity,
+      onMutate: (_variables, { client }) => {
+        const cache = client.getMutationCache()
+
+        for (const mutation of cache.findAll({ mutationKey: walletKeys.openSession() })) {
+          if (mutation.state.status !== 'pending') cache.remove(mutation)
+        }
+      },
+      meta: {
+        logContext: {
+          message: isCreating ? 'Storing the wallet failed' : 'Unlocking the wallet session failed',
+        },
+      },
+    }),
   selectAccount: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'select-account'] as const,
@@ -224,7 +296,7 @@ export const walletMutations = {
         queryClient.setQueryData(walletQueries.accounts().queryKey, state)
       },
     }),
-  // Derives the next account from the selected account's wallet and selects it.
+  // Derives the next account from the given wallet and selects it.
   createAccount: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'create-account'] as const,
@@ -252,6 +324,7 @@ export const walletMutations = {
         writeAccountsState(state)
         removeAccountGroupQueries([accountGroupId])
       },
+      onSettled: verifySelectedAccount,
     }),
   // Removes every account of the wallet and erases its recovery phrase.
   forgetWallet: () =>
@@ -273,6 +346,14 @@ export const walletMutations = {
         writeAccountsState(state)
         removeAccountGroupQueries(context.removedIds)
       },
+      onSettled: verifySelectedAccount,
+    }),
+  // Erases every wallet and local auth from this device; the root guard then
+  // returns to onboarding.
+  resetWallet: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'reset'] as const,
+      mutationFn: walletSessionStore.reset,
     }),
   selectChain: () =>
     mutationOptions({
@@ -426,6 +507,7 @@ walletCore.events.on('chainChanged', () => {
   void queryClient.invalidateQueries({ queryKey: walletKeys.chains() })
 })
 // Results that land after a lock must not write the locked wallet's data back.
+// The session opens go with them (they are under `walletKeys.all`).
 walletCore.session.onLocked(() => {
   queryClient.removeQueries({ queryKey: walletKeys.all })
 
@@ -433,6 +515,19 @@ walletCore.session.onLocked(() => {
 
   for (const mutation of mutationCache.findAll({ mutationKey: walletKeys.all })) {
     mutationCache.remove(mutation)
+  }
+})
+// An open's outcome belongs to the local-auth pass that started it. A session
+// that never opened locks only local auth (going to the background), which
+// `onLocked` does not report: once local auth is owed again, a finished open
+// leaves too, so the gate after the next pass never shows the earlier outcome.
+localAuthStore.useLocalAuthStore.subscribe(() => {
+  if (localAuthStore.getCurrentLocalAuthAction() === null) return
+
+  const mutationCache = queryClient.getMutationCache()
+
+  for (const mutation of mutationCache.findAll({ mutationKey: walletKeys.openSession() })) {
+    if (mutation.state.status !== 'pending') mutationCache.remove(mutation)
   }
 })
 walletCore.pendingTransfers.subscribe(() => {

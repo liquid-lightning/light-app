@@ -1,7 +1,5 @@
-import { hiddenAmountsStore } from '@/app-screens/app/screens/Home/hidden-amounts'
 import { useFormatUnits } from '@/helpers/use-format-units'
-
-const HIDDEN_AMOUNT = '✦✦✦✦'
+import { HIDDEN_AMOUNT, hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 
 /** Formats a balance in whole units, masked while amounts are hidden. */
 export function useFormatAmount() {

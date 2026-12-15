@@ -3,8 +3,8 @@ import { EyeIcon, EyeOffIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { hiddenAmountsStore } from '@/app-screens/app/screens/Home/hidden-amounts'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
+import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 

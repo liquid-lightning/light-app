@@ -1,10 +1,15 @@
-import { Chip, Tabs } from 'heroui-native'
+import { useQuery } from '@tanstack/react-query'
+import { Redirect, useLocalSearchParams } from 'expo-router'
+import { Button, Chip, Spinner, Tabs } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
+import { walletQueries } from '@/api/modules/wallet'
+import { listWallets, type WalletEntry } from '@/app-screens/app/screens/Settings/wallets'
 import { useAppPaddings } from '@/theme/utils'
+import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 import { UiText } from '@/ui/UiText'
 
 import { CreateAccountForm } from './components/CreateAccountForm'
@@ -12,16 +17,70 @@ import { ImportAccountForm } from './components/ImportAccountForm'
 
 type Mode = 'create' | 'import'
 
-/** Adds an account: the next one of this wallet, or one from another recovery phrase. */
+/**
+ * Adds an account: the next one of a wallet, or one from another recovery
+ * phrase. The `walletId` search param names the wallet; without it, the
+ * selected account's wallet.
+ */
 export default function AddAccount() {
+  const { t } = useTranslation()
+  const appPaddings = useAppPaddings()
+  const { walletId } = useLocalSearchParams<'/settings/add-account'>()
+  const accounts = useQuery(walletQueries.accounts())
+
+  const { data } = accounts
+
+  if (!data && accounts.isPending) {
+    return (
+      <View className='bg-background flex-1 items-center justify-center'>
+        <Spinner size='lg' accessibilityLabel={t('Loading the accounts')} />
+      </View>
+    )
+  }
+
+  if (!data) {
+    return (
+      <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
+        <UiEmpty>
+          <UiEmptyHeader>
+            <UiEmptyTitle>{t("Couldn't load the accounts")}</UiEmptyTitle>
+          </UiEmptyHeader>
+          <Button onPress={() => void accounts.refetch()}>{t('Try again')}</Button>
+        </UiEmpty>
+      </View>
+    )
+  }
+
+  const wallets = listWallets(data)
+  const targetWalletId =
+    typeof walletId === 'string'
+      ? walletId
+      : data.accountGroups.find(group => group.id === data.selectedAccountGroupId)?.walletId
+  // The id comes from the URL, so it may name no wallet, or one just removed.
+  const wallet = wallets.find(candidate => candidate.walletId === targetWalletId)
+
+  if (!wallet) return <Redirect href='/settings' />
+
+  return <AddAccountContent wallet={wallet} hasSeveralWallets={wallets.length > 1} />
+}
+
+type ContentProps = {
+  wallet: WalletEntry
+  hasSeveralWallets: boolean
+}
+
+function AddAccountContent({ wallet, hasSeveralWallets }: ContentProps) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
   const [mode, setMode] = useState<Mode>('create')
 
+  const createHelperText = hasSeveralWallets
+    ? t('Creates the next account from the recovery phrase of Wallet {{number}}.', {
+        number: wallet.number,
+      })
+    : t("Creates the next account from this wallet's recovery phrase.")
   const helperText =
-    mode === 'create'
-      ? t("Creates the next account from this wallet's recovery phrase.")
-      : t('Adds an account from a different recovery phrase.')
+    mode === 'create' ? createHelperText : t('Adds an account from a different recovery phrase.')
 
   return (
     <View className='bg-background flex-1'>
@@ -67,7 +126,7 @@ export default function AddAccount() {
         </View>
 
         {/* Each mode owns its form, so switching starts the other one fresh. */}
-        {mode === 'create' && <CreateAccountForm />}
+        {mode === 'create' && <CreateAccountForm walletId={wallet.walletId} />}
         {mode === 'import' && <ImportAccountForm />}
       </KeyboardAwareScrollView>
     </View>

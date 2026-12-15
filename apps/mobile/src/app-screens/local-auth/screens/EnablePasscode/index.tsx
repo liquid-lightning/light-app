@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { BiometricStatuses, localAuthStore } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
@@ -39,6 +40,7 @@ export default function EnablePasscode() {
   const { t } = useTranslation()
   const router = useRouter()
   const disablePasscode = localAuthStore.useDisablePasscode()
+  const openWalletSession = useOpenWalletSession()
   // Local auth is mandatory: declining the passcode is only possible while
   // biometrics already guard the app.
   const canSkip = localAuthStore.useLocalAuthStore(
@@ -52,8 +54,10 @@ export default function EnablePasscode() {
     router.navigate('/(local-auth)/set-passcode')
   }
 
+  // Biometrics stay the method that guards the app. A lock during the setup
+  // leaves this the last step before the wallet opens.
   const onSkip = () => {
-    void disablePasscode()
+    void disablePasscode().then(openWalletSession)
   }
 
   return (

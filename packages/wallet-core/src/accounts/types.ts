@@ -1,9 +1,18 @@
 import type { AccountGroupRecord } from './account-registry/model/account-group'
 import type { AccountGroupId, WalletId } from './account-registry/model/identifiers'
 
+/** A wallet (one recovery phrase) as the app lists it. */
+export type WalletSummary = {
+  id: WalletId
+  createdAt: number
+  /** Added from another recovery phrase, not the device's first one. */
+  imported: boolean
+}
+
 export type AccountsState = {
   accountGroups: AccountGroupRecord[]
   selectedAccountGroupId: AccountGroupId
+  wallets: WalletSummary[]
 }
 
 export type SetSelectedAccountInput = {
@@ -16,6 +25,8 @@ export type RenameAccountInput = {
 }
 
 export type CreateAccountInput = {
+  /** The wallet whose next account is derived. */
+  walletId: WalletId
   name?: string
 }
 
@@ -34,7 +45,7 @@ export type RemoveWalletInput = {
 
 /** The app re-authenticates (local auth) before calling; no wallet passphrase exists. */
 export type RevealRecoveryPhraseInput = {
-  accountGroupId: AccountGroupId
+  walletId: WalletId
 }
 
 export type RecoveryPhrase = {

@@ -21,10 +21,6 @@ export default function SettingsLayout() {
       {/* The account page titles itself with the account's name. */}
       <Stack.Screen name='account/[accountGroupId]/index' options={{ title: '' }} />
       <Stack.Screen
-        name='account/[accountGroupId]/recovery-phrase'
-        options={{ title: t('Recovery phrase') }}
-      />
-      <Stack.Screen
         name='account/[accountGroupId]/connected-dapps/index'
         options={{ title: t('Connected dapps') }}
       />
@@ -34,6 +30,8 @@ export default function SettingsLayout() {
         options={{ title: '' }}
       />
       <Stack.Screen name='add-account' options={{ title: t('Add account') }} />
+      {/* The wallet page titles itself with the wallet's number. */}
+      <Stack.Screen name='wallet/[walletId]' options={{ title: '' }} />
       <Stack.Screen name='networks/index' options={{ title: t('Networks') }} />
       <Stack.Screen name='networks/add' options={{ title: t('Add network') }} />
       {/* The network page titles itself with the network's name. */}

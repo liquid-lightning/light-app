@@ -60,6 +60,10 @@ describe('the accounts service', () => {
 
     expect(accounts.selectedAccountGroupId).not.toBe(localGroupId)
     expect(accounts.accountGroups).toHaveLength(2)
+    expect(accounts.wallets.map(({ id, imported }) => ({ id, imported }))).toEqual([
+      { id: accountModel.accountGroups[localGroupId]!.walletId, imported: false },
+      { id: importedWallet.id, imported: true },
+    ])
     expect(Object.keys(accountModel.wallets)).toHaveLength(2)
     expect(importedWallet.name).toBe('Savings')
     expect(accountModel.keySources[importedWallet.keySourceId]?.kind).toBe('imported-mnemonic')
@@ -76,20 +80,21 @@ describe('the accounts service', () => {
     expect(error).toHaveProperty('message', 'Enter a valid 12-word recovery phrase.')
   })
 
-  test('reveals the phrase of the wallet the account group belongs to', async () => {
-    const { localGroupId, service } = setup()
+  test('reveals the phrase of a wallet', async () => {
+    const { getKeyManagerState, localGroupId, service } = setup()
     const { selectedAccountGroupId: importedGroupId } = await service.importAccount({
       mnemonic: IMPORTED_PHRASE.toUpperCase(),
     })
+    const { accountGroups } = getKeyManagerState().accountModel
 
-    expect(service.revealRecoveryPhrase({ accountGroupId: importedGroupId })).toEqual({
-      phrase: IMPORTED_PHRASE,
-    })
-    expect(service.revealRecoveryPhrase({ accountGroupId: localGroupId })).toEqual({
-      phrase: LOCAL_PHRASE,
-    })
-    expect(() => service.revealRecoveryPhrase({ accountGroupId: 'account-group:missing' })).toThrow(
-      'Unknown account group: account-group:missing',
+    expect(
+      service.revealRecoveryPhrase({ walletId: accountGroups[importedGroupId]!.walletId }),
+    ).toEqual({ phrase: IMPORTED_PHRASE })
+    expect(
+      service.revealRecoveryPhrase({ walletId: accountGroups[localGroupId]!.walletId }),
+    ).toEqual({ phrase: LOCAL_PHRASE })
+    expect(() => service.revealRecoveryPhrase({ walletId: 'wallet:missing' })).toThrow(
+      'Unknown wallet: wallet:missing',
     )
   })
 
@@ -114,11 +119,38 @@ describe('the accounts service', () => {
     expect(purged).toEqual([importedGroupId])
   })
 
+  test('creates the next account of the wallet asked for, even when another is selected', async () => {
+    const { getKeyManagerState, localGroupId, service } = setup()
+    const localWalletId = getKeyManagerState().accountModel.accountGroups[localGroupId]!.walletId
+    const imported = await service.importAccount({ mnemonic: IMPORTED_PHRASE })
+
+    const created = await service.createAccount({ walletId: localWalletId })
+    const group = created.accountGroups.find(({ id }) => id === created.selectedAccountGroupId)!
+
+    expect(created.selectedAccountGroupId).not.toBe(imported.selectedAccountGroupId)
+    expect(group).toMatchObject({ groupIndex: 1, name: 'Account 2', walletId: localWalletId })
+  })
+
+  test('keeps a wallet imported once its first account is gone', async () => {
+    const { getKeyManagerState, service } = setup()
+    const { selectedAccountGroupId: firstGroupId } = await service.importAccount({
+      mnemonic: IMPORTED_PHRASE,
+    })
+    const walletId = getKeyManagerState().accountModel.accountGroups[firstGroupId]!.walletId
+
+    await service.createAccount({ walletId })
+    const { wallets } = await service.removeAccount({ accountGroupId: firstGroupId })
+
+    expect(wallets.find(({ id }) => id === walletId)?.imported).toBe(true)
+  })
+
   test('emits accountsChanged when an account is selected, created or removed', async () => {
-    const { emitted, localGroupId, service } = setup()
+    const { emitted, getKeyManagerState, localGroupId, service } = setup()
     const accountsChanged = ['accountsChanged'] satisfies WalletEventName[]
 
-    const created = await service.createAccount()
+    const created = await service.createAccount({
+      walletId: getKeyManagerState().accountModel.accountGroups[localGroupId]!.walletId,
+    })
 
     expect(created.selectedAccountGroupId).not.toBe(localGroupId)
     expect(emitted.splice(0)).toEqual(accountsChanged)

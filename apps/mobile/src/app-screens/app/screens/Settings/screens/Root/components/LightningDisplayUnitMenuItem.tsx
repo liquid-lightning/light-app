@@ -1,0 +1,67 @@
+import type { LightningScope } from '@repo/wallet-core'
+import { Select } from 'heroui-native'
+import { ZapIcon } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+
+import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
+import { useLightningScope } from '@/app-screens/app/screens/Settings/hooks/use-lightning-scope'
+import { useLightning } from '@/common/Lightning/use-lightning'
+import type { TranslationKey } from '@/core/localization/resources'
+import {
+  type LightningDisplayUnit,
+  lightningDisplayUnitStore,
+} from '@/store/modules/lightning-display-unit'
+
+// Source keys, translated at render: module scope would freeze the first locale.
+// light-app's labels (`SettingsTab.kt:65-87`).
+const UNIT_LABELS = {
+  sat: 'sat',
+  msat: 'msat',
+  btc: 'L-BTC',
+} as const satisfies Record<LightningDisplayUnit, TranslationKey>
+
+/** light-app's display unit for Lightning amounts; shown once the selected account has Lightning. */
+export function LightningDisplayUnitMenuItem() {
+  const scope = useLightningScope()
+
+  if (!scope) return null
+
+  return <DisplayUnitSelect scope={scope} />
+}
+
+function DisplayUnitSelect({ scope }: { scope: LightningScope }) {
+  const { t } = useTranslation()
+  const { isEnabled } = useLightning(scope)
+  const unit = lightningDisplayUnitStore.useStore(state => state.unit)
+  const setUnit = lightningDisplayUnitStore.useStore(state => state.setUnit)
+
+  if (!isEnabled) return null
+
+  return (
+    <Select
+      presentation='dialog'
+      value={{ value: unit, label: t(UNIT_LABELS[unit]) }}
+      onValueChange={option => {
+        if (option) setUnit(option.value as LightningDisplayUnit)
+      }}
+    >
+      <Select.Trigger variant='unstyled' asChild>
+        <SettingsMenuItem
+          icon={ZapIcon}
+          iconTone='accent'
+          title={t('Display unit')}
+          subtitle={t(UNIT_LABELS[unit])}
+        />
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Overlay />
+        <Select.Content presentation='dialog'>
+          <Select.ListLabel>{t('Display unit')}</Select.ListLabel>
+          {(Object.keys(UNIT_LABELS) as LightningDisplayUnit[]).map(value => (
+            <Select.Item key={value} value={value} label={t(UNIT_LABELS[value])} />
+          ))}
+        </Select.Content>
+      </Select.Portal>
+    </Select>
+  )
+}

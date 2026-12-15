@@ -12,9 +12,14 @@ export type StartedPayment = {
   createdAt: number
 }
 
+/** A started payment not final yet; `routing`: its pay call is still running. */
+export type PendingPayment = StartedPayment & { routing: boolean }
+
 type Entry = StartedPayment & {
   scope: LightningScope
   result: Promise<PaymentResult>
+  /** The pay call answered (resolved or rejected). */
+  answered: boolean
   /** What `result` resolved to, once it did. */
   outcome: PaymentResult | null
   /** The node reported the payment final: it no longer counts as pending here. */
@@ -49,7 +54,9 @@ export type PendingPayments = {
     pay: () => Promise<PaymentResult>,
   ) => Promise<PaymentResult>
   /** The scope's payments in flight or of unknown outcome, newest first. */
-  pending: (scope: LightningScope) => StartedPayment[]
+  pending: (scope: LightningScope) => PendingPayment[]
+  /** Whether a pay call of `paymentHash` started on the scope is still running. */
+  routing: (scope: LightningScope, paymentHash: string) => boolean
   /** The node reported `paymentHash` final on the scope: `result` becomes its outcome. */
   settle: (scope: LightningScope, result: Exclude<PaymentResult, { status: 'pending' }>) => void
   /**
@@ -90,10 +97,13 @@ export function createPendingPayments(): PendingPayments {
     start(scope, idempotencyKey, payment, pay) {
       const entry: Entry = {
         ...payment,
+        answered: false,
         outcome: null,
         // A final outcome settles it; `pending` keeps it listed until the node reports it.
         result: pay().then(
           result => {
+            entry.answered = true
+
             // The node may have reported it final meanwhile; that outcome stands.
             if (!entry.settled) {
               entry.outcome = result
@@ -103,6 +113,8 @@ export function createPendingPayments(): PendingPayments {
             return entry.outcome ?? result
           },
           (error: unknown) => {
+            entry.answered = true
+
             if (isLightningError(error, 'transport') || isLightningError(error, 'unavailable')) {
               entry.unforwarded = isLightningError(error, 'unavailable')
               entry.outcome ??= { paymentHash: payment.paymentHash, status: 'pending' }
@@ -129,15 +141,30 @@ export function createPendingPayments(): PendingPayments {
     pending(scope) {
       return [...entries.values()]
         .filter(entry => !entry.settled && isSameScope(entry.scope, scope))
-        .map(({ amount, bolt11, createdAt, description, paymentHash, rawAssetId }) => ({
+        .map(({ amount, answered, bolt11, createdAt, description, paymentHash, rawAssetId }) => ({
           amount,
           bolt11,
           createdAt,
           description,
           paymentHash,
           rawAssetId,
+          routing: !answered,
         }))
         .sort((a, b) => b.createdAt - a.createdAt)
+    },
+
+    routing(scope, paymentHash) {
+      for (const entry of entries.values()) {
+        if (
+          !entry.answered &&
+          entry.paymentHash === paymentHash &&
+          isSameScope(entry.scope, scope)
+        ) {
+          return true
+        }
+      }
+
+      return false
     },
 
     settle(scope, result) {

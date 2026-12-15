@@ -2,13 +2,15 @@ import type { AccountGroupId } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'expo-router'
 import { Button, Chip, Spinner } from 'heroui-native'
-import { CircleCheckIcon } from 'lucide-react-native'
+import { CircleCheckIcon, KeyRoundIcon } from 'lucide-react-native'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
 import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
 import { emitter } from '@/core'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
@@ -16,7 +18,10 @@ import { UiText } from '@/ui/UiText'
 
 const SWITCH_ACTION = 'switch'
 
-/** Every account of every wallet: open one's settings, or switch to it. */
+/**
+ * Every account of every wallet: open one's settings, or switch to it. With
+ * more than one wallet, each wallet's accounts follow a header opening it.
+ */
 export function AccountsGroup() {
   const { t } = useTranslation()
   const accounts = useQuery(walletQueries.accounts())
@@ -65,57 +70,83 @@ export function AccountsGroup() {
           )
         }
 
-        return data.accountGroups.map(group => {
-          const isSelected = group.id === data.selectedAccountGroupId
-          const isImported = group.metadata?.imported === true
+        const wallets = listWallets(data)
+        const hasWalletHeaders = wallets.length > 1
 
-          return (
-            <Link
-              key={group.id}
-              href={{
-                pathname: '/settings/account/[accountGroupId]',
-                params: { accountGroupId: group.id },
-              }}
-              asChild
-            >
-              <SettingsMenuItem
-                leadingContent={<UiAvatarInitial size='sm' name={group.name} />}
-                title={group.name}
-                accessibilityLabel={t('Open {{name}} settings', { name: group.name })}
-                accessibilityHint={isImported ? t('Imported account') : undefined}
-                accessibilityState={{ selected: isSelected }}
-                // The nested "Switch" button is not reachable by a screen reader
-                // inside the row, so the row offers the same action.
-                accessibilityActions={
-                  isSelected ? undefined : [{ name: SWITCH_ACTION, label: t('Switch') }]
-                }
-                onAccessibilityAction={event => {
-                  if (event.nativeEvent.actionName === SWITCH_ACTION) void switchTo(group.id)
+        return wallets.map(wallet => (
+          <Fragment key={wallet.walletId}>
+            {hasWalletHeaders && (
+              <Link
+                href={{
+                  pathname: '/settings/wallet/[walletId]',
+                  params: { walletId: wallet.walletId },
                 }}
-                trailingContent={
-                  <View className='flex-row items-center gap-2'>
-                    {isImported && <Chip size='sm'>{t('Imported')}</Chip>}
-                    {isSelected && (
-                      <View accessible accessibilityLabel={t('Selected')}>
-                        <UiLucideIcon as={CircleCheckIcon} size={18} className='text-success' />
+                asChild
+              >
+                <SettingsMenuItem
+                  icon={KeyRoundIcon}
+                  iconTone='warning'
+                  title={t('Wallet {{number}}', { number: wallet.number })}
+                  trailingContent={
+                    wallet.isImported ? <Chip size='sm'>{t('Imported')}</Chip> : undefined
+                  }
+                />
+              </Link>
+            )}
+            {wallet.accountGroups.map(group => {
+              const isSelected = group.id === data.selectedAccountGroupId
+              // A wallet header already says it, so the row repeats it only without one.
+              const isImported = !hasWalletHeaders && wallet.isImported
+
+              return (
+                <Link
+                  key={group.id}
+                  href={{
+                    pathname: '/settings/account/[accountGroupId]',
+                    params: { accountGroupId: group.id },
+                  }}
+                  asChild
+                >
+                  <SettingsMenuItem
+                    leadingContent={<UiAvatarInitial size='sm' name={group.name} />}
+                    title={group.name}
+                    accessibilityLabel={t('Open {{name}} settings', { name: group.name })}
+                    accessibilityHint={isImported ? t('Imported account') : undefined}
+                    accessibilityState={{ selected: isSelected }}
+                    // The nested "Switch" button is not reachable by a screen reader
+                    // inside the row, so the row offers the same action.
+                    accessibilityActions={
+                      isSelected ? undefined : [{ name: SWITCH_ACTION, label: t('Switch') }]
+                    }
+                    onAccessibilityAction={event => {
+                      if (event.nativeEvent.actionName === SWITCH_ACTION) void switchTo(group.id)
+                    }}
+                    trailingContent={
+                      <View className='flex-row items-center gap-2'>
+                        {isImported && <Chip size='sm'>{t('Imported')}</Chip>}
+                        {isSelected && (
+                          <View accessible accessibilityLabel={t('Selected')}>
+                            <UiLucideIcon as={CircleCheckIcon} size={18} className='text-success' />
+                          </View>
+                        )}
+                        {!isSelected && (
+                          <Button
+                            variant='secondary'
+                            size='sm'
+                            isDisabled={selectAccount.isPending}
+                            onPress={() => void switchTo(group.id)}
+                          >
+                            {t('Switch')}
+                          </Button>
+                        )}
                       </View>
-                    )}
-                    {!isSelected && (
-                      <Button
-                        variant='secondary'
-                        size='sm'
-                        isDisabled={selectAccount.isPending}
-                        onPress={() => void switchTo(group.id)}
-                      >
-                        {t('Switch')}
-                      </Button>
-                    )}
-                  </View>
-                }
-              />
-            </Link>
-          )
-        })
+                    }
+                  />
+                </Link>
+              )
+            })}
+          </Fragment>
+        ))
       })()}
     </SettingsGroup>
   )

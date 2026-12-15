@@ -5,7 +5,7 @@ import { accountGroupIdSchema } from '../key-manager/state/guards'
 import { createSecureJsonStore } from '../vault/json-store/createSecureJsonStore'
 import type { SecureJsonStore } from '../vault/json-store/SecureJsonStore'
 import type { SecureVaultStorage } from '../vault/types'
-import type { LightningCustody, LightningScope, NodeCredentials, NodeDerivation } from './contract'
+import type { LightningCustody, LightningScope, NodeDerivation } from './contract'
 
 export const LIGHTNING_NODES_STORAGE_KEY = 'lightning:nodes'
 
@@ -18,12 +18,9 @@ export type LightningNodeRecord = {
   provider: string
   custody: LightningCustody
   derivation: NodeDerivation
-  /** `ProviderEndpoint.id` the credentials were issued by. */
-  endpointId: string
   providerNodeId: string
   /** The Lightning node id, once the node was seen running. */
   lnNodeId: string | null
-  credentials: NodeCredentials
   backup: { staticBackup: string; emergencyRecover: string | null; at: number } | null
   enabledAt: number
 }
@@ -39,11 +36,6 @@ const nodeRecordSchema = z.object({
     .object({ at: z.number(), emergencyRecover: z.string().nullable(), staticBackup: z.string() })
     .nullable(),
   chainId: z.string(),
-  credentials: z.object({
-    data: z.unknown(),
-    expiresAt: z.number().nullable(),
-    provider: z.string(),
-  }),
   custody: z.enum(['service', 'self']),
   derivation: z.object({
     index: z.number().int().nonnegative(),
@@ -51,7 +43,6 @@ const nodeRecordSchema = z.object({
     words: z.union([z.literal(12), z.literal(24)]),
   }),
   enabledAt: z.number(),
-  endpointId: z.string(),
   lnNodeId: z.string().nullable(),
   provider: z.string(),
   providerNodeId: z.string(),
@@ -65,8 +56,7 @@ export function createLightningNodesStore(
 ): SecureJsonStore<LightningNodesState> {
   return createSecureJsonStore({
     key: LIGHTNING_NODES_STORAGE_KEY,
-    // The schema checks the id prefixes but infers plain strings, and reads the required
-    // `unknown` `data` as optional.
+    // The schema checks the id prefixes but infers plain strings.
     parse: value => nodesStateSchema.parse(value) as LightningNodesState,
     storage,
   })

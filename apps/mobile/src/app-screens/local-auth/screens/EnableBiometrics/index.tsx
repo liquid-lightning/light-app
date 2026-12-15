@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { emitter } from '@/core'
 import type { TranslationKey } from '@/core/localization/resources'
 import { logger } from '@/core/logging'
@@ -82,6 +83,7 @@ export default function EnableBiometrics() {
     state => state.switchToPasscodeSetup,
   )
   const skipBiometricsSetup = localAuthStore.useSkipBiometricsSetup()
+  const openWalletSession = useOpenWalletSession()
   // Set only when Profile asked for biometrics: another method already guards
   // the app then, so declining is safe. On first run it is the only method on
   // offer, and the one alternative is a passcode.
@@ -94,7 +96,7 @@ export default function EnableBiometrics() {
 
   const tryToEnableBiometrics = async () => {
     try {
-      await enableBiometrics()
+      if (await enableBiometrics()) openWalletSession()
     } catch (error) {
       log.error('Enabling biometrics failed', error)
 
@@ -106,6 +108,13 @@ export default function EnableBiometrics() {
 
   const choosePasscodeInstead = () => {
     switchToPasscodeSetup()
+  }
+
+  // The method already in place stays the one that guards the app. A lock
+  // during the setup leaves this the last step before the wallet opens.
+  const cancelBiometricsSetup = () => {
+    skipBiometricsSetup()
+    openWalletSession()
   }
 
   return (
@@ -155,7 +164,7 @@ export default function EnableBiometrics() {
         {(() => {
           if (isRequestedFromSettings) {
             return (
-              <LinkButton onPress={skipBiometricsSetup} className='mt-4'>
+              <LinkButton onPress={cancelBiometricsSetup} className='mt-4'>
                 <LinkButton.Label className='text-muted'>{t('Cancel')}</LinkButton.Label>
               </LinkButton>
             )

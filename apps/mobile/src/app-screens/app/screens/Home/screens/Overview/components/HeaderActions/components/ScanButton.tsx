@@ -14,7 +14,10 @@ export function useNativeScanButton() {
       icon='qrcode.viewfinder'
       accessibilityLabel={t('Scan')}
       onPress={() => router.push('/connect-dapp')}
-    />
+    >
+      {/* Shown only where iOS lists the item by name: its overflow menu. */}
+      <Stack.Toolbar.Label>{t('Scan')}</Stack.Toolbar.Label>
+    </Stack.Toolbar.Button>
   )
 }
 

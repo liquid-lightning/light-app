@@ -19,6 +19,8 @@ export function useNativeConnectedDappsButton() {
       accessibilityLabel={t('Connected dapps')}
       onPress={() => router.push('/dapps')}
     >
+      {/* Shown only where iOS lists the item by name: its overflow menu. */}
+      <Stack.Toolbar.Label>{t('Connected dapps')}</Stack.Toolbar.Label>
       {count > 0 && <Stack.Toolbar.Badge>{String(count)}</Stack.Toolbar.Badge>}
     </Stack.Toolbar.Button>
   )

@@ -1,19 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isWalletConnectUri } from '@repo/walletconnect-transport'
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { Alert, FieldError, Label, Spinner, TextArea, TextField } from 'heroui-native'
-import { type PropsWithChildren, type ReactNode, useCallback, useMemo } from 'react'
+import { type PropsWithChildren, type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { useCameraPermission } from 'react-native-vision-camera'
 import { z } from 'zod'
 
+import { logger } from '@/core/logging'
 import { walletConnectStore } from '@/store/modules/walletconnect'
 import { useAppPaddings } from '@/theme/utils'
 import UiButtonPending from '@/ui/UiButton/pending'
-import { UiQrScanButton } from '@/ui/UiQrScanButton'
+import { UiQrScanner } from '@/ui/UiQrScanner'
 import { UiText } from '@/ui/UiText'
+
+const log = logger.child({ module: 'connect-dapp' })
 
 /** Connects a dapp over WalletConnect from a QR code, a pasted `wc:` URI or a deep link. */
 export default function ConnectDapp() {
@@ -97,6 +101,10 @@ const withoutWhitespace = (text: string) => text.replace(/\s/gu, '')
 function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
   const { t } = useTranslation()
   const pairing = walletConnectStore.useStore(state => state.pairing)
+  const isFocused = useIsFocused()
+  const cameraPermission = useCameraPermission()
+  // Remounting the scanner lets it report the code it last scanned again.
+  const [scannerKey, setScannerKey] = useState(0)
   const invalidLinkMessage = t('This is not a WalletConnect link.')
 
   const formSchema = useMemo(
@@ -138,6 +146,18 @@ function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
     }, [isPaired]),
   )
 
+  // The scanner is the way in: ask for the camera as soon as the screen shows.
+  const { canRequestPermission, requestPermission } = cameraPermission
+  useFocusEffect(
+    useCallback(() => {
+      if (!canRequestPermission) return
+
+      requestPermission().catch((error: unknown) => {
+        log.error('Requesting the camera permission failed', error)
+      })
+    }, [canRequestPermission, requestPermission]),
+  )
+
   const onSubmit = handleSubmit(values => walletConnectStore.pair(values.uri))
 
   return (
@@ -152,33 +172,48 @@ function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
         </UiButtonPending>
       }
     >
-      <UiText variant='body-medium' className='text-muted'>
-        {t('Scan the QR code a dapp shows, or paste its WalletConnect link.')}
-      </UiText>
+      {/* Paused while covered, by the dapp's proposal say; the scanner pauses in the background itself. */}
+      <UiQrScanner
+        key={scannerKey}
+        permission={cameraPermission}
+        isActive={isFocused}
+        onScan={scanned => {
+          // One link at a time: a code seen while a pairing runs does not start another.
+          if (isPending) return
+
+          setValue('uri', withoutWhitespace(scanned), {
+            shouldDirty: true,
+            shouldTouch: true,
+            shouldValidate: true,
+          })
+          void onSubmit()
+        }}
+        className='bg-surface aspect-square w-full rounded-3xl'
+      >
+        <View className='absolute inset-x-0 bottom-0 items-center p-4'>
+          <View className='bg-background/80 rounded-full px-4 py-2'>
+            <UiText variant='body-medium' className='text-center'>
+              {t('Point the camera at a QR code.')}
+            </UiText>
+          </View>
+        </View>
+      </UiQrScanner>
 
       <Controller
         control={control}
         name='uri'
         render={({ field: { value, onChange, onBlur, ref } }) => (
           <TextField isDisabled={isPending} isInvalid={fieldError !== undefined}>
-            <View className='flex-row items-center justify-between gap-2'>
-              <Label>{t('WalletConnect link')}</Label>
-              <UiQrScanButton
-                isDisabled={isPending}
-                onScan={scanned => {
-                  setValue('uri', withoutWhitespace(scanned), {
-                    shouldDirty: true,
-                    shouldTouch: true,
-                    shouldValidate: true,
-                  })
-                  void onSubmit()
-                }}
-              />
-            </View>
+            <Label>{t('Or paste the WalletConnect link')}</Label>
             <TextArea
               ref={ref}
               value={value}
-              onChangeText={text => onChange(withoutWhitespace(text))}
+              onChangeText={text => {
+                const next = withoutWhitespace(text)
+                // A cleared field starts over, so the scanner takes any code again.
+                if (next === '' && value !== '') setScannerKey(key => key + 1)
+                onChange(next)
+              }}
               onBlur={onBlur}
               onSubmitEditing={() => void onSubmit()}
               placeholder='wc:…'

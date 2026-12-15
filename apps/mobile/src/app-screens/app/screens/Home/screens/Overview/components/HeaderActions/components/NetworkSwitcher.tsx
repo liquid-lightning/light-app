@@ -31,7 +31,12 @@ function useSelectChain() {
   }
 }
 
-/** The network menu as a native header item (iOS), named by the selected network. */
+/**
+ * The network menu as a native header item (iOS): an icon in the bar, so the
+ * right side fits without iOS folding items into its overflow menu. The
+ * selected network's name is its label (VoiceOver, overflow) and is checked
+ * inside the menu.
+ */
 export function useNativeNetworkSwitcher() {
   const { t } = useTranslation()
   const { chain, chains } = useWalletSelection()
@@ -39,6 +44,7 @@ export function useNativeNetworkSwitcher() {
 
   return (
     <Stack.Toolbar.Menu
+      icon='network'
       accessibilityLabel={t('Network')}
       title={t('Network')}
       disabled={selectChain.isPending}

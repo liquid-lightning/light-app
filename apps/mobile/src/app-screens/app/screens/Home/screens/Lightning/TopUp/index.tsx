@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
 import { baseUnitsToMsat } from '@/app-screens/app/screens/Home/lightning/msat-units'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
@@ -36,8 +37,7 @@ export default function TopUp() {
 
 function TopUpPage() {
   const { t } = useTranslation()
-  const { asset: requestedAssetId } = useLocalSearchParams<'/lightning/top-up'>()
-  const requested = typeof requestedAssetId === 'string' ? requestedAssetId : undefined
+  const requested = useAssetIdParam()
   const { scope } = useHome()
   const lightningAssets = useLightningAssets(scope)
   const portfolio = useQuery({

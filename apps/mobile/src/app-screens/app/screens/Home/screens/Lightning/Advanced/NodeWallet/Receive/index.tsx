@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Redirect, useLocalSearchParams } from 'expo-router'
+import { Redirect } from 'expo-router'
 import { Button } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
@@ -7,6 +7,7 @@ import { lightningQueries } from '@/api/modules/lightning'
 import { AddressPanel } from '@/app-screens/app/screens/Home/components/AddressPanel'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import {
@@ -29,7 +30,7 @@ export default function NodeReceive() {
 }
 
 function NodeReceiveAsset({ assets }: { assets: LightningDisplayAsset[] }) {
-  const { asset: rawAssetId } = useLocalSearchParams<'/lightning/advanced/node-wallet/receive'>()
+  const rawAssetId = useAssetIdParam()
   const asset = assets.find(candidate => candidate.rawAssetId === rawAssetId)
   const native = assets.find(candidate => candidate.isNative)
 

@@ -32,7 +32,7 @@ const isPending = (item: FeedItem) =>
  *
  * Once Lightning is on, the feed is the core's merged activity: every wallet
  * transaction with the account's Lightning payments and paid invoices (one
- * asset's only on an asset's page). Should that fail with nothing loaded,
+ * asset's only, for one asset). Should that fail with nothing loaded,
  * the wallet's own activity stands in and `lightningFailure` says why.
  */
 export function useActivityFeed(scope: WalletScope, rawAssetId: string | null) {
@@ -93,12 +93,4 @@ export function useActivityFeed(scope: WalletScope, rawAssetId: string | null) {
     pending: [...unscannedTransfers, ...items.filter(isPending)],
     confirmed: items.filter(item => !isPending(item)),
   }
-}
-
-/** What waits: held transactions plus pending activity (Lightning payments in flight too), across assets. */
-export function useWaitingCount(scope: WalletScope) {
-  const { pending } = useActivityFeed(scope, null)
-  const held = useQuery(walletQueries.heldTransactions(scope))
-
-  return pending.length + (held.data?.length ?? 0)
 }

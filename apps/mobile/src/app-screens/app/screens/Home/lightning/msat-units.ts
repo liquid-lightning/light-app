@@ -23,7 +23,7 @@ export function baseUnitsToMsat(baseUnits: string): Msat {
 }
 
 /** `msat` of an asset in the other asset of a provider rate (light-app `MainTab.kt:348`). */
-export function msatAtRate(msat: Msat, ratePpm: string): Msat {
+function msatAtRate(msat: Msat, ratePpm: string): Msat {
   return ((BigInt(msat) * BigInt(ratePpm)) / RATE_PPM_SCALE).toString()
 }
 

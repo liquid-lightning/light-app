@@ -1,6 +1,5 @@
 import type { PayableRequest, PortfolioAsset } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -9,6 +8,7 @@ import { createIdempotencyKey } from '@/api/idempotency-key'
 import { walletQueries } from '@/api/modules/wallet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PortfolioPlaceholder } from '@/app-screens/app/screens/Home/components/PortfolioPlaceholder'
+import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 
 import { LightningResult } from './components/LightningResult'
 import { LightningReview, type PaidRequest } from './components/LightningReview'
@@ -26,7 +26,7 @@ type Step =
 /** Sends an asset of the portfolio: the form, its review, then the receipt. */
 export default function Send() {
   const { t } = useTranslation()
-  const { asset: requestedAssetId } = useLocalSearchParams<'/send'>()
+  const requestedAssetId = useAssetIdParam()
   const { scope } = useHome()
   const portfolio = useQuery(walletQueries.portfolio(scope))
   // The core lists the native asset first, once a sync produced data.
@@ -46,12 +46,7 @@ export default function Send() {
     )
   }
 
-  return (
-    <SendFlow
-      assets={[nativeAsset, ...otherAssets]}
-      requestedAssetId={typeof requestedAssetId === 'string' ? requestedAssetId : undefined}
-    />
-  )
+  return <SendFlow assets={[nativeAsset, ...otherAssets]} requestedAssetId={requestedAssetId} />
 }
 
 type FlowProps = {

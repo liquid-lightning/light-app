@@ -1,8 +1,9 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { router } from 'expo-router'
 import { TagGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 
@@ -24,7 +25,7 @@ export default function Faucet() {
 }
 
 function FaucetView({ assets }: { assets: LightningDisplayAsset[] }) {
-  const { asset: assetParam } = useLocalSearchParams<'/lightning/advanced/faucet'>()
+  const assetParam = useAssetIdParam()
   // The native asset comes first, as light-app's asset cards; it is the default.
   const asset = assets.find(candidate => candidate.rawAssetId === assetParam) ?? assets[0]
 
@@ -37,7 +38,7 @@ function FaucetView({ assets }: { assets: LightningDisplayAsset[] }) {
           onSelectionChange={keys => {
             const next = assets.find(candidate => keys.has(candidate.rawAssetId))
 
-            if (next) router.setParams({ asset: next.rawAssetId })
+            if (next) router.setParams({ assetId: next.rawAssetId })
           }}
         >
           <TagGroup.List>

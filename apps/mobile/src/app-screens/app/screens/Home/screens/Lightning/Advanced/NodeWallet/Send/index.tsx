@@ -1,12 +1,13 @@
 import type { WithdrawReview } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { Redirect, router, useLocalSearchParams } from 'expo-router'
+import { Redirect, router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
@@ -37,7 +38,7 @@ export default function NodeSend() {
 }
 
 function NodeSendAsset({ assets }: { assets: LightningDisplayAsset[] }) {
-  const { asset: rawAssetId } = useLocalSearchParams<'/lightning/advanced/node-wallet/send'>()
+  const rawAssetId = useAssetIdParam()
   const asset = assets.find(candidate => candidate.rawAssetId === rawAssetId)
 
   if (!asset) return <Redirect href='/lightning/advanced/node-wallet' />

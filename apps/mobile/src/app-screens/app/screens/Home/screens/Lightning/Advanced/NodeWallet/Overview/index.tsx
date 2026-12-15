@@ -80,7 +80,7 @@ function NodeWalletView() {
               <Link
                 href={{
                   pathname: '/lightning/advanced/node-wallet/receive',
-                  params: { asset: asset.rawAssetId },
+                  params: { assetId: asset.rawAssetId },
                 }}
                 asChild
               >
@@ -91,7 +91,7 @@ function NodeWalletView() {
               <Link
                 href={{
                   pathname: '/lightning/advanced/node-wallet/send',
-                  params: { asset: asset.rawAssetId },
+                  params: { assetId: asset.rawAssetId },
                 }}
                 asChild
               >

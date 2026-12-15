@@ -6,7 +6,7 @@ import {
   type OpenChannelInput,
 } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router } from 'expo-router'
 import {
   Button,
   Card,
@@ -31,6 +31,7 @@ import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/Detail
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
+import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/lightning/components/FeeBalanceRow'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/lightning/components/MsatAmountField'
 import { parseWholeNumber } from '@/app-screens/app/screens/Home/lightning/form-scalars'
@@ -88,8 +89,7 @@ export default function OpenChannel() {
 
 function OpenChannelPage() {
   const { t } = useTranslation()
-  const { asset: requestedAssetId } = useLocalSearchParams<'/lightning/open-channel'>()
-  const requested = typeof requestedAssetId === 'string' ? requestedAssetId : undefined
+  const requested = useAssetIdParam()
   const { scope } = useHome()
   const balances = useLightningBalances(scope, true)
   const { rows } = balances

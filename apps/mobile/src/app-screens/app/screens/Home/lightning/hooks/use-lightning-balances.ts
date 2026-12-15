@@ -17,7 +17,7 @@ export type LightningAssetBalance = LightningBalances['assets'][number] & {
  * status instead.
  */
 export function useLightningBalances(scope: LightningScope, isRunning: boolean) {
-  const assets = useLightningAssets(scope)
+  const assets = useLightningAssets(scope, isRunning)
   const balances = useQuery({ ...lightningQueries.balances(scope), enabled: isRunning })
 
   const rows = (() => {

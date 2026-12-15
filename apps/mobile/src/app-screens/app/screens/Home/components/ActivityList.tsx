@@ -1,4 +1,4 @@
-import type { ActivityEntry, LightningActivityItem } from '@repo/wallet-core'
+import type { ActivityEntry } from '@repo/wallet-core'
 import { FlashList } from '@shopify/flash-list'
 import { BottomSheet, type BottomSheetRef, Button, Spinner } from 'heroui-native'
 import { ZapOffIcon } from 'lucide-react-native'
@@ -6,6 +6,8 @@ import { type ReactElement, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
+import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import {
@@ -18,39 +20,18 @@ import { UiAlert, UiAlertDescription, UiAlertTitle } from '@/ui/UiAlert'
 import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 import { UiText } from '@/ui/UiText'
 
-import { AssetEntryRow } from './components/AssetEntryRow'
-import { EntryRow } from './components/EntryRow'
-import { EntrySheetContent } from './components/EntrySheetContent'
-import { LightningRow } from './components/LightningRow'
-
 type Item =
   | { type: 'section'; key: string; label: string }
-  | { type: 'entry'; key: string; entry: ActivityEntry }
-  | { type: 'lightning'; key: string; item: LightningActivityItem }
+  | { type: 'feed'; key: string; item: FeedItem }
   | { type: 'element'; key: string; element: ReactElement }
 
-// A payment and an invoice may share a payment hash; wallet txids are their own namespace.
-function toListItem(feedItem: FeedItem): Item {
-  if (feedItem.source === 'wallet') {
-    return { type: 'entry', key: `entry-${feedItem.entry.txid}`, entry: feedItem.entry }
-  }
-
-  const { item } = feedItem
-  const key =
-    item.kind === 'payment'
-      ? `payment-${item.detail.paymentHash}`
-      : `invoice-${item.invoice.paymentHash}`
-
-  return { type: 'lightning', key, item }
-}
+const toListItem = (item: FeedItem): Item => ({ type: 'feed', key: feedItemKey(item), item })
 
 type Props = {
   /** One asset's activity, or every asset's (`null`). */
   rawAssetId: string | null
   /** The empty state's note, naming what would show here. */
   emptyDescription: string
-  /** Scrolls with the list, above the activity. */
-  header?: ReactElement
   /** Rows the screen owns, listed first under "Pending". */
   leadingPending?: { key: string; element: ReactElement }[]
 }
@@ -63,7 +44,7 @@ type Props = {
  * row opens its page. One asset's activity is told from that asset's side:
  * sent or received, with the pending state on the row.
  */
-export function ActivityList({ rawAssetId, emptyDescription, header, leadingPending = [] }: Props) {
+export function ActivityList({ rawAssetId, emptyDescription, leadingPending = [] }: Props) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
   const { scope } = useHome()
@@ -181,18 +162,14 @@ export function ActivityList({ rawAssetId, emptyDescription, header, leadingPend
     }
 
     if (item.type === 'element') return item.element
-    if (item.type === 'lightning') return <LightningRow item={item.item} />
-
-    const { entry } = item
-
-    if (rawAssetId !== null) {
-      return (
-        <AssetEntryRow entry={entry} rawAssetId={rawAssetId} onPress={() => openEntry(entry)} />
-      )
-    }
 
     return (
-      <EntryRow entry={entry} showsRail={feed.showsLightning} onPress={() => openEntry(entry)} />
+      <FeedRow
+        item={item.item}
+        rawAssetId={rawAssetId}
+        showsRail={feed.showsLightning}
+        onOpenEntry={openEntry}
+      />
     )
   }
 
@@ -201,9 +178,8 @@ export function ActivityList({ rawAssetId, emptyDescription, header, leadingPend
       <FlashList
         data={items}
         keyExtractor={item => item.key}
-        getItemType={item => item.type}
+        getItemType={item => (item.type === 'feed' ? item.item.source : item.type)}
         renderItem={renderItem}
-        ListHeaderComponent={header}
         ListEmptyComponent={status}
         ListFooterComponent={footer}
         onEndReached={feed.fetchNextPage}

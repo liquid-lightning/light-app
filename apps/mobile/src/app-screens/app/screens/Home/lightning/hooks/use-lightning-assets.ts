@@ -21,14 +21,14 @@ const UNLISTED_ID_TAIL = 5
  * The assets Lightning moves on the scope: the chain's native asset first, then
  * every issued asset the provider supports. The native asset comes from the
  * wallet once a sync produced data, since the node's list may leave it out,
- * else from the node's list.
+ * else from the node's list. `isEnabled` false leaves the node's list unread.
  */
-export function useLightningAssets(scope: LightningScope) {
+export function useLightningAssets(scope: LightningScope, isEnabled = true) {
   const walletNative = useQuery({
     ...walletQueries.portfolio(scope),
     select: snapshot => snapshot.data?.assets.find(asset => asset.isNative),
   }).data
-  const providerAssets = useQuery(lightningQueries.assets(scope))
+  const providerAssets = useQuery({ ...lightningQueries.assets(scope), enabled: isEnabled })
 
   const providedNative = providerAssets.data?.find(asset => asset.isNative)
   const native: LightningDisplayAsset | undefined = walletNative

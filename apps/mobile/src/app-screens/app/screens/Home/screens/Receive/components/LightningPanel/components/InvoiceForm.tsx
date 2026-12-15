@@ -513,7 +513,7 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
             onPress={() =>
               router.push({
                 pathname: '/lightning/open-channel',
-                params: { asset: asset.rawAssetId },
+                params: { assetId: asset.rawAssetId },
               })
             }
           >

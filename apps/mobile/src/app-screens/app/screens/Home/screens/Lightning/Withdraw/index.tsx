@@ -1,9 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import {
   type LightningAssetBalance,
   useLightningBalances,
@@ -36,7 +37,7 @@ export default function Withdraw() {
 
 function WithdrawPage() {
   const { t } = useTranslation()
-  const { asset: requestedAssetId } = useLocalSearchParams<'/lightning/withdraw'>()
+  const requestedAssetId = useAssetIdParam()
   const { scope } = useHome()
   const balances = useLightningBalances(scope, true)
   const { rows } = balances
@@ -61,12 +62,7 @@ function WithdrawPage() {
     )
   }
 
-  return (
-    <WithdrawFlow
-      rows={rows}
-      requestedAssetId={typeof requestedAssetId === 'string' ? requestedAssetId : undefined}
-    />
-  )
+  return <WithdrawFlow rows={rows} requestedAssetId={requestedAssetId} />
 }
 
 type FlowProps = {

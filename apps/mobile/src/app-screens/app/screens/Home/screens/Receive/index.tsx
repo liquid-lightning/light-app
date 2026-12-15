@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
 import { Button, Spinner, Tabs } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +8,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { walletQueries } from '@/api/modules/wallet'
 import { AddressPanel } from '@/app-screens/app/screens/Home/components/AddressPanel'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
+import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { useLightning } from '@/common/Lightning/use-lightning'
 import { useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
@@ -18,19 +18,28 @@ import { LightningPanel } from './components/LightningPanel'
 
 /**
  * The selected account's addresses to receive on, confidential and explicit,
- * and with Lightning on, a Lightning invoice. `rail=lightning` opens on the
- * invoice, and `asset` preselects what it asks for (light-app's "Create
- * invoice" on a Lightning card, `MainTab.kt:331,398`).
+ * and with Lightning on, a Lightning invoice. The address serves every asset;
+ * `assetId` preselects what the invoice asks for, still editable. An asset the
+ * wallet does not hold, only the node, opens on the invoice.
  */
 export default function Receive() {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
-  const { rail, asset } = useLocalSearchParams<{ rail?: string; asset?: string }>()
+  const assetId = useAssetIdParam()
   const { accountGroup, chain, scope } = useHome()
   const receiveAddress = useQuery(walletQueries.receiveAddress(scope))
+  const walletAssets = useQuery({
+    ...walletQueries.portfolio(scope),
+    select: snapshot => snapshot.data?.assets,
+  }).data
   const isLightningOn = useLightning(scope).isEnabled
-  // The tab's value: 'confidential', 'explicit' or 'lightning'.
-  const [kind, setKind] = useState(rail === 'lightning' ? 'lightning' : 'confidential')
+  const isLightningOnly =
+    assetId !== undefined &&
+    walletAssets !== undefined &&
+    !walletAssets.some(asset => asset.rawAssetId === assetId)
+  // The tab the user picked: 'confidential', 'explicit' or 'lightning'; null until they pick one.
+  const [pickedKind, setKind] = useState<string | null>(null)
+  const kind = pickedKind ?? (isLightningOnly ? 'lightning' : 'confidential')
   // Lightning turned off under the open tab falls back to the first one.
   const shownKind = kind === 'lightning' && !isLightningOn ? 'confidential' : kind
 
@@ -115,7 +124,7 @@ export default function Receive() {
           </Tabs.Content>
           {isLightningOn && (
             <Tabs.Content value='lightning'>
-              <LightningPanel requestedAssetId={asset} />
+              <LightningPanel requestedAssetId={assetId} />
             </Tabs.Content>
           )}
         </Tabs>

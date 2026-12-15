@@ -5,7 +5,7 @@ import { rejectionOf } from '../../../testing/rejection'
 import { TransactionRefusedError } from '../adapters/lwk/wallet/sentTransactions'
 import type { LiquidSignedTransfer } from '../application/backends/LiquidWalletBackend'
 import type { LiquidChainGroup } from '../contract'
-import { createLiquidWallet } from './wallet'
+import { createLiquidKeyedSend, createLiquidWallet } from './wallet'
 
 const TRANSFER: SendTransferInput = {
   amount: '5000',
@@ -48,6 +48,14 @@ function setup() {
       },
     },
   } as unknown as LiquidChainGroup
+  const keyedSend = createLiquidKeyedSend({
+    chainGroup,
+    onLocked: listener => {
+      lockedListeners.add(listener)
+
+      return () => lockedListeners.delete(listener)
+    },
+  })
   const wallet = createLiquidWallet({
     accounts: {
       dappAccountIdsOf: async () => [],
@@ -55,12 +63,8 @@ function setup() {
       selected: async () => ({ accountGroupId: 'group', chainId: 'chain', input: {} as never }),
     },
     chainGroup,
+    keyedSend,
     labels: {} as never,
-    onLocked: listener => {
-      lockedListeners.add(listener)
-
-      return () => lockedListeners.delete(listener)
-    },
     sentTransactions: {} as never,
   })
 
@@ -81,6 +85,7 @@ function setup() {
 
   return {
     calls: () => calls,
+    keyedSend,
     lock: () => {
       for (const listener of lockedListeners) listener()
     },
@@ -241,5 +246,24 @@ describe('a transfer sent with an idempotency key', () => {
       await rejectionOf(wallet.sendTransfer({ ...TRANSFER, idempotencyKey: '' })),
     ).toMatchObject({ message: 'Missing idempotency key' })
     expect(sends()).toBe(0)
+  })
+
+  test('one key in another scope is another send', async () => {
+    const { keyedSend, sends, settle, wallet } = setup()
+    const selected = wallet.sendTransfer(TRANSFER)
+
+    await settle({ txid: 'tx-1' })
+    await selected
+
+    const scoped = keyedSend({
+      account: async () => ({}) as never,
+      scope: 'other',
+      transfer: TRANSFER,
+    })
+
+    await settle({ txid: 'tx-2' })
+
+    expect(await scoped).toEqual({ txid: 'tx-2' })
+    expect(sends()).toBe(2)
   })
 })

@@ -444,12 +444,14 @@ describe('Lightning composed through createWalletCore', () => {
 
     if (request.kind !== 'bolt11') throw new Error(`Read as ${request.kind}`)
 
-    expect((await core.lightning.pay(scope, { idempotencyKey: 'pay-1', request })).status).toBe(
-      'complete',
-    )
-    expect(await core.lightning.activity(scope)).toMatchObject([
-      { detail: { rawAssetId: policyAsset, status: 'complete' }, kind: 'payment' },
-    ])
+    expect(
+      (await core.lightning.pay(scope, { fromRawAssetId: null, idempotencyKey: 'pay-1', request }))
+        .status,
+    ).toBe('complete')
+    expect(await core.lightning.payment(scope, request.paymentHash)).toMatchObject({
+      rawAssetId: policyAsset,
+      status: 'complete',
+    })
   }, 30_000)
 })
 

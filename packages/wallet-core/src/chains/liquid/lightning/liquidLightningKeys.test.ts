@@ -23,7 +23,7 @@ import {
 } from './liquidLightningKeys'
 
 const lwk = await loadLiquidNativeHost()
-const [mainnet, testnet] = createBuiltInLiquidChains()
+const [, testnet] = createBuiltInLiquidChains()
 
 const ROOT =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -79,9 +79,7 @@ describe('the service node secret', () => {
     accountSecret(
       accountGroupId,
       testnet!,
-    )(async mnemonic =>
-      deriveLightningNodeMnemonic(lwk, testnet!, mnemonic, SERVICE_NODE_DERIVATION),
-    )
+    )(async mnemonic => deriveLightningNodeMnemonic(lwk, mnemonic, SERVICE_NODE_DERIVATION))
 
   test('is the 24-word BIP-85 child at index 0 of each account’s own mnemonic', async () => {
     const [account0, account1, account2, imported] = await Promise.all(
@@ -107,11 +105,5 @@ describe('the service node secret', () => {
     )
     // Created accounts are the root's 12-word children; the node is its 24-word child.
     expect(accountSeeds.slice(1, 3)).toEqual([bip85(ROOT, 12, 1), bip85(ROOT, 12, 2)])
-  })
-
-  test('is the same on every network', () => {
-    expect(deriveLightningNodeMnemonic(lwk, mainnet!, ROOT, SERVICE_NODE_DERIVATION)).toBe(
-      deriveLightningNodeMnemonic(lwk, testnet!, ROOT, SERVICE_NODE_DERIVATION),
-    )
   })
 })

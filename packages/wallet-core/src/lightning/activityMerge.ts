@@ -14,6 +14,8 @@ export type MergeActivityPageInput = {
   cursor: string | null
   /** The wallet's activity page at its own cursor. */
   loadWalletPage: (walletCursor: string | null) => Promise<ActivityPage>
+  /** Which wallet entries the merged page shows; the others still bound the page in time. */
+  showsWalletEntry: (entry: ActivityEntry) => boolean
   /** The whole Lightning activity, as `lightning.activity` returns it (read anew per page). */
   lightning: readonly LightningActivityItem[]
 }
@@ -81,13 +83,18 @@ export async function mergeActivityPage({
   cursor,
   lightning,
   loadWalletPage,
+  showsWalletEntry,
 }: MergeActivityPageInput): Promise<MergedActivityPage> {
   const { lightningAfter, walletCursor } = readCursor(cursor)
   const page = await loadWalletPage(walletCursor)
   const sorted = sortLightningActivity(lightning)
   const pendingLightning = cursor === null ? sorted.filter(isPendingLightning) : []
-  const confirmedWallet = page.items.filter(entry => entry.timestamp !== null)
-  const oldestWalletAt = Math.min(...confirmedWallet.map(entry => entry.timestamp! * 1000))
+  // The whole wallet page bounds it in time, shown entries or not.
+  const oldestWalletAt = Math.min(
+    ...page.items.flatMap(entry => (entry.timestamp === null ? [] : [entry.timestamp * 1000])),
+  )
+  const shown = page.items.filter(showsWalletEntry)
+  const confirmedWallet = shown.filter(entry => entry.timestamp !== null)
   const confirmedLightning = sorted.filter(
     item =>
       !isPendingLightning(item) &&
@@ -95,7 +102,7 @@ export async function mergeActivityPage({
       (page.nextCursor === null || item.at >= oldestWalletAt),
   )
   const items: MergedActivityItem[] = [
-    ...page.items
+    ...shown
       .filter(entry => entry.timestamp === null)
       .map(entry => ({ entry, source: 'wallet' as const })),
     ...pendingLightning.map(item => ({ item, source: 'lightning' as const })),

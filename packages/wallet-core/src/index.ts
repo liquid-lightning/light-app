@@ -144,19 +144,39 @@ export type {
 export type { ConnectedDappChain, ConnectedDappView, DappSessions } from './dapps/dappSessions'
 
 // Lightning
-export type { LightningService } from './lightning/createLightningService'
+export {
+  ASSET_CHANNEL_MIN_FEE_BALANCE,
+  type LightningService,
+} from './lightning/createLightningService'
+export { LIGHTNING_LABEL_ORIGIN } from './lightning/contract'
 export type {
+  AllFunds,
   AssetReadiness,
+  ChannelCloseCause,
+  ChannelSide,
+  CloseChannelResult,
   CreateInvoiceInput,
+  FaucetClaim,
+  FaucetClaimResult,
+  FeeBalanceTopUpInput,
+  InspectWithdrawInput,
   InvoiceOptions,
   LightningActivityItem,
   LightningAsset,
   LightningAvailability,
   LightningBalances,
+  LightningChannel,
+  LightningChannels,
+  LightningChannelState,
+  LightningClosedChannel,
   LightningCustody,
   LightningFailure,
+  LightningFaucet,
+  LightningFeeBalance,
   LightningInvoice,
   LightningInvoiceStatus,
+  LightningNodeInfo,
+  LightningNodeTransaction,
   LightningPaymentDetail,
   LightningPaymentStatus,
   LightningNodeProvider,
@@ -164,24 +184,37 @@ export type {
   LightningScope,
   LightningSetup,
   LightningStatus,
+  LightningUtxo,
+  LightningWalletAction,
   Msat,
+  NodeFeeRate,
+  NodeSendInput,
+  OnChainMoveResult,
+  OpenChannelInput,
   PayableRequest,
   PaymentInput,
   PaymentInputInvalidReason,
+  PaymentQuote,
   PaymentResult,
   PayInput,
   PayOptions,
   ProviderEndpoint,
+  QuotePaymentInput,
   Readiness,
+  RouteCheck,
+  RouteCheckInput,
+  TopUpInput,
+  UtxoStatus,
+  WithdrawInput,
+  WithdrawReview,
 } from './lightning/contract'
 export { isLightningError, LightningError } from './lightning/errors'
 export type { LightningErrorCode } from './lightning/errors'
-export { mergeActivityPage } from './lightning/activityMerge'
-export type {
-  MergeActivityPageInput,
-  MergedActivityItem,
-  MergedActivityPage,
-} from './lightning/activityMerge'
+export type { MergedActivityItem, MergedActivityPage } from './lightning/activityMerge'
+export {
+  createEmberEndpoint,
+  type EmberEndpointData,
+} from './chains/liquid/lightning/ember/emberTypes'
 
 // Errors the services reject with
 export {

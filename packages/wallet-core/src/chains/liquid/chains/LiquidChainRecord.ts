@@ -7,6 +7,7 @@ import {
   LIQUID_TESTNET_CHAIN_ID,
   type LiquidChainId,
 } from '../domain/LiquidChain'
+import { type EmberEndpointData, emberEndpointDataSchema } from '../lightning/ember/emberTypes'
 
 export const LIQUID_CHAIN_GROUP_ID = 'liquid'
 
@@ -39,6 +40,11 @@ export type LiquidChainSettings = {
   policyAsset?: string
   backend: LiquidChainBackend
   explorerUrl?: string
+  /**
+   * The Lightning service of a user-added network: its gRPC URL, CA and app identity (plan T3).
+   * Built-in networks get theirs from the app (`createWalletCore`'s `lightning.endpoints`).
+   */
+  lightning?: EmberEndpointData
 }
 
 export type LiquidChainRecord = ChainRecord<LiquidChainSettings> & {
@@ -75,6 +81,7 @@ const liquidChainRecordSchema = z.object({
     policyAsset: z.string().min(1).optional(),
     backend: liquidChainBackendSchema,
     explorerUrl: z.string().min(1).optional(),
+    lightning: emberEndpointDataSchema.optional(),
   }),
 })
 

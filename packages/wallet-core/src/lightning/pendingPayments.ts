@@ -19,6 +19,8 @@ type Entry = StartedPayment & {
   outcome: PaymentResult | null
   /** The node reported the payment final: it no longer counts as pending here. */
   settled: boolean
+  /** Its outcome is unknown because the node was `unavailable`: ember did not forward the call. */
+  unforwarded: boolean
 }
 
 /**
@@ -50,6 +52,11 @@ export type PendingPayments = {
   pending: (scope: LightningScope) => StartedPayment[]
   /** The node reported `paymentHash` final on the scope: `result` becomes its outcome. */
   settle: (scope: LightningScope, result: Exclude<PaymentResult, { status: 'pending' }>) => void
+  /**
+   * The running node reports no payment of `paymentHash` on the scope: one pending here because
+   * the node was `unavailable` was never made, so its key and hash are freed.
+   */
+  forgetUnforwarded: (scope: LightningScope, paymentHash: string) => void
   removeAccount: (accountGroupId: AccountGroupId) => void
 }
 
@@ -97,6 +104,7 @@ export function createPendingPayments(): PendingPayments {
           },
           (error: unknown) => {
             if (isLightningError(error, 'transport') || isLightningError(error, 'unavailable')) {
+              entry.unforwarded = isLightningError(error, 'unavailable')
               entry.outcome ??= { paymentHash: payment.paymentHash, status: 'pending' }
 
               return entry.outcome
@@ -110,6 +118,7 @@ export function createPendingPayments(): PendingPayments {
         ),
         scope,
         settled: false,
+        unforwarded: false,
       }
 
       entries.set(idempotencyKey, entry)
@@ -136,6 +145,19 @@ export function createPendingPayments(): PendingPayments {
         if (entry.paymentHash === result.paymentHash && isSameScope(entry.scope, scope)) {
           entry.outcome = result
           entry.settled = true
+        }
+      }
+    },
+
+    forgetUnforwarded(scope, paymentHash) {
+      for (const [key, entry] of [...entries]) {
+        if (
+          entry.unforwarded &&
+          !entry.settled &&
+          entry.paymentHash === paymentHash &&
+          isSameScope(entry.scope, scope)
+        ) {
+          entries.delete(key)
         }
       }
     },

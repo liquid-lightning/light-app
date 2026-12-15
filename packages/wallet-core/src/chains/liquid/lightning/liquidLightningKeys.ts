@@ -2,7 +2,6 @@ import type { AccountGroupId } from '../../../accounts/account-registry/model/id
 import type { AccountSecretAccess, NodeDerivation } from '../../../lightning/contract'
 import { LightningError } from '../../../lightning/errors'
 import type { LiquidNative } from '../../../ports'
-import { createLwkNetwork } from '../adapters/lwk/createLwkNetwork'
 import { withAccountMnemonic } from '../adapters/lwk/wallet/withAccountMnemonic'
 import type { ResolveLiquidWalletAccountInput } from '../application/backends/LiquidWalletBackend'
 import type { LiquidChainRecord } from '../chains/LiquidChainRecord'
@@ -16,15 +15,14 @@ export const SERVICE_NODE_DERIVATION: NodeDerivation = { index: 0, scheme: 'bip8
 
 /**
  * The node mnemonic of `accountMnemonic`. LWK derives BIP-85 in English on a Bitcoin master
- * whatever `chain` is, so every network yields the same phrase.
+ * whatever the signer's network is, so the phrase is the same on every chain.
  */
 export function deriveLightningNodeMnemonic(
   lwk: LiquidNative,
-  chain: LiquidChainRecord,
   accountMnemonic: string,
   { index, words }: NodeDerivation,
 ): string {
-  return new lwk.Signer(new lwk.Mnemonic(accountMnemonic), createLwkNetwork(lwk, chain))
+  return new lwk.Signer(new lwk.Mnemonic(accountMnemonic), lwk.Network.mainnet())
     .deriveBip85Mnemonic(index, words)
     .toString()
 }

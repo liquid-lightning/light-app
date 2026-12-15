@@ -20,7 +20,11 @@ import {
   createLiquidPortfolio,
   type LiquidPortfolioService,
 } from './chains/liquid/services/portfolio'
-import { createLiquidWallet, type LiquidWallet } from './chains/liquid/services/wallet'
+import {
+  createLiquidKeyedSend,
+  createLiquidWallet,
+  type LiquidWallet,
+} from './chains/liquid/services/wallet'
 import { createChainsService, type ChainsService } from './chains/service'
 import {
   type Confirmations,
@@ -60,8 +64,9 @@ export type CreateWalletCoreInput = {
   crypto: CryptoPort
   http: Http
   /**
-   * The Lightning provider and where it runs per chain. Absent: no chain offers Lightning
-   * (`lightning.availability` answers `no-service-for-chain`).
+   * Where Lightning runs per chain (`createEmberEndpoint`), and the provider. Absent: only chains
+   * naming their own service (`settings.lightning`) offer Lightning; the others answer
+   * `no-service-for-chain`.
    */
   lightning?: LightningSetup
   /** Unencrypted settings and the encrypted vault records (MMKV in the app). */
@@ -202,18 +207,20 @@ export function createWalletCore({
       }))
     ).accountModel
   const chains = createChainsService({ chainGroups: [chainGroup], chainStore, events })
+  const keyedSend = createLiquidKeyedSend({ chainGroup, onLocked: session.onLocked })
   const lightning = createLightningService({
     chainGroups: [
       {
         ...chainGroup,
-        lightning:
-          lightningSetup &&
-          createLiquidChainGroupLightning({
-            ...lightningSetup,
-            accounts: liquidAccounts,
-            chainGroup,
-            lwk,
-          }),
+        lightning: createLiquidChainGroupLightning({
+          endpoints: {},
+          ...lightningSetup,
+          accounts: liquidAccounts,
+          chainGroup,
+          keyedSend,
+          labels,
+          lwk,
+        }),
       },
     ],
     clock,
@@ -280,8 +287,8 @@ export function createWalletCore({
       wallet: createLiquidWallet({
         accounts: liquidAccounts,
         chainGroup,
+        keyedSend,
         labels,
-        onLocked: session.onLocked,
         sentTransactions,
       }),
     },

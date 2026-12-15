@@ -2,6 +2,7 @@ import type { ParseAddressResult } from '../../../accounts/types'
 import type { DecodedBolt11, PaymentInput } from '../../../lightning/contract'
 import { isLightningError } from '../../../lightning/errors'
 import { readWrappedAssetInvoice, WRAPPED_NATIVE_ASSET } from './assetInvoice'
+import { isWholeBaseUnits } from './units'
 
 export type ReadLiquidPaymentInputDependencies = {
   /** The chain's BOLT11 prefix: `lnex` (Liquid), `lntex` (testnet), `lnert` (regtest). */
@@ -121,8 +122,8 @@ export async function readLiquidPaymentInput(
     return { kind: 'invalid', reason: 'amount-mismatch' }
   }
 
-  // An issued asset moves in whole base units of 1000 msat.
-  if (!isNative && BigInt(invoice.amountMsat) % 1000n !== 0n) {
+  // An issued asset moves in whole base units.
+  if (!isNative && !isWholeBaseUnits(invoice.amountMsat)) {
     return { kind: 'invalid', reason: 'not-whole-units' }
   }
 

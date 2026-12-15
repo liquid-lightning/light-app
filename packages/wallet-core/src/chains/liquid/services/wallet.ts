@@ -49,33 +49,88 @@ export type LiquidWallet = {
   sendTransfer: (input: SendTransferInput) => Promise<SendTransferResult>
 }
 
+/**
+ * Sends `transfer` from the account `account` resolves to, once per idempotency key within
+ * `scope`: the same key in two scopes names two sends. Joins, rebroadcasts and forgets keys as
+ * `LiquidWallet.sendTransfer` describes; a lock forgets every key of every scope.
+ */
+export type LiquidKeyedSend = (input: {
+  scope: string
+  transfer: SendTransferInput
+  account: () => Promise<ResolveLiquidWalletAccountInput>
+}) => Promise<SendTransferResult>
+
 type KeyedSend = {
   sending?: Promise<SendTransferResult>
   signed?: { input: ResolveLiquidWalletAccountInput; transfer: LiquidSignedTransfer }
 }
 
+export function createLiquidKeyedSend({
+  chainGroup: { accountRuntime },
+  onLocked,
+}: {
+  chainGroup: Pick<LiquidChainGroup, 'accountRuntime'>
+  /** The session's lock (and reset) announcement. */
+  onLocked: (listener: () => void) => () => void
+}): LiquidKeyedSend {
+  // Sends by scope and idempotency key: in flight or succeeded (`sending`), and the transaction
+  // they signed, kept after a broadcast that may have reached the network.
+  const sends = new Map<string, KeyedSend>()
+
+  onLocked(() => sends.clear())
+
+  return async ({ account, scope, transfer }) => {
+    if (!transfer.idempotencyKey) throw new Error('Missing idempotency key')
+
+    const key = JSON.stringify([scope, transfer.idempotencyKey])
+    const known = sends.get(key)
+
+    if (known?.sending) return known.sending
+
+    const signed = known?.signed
+    const send: KeyedSend = { signed }
+
+    send.sending = signed
+      ? accountRuntime.rebroadcastTransfer(signed.input, signed.transfer.hex)
+      : account().then(input =>
+          accountRuntime.sendTransfer(input, transfer, signedTransfer => {
+            send.signed = { input, transfer: signedTransfer }
+          }),
+        )
+    sends.set(key, send)
+    send.sending.catch(error => {
+      // A lock since may have let another send take the key: only this send's entry changes.
+      if (sends.get(key) !== send) return
+
+      // It may have been broadcast: a retry sends the same transaction, never a second one.
+      if (send.signed && !(error instanceof TransactionRefusedError)) send.sending = undefined
+      // It was not: the same key may send anew.
+      else sends.delete(key)
+    })
+
+    return send.sending
+  }
+}
+
+/** The scope of `LiquidWallet.sendTransfer`'s keys: the selected account, whichever it is. */
+const SELECTED_ACCOUNT_SCOPE = 'selected'
+
 export type LiquidWalletDependencies = {
   accounts: LiquidAccounts
   chainGroup: LiquidChainGroup
+  keyedSend: LiquidKeyedSend
   labels: TransactionLabels
   sentTransactions: SentTransactions
-  /** The session's lock (and reset) announcement. */
-  onLocked: (listener: () => void) => () => void
 }
 
 export function createLiquidWallet({
   accounts,
   chainGroup: { accountRuntime },
+  keyedSend,
   labels,
-  onLocked,
   sentTransactions,
 }: LiquidWalletDependencies): LiquidWallet {
   const selectedInput = async () => (await accounts.selected()).input
-  // Sends by idempotency key: in flight or succeeded (`sending`), and the transaction they
-  // signed, kept after a broadcast that may have reached the network.
-  const sends = new Map<string, KeyedSend>()
-
-  onLocked(() => sends.clear())
 
   return {
     estimateMaxSend: async input => accountRuntime.estimateMaxSend(await selectedInput(), input),
@@ -110,36 +165,7 @@ export function createLiquidWallet({
 
     parseAddress: async value => accountRuntime.parseAddress(await selectedInput(), value),
 
-    async sendTransfer(input) {
-      if (!input.idempotencyKey) throw new Error('Missing idempotency key')
-
-      const { idempotencyKey } = input
-      const known = sends.get(idempotencyKey)
-
-      if (known?.sending) return known.sending
-
-      const signed = known?.signed
-      const send: KeyedSend = { signed }
-
-      send.sending = signed
-        ? accountRuntime.rebroadcastTransfer(signed.input, signed.transfer.hex)
-        : selectedInput().then(selected =>
-            accountRuntime.sendTransfer(selected, input, transfer => {
-              send.signed = { input: selected, transfer }
-            }),
-          )
-      sends.set(idempotencyKey, send)
-      send.sending.catch(error => {
-        // A lock since may have let another send take the key: only this send's entry changes.
-        if (sends.get(idempotencyKey) !== send) return
-
-        // It may have been broadcast: a retry sends the same transaction, never a second one.
-        if (send.signed && !(error instanceof TransactionRefusedError)) send.sending = undefined
-        // It was not: the same key may send anew.
-        else sends.delete(idempotencyKey)
-      })
-
-      return send.sending
-    },
+    sendTransfer: async transfer =>
+      keyedSend({ account: selectedInput, scope: SELECTED_ACCOUNT_SCOPE, transfer }),
   }
 }

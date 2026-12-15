@@ -1,93 +1,62 @@
 import type { ChainGroupLightning, LightningSetup } from '../../../lightning/contract'
 import type { LiquidNative } from '../../../ports'
-import { createLwkNetwork } from '../adapters/lwk/createLwkNetwork'
-import {
-  LIQUID_NETWORK_KINDS,
-  type LiquidChainRecord,
-  type LiquidNetworkKind,
-  parseLiquidChainRecord,
-} from '../chains/LiquidChainRecord'
+import type { TransactionLabels } from '../application/transactionLabels'
+import { parseLiquidChainRecord } from '../chains/LiquidChainRecord'
 import type { LiquidChainGroup } from '../contract'
 import type { LiquidAccounts } from '../services/accounts'
-import { WRAPPED_NATIVE_ASSET } from './assetInvoice'
-import { createLiquidLightningAccountSecret, lightningAccountInput } from './liquidLightningKeys'
+import type { LiquidKeyedSend } from '../services/wallet'
+import { createEmberNodeProvider } from './ember/createEmberNodeProvider'
+import { createEmberRegistrar } from './ember/createEmberRegistrar'
+import { liquidLightningAssetIds, liquidNativeRawAssetId } from './liquidLightningAssets'
+import {
+  createLiquidLightningAccountSecret,
+  deriveLightningNodeMnemonic,
+  lightningAccountInput,
+} from './liquidLightningKeys'
+import { LIQUID_LIGHTNING_NETWORKS, liquidLightningNetwork } from './liquidLightningNetworks'
+import { createLiquidLightningWallet } from './liquidLightningWallet'
 import { readLiquidPaymentInput } from './paymentInput'
-
-/**
- * Per Liquid network: the name a CLN node reports (`getinfo.network`), the BOLT11 prefix and
- * whether it is a test network. Prefixes from ember's dashboard (`dashboard/ui.py:82-93`).
- */
-const LIQUID_LIGHTNING_NETWORKS: Record<
-  LiquidNetworkKind,
-  { expectedNetwork: string; invoicePrefix: string; isTestNetwork: boolean }
-> = {
-  [LIQUID_NETWORK_KINDS.MAINNET]: {
-    expectedNetwork: 'liquid',
-    invoicePrefix: 'lnex',
-    isTestNetwork: false,
-  },
-  [LIQUID_NETWORK_KINDS.TESTNET]: {
-    expectedNetwork: 'liquid-testnet',
-    invoicePrefix: 'lntex',
-    isTestNetwork: true,
-  },
-  [LIQUID_NETWORK_KINDS.REGTEST]: {
-    expectedNetwork: 'liquid-regtest',
-    invoicePrefix: 'lnert',
-    isTestNetwork: true,
-  },
-}
+import { msatToBaseUnits } from './units'
 
 export type LiquidChainGroupLightningDependencies = LightningSetup & {
   accounts: Pick<LiquidAccounts, 'inputOf'>
   chainGroup: Pick<LiquidChainGroup, 'accountRuntime'>
+  /** The wallet's keyed send, shared with `LiquidWallet.sendTransfer`. */
+  keyedSend: LiquidKeyedSend
+  labels: TransactionLabels
   lwk: LiquidNative
 }
 
 /**
- * The Liquid chain group's Lightning: the chains `endpoints` names, the native asset as the
- * provider's `lbtc`, the account secrets of `accounts`, and the Send field's reading (§7.6).
+ * The Liquid chain group's Lightning on ember: each chain's service (its own settings, else
+ * `endpoints`), the policy asset as ember's `lbtc`, the account secrets of `accounts`, the
+ * account's wallet for moves to and from the node, and the Send field's reading (§7.6).
+ * `registrar` and `provider` replace ember's.
  */
 export function createLiquidChainGroupLightning({
   accounts,
-  chainGroup: { accountRuntime },
+  chainGroup,
   endpoints,
+  keyedSend,
+  labels,
   lwk,
-  provider,
-  registrar,
+  provider = createEmberNodeProvider({ native: lwk }),
+  registrar = createEmberRegistrar({
+    deriveNodeMnemonic: (accountMnemonic, derivation) =>
+      deriveLightningNodeMnemonic(lwk, accountMnemonic, derivation),
+    native: lwk,
+  }),
 }: LiquidChainGroupLightningDependencies): ChainGroupLightning {
   const accountSecret = createLiquidLightningAccountSecret({ accounts, lwk })
-  const nativeRawAssetIdOf = (chain: LiquidChainRecord): string =>
-    createLwkNetwork(lwk, chain).policyAsset().toString()
 
   return {
     accountSecret: (scope, chain) =>
       accountSecret(scope.accountGroupId, parseLiquidChainRecord(chain)),
 
-    assetIds(record) {
-      const nativeRawAssetId = nativeRawAssetIdOf(parseLiquidChainRecord(record))
+    assetIds: chain =>
+      liquidLightningAssetIds(liquidNativeRawAssetId(lwk, parseLiquidChainRecord(chain))),
 
-      return {
-        nativeRawAssetId,
-        toProvider: rawAssetId =>
-          rawAssetId === nativeRawAssetId ? WRAPPED_NATIVE_ASSET : rawAssetId,
-        toRaw: providerAssetId =>
-          providerAssetId === WRAPPED_NATIVE_ASSET
-            ? nativeRawAssetId
-            : providerAssetId.toLowerCase(),
-      }
-    },
-
-    network(record) {
-      const endpoint = endpoints[record.id]
-
-      if (!endpoint) return null
-
-      const { expectedNetwork, isTestNetwork } =
-        LIQUID_LIGHTNING_NETWORKS[parseLiquidChainRecord(record).settings.network]
-
-      return { endpoint, expectedNetwork, isTestNetwork }
-    },
+    network: chain => liquidLightningNetwork(parseLiquidChainRecord(chain), endpoints),
 
     provider,
 
@@ -97,9 +66,9 @@ export function createLiquidChainGroupLightning({
       return readLiquidPaymentInput(text, {
         decode,
         invoicePrefix: LIQUID_LIGHTNING_NETWORKS[chain.settings.network].invoicePrefix,
-        nativeRawAssetId: nativeRawAssetIdOf(chain),
+        nativeRawAssetId: liquidNativeRawAssetId(lwk, chain),
         parseAddress: async value =>
-          accountRuntime.parseAddress(
+          chainGroup.accountRuntime.parseAddress(
             lightningAccountInput(accounts, scope.accountGroupId, chain),
             value,
           ),
@@ -107,5 +76,9 @@ export function createLiquidChainGroupLightning({
     },
 
     registrar,
+
+    toBaseUnits: msatToBaseUnits,
+
+    wallet: createLiquidLightningWallet({ accounts, chainGroup, keyedSend, labels, lwk }),
   }
 }

@@ -346,21 +346,14 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
             <TextField isDisabled={isBusy} isInvalid={!!error}>
               <View className='flex-row items-center justify-between gap-2'>
                 <Label>{t('Amount')}</Label>
-                <View className='shrink flex-row items-center gap-1'>
-                  <UiText variant='caption1' className='text-muted shrink' numberOfLines={1}>
-                    {t('Balance: {{amount}}', {
-                      amount: formatAmount(asset.amountSats, asset.decimals),
-                    })}
-                  </UiText>
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    isDisabled={isBusy || (asset.isNative && recipient === '')}
-                    onPress={() => void fillMax()}
-                  >
-                    <Button.Label>{estimateMax.isPending ? t('Max…') : t('Max')}</Button.Label>
-                  </Button>
-                </View>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  isDisabled={isBusy || (asset.isNative && recipient === '')}
+                  onPress={() => void fillMax()}
+                >
+                  <Button.Label>{estimateMax.isPending ? t('Max…') : t('Max')}</Button.Label>
+                </Button>
               </View>
               <InputGroup>
                 <InputGroup.Input
@@ -381,6 +374,11 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
                   </UiText>
                 </InputGroup.Suffix>
               </InputGroup>
+              <Description numberOfLines={1}>
+                {t('Balance: {{amount}}', {
+                  amount: formatAmount(asset.amountSats, asset.decimals),
+                })}
+              </Description>
               <FieldError>{error?.message}</FieldError>
             </TextField>
           )}

@@ -1,14 +1,18 @@
 import { LIQUID_CHAIN_GROUP_ID } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Stack } from 'expo-router'
-import { Button, Spinner } from 'heroui-native'
+import { Button, ListGroup, Separator } from 'heroui-native'
 import { GlobeIcon, PlusIcon } from 'lucide-react-native'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import {
+  SettingsGroupSkeleton,
+  SettingsPageSkeleton,
+} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { useAppPaddings } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
@@ -37,9 +41,9 @@ export default function NetworkList() {
 
         if (!data && chains.isPending) {
           return (
-            <View className='bg-background flex-1 items-center justify-center'>
-              <Spinner size='lg' accessibilityLabel={t('Loading networks')} />
-            </View>
+            <SettingsPageSkeleton accessibilityLabel={t('Loading networks')}>
+              <SettingsGroupSkeleton rows={2} leading='icon' />
+            </SettingsPageSkeleton>
           )
         }
 
@@ -69,14 +73,27 @@ export default function NetworkList() {
             contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
           >
             <SettingsGroup title='Liquid'>
-              {liquidChains.map(chain => (
-                <Link
-                  key={chain.id}
-                  href={{ pathname: '/settings/networks/[chainId]', params: { chainId: chain.id } }}
-                  asChild
-                >
-                  <SettingsMenuItem icon={GlobeIcon} iconTone='accent' title={chain.name} />
-                </Link>
+              {liquidChains.map((chain, index) => (
+                <Fragment key={chain.id}>
+                  {index > 0 && <Separator />}
+                  <Link
+                    href={{
+                      pathname: '/settings/networks/[chainId]',
+                      params: { chainId: chain.id },
+                    }}
+                    asChild
+                  >
+                    <ListGroup.Item>
+                      <ListGroup.ItemPrefix>
+                        <UiLucideIcon as={GlobeIcon} size={20} className='text-accent' />
+                      </ListGroup.ItemPrefix>
+                      <ListGroup.ItemContent>
+                        <ListGroup.ItemTitle>{chain.name}</ListGroup.ItemTitle>
+                      </ListGroup.ItemContent>
+                      <ListGroup.ItemSuffix />
+                    </ListGroup.Item>
+                  </Link>
+                </Fragment>
               ))}
             </SettingsGroup>
           </ScrollView>

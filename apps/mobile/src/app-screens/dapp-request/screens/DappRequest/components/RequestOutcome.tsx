@@ -6,7 +6,7 @@ import {
 } from '@repo/wallet-core'
 import * as Clipboard from 'expo-clipboard'
 import { openBrowserAsync } from 'expo-web-browser'
-import { Button, ListGroup } from 'heroui-native'
+import { Alert, Button, ListGroup } from 'heroui-native'
 import { CopyIcon, ExternalLinkIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
@@ -18,7 +18,7 @@ import { walletCore } from '@/core/wallet'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 
 import { ConfirmationLayout } from './ConfirmationLayout'
-import { ConfirmationNote, ConfirmationSection } from './ConfirmationParts'
+import { ConfirmationNote, ConfirmationRow, ConfirmationSection } from './ConfirmationParts'
 import { useKnownAsset } from './use-known-asset'
 
 const log = logger.child({ module: 'dapp-request' })
@@ -106,7 +106,9 @@ function TransactionReceipt({
         })}
       />
 
-      <ConfirmationSection title={t('Network fee')} aside={receipt.fee} />
+      <ListGroup>
+        <ConfirmationRow label={t('Network fee')} value={receipt.fee} />
+      </ListGroup>
 
       {txid === undefined && (
         <ConfirmationNote tone='info'>
@@ -163,12 +165,18 @@ function ConfirmationFailure({
     <ConfirmationLayout
       requester={requester}
       title={t('The request failed')}
-      statement={message}
       footer={
         <Button variant='secondary' onPress={onClose}>
           <Button.Label>{t('Close')}</Button.Label>
         </Button>
       }
-    />
+    >
+      <Alert status='danger'>
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Description>{message}</Alert.Description>
+        </Alert.Content>
+      </Alert>
+    </ConfirmationLayout>
   )
 }

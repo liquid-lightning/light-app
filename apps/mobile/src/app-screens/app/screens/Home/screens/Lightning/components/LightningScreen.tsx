@@ -1,5 +1,5 @@
 import { Redirect, Stack } from 'expo-router'
-import { Alert, Button, Spinner, Surface } from 'heroui-native'
+import { Alert, Button, Spinner } from 'heroui-native'
 import { type PropsWithChildren, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -86,13 +86,7 @@ function NodeGate({ requiresTestNetwork = false, children }: GateProps) {
             />
           )
         }
-        if (node.status) {
-          return (
-            <View className='items-center'>
-              <LightningNodeWait status={node.status} />
-            </View>
-          )
-        }
+        if (node.status) return <LightningNodeWait status={node.status} />
 
         return <Spinner size='lg' className='self-center' />
       })()}
@@ -129,13 +123,7 @@ function NodeBanner({ node }: { node: LightningNodeStatus }) {
             </Alert>
           )
         }
-        if (node.status) {
-          return (
-            <Surface className='p-3'>
-              <LightningNodeWait status={node.status} />
-            </Surface>
-          )
-        }
+        if (node.status) return <LightningNodeWait status={node.status} />
 
         return null
       })()}

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Redirect } from 'expo-router'
-import { Button } from 'heroui-native'
+import { Button, SkeletonGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { AddressPanel } from '@/app-screens/app/screens/Home/components/AddressPanel'
@@ -13,6 +14,8 @@ import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightnin
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonButton,
+  SkeletonLine,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 
@@ -24,8 +27,25 @@ export default function NodeReceive() {
 
   return (
     <LightningScreen title={t('Receive on the node')}>
-      <NodeAssetsLoader>{assets => <NodeReceiveAsset assets={assets} />}</NodeAssetsLoader>
+      <NodeAssetsLoader skeleton={<AddressSkeleton />}>
+        {assets => <NodeReceiveAsset assets={assets} />}
+      </NodeAssetsLoader>
     </LightningScreen>
+  )
+}
+
+/** An `AddressPanel` while its address loads: its label, QR code, text and two actions. */
+function AddressSkeleton() {
+  return (
+    <View className='gap-4'>
+      <SkeletonLine className='w-1/2' />
+      <SkeletonGroup.Item className='size-[252px] self-center rounded-xl' />
+      <SkeletonLine className='w-3/4 self-center' />
+      <View className='flex-row gap-3'>
+        <SkeletonButton className='flex-1' />
+        <SkeletonButton className='flex-1' />
+      </View>
+    </View>
   )
 }
 
@@ -78,7 +98,11 @@ function NodeReceiveView({ asset, native }: ViewProps) {
           )
         }
         if (address.data === undefined || address.isFetching) {
-          return <RegionLoading label={t('Generating address…')} />
+          return (
+            <RegionLoading label={t('Generating address…')}>
+              <AddressSkeleton />
+            </RegionLoading>
+          )
         }
 
         return (

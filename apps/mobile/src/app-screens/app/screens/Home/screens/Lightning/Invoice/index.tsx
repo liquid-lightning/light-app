@@ -1,7 +1,7 @@
 import type { LightningInvoice } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Stack, useLocalSearchParams } from 'expo-router'
-import { ListGroup } from 'heroui-native'
+import { ListGroup, SkeletonGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -21,6 +21,7 @@ import {
   useMsatFormat,
 } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
 import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
+import { SkeletonList } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { UiText } from '@/ui/UiText'
 
 /**
@@ -44,12 +45,24 @@ export default function LightningInvoicePage() {
           <RecordFallback
             error={invoice.error}
             loadingLabel={t('Loading the invoice')}
+            skeleton={<InvoiceSkeleton />}
             failedTitle={t("Couldn't load the invoice")}
             notFoundDescription={t("Your node doesn't know this invoice.")}
             onRetry={() => void invoice.refetch()}
           />
         )
       })()}
+    </>
+  )
+}
+
+/** The invoice's page while it loads: its headline, its details and its payment hash. */
+function InvoiceSkeleton() {
+  return (
+    <>
+      <SkeletonGroup.Item className='h-8 w-40 self-center rounded-lg' />
+      <SkeletonList rows={6} />
+      <SkeletonList rows={1} hasDescription suffixLines={0} />
     </>
   )
 }

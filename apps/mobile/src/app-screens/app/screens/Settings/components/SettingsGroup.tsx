@@ -1,3 +1,4 @@
+import { Description, ListGroup } from 'heroui-native'
 import { ReactNode } from 'react'
 import { View } from 'react-native'
 
@@ -7,10 +8,14 @@ type SettingsGroupProps = {
   title: string
   /** Shown beside the title, such as the group's "Add" action. */
   action?: ReactNode
+  /** Helper text between the title and the rows. */
+  description?: string
+  /** `ListGroup` rows, separated by `Separator`s. */
   children: ReactNode
 }
 
-export function SettingsGroup({ title, action, children }: SettingsGroupProps) {
+/** A titled list of settings rows. */
+export function SettingsGroup({ title, action, description, children }: SettingsGroupProps) {
   return (
     <View className='mb-6'>
       <View className='mb-3 flex-row items-center justify-between gap-3'>
@@ -19,7 +24,8 @@ export function SettingsGroup({ title, action, children }: SettingsGroupProps) {
         </UiText>
         {action}
       </View>
-      <View className='bg-surface/80 overflow-hidden rounded-2xl'>{children}</View>
+      {description !== undefined && <Description className='mb-3'>{description}</Description>}
+      <ListGroup>{children}</ListGroup>
     </View>
   )
 }

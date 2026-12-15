@@ -1,12 +1,9 @@
-import { Alert, ListGroup } from 'heroui-native'
-import { ChevronDownIcon } from 'lucide-react-native'
-import { type ComponentProps, type ReactNode, useState } from 'react'
+import { Accordion, Alert, Chip, ListGroup } from 'heroui-native'
+import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { cn } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
-import { UiCollapsible, UiCollapsibleContent, UiCollapsibleTrigger } from '@/ui/UiCollapsible'
 import { UiText } from '@/ui/UiText'
 
 /** A titled group of a request's facts; its rows sit in one list card. */
@@ -71,16 +68,11 @@ export function ConfirmationDetails({
   children: ReactNode
 }) {
   const { t } = useTranslation()
-  const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <UiCollapsible open={isOpen} onOpenChange={setIsOpen} className='gap-3'>
-      <UiCollapsibleTrigger asChild>
-        <Pressable
-          className='flex-row items-center gap-2 px-1 py-0.5'
-          accessibilityRole='button'
-          accessibilityState={{ expanded: isOpen }}
-        >
+    <Accordion selectionMode='single' defaultValue='details'>
+      <Accordion.Item value='details'>
+        <Accordion.Trigger className='gap-2 px-1'>
           <UiText variant='label-medium' className='text-muted flex-1 uppercase'>
             {t('Details')}
           </UiText>
@@ -89,15 +81,11 @@ export function ConfirmationDetails({
               {summary}
             </UiText>
           )}
-          <UiLucideIcon
-            as={ChevronDownIcon}
-            size={14}
-            className={cn('text-muted', isOpen && 'rotate-180')}
-          />
-        </Pressable>
-      </UiCollapsibleTrigger>
-      <UiCollapsibleContent className='gap-3'>{children}</UiCollapsibleContent>
-    </UiCollapsible>
+          <Accordion.Indicator />
+        </Accordion.Trigger>
+        <Accordion.Content className='gap-3'>{children}</Accordion.Content>
+      </Accordion.Item>
+    </Accordion>
   )
 }
 
@@ -124,13 +112,13 @@ export function ConfirmationNote({
   )
 }
 
-/** Marks text the dapp wrote, as opposed to what the wallet worked out itself. */
-export function DappProvided({ children }: { children?: ReactNode }) {
+/** Marks what the dapp supplied, as opposed to what the wallet worked out itself. */
+export function DappProvided({ children, className }: { children?: string; className?: string }) {
   const { t } = useTranslation()
 
   return (
-    <UiText variant='body-small' className='text-accent'>
+    <Chip size='sm' variant='soft' color='accent' className={className}>
       {children ?? t('Provided by the dapp')}
-    </UiText>
+    </Chip>
   )
 }

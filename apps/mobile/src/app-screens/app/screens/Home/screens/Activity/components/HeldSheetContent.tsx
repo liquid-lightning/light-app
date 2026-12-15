@@ -1,6 +1,6 @@
 import { type HeldTransaction, hostOf } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
-import { Chip } from 'heroui-native'
+import { Alert, Chip } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -16,7 +16,6 @@ import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-act
 import { emitter } from '@/core'
 import { formatDateDiff } from '@/helpers/formatters'
 import UiButtonPending from '@/ui/UiButton/pending'
-import { UiText } from '@/ui/UiText'
 
 type Props = {
   held: HeldTransaction
@@ -89,11 +88,16 @@ export function HeldSheetContent({ held, onReleased }: Props) {
       }
     >
       <View className='gap-3'>
-        <UiText variant='caption1' className='text-muted'>
-          {t(
-            'These coins stay locked until the transaction reaches the chain. Release them only if the dapp will not send the transaction.',
-          )}
-        </UiText>
+        <Alert status='warning'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>
+              {t(
+                'These coins stay locked until the transaction reaches the chain. Release them only if the dapp will not send the transaction.',
+              )}
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
         <UiButtonPending
           variant='outline'
           isPending={release.isPending}

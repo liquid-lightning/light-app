@@ -1,4 +1,4 @@
-import { Button } from 'heroui-native'
+import { Button, Surface } from 'heroui-native'
 import { RotateCcwIcon, ShieldOffIcon, TimerIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -44,7 +44,7 @@ export function LockoutStep({ lockDeadline, isPermanentlyLocked, onLockExpired, 
         </UiText>
 
         {!isPermanentlyLocked && lockDeadline !== null && (
-          <View className='bg-surface mt-8 items-center rounded-2xl px-8 py-5'>
+          <Surface className='mt-8 items-center px-8 py-5'>
             <UiText variant='caption2' className='text-muted mb-1'>
               {t('Try again in')}
             </UiText>
@@ -55,7 +55,7 @@ export function LockoutStep({ lockDeadline, isPermanentlyLocked, onLockExpired, 
                 </UiText>
               )}
             </LockoutCountdown>
-          </View>
+          </Surface>
         )}
       </View>
 

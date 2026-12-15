@@ -1,13 +1,11 @@
-import { Button } from 'heroui-native'
-import { AlertTriangleIcon } from 'lucide-react-native'
+import { Alert, Button, PressableFeedback } from 'heroui-native'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { logger } from '@/core/logging'
 import { BiometricAuthResults } from '@/store/modules/local-auth'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiIconBadge } from '@/ui/UiIconBadge'
 import { UiText } from '@/ui/UiText'
 
@@ -73,14 +71,14 @@ export function BiometricStep({
   return (
     <>
       <View className='my-auto items-center py-6'>
-        <Pressable
+        <PressableFeedback
           onPress={() => void prompt()}
           accessibilityRole='button'
           accessibilityLabel={hintOf(label)}
-          className='mb-6'
+          className='mb-6 rounded-3xl'
         >
           <UiIconBadge icon={Icon} tone='accent' size={56} />
-        </Pressable>
+        </PressableFeedback>
 
         <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
           {title}
@@ -91,12 +89,12 @@ export function BiometricStep({
         </UiText>
 
         {outcome === BiometricAuthResults.Failed && (
-          <View className='mt-6 flex-row items-center gap-2'>
-            <UiLucideIcon as={AlertTriangleIcon} className='text-danger' size={18} />
-            <UiText variant='body-small' className='text-danger'>
-              {t('Authentication failed. Try again.')}
-            </UiText>
-          </View>
+          <Alert status='danger' className='mt-6 self-stretch'>
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{t('Authentication failed. Try again.')}</Alert.Title>
+            </Alert.Content>
+          </Alert>
         )}
       </View>
 

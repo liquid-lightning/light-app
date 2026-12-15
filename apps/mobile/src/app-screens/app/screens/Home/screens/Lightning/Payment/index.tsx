@@ -1,7 +1,7 @@
 import { isLightningError, type LightningPaymentDetail, type PayInput } from '@repo/wallet-core'
 import { useMutationState, useQuery } from '@tanstack/react-query'
 import { Stack, useLocalSearchParams } from 'expo-router'
-import { ListGroup, Spinner } from 'heroui-native'
+import { Alert, ListGroup, SkeletonGroup, Spinner } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -23,6 +23,7 @@ import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { UiText } from '@/ui/UiText'
@@ -64,7 +65,9 @@ export default function LightningPayment() {
         if (isSettling || (pay?.status === 'pending' && (payment.isPending || isUnrecorded))) {
           return (
             <PageFrame>
-              <RegionLoading label={t('Routing…')} />
+              <RegionLoading label={t('Routing…')}>
+                <PaymentSkeleton />
+              </RegionLoading>
             </PageFrame>
           )
         }
@@ -84,12 +87,25 @@ export default function LightningPayment() {
           <RecordFallback
             error={payment.error}
             loadingLabel={t('Loading the payment')}
+            skeleton={<PaymentSkeleton />}
             failedTitle={t("Couldn't load the payment")}
             notFoundDescription={t("Your node doesn't know this payment.")}
             onRetry={() => void payment.refetch()}
           />
         )
       })()}
+    </>
+  )
+}
+
+/** The payment's page while it loads: its headline, its details and its identifiers. */
+function PaymentSkeleton() {
+  return (
+    <>
+      <SkeletonGroup.Item className='h-8 w-40 self-center rounded-lg' />
+      <SkeletonList rows={6} />
+      <SkeletonList rows={1} hasDescription suffixLines={0} />
+      <SkeletonList rows={1} hasDescription suffixLines={0} />
     </>
   )
 }
@@ -133,14 +149,24 @@ function PaymentView({ payment, refetch }: ViewProps) {
         <UiText variant='headline-small' className='text-center' numberOfLines={1}>
           {headline}
         </UiText>
-        {isPending && (
+        {/* With the amount as the headline, the routing state shows here. */}
+        {payment.routing && asset && payment.amount !== null && (
           <UiText variant='body-small' className='text-muted text-center'>
-            {/* With the amount as the headline, the routing state shows here. */}
-            {payment.routing && asset && payment.amount !== null && `${t('Routing…')} `}
-            {t('Payment runs in the background — keep using the app while it routes.')}
+            {t('Routing…')}
           </UiText>
         )}
       </View>
+
+      {isPending && (
+        <Alert status='warning'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              {t('Payment runs in the background — keep using the app while it routes.')}
+            </Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
 
       <ListGroup>
         <SheetDetailRow label={t('Status')}>

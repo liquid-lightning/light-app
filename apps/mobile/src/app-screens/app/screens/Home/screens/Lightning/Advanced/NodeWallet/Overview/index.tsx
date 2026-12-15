@@ -11,6 +11,8 @@ import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightnin
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonButton,
+  SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiText } from '@/ui/UiText'
@@ -54,7 +56,20 @@ function NodeWalletView() {
             )
           }
 
-          return <RegionLoading label={t('Loading the node wallet')} />
+          return (
+            <RegionLoading label={t('Loading the node wallet')}>
+              {/* The native asset and one issued asset, each with its two actions. */}
+              {[0, 1].map(index => (
+                <View key={index} className='gap-3'>
+                  <SkeletonList rows={1} hasPrefix hasDescription />
+                  <View className='flex-row gap-3'>
+                    <SkeletonButton className='flex-1' />
+                    <SkeletonButton className='flex-1' />
+                  </View>
+                </View>
+              ))}
+            </RegionLoading>
+          )
         }
 
         // The native asset first, then the assets in the provider's order.

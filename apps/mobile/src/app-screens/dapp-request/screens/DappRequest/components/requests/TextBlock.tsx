@@ -32,7 +32,7 @@ export function TextBlock({ title, isByDapp = false, children }: Props) {
           </ListGroup.ItemContent>
         </ListGroup.Item>
       </ConfirmationSection>
-      {isByDapp && <DappProvided />}
+      {isByDapp && <DappProvided className='self-start' />}
     </View>
   )
 }

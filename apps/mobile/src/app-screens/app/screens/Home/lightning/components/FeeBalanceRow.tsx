@@ -1,10 +1,9 @@
 import { Link } from 'expo-router'
-import { Button, ListGroup } from 'heroui-native'
+import { Alert, Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
-import { UiText } from '@/ui/UiText'
 
 import { type FeeBalancePurpose, useFeeBalance } from '../hooks/use-fee-balance'
 import { useMsatFormat } from '../hooks/use-msat-format'
@@ -29,7 +28,7 @@ export function FeeBalanceRow({ purpose = 'send', showsTopUp = true }: Props) {
   if (!native) return null
 
   return (
-    <View className='gap-1'>
+    <View className='gap-3'>
       <ListGroup>
         <ListGroup.Item>
           <ListGroup.ItemContent>
@@ -50,9 +49,12 @@ export function FeeBalanceRow({ purpose = 'send', showsTopUp = true }: Props) {
         </ListGroup.Item>
       </ListGroup>
       {isShort && shortReason !== null && (
-        <UiText variant='caption2' className='text-warning px-1'>
-          {shortReason}
-        </UiText>
+        <Alert status='warning'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{shortReason}</Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
     </View>
   )

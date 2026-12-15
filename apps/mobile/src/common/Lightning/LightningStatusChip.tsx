@@ -5,18 +5,16 @@ import { useTranslation } from 'react-i18next'
 
 type Props = {
   status: LightningStatus
-  /** Runs the active status again; offered on `Offline`, as light-app's tap to reconnect. */
-  onReconnect: () => void
 }
 
 type ChipColor = NonNullable<ComponentProps<typeof Chip>['color']>
 
 /**
  * The node's state as light-app's header chip shows it (`MainTab.kt:236-252`):
- * running, connecting, setting up, waking, idle, or offline with a tap to
- * reconnect. Nothing while Lightning is off.
+ * running, connecting, setting up, waking, idle, or offline. Status only: the
+ * caller offers Reconnect as its own action. Nothing while Lightning is off.
  */
-export function LightningStatusChip({ status, onReconnect }: Props) {
+export function LightningStatusChip({ status }: Props) {
   const { t } = useTranslation()
 
   if (status.state === 'off') return null
@@ -32,21 +30,6 @@ export function LightningStatusChip({ status, onReconnect }: Props) {
   const { label, color } = chips[status.state]
   const isComingUp =
     status.state === 'connecting' || status.state === 'starting' || status.state === 'waking'
-
-  if (status.state === 'failed') {
-    return (
-      <Chip
-        size='sm'
-        variant='soft'
-        color={color}
-        accessibilityRole='button'
-        accessibilityHint={t('Tap to reconnect')}
-        onPress={onReconnect}
-      >
-        {label}
-      </Chip>
-    )
-  }
 
   return (
     <Chip size='sm' variant='soft' color={color}>

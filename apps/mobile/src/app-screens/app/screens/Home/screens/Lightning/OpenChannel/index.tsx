@@ -8,6 +8,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import {
+  Alert,
   Button,
   Card,
   ControlField,
@@ -16,6 +17,7 @@ import {
   Input,
   Label,
   ListGroup,
+  SkeletonGroup,
   TextField,
 } from 'heroui-native'
 import { useMemo, useState } from 'react'
@@ -52,9 +54,11 @@ import {
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonButton,
+  SkeletonField,
+  SkeletonParagraph,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
-import { UiText } from '@/ui/UiText'
 
 /** The channel the form describes, without its fee rate and key (the review picks those). */
 type ChannelMove = Pick<OpenChannelInput, 'rawAssetId' | 'amount' | 'announce' | 'minConf'>
@@ -108,7 +112,19 @@ function OpenChannelPage() {
             )
           }
 
-          return <RegionLoading label={t('Loading the node wallet')} />
+          return (
+            <RegionLoading label={t('Loading the node wallet')}>
+              <SkeletonField />
+              <Card>
+                <Card.Body className='gap-1'>
+                  <SkeletonParagraph lines={4} />
+                </Card.Body>
+              </Card>
+              <SkeletonField />
+              <SkeletonField />
+              <SkeletonButton />
+            </RegionLoading>
+          )
         })()}
       </PageFrame>
     )
@@ -274,47 +290,66 @@ function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
         )}
       />
 
-      <Card>
-        <Card.Body className='gap-1'>
-          <UiText variant='title-small'>{t('Peer: swap service')}</UiText>
-          {(() => {
-            if (swapService.isPending) {
-              return (
-                <UiText variant='body-small' className='text-muted'>
-                  {t('Loading swap service…')}
-                </UiText>
-              )
-            }
-            if (swapService.isError) {
-              return (
-                <View className='gap-2'>
-                  <UiText variant='body-small' className='text-danger'>
-                    {t("Couldn't read the swap service. Try again.")}
-                  </UiText>
-                  <Button size='sm' variant='secondary' onPress={() => void swapService.refetch()}>
-                    {t('Try again')}
-                  </Button>
-                </View>
-              )
-            }
-            if (swapService.data === null) {
-              return (
-                <UiText variant='body-small' className='text-danger'>
+      {(() => {
+        if (swapService.isError) {
+          return (
+            <Alert status='danger'>
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>{t('Peer: swap service')}</Alert.Title>
+                <Alert.Description>
+                  {t("Couldn't read the swap service. Try again.")}
+                </Alert.Description>
+              </Alert.Content>
+              <Button size='sm' variant='secondary' onPress={() => void swapService.refetch()}>
+                {t('Try again')}
+              </Button>
+            </Alert>
+          )
+        }
+        if (swapService.data === null) {
+          return (
+            <Alert status='danger'>
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>{t('Peer: swap service')}</Alert.Title>
+                <Alert.Description>
                   {t("The swap service isn't set up on the server, so a channel can't be opened.")}
-                </UiText>
-              )
-            }
+                </Alert.Description>
+              </Alert.Content>
+            </Alert>
+          )
+        }
 
-            return (
-              <UiText variant='body-small' className='text-muted'>
-                {t(
-                  'A channel can only be opened with the swap service. It puts in as much as you do, so the channel holds twice your amount and you can receive right away.',
-                )}
-              </UiText>
-            )
-          })()}
-        </Card.Body>
-      </Card>
+        return (
+          <Card>
+            <Card.Body className='gap-1'>
+              <Card.Title>{t('Peer: swap service')}</Card.Title>
+              {swapService.isPending && (
+                <View
+                  accessible
+                  accessibilityRole='progressbar'
+                  accessibilityLabel={t('Loading swap service…')}
+                >
+                  <SkeletonGroup isLoading className='gap-2 py-1'>
+                    <SkeletonGroup.Item className='h-3 rounded-md' />
+                    <SkeletonGroup.Item className='h-3 rounded-md' />
+                    <SkeletonGroup.Item className='h-3 rounded-md' />
+                    <SkeletonGroup.Item className='h-3 w-2/3 rounded-md' />
+                  </SkeletonGroup>
+                </View>
+              )}
+              {!swapService.isPending && (
+                <Card.Description>
+                  {t(
+                    'A channel can only be opened with the swap service. It puts in as much as you do, so the channel holds twice your amount and you can receive right away.',
+                  )}
+                </Card.Description>
+              )}
+            </Card.Body>
+          </Card>
+        )
+      })()}
 
       <Controller
         control={control}

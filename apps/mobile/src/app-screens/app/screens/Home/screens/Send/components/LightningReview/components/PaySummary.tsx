@@ -1,6 +1,6 @@
 import type { Msat, PaymentQuote } from '@repo/wallet-core'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { ListGroup } from 'heroui-native'
+import { Alert, ListGroup, Skeleton } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -92,6 +92,17 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
             )
           }
 
+          if (quote?.isPending) {
+            return (
+              <SheetDetailRow label={t('You pay')}>
+                <Skeleton
+                  className='h-4 w-24 rounded-md'
+                  accessibilityLabel={t('Getting price…')}
+                />
+              </SheetDetailRow>
+            )
+          }
+
           return null
         })()}
       </ListGroup>
@@ -128,21 +139,20 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
           )
         }
 
-        if (quote?.isPending) {
-          return (
-            <UiText variant='body-small' className='text-muted'>
-              {t('Getting price…')}
-            </UiText>
-          )
-        }
+        if (quote?.isPending) return null
 
         return (
-          <UiText variant='body-small' className='text-danger'>
-            {t('No price to pay {{symbol}} with {{other}}.', {
-              symbol: requestAsset.symbol,
-              other: payWith.asset.symbol,
-            })}
-          </UiText>
+          <Alert status='danger'>
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>
+                {t('No price to pay {{symbol}} with {{other}}.', {
+                  symbol: requestAsset.symbol,
+                  other: payWith.asset.symbol,
+                })}
+              </Alert.Title>
+            </Alert.Content>
+          </Alert>
         )
       })()}
     </View>

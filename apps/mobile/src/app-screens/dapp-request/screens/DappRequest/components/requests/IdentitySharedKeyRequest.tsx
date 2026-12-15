@@ -42,7 +42,9 @@ export function IdentitySharedKeyRequest({ id, request, data }: Props) {
           </ListGroup.ItemPrefix>
           <ListGroup.ItemContent className='gap-0.5'>
             <Fingerprint value={data.theirPublicKeyFingerprint} />
-            <DappProvided>{t('Public key fingerprint, provided by the dapp')}</DappProvided>
+            <DappProvided className='self-start'>
+              {t('Public key fingerprint, provided by the dapp')}
+            </DappProvided>
           </ListGroup.ItemContent>
         </ListGroup.Item>
       </ConfirmationSection>

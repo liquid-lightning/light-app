@@ -14,6 +14,9 @@ import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/com
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonButton,
+  SkeletonField,
+  SkeletonParagraph,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 
 import { type TopUpAsset, type TopUpDraft, TopUpForm } from './components/TopUpForm'
@@ -64,7 +67,14 @@ function TopUpPage() {
           }
 
           // The wallet's balances come with its first sync.
-          return <RegionLoading label={t('Loading the wallet')} />
+          return (
+            <RegionLoading label={t('Loading the wallet')}>
+              <SkeletonParagraph lines={2} />
+              <SkeletonField />
+              <SkeletonField />
+              <SkeletonButton />
+            </RegionLoading>
+          )
         })()}
       </PageFrame>
     )

@@ -3,6 +3,7 @@ import {
   SignatureScope,
   type SignPsetConfirmationData,
 } from '@repo/wallet-core'
+import { ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -10,7 +11,7 @@ import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest
 import {
   ConfirmationDetails,
   ConfirmationNote,
-  ConfirmationSection,
+  ConfirmationRow,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
 import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/components/use-known-asset'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/components/use-respond'
@@ -112,10 +113,9 @@ export function SignPsetRequest({ id, request, data }: Props) {
       <AssetBalanceChanges changes={changes} />
 
       <View className='gap-2'>
-        <ConfirmationSection
-          title={t('Network fee')}
-          aside={<UiText variant='body-medium'>{fee}</UiText>}
-        />
+        <ListGroup>
+          <ConfirmationRow label={t('Network fee')} value={fee} />
+        </ListGroup>
         <UiText variant='body-medium' className='text-muted'>
           {t('The fee is set by the dapp and is fixed.')}
         </UiText>

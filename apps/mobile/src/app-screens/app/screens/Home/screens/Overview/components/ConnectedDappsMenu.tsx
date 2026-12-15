@@ -1,4 +1,4 @@
-import { Button, Chip, Menu } from 'heroui-native'
+import { Button, Chip, ListGroup, Popover, ScrollShadow, useThemeColor } from 'heroui-native'
 import { PlugIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,10 +15,12 @@ export function ConnectedDappsMenu() {
   const { dapps } = useConnectedDapps(scope.accountGroupId)
   const count = dapps?.length ?? 0
   const [isOpen, setIsOpen] = useState(false)
+  // The shadow fades into the popover's own background, not the page's.
+  const overlayColor = useThemeColor('overlay')
 
   return (
-    <Menu isOpen={isOpen} onOpenChange={setIsOpen}>
-      <Menu.Trigger asChild>
+    <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
+      <Popover.Trigger asChild>
         <Button
           variant='ghost'
           size='sm'
@@ -33,19 +35,25 @@ export function ConnectedDappsMenu() {
             </Chip>
           )}
         </Button>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Overlay />
-        <Menu.Content presentation='popover' className='w-80'>
-          <Menu.Label>{t('Connected dapps')}</Menu.Label>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Overlay />
+        <Popover.Content presentation='popover' width={320} className='gap-2'>
+          <Popover.Title>{t('Connected dapps')}</Popover.Title>
           <ConnectedDappsList
             accountGroupId={scope.accountGroupId}
             onOpenDapp={() => setIsOpen(false)}
             renderState={state => <View className='min-h-48'>{state}</View>}
-            renderRows={rows => <ScrollView className='max-h-80'>{rows}</ScrollView>}
+            renderRows={rows => (
+              <ScrollShadow color={overlayColor}>
+                <ScrollView className='max-h-80'>
+                  <ListGroup variant='transparent'>{rows}</ListGroup>
+                </ScrollView>
+              </ScrollShadow>
+            )}
           />
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover>
   )
 }

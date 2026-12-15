@@ -1,11 +1,11 @@
 import type { ActivityEntry } from '@repo/wallet-core'
 import { FlashList } from '@shopify/flash-list'
-import { BottomSheet, type BottomSheetRef, Button, Spinner } from 'heroui-native'
-import { ZapOffIcon } from 'lucide-react-native'
+import { Alert, BottomSheet, type BottomSheetRef, Button, Spinner } from 'heroui-native'
 import { type ReactElement, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { ActivityRowsSkeleton } from '@/app-screens/app/screens/Home/components/ActivityRowsSkeleton'
 import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
@@ -16,7 +16,6 @@ import {
 } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { useAppPaddings } from '@/theme/utils'
-import { UiAlert, UiAlertDescription, UiAlertTitle } from '@/ui/UiAlert'
 import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 import { UiText } from '@/ui/UiText'
 
@@ -69,20 +68,18 @@ export function ActivityList({ rawAssetId, emptyDescription, leadingPending = []
       type: 'element',
       key: 'lightning-failure',
       element: (
-        <UiAlert icon={ZapOffIcon} variant='destructive' className='mt-4'>
-          <UiAlertTitle>{t("Couldn't load Lightning activity")}</UiAlertTitle>
-          <UiAlertDescription>
-            {lightningErrorMessage.ofError(lightningFailure.error, t('Try again in a moment.'))}
-          </UiAlertDescription>
-          <Button
-            size='sm'
-            variant='secondary'
-            className='mb-2 self-start'
-            onPress={lightningFailure.retry}
-          >
+        <Alert status='danger' className='mt-4'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("Couldn't load Lightning activity")}</Alert.Title>
+            <Alert.Description>
+              {lightningErrorMessage.ofError(lightningFailure.error, t('Try again in a moment.'))}
+            </Alert.Description>
+          </Alert.Content>
+          <Button size='sm' variant='secondary' onPress={lightningFailure.retry}>
             {t('Try again')}
           </Button>
-        </UiAlert>
+        </Alert>
       ),
     })
   }
@@ -111,11 +108,7 @@ export function ActivityList({ rawAssetId, emptyDescription, leadingPending = []
 
   const status = (() => {
     if (history.isPending) {
-      return (
-        <View className='items-center py-10'>
-          <Spinner accessibilityLabel={t('Loading activity')} />
-        </View>
-      )
+      return <ActivityRowsSkeleton rows={8} accessibilityLabel={t('Loading activity')} />
     }
 
     if (history.data === undefined && history.isError) {

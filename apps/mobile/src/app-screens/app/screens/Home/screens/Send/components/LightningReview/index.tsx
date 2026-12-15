@@ -18,12 +18,14 @@ import {
   FieldError,
   InputGroup,
   Label,
+  ListGroup,
   Radio,
   RadioGroup,
-  Spinner,
+  Separator,
+  SkeletonGroup,
   TextField,
 } from 'heroui-native'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -95,13 +97,7 @@ export function LightningReview({ request, onBack, onPaid }: Props) {
   }
 
   // Only the node's asset list can still name the request's asset.
-  if (assets.providerAssets.isPending) {
-    return (
-      <View className='bg-background flex-1 items-center justify-center'>
-        <Spinner size='lg' accessibilityLabel={t('Loading')} />
-      </View>
-    )
-  }
+  if (assets.providerAssets.isPending) return <LoadingReview />
 
   return (
     <PageFrame
@@ -128,6 +124,40 @@ export function LightningReview({ request, onBack, onPaid }: Props) {
           </Alert.Title>
         </Alert.Content>
       </Alert>
+    </PageFrame>
+  )
+}
+
+// How many rows the loading request preview shows: a BOLT11 invoice's.
+const PREVIEW_SKELETON_ROWS = 4
+
+/** The review still loading, shaped like it: the heading, the request preview, Back and Pay. */
+function LoadingReview() {
+  const { t } = useTranslation()
+
+  return (
+    <PageFrame>
+      <SkeletonGroup className='gap-6' accessibilityLabel={t('Loading')}>
+        <View className='gap-1'>
+          <SkeletonGroup.Item className='h-5 w-1/2 rounded-md' />
+          <SkeletonGroup.Item className='h-8 w-2/3 rounded-md' />
+        </View>
+        <ListGroup>
+          {Array.from({ length: PREVIEW_SKELETON_ROWS }, (_, index) => (
+            <Fragment key={index}>
+              {index > 0 && <Separator />}
+              <View className='flex-row items-center justify-between gap-3 p-4'>
+                <SkeletonGroup.Item className='h-4 w-20 rounded-md' />
+                <SkeletonGroup.Item className='h-4 w-28 rounded-md' />
+              </View>
+            </Fragment>
+          ))}
+        </ListGroup>
+        <View className='flex-row gap-3'>
+          <SkeletonGroup.Item className='h-12 flex-1 rounded-full' />
+          <SkeletonGroup.Item className='h-12 flex-1 rounded-full' />
+        </View>
+      </SkeletonGroup>
     </PageFrame>
   )
 }
@@ -397,7 +427,7 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
           name='payWith'
           render={({ field: { value, onChange } }) => (
             <View className='gap-2'>
-              <UiText variant='title-small'>{t('Pay with')}</UiText>
+              <Label>{t('Pay with')}</Label>
               <RadioGroup
                 accessibilityLabel={t('Pay with')}
                 value={value}

@@ -1,14 +1,12 @@
 import type { LightningScope } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
-import { Button } from 'heroui-native'
+import { Alert, Button, ListGroup } from 'heroui-native'
 import { RefreshCwIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
 import { lightningMutations } from '@/api/modules/lightning'
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
-import { DangerConfirmDialog } from '@/app-screens/app/screens/Settings/components/DangerConfirmDialog'
+import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
 import { LightningCustodyLabel } from '@/common/Lightning/LightningCustodyLabel'
@@ -17,7 +15,7 @@ import { LightningStatusChip } from '@/common/Lightning/LightningStatusChip'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { useLightningNodeStatus } from '@/common/Lightning/use-lightning-node-status'
 import { emitter } from '@/core'
-import { UiText } from '@/ui/UiText'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 
 type Props = {
   scope: LightningScope
@@ -25,8 +23,9 @@ type Props = {
 
 /**
  * The enabled node's status, read actively (this page is where the user looks
- * at the node), and light-app's offline tap to reconnect. A node the service
- * lost (`failed: node-failed`) offers "Delete and create a new node" (plan §5.3).
+ * at the node), and light-app's reconnect while it is offline. A node the
+ * service lost (`failed: node-failed`) offers "Delete and create a new node"
+ * (plan §5.3).
  */
 export function NodeStatus({ scope }: Props) {
   const { t } = useTranslation()
@@ -56,44 +55,58 @@ export function NodeStatus({ scope }: Props) {
   return (
     <>
       <SettingsGroup title={t('Status')}>
-        <View className='bg-surface gap-3 rounded-2xl p-4'>
-          <View className='flex-row items-center justify-between gap-3'>
-            <UiText variant='title-small'>{t('Lightning node')}</UiText>
-            {status && <LightningStatusChip status={status} onReconnect={node.reconnect} />}
-          </View>
-          {status && <LightningNodeWait status={status} />}
-          {failure !== null && (
-            <UiText variant='body-small' className='text-danger'>
-              {failure}
-            </UiText>
+        <ListGroup.Item>
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle>{t('Lightning node')}</ListGroup.ItemTitle>
+            {status?.state === 'on' && <LightningCustodyLabel custody={status.custody} />}
+          </ListGroup.ItemContent>
+          {status && (
+            <ListGroup.ItemSuffix>
+              <LightningStatusChip status={status} />
+            </ListGroup.ItemSuffix>
           )}
-          {/* The first read failed: no status chip to tap, so the reconnect shows here. */}
-          {!status && (
-            <Button
-              variant='secondary'
-              size='sm'
-              isDisabled={node.isReconnecting}
-              onPress={node.reconnect}
-            >
-              {t('Reconnect')}
-            </Button>
-          )}
-          {status?.state === 'on' && <LightningCustodyLabel custody={status.custody} />}
-        </View>
+        </ListGroup.Item>
       </SettingsGroup>
+
+      {/* Offline, or the first read failed: why, and the reconnect. */}
+      {failure !== null && (
+        <Alert status='danger'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t('Offline')}</Alert.Title>
+            <Alert.Description>{failure}</Alert.Description>
+          </Alert.Content>
+          <Button
+            variant='secondary'
+            size='sm'
+            isDisabled={node.isReconnecting}
+            onPress={node.reconnect}
+          >
+            {t('Reconnect')}
+          </Button>
+        </Alert>
+      )}
+      {status && <LightningNodeWait status={status} />}
 
       {isNodeFailed && (
         <SettingsGroup title={t('Danger zone')}>
-          <SettingsMenuItem
-            icon={RefreshCwIcon}
-            iconTone='danger'
-            variant='danger'
-            title={t('Delete and create a new node')}
-            subtitle={recreate.isPending ? t('Creating a new node…') : undefined}
-            showChevron={false}
+          <ListGroup.Item
+            accessibilityRole='button'
             disabled={recreate.isPending}
             onPress={() => setIsDialogOpen(true)}
-          />
+          >
+            <ListGroup.ItemPrefix>
+              <UiLucideIcon as={RefreshCwIcon} size={20} className='text-danger' />
+            </ListGroup.ItemPrefix>
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className='text-danger'>
+                {t('Delete and create a new node')}
+              </ListGroup.ItemTitle>
+              {recreate.isPending && (
+                <ListGroup.ItemDescription>{t('Creating a new node…')}</ListGroup.ItemDescription>
+              )}
+            </ListGroup.ItemContent>
+          </ListGroup.Item>
         </SettingsGroup>
       )}
 

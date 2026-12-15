@@ -1,21 +1,19 @@
 import { Link } from 'expo-router'
+import { ListGroup, Separator } from 'heroui-native'
 import { InfoIcon, LockIcon, NetworkIcon, ScrollTextIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useCSSVariable } from 'uniwind'
 
 import AppContainer from '@/app-screens/app/components/AppContainer'
-import { NoiseGradient } from '@/app-screens/app/components/NoiseGradient'
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
 import { Config } from '@/config'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { shareLogs } from '@/core/logging/share'
 import { walletSessionStore } from '@/store/modules/wallet-session'
-import { useAppPaddings, useBottomBarOffset } from '@/theme/utils'
+import { useAppPaddings } from '@/theme/utils'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 import { AccountsGroup } from './components/AccountsGroup'
@@ -29,12 +27,7 @@ const log = logger.child({ module: 'settings' })
 
 export default function SettingsScreen() {
   const { t } = useTranslation()
-  const insets = useSafeAreaInsets()
   const appPaddings = useAppPaddings()
-  const bottomBarOffset = useBottomBarOffset()
-
-  const accentColor = useCSSVariable('--accent')
-  const backgroundColor = useCSSVariable('--background')
 
   const exportDiagnostics = async () => {
     try {
@@ -52,23 +45,10 @@ export default function SettingsScreen() {
 
   return (
     <AppContainer>
-      {/* Ambient background, rendered on the GPU: a diagonal ramp with
-          per-pixel grain that breaks up the banding a flat CSS gradient
-          shows on wide, low-contrast sweeps. Drawn once, not per frame. */}
-      <NoiseGradient
-        from={String(accentColor)}
-        to={String(backgroundColor)}
-        style={{ position: 'absolute', inset: 0 }}
-      />
-
       <ScrollView
         style={{
-          paddingTop: insets.top,
           paddingLeft: appPaddings.left,
           paddingRight: appPaddings.right,
-        }}
-        contentContainerStyle={{
-          paddingBottom: bottomBarOffset + 24,
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -80,17 +60,29 @@ export default function SettingsScreen() {
 
         <Animated.View entering={FadeInDown.duration(400).delay(100).springify()}>
           <SettingsGroup title={t('Wallet')}>
-            <SettingsMenuItem
-              icon={LockIcon}
-              iconTone='warning'
-              title={t('Lock wallet')}
-              showChevron={false}
-              onPress={walletSessionStore.lock}
-            />
+            <ListGroup.Item accessibilityRole='button' onPress={walletSessionStore.lock}>
+              <ListGroup.ItemPrefix>
+                <UiLucideIcon as={LockIcon} size={20} className='text-warning' />
+              </ListGroup.ItemPrefix>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle>{t('Lock wallet')}</ListGroup.ItemTitle>
+              </ListGroup.ItemContent>
+            </ListGroup.Item>
+            <Separator />
             <AutoLockMenuItem />
+            <Separator />
             <Link href='/settings/networks' asChild>
-              <SettingsMenuItem icon={NetworkIcon} iconTone='accent' title={t('Networks')} />
+              <ListGroup.Item>
+                <ListGroup.ItemPrefix>
+                  <UiLucideIcon as={NetworkIcon} size={20} className='text-accent' />
+                </ListGroup.ItemPrefix>
+                <ListGroup.ItemContent>
+                  <ListGroup.ItemTitle>{t('Networks')}</ListGroup.ItemTitle>
+                </ListGroup.ItemContent>
+                <ListGroup.ItemSuffix />
+              </ListGroup.Item>
             </Link>
+            <Separator />
             <LocalAuthMethodMenuItem />
           </SettingsGroup>
         </Animated.View>
@@ -98,7 +90,9 @@ export default function SettingsScreen() {
         <Animated.View entering={FadeInDown.duration(400).delay(200).springify()}>
           <SettingsGroup title={t('Preferences')}>
             <LangMenuItem />
+            <Separator />
             <ThemeMenuItem />
+            {/* Leads with its own separator: it shows only once Lightning is on. */}
             <LightningDisplayUnitMenuItem />
           </SettingsGroup>
         </Animated.View>
@@ -109,21 +103,30 @@ export default function SettingsScreen() {
 
         <Animated.View entering={FadeInDown.duration(400).delay(400).springify()}>
           <SettingsGroup title={t('Support')}>
-            <SettingsMenuItem
-              icon={ScrollTextIcon}
-              iconTone='muted'
-              title={t('Share Diagnostics')}
-              subtitle={t('Send recent logs to support')}
-              onPress={() => void exportDiagnostics()}
-            />
-            <SettingsMenuItem
-              icon={InfoIcon}
-              iconTone='muted'
-              title={t('About')}
-              subtitle={t('Version {{version}}', { version: Config.RELEASE ?? '0.0.0' })}
-              trailingContent={null}
-              disabled
-            />
+            <ListGroup.Item accessibilityRole='button' onPress={() => void exportDiagnostics()}>
+              <ListGroup.ItemPrefix>
+                <UiLucideIcon as={ScrollTextIcon} size={20} className='text-muted' />
+              </ListGroup.ItemPrefix>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle>{t('Share Diagnostics')}</ListGroup.ItemTitle>
+                <ListGroup.ItemDescription>
+                  {t('Send recent logs to support')}
+                </ListGroup.ItemDescription>
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix />
+            </ListGroup.Item>
+            <Separator />
+            <ListGroup.Item disabled>
+              <ListGroup.ItemPrefix>
+                <UiLucideIcon as={InfoIcon} size={20} className='text-muted' />
+              </ListGroup.ItemPrefix>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle>{t('About')}</ListGroup.ItemTitle>
+                <ListGroup.ItemDescription>
+                  {t('Version {{version}}', { version: Config.RELEASE ?? '0.0.0' })}
+                </ListGroup.ItemDescription>
+              </ListGroup.ItemContent>
+            </ListGroup.Item>
           </SettingsGroup>
         </Animated.View>
       </ScrollView>

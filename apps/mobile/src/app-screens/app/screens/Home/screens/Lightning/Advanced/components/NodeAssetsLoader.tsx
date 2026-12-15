@@ -13,12 +13,14 @@ import {
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 
 type Props = {
+  /** The page in skeleton parts, shown while the assets load. */
+  skeleton: ReactNode
   /** Native first. */
   children: (assets: LightningDisplayAsset[]) => ReactNode
 }
 
 /** Reads the node's assets for a page about one of them; their loading and failure fill the page. */
-export function NodeAssetsLoader({ children }: Props) {
+export function NodeAssetsLoader({ skeleton, children }: Props) {
   const { t } = useTranslation()
   const { scope } = useHome()
   const assets = useLightningAssets(scope)
@@ -39,7 +41,7 @@ export function NodeAssetsLoader({ children }: Props) {
           )
         }
 
-        return <RegionLoading label={t('Loading the node wallet')} />
+        return <RegionLoading label={t('Loading the node wallet')}>{skeleton}</RegionLoading>
       })()}
     </PageFrame>
   )

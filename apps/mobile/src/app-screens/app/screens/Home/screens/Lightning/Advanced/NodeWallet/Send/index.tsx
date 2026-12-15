@@ -14,6 +14,8 @@ import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/com
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonButton,
+  SkeletonField,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 
@@ -32,8 +34,21 @@ export default function NodeSend() {
 
   return (
     <LightningScreen title={t('Send from the node')}>
-      <NodeAssetsLoader>{assets => <NodeSendAsset assets={assets} />}</NodeAssetsLoader>
+      <NodeAssetsLoader skeleton={<NodeSendSkeleton />}>
+        {assets => <NodeSendAsset assets={assets} />}
+      </NodeAssetsLoader>
     </LightningScreen>
+  )
+}
+
+/** The send form while the node's funds load: the address, the amount and Continue. */
+function NodeSendSkeleton() {
+  return (
+    <>
+      <SkeletonField />
+      <SkeletonField />
+      <SkeletonButton />
+    </>
   )
 }
 
@@ -116,7 +131,11 @@ function NodeSendView({ asset }: { asset: LightningDisplayAsset }) {
           )
         }
 
-        return <RegionLoading label={t('Loading the node wallet')} />
+        return (
+          <RegionLoading label={t('Loading the node wallet')}>
+            <NodeSendSkeleton />
+          </RegionLoading>
+        )
       })()}
     </PageFrame>
   )

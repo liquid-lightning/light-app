@@ -1,7 +1,7 @@
 import type { AccountGroupRecord, AccountsState } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router'
-import { Button, Spinner } from 'heroui-native'
+import { Button, ListGroup, Separator, SkeletonGroup } from 'heroui-native'
 import { KeyRoundIcon, PencilIcon, PlugIcon, Trash2Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,10 +9,14 @@ import { ScrollView, View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import {
+  SettingsGroupSkeleton,
+  SettingsPageSkeleton,
+} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
 import { useAppPaddings } from '@/theme/utils'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 import { UiText } from '@/ui/UiText'
@@ -33,9 +37,13 @@ export default function AccountOverview() {
 
   if (!data && accounts.isPending) {
     return (
-      <View className='bg-background flex-1 items-center justify-center'>
-        <Spinner size='lg' accessibilityLabel={t('Loading the accounts')} />
-      </View>
+      <SettingsPageSkeleton accessibilityLabel={t('Loading the accounts')}>
+        <View className='mb-8 items-center gap-3'>
+          <SkeletonGroup.Item className='size-16 rounded-full' />
+          <SkeletonGroup.Item className='h-7 w-40 rounded-md' />
+        </View>
+        <SettingsGroupSkeleton rows={3} leading='icon' />
+      </SettingsPageSkeleton>
     )
   }
 
@@ -98,13 +106,15 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
         </View>
 
         <SettingsGroup title={t('Account')}>
-          <SettingsMenuItem
-            icon={PencilIcon}
-            iconTone='accent'
-            title={t('Edit name')}
-            showChevron={false}
-            onPress={() => setOpenDialog('rename')}
-          />
+          <ListGroup.Item accessibilityRole='button' onPress={() => setOpenDialog('rename')}>
+            <ListGroup.ItemPrefix>
+              <UiLucideIcon as={PencilIcon} size={20} className='text-accent' />
+            </ListGroup.ItemPrefix>
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle>{t('Edit name')}</ListGroup.ItemTitle>
+            </ListGroup.ItemContent>
+          </ListGroup.Item>
+          <Separator />
           <Link
             href={{
               pathname: '/settings/account/[accountGroupId]/connected-dapps',
@@ -112,32 +122,50 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
             }}
             asChild
           >
-            <SettingsMenuItem icon={PlugIcon} iconTone='success' title={t('Connected dapps')} />
+            <ListGroup.Item>
+              <ListGroup.ItemPrefix>
+                <UiLucideIcon as={PlugIcon} size={20} className='text-success' />
+              </ListGroup.ItemPrefix>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle>{t('Connected dapps')}</ListGroup.ItemTitle>
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix />
+            </ListGroup.Item>
           </Link>
+          <Separator />
           <Link
             href={{ pathname: '/settings/wallet/[walletId]', params: { walletId: group.walletId } }}
             asChild
           >
-            <SettingsMenuItem
-              icon={KeyRoundIcon}
-              iconTone='warning'
-              title={t('Wallet')}
-              subtitle={t('Wallet {{number}}', { number: walletNumber })}
-            />
+            <ListGroup.Item>
+              <ListGroup.ItemPrefix>
+                <UiLucideIcon as={KeyRoundIcon} size={20} className='text-warning' />
+              </ListGroup.ItemPrefix>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle>{t('Wallet')}</ListGroup.ItemTitle>
+                <ListGroup.ItemDescription>
+                  {t('Wallet {{number}}', { number: walletNumber })}
+                </ListGroup.ItemDescription>
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix />
+            </ListGroup.Item>
           </Link>
+          {/* Leads with its own separator: it shows only where Lightning is available. */}
           <LightningMenuItem accountGroupId={group.id} />
         </SettingsGroup>
 
         {canRemoveAccount && (
           <SettingsGroup title={t('Danger zone')}>
-            <SettingsMenuItem
-              icon={Trash2Icon}
-              iconTone='danger'
-              variant='danger'
-              title={t('Remove account')}
-              showChevron={false}
-              onPress={() => setOpenDialog('remove')}
-            />
+            <ListGroup.Item accessibilityRole='button' onPress={() => setOpenDialog('remove')}>
+              <ListGroup.ItemPrefix>
+                <UiLucideIcon as={Trash2Icon} size={20} className='text-danger' />
+              </ListGroup.ItemPrefix>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle className='text-danger'>
+                  {t('Remove account')}
+                </ListGroup.ItemTitle>
+              </ListGroup.ItemContent>
+            </ListGroup.Item>
           </SettingsGroup>
         )}
       </ScrollView>

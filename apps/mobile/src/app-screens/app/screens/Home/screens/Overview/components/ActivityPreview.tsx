@@ -8,12 +8,12 @@ import {
   Chip,
   ListGroup,
   Separator,
-  Skeleton,
 } from 'heroui-native'
 import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { ActivityRowsSkeleton } from '@/app-screens/app/screens/Home/components/ActivityRowsSkeleton'
 import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
@@ -68,11 +68,10 @@ export function ActivityPreview({ rawAssetId }: Props) {
           {(() => {
             if (history.isPending) {
               return (
-                <View className='gap-3' accessibilityLabel={t('Loading activity')}>
-                  {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                    <Skeleton key={index} className='h-12 rounded-lg' />
-                  ))}
-                </View>
+                <ActivityRowsSkeleton
+                  rows={SKELETON_ROWS}
+                  accessibilityLabel={t('Loading activity')}
+                />
               )
             }
 

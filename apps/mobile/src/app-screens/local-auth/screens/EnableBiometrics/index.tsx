@@ -11,9 +11,10 @@ import type { TranslationKey } from '@/core/localization/resources'
 import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiIconBadge } from '@/ui/UiIconBadge'
 import { UiText } from '@/ui/UiText'
+
+import { FeatureList } from '../../components/FeatureList'
 
 const log = logger.child({ module: 'enable-biometrics' })
 
@@ -46,30 +47,6 @@ const BIOMETRIC_CONFIG: Record<AuthenticationType, BiometricConfig> = {
     description: 'Use iris recognition for quick and secure access to your app',
     buttonText: 'Enable Iris Scan',
   },
-}
-
-type FeatureItemProps = {
-  icon: typeof SparklesIcon
-  title: string
-  description: string
-}
-
-function FeatureItem({ icon, title, description }: FeatureItemProps) {
-  return (
-    <View className='bg-surface flex-row items-start gap-4 rounded-2xl p-4'>
-      <View className='bg-accent/10 rounded-xl p-3'>
-        <UiLucideIcon as={icon} className='text-accent' size={22} />
-      </View>
-      <View className='flex-1 gap-1'>
-        <UiText variant='label-large' className='text-foreground'>
-          {title}
-        </UiText>
-        <UiText variant='body-small' className='text-muted'>
-          {description}
-        </UiText>
-      </View>
-    </View>
-  )
 }
 
 export default function EnableBiometrics() {
@@ -141,17 +118,20 @@ export default function EnableBiometrics() {
       </View>
 
       {/* Features Section */}
-      <View className='mt-10 gap-3'>
-        <FeatureItem
-          icon={ZapIcon}
-          title={t('Instant Access')}
-          description={t('Skip the passcode and unlock your app in a fraction of a second')}
-        />
-
-        <FeatureItem
-          icon={SparklesIcon}
-          title={t('Seamless Experience')}
-          description={t('Authenticate sensitive actions without interrupting your flow')}
+      <View className='mt-10'>
+        <FeatureList
+          features={[
+            {
+              icon: ZapIcon,
+              title: t('Instant Access'),
+              description: t('Skip the passcode and unlock your app in a fraction of a second'),
+            },
+            {
+              icon: SparklesIcon,
+              title: t('Seamless Experience'),
+              description: t('Authenticate sensitive actions without interrupting your flow'),
+            },
+          ]}
         />
       </View>
 

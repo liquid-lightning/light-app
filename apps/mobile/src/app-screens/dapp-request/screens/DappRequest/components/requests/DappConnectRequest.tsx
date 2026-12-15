@@ -6,9 +6,10 @@ import {
   type DappConnectResult,
   type DappMethod,
 } from '@repo/wallet-core'
-import { Checkbox, ListGroup, Separator, Switch } from 'heroui-native'
+import { Chip, ControlField, Description, Label, ListGroup, Separator } from 'heroui-native'
 import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 
 import { dappClaimedHost, dappHost, dappName } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
@@ -122,26 +123,17 @@ export function DappConnectRequest({ id, request, data }: Props) {
           return (
             <Fragment key={account.id}>
               {index > 0 && <Separator />}
-              <ListGroup.Item
-                onPress={() => toggleAccount(account.id, !isSelected)}
-                accessibilityRole='checkbox'
-                accessibilityState={{ checked: isSelected }}
+              <ControlField
+                isSelected={isSelected}
+                onSelectedChange={next => toggleAccount(account.id, next)}
+                className='gap-3 p-4'
               >
-                <ListGroup.ItemPrefix>
-                  <Checkbox
-                    isSelected={isSelected}
-                    onSelectedChange={next => toggleAccount(account.id, next)}
-                  />
-                </ListGroup.ItemPrefix>
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle numberOfLines={1}>{account.name}</ListGroup.ItemTitle>
-                </ListGroup.ItemContent>
-                {tag !== undefined && (
-                  <ListGroup.ItemSuffix>
-                    <ListGroup.ItemDescription>{tag}</ListGroup.ItemDescription>
-                  </ListGroup.ItemSuffix>
-                )}
-              </ListGroup.Item>
+                <ControlField.Indicator variant='checkbox' />
+                <Label className='flex-1'>
+                  <Label.Text numberOfLines={1}>{account.name}</Label.Text>
+                </Label>
+                {tag !== undefined && <Chip size='sm'>{tag}</Chip>}
+              </ControlField>
             </Fragment>
           )
         })}
@@ -170,25 +162,18 @@ export function DappConnectRequest({ id, request, data }: Props) {
               return (
                 <Fragment key={method.id}>
                   {index > 0 && <Separator />}
-                  <ListGroup.Item
-                    onPress={() => toggleMethod(key, !isSelected)}
-                    accessibilityRole='switch'
-                    accessibilityState={{ checked: isSelected }}
+                  <ControlField
+                    isSelected={isSelected}
+                    onSelectedChange={next => toggleMethod(key, next)}
                     accessibilityLabel={t('Allow {{method}} without approval', { method: label })}
+                    className='gap-3 p-4'
                   >
-                    <ListGroup.ItemContent>
-                      <ListGroup.ItemTitle>{label}</ListGroup.ItemTitle>
-                      {copy !== undefined && (
-                        <ListGroup.ItemDescription>{copy.description}</ListGroup.ItemDescription>
-                      )}
-                    </ListGroup.ItemContent>
-                    <ListGroup.ItemSuffix>
-                      <Switch
-                        isSelected={isSelected}
-                        onSelectedChange={next => toggleMethod(key, next)}
-                      />
-                    </ListGroup.ItemSuffix>
-                  </ListGroup.Item>
+                    <View className='flex-1'>
+                      <Label>{label}</Label>
+                      {copy !== undefined && <Description>{copy.description}</Description>}
+                    </View>
+                    <ControlField.Indicator />
+                  </ControlField>
                 </Fragment>
               )
             })}

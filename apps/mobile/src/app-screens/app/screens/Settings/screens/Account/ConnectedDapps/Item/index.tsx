@@ -1,19 +1,33 @@
 import { type AccountGroupRecord, type ConnectedDappView } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router'
-import { Button, Chip, Spinner, Switch } from 'heroui-native'
+import {
+  Button,
+  Chip,
+  ControlField,
+  Description,
+  Label,
+  ListGroup,
+  Separator,
+  SkeletonGroup,
+} from 'heroui-native'
 import { EyeIcon, PenLineIcon } from 'lucide-react-native'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
 
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
 import { useDisconnectDapp } from '@/app-screens/app/components/ConnectedDapps/hooks/use-disconnect-dapp'
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import {
+  SettingsGroupSkeleton,
+  SettingsPageSkeleton,
+} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { dappHost, dappName, DappVerification } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 import { emitter } from '@/core'
 import { useAppPaddings } from '@/theme/utils'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 import { UiText } from '@/ui/UiText'
@@ -29,9 +43,16 @@ export default function ConnectedDappItem() {
 
   if ((!accounts.data && accounts.isPending) || (!dappSessions.data && dappSessions.isPending)) {
     return (
-      <View className='bg-background flex-1 items-center justify-center'>
-        <Spinner size='lg' accessibilityLabel={t('Loading connected dapps')} />
-      </View>
+      <SettingsPageSkeleton accessibilityLabel={t('Loading connected dapps')}>
+        <View className='mb-8 items-center gap-2'>
+          <SkeletonGroup.Item className='mb-2 size-16 rounded-full' />
+          <SkeletonGroup.Item className='h-7 w-40 rounded-md' />
+          <SkeletonGroup.Item className='h-3 w-48 rounded-md' />
+          <SkeletonGroup.Item className='h-3 w-32 rounded-md' />
+        </View>
+        <SettingsGroupSkeleton rows={3} leading='icon' hasDescription />
+        <SkeletonGroup.Item className='h-10 w-full rounded-full' />
+      </SettingsPageSkeleton>
     )
   }
 
@@ -221,13 +242,13 @@ function MethodPolicy({
   return (
     <>
       {reads.length > 0 && (
-        <SettingsGroup title={t('Allowed without approval')}>
-          <PolicyHint>
-            {t(
-              'The dapp reads these without opening a confirmation. Switch one off to approve each request.',
-            )}
-          </PolicyHint>
-          {reads.map(method => {
+        <SettingsGroup
+          title={t('Allowed without approval')}
+          description={t(
+            'The dapp reads these without opening a confirmation. Switch one off to approve each request.',
+          )}
+        >
+          {reads.map((method, index) => {
             const isAllowed = chainGroup.chains
               .filter(chain => servesMethod(chain, method))
               .every(chain => chain.preApproved.includes(method))
@@ -236,63 +257,62 @@ function MethodPolicy({
             const label = copy?.label ?? method
 
             return (
-              <SettingsMenuItem
-                key={method}
-                icon={EyeIcon}
-                iconTone='accent'
-                title={label}
-                subtitle={copy?.description}
-                showChevron={false}
-                accessibilityRole='switch'
-                accessibilityLabel={t('Allow {{method}} without approval', { method: label })}
-                accessibilityState={{ checked: isAllowed, disabled: isSetting }}
-                disabled={isSetting}
-                onPress={() => setAllowed(method, !isAllowed)}
-                trailingContent={
-                  <Switch
-                    isSelected={isAllowed}
-                    isDisabled={isSetting}
-                    onSelectedChange={selected => setAllowed(method, selected)}
-                  />
-                }
-              />
+              <Fragment key={method}>
+                {index > 0 && <Separator />}
+                <ControlField
+                  className='p-4'
+                  accessibilityLabel={t('Allow {{method}} without approval', { method: label })}
+                  isSelected={isAllowed}
+                  isDisabled={isSetting}
+                  onSelectedChange={selected => setAllowed(method, selected)}
+                >
+                  <UiLucideIcon as={EyeIcon} size={20} className='text-accent' />
+                  <View className='flex-1'>
+                    <Label>{label}</Label>
+                    {copy?.description !== undefined && (
+                      <Description>{copy.description}</Description>
+                    )}
+                  </View>
+                  <ControlField.Indicator />
+                </ControlField>
+              </Fragment>
             )
           })}
         </SettingsGroup>
       )}
 
       {writes.length > 0 && (
-        <SettingsGroup title={t('Needs approval')}>
-          <PolicyHint>
-            {t('Every request opens a confirmation. These can never be allowed in advance.')}
-          </PolicyHint>
-          {writes.map(method => {
+        <SettingsGroup
+          title={t('Needs approval')}
+          description={t(
+            'Every request opens a confirmation. These can never be allowed in advance.',
+          )}
+        >
+          {writes.map((method, index) => {
             const copy = presentation.method(chainGroupId, method)
 
             return (
-              <SettingsMenuItem
-                key={method}
-                icon={PenLineIcon}
-                iconTone='warning'
-                title={copy?.label ?? method}
-                subtitle={copy?.description}
-                showChevron={false}
-                accessibilityRole='text'
-                disabled
-                trailingContent={<Chip size='sm'>{t('Each time')}</Chip>}
-              />
+              <Fragment key={method}>
+                {index > 0 && <Separator />}
+                <ListGroup.Item>
+                  <ListGroup.ItemPrefix>
+                    <UiLucideIcon as={PenLineIcon} size={20} className='text-warning' />
+                  </ListGroup.ItemPrefix>
+                  <ListGroup.ItemContent>
+                    <ListGroup.ItemTitle>{copy?.label ?? method}</ListGroup.ItemTitle>
+                    {copy?.description !== undefined && (
+                      <ListGroup.ItemDescription>{copy.description}</ListGroup.ItemDescription>
+                    )}
+                  </ListGroup.ItemContent>
+                  <ListGroup.ItemSuffix>
+                    <Chip size='sm'>{t('Each time')}</Chip>
+                  </ListGroup.ItemSuffix>
+                </ListGroup.Item>
+              </Fragment>
             )
           })}
         </SettingsGroup>
       )}
     </>
-  )
-}
-
-function PolicyHint({ children }: { children: string }) {
-  return (
-    <UiText variant='caption2' className='text-muted px-4 pt-3'>
-      {children}
-    </UiText>
   )
 }

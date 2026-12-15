@@ -18,7 +18,6 @@ import {
 } from '@/common/RecoveryPhrase/RecoveryPhraseInput'
 import { emitter } from '@/core'
 import UiButtonPending from '@/ui/UiButton/pending'
-import { UiText } from '@/ui/UiText'
 
 /** Adds an account from another wallet's 12-word recovery phrase. */
 export function ImportAccountForm() {
@@ -101,9 +100,7 @@ export function ImportAccountForm() {
       />
 
       <View className='gap-4'>
-        <UiText variant='title-small' className='text-foreground' role='heading'>
-          {t('Recovery phrase')}
-        </UiText>
+        <Label>{t('Recovery phrase')}</Label>
 
         <Controller
           control={control}

@@ -150,7 +150,7 @@ export function ProcessCtRequest({ id, request, data }: Props) {
                 .map(part => ('text' in part ? part.text : assetOf(part.asset).label))
                 .join('')}
             </UiText>
-            <DappProvided>{t('Described by the dapp')}</DappProvided>
+            <DappProvided className='self-start'>{t('Described by the dapp')}</DappProvided>
           </View>
         )
       }

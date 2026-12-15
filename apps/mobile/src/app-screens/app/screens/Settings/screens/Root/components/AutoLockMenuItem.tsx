@@ -1,12 +1,12 @@
 import type { AutoLockMinutes } from '@repo/wallet-core'
-import { Select } from 'heroui-native'
+import { ListGroup, Select } from 'heroui-native'
 import { TimerIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import type { TranslationKey } from '@/core/localization/resources'
 import { walletSessionStore } from '@/store/modules/wallet-session'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 
 // `label` holds the source key, not a translated string: this constant is
 // evaluated once at module scope, so translating here would freeze the copy at
@@ -35,12 +35,16 @@ export function AutoLockMenuItem() {
       }}
     >
       <Select.Trigger variant='unstyled' asChild>
-        <SettingsMenuItem
-          icon={TimerIcon}
-          iconTone='accent'
-          title={t('Auto-lock')}
-          subtitle={t(current.label)}
-        />
+        <ListGroup.Item>
+          <ListGroup.ItemPrefix>
+            <UiLucideIcon as={TimerIcon} size={20} className='text-accent' />
+          </ListGroup.ItemPrefix>
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle>{t('Auto-lock')}</ListGroup.ItemTitle>
+            <ListGroup.ItemDescription>{t(current.label)}</ListGroup.ItemDescription>
+          </ListGroup.ItemContent>
+          <ListGroup.ItemSuffix />
+        </ListGroup.Item>
       </Select.Trigger>
       <Select.Portal>
         <Select.Overlay />

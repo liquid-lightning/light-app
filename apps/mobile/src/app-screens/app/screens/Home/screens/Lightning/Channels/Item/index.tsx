@@ -5,12 +5,13 @@ import {
 } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router'
-import { Alert, Button, ListGroup, Skeleton } from 'heroui-native'
+import { Alert, Button, ListGroup, SkeletonGroup } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
+import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
 import {
   SheetCopyCard,
   SheetDetailRow,
@@ -26,7 +27,12 @@ import {
   useMsatFormat,
 } from '@/app-screens/app/screens/Home/lightning/hooks/use-msat-format'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
-import { RegionFailed } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import {
+  RegionFailed,
+  RegionLoading,
+  SkeletonLine,
+  SkeletonList,
+} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
@@ -70,7 +76,18 @@ function ChannelItemPage() {
             )
           }
 
-          return <Skeleton className='h-64 rounded-3xl' />
+          return (
+            <RegionLoading label={t('Loading')}>
+              <View className='items-center gap-1'>
+                <SkeletonGroup.Item className='h-8 w-40 rounded-lg' />
+                <SkeletonLine className='w-48' isSmall />
+                <SkeletonGroup.Item className='h-6 w-20 rounded-full' />
+              </View>
+              <SkeletonList rows={8} />
+              <SkeletonList rows={1} hasDescription suffixLines={0} />
+              <SkeletonList rows={1} hasDescription suffixLines={0} />
+            </RegionLoading>
+          )
         }
 
         // A channel in an asset the provider does not list shows by its id, in base units.
@@ -91,8 +108,7 @@ function ChannelDetail({ channel, asset }: DetailProps) {
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const close = useMutation(lightningMutations.closeChannel(scope))
-  // light-app's two taps: the first arms the close, the second closes.
-  const [isCloseArmed, setIsCloseArmed] = useState(false)
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [closed, setClosed] = useState<CloseChannelResult | null>(null)
 
   // Native amounts keep their msat, as light-app's `amountFull`.
@@ -107,15 +123,11 @@ function ChannelDetail({ channel, asset }: DetailProps) {
     unopened: t('Close initiated: unopened'),
   } satisfies Record<CloseChannelResult['closeType'], string>
 
-  const onClosePress = () => {
-    if (!isCloseArmed) {
-      setIsCloseArmed(true)
-
-      return
-    }
-
-    close.mutate(channel.id, { onSuccess: setClosed })
-  }
+  const closeChannel = () =>
+    close.mutate(channel.id, {
+      onSuccess: result => setClosed(result),
+      onSettled: () => setIsConfirmOpen(false),
+    })
 
   return (
     <>
@@ -206,16 +218,24 @@ function ChannelDetail({ channel, asset }: DetailProps) {
           variant='danger'
           isPending={close.isPending}
           isDisabled={close.isPending}
-          onPress={onClosePress}
+          onPress={() => setIsConfirmOpen(true)}
         >
-          {(() => {
-            if (close.isPending) return t('Closing…')
-            if (isCloseArmed) return t('Tap again to confirm close')
-
-            return t('Close channel')
-          })()}
+          {close.isPending ? t('Closing…') : t('Close channel')}
         </UiButtonPending>
       )}
+
+      <DangerConfirmDialog
+        isOpen={isConfirmOpen}
+        onOpenChange={setIsConfirmOpen}
+        title={t('Close this channel?')}
+        description={t(
+          "It stops sending and receiving. Your side of it comes back to your node's on-chain wallet.",
+        )}
+        confirmLabel={t('Close channel')}
+        pendingLabel={t('Closing…')}
+        isPending={close.isPending}
+        onConfirm={closeChannel}
+      />
     </>
   )
 }

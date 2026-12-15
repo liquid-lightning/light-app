@@ -15,6 +15,7 @@ import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightnin
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 
 /** What the node says about itself (light-app `NodeSheet`). */
@@ -50,7 +51,15 @@ function NodeInfoView() {
             />
           )
         }
-        if (!node.data || !nativeAsset) return <RegionLoading label={t('Loading the node info')} />
+        if (!node.data || !nativeAsset) {
+          return (
+            <RegionLoading label={t('Loading the node info')}>
+              <SkeletonList rows={1} hasDescription suffixLines={0} />
+              <SkeletonList rows={7} />
+              <SkeletonList rows={1} hasDescription suffixLines={0} />
+            </RegionLoading>
+          )
+        }
 
         const info = node.data
 

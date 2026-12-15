@@ -21,6 +21,7 @@ import {
   RegionEmpty,
   RegionFailed,
   RegionLoading,
+  SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { UiText } from '@/ui/UiText'
 
@@ -59,7 +60,11 @@ function InvoicesView() {
           )
         }
         if (!invoices.data || !providerAssets.data) {
-          return <RegionLoading label={t('Loading the invoices')} />
+          return (
+            <RegionLoading label={t('Loading the invoices')}>
+              <SkeletonList rows={6} hasDescription suffixLines={2} hasSeparators />
+            </RegionLoading>
+          )
         }
         if (!invoices.data.length) return <RegionEmpty title={t('No invoices created yet.')} />
 

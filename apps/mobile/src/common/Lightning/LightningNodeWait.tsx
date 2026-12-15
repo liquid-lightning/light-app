@@ -1,11 +1,9 @@
 import type { LightningStatus } from '@repo/wallet-core'
-import { Spinner } from 'heroui-native'
+import { Alert, Spinner } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
 import { useNow } from '@/helpers/use-now'
-import { UiText } from '@/ui/UiText'
 
 type Props = {
   status: LightningStatus
@@ -17,8 +15,8 @@ const SECOND_MS = 1_000
 
 /**
  * light-app's "please wait" pill (`AppRoot.kt:249-322`) while the node comes
- * up: what is happening, a hint, and how long it has taken. Nothing in any
- * other state. The caller places it and draws its surface.
+ * up, as a status banner: what is happening, a hint, and how long it has
+ * taken. Nothing in any other state. The caller places it.
  */
 export function LightningNodeWait({ status }: Props) {
   if (status.state !== 'connecting' && status.state !== 'starting' && status.state !== 'waking') {
@@ -63,14 +61,14 @@ function NodeWait({
   }[status.state]
 
   return (
-    <View className='flex-row items-center gap-3' accessibilityRole='progressbar'>
-      <Spinner size='sm' />
-      <View className='shrink gap-0.5'>
-        <UiText variant='title-small'>{title}</UiText>
-        <UiText variant='body-small' className='text-muted'>
-          {hint}
-        </UiText>
-      </View>
-    </View>
+    <Alert status='accent' accessibilityRole='progressbar'>
+      <Alert.Indicator>
+        <Spinner size='sm' />
+      </Alert.Indicator>
+      <Alert.Content>
+        <Alert.Title>{title}</Alert.Title>
+        <Alert.Description>{hint}</Alert.Description>
+      </Alert.Content>
+    </Alert>
   )
 }

@@ -1,7 +1,7 @@
 import type { LightningChannel } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'expo-router'
-import { Button, Card, Chip, ListGroup, Separator, Skeleton } from 'heroui-native'
+import { Button, Card, Chip, ListGroup, Separator, SkeletonGroup } from 'heroui-native'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -19,6 +19,9 @@ import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightnin
 import {
   RegionEmpty,
   RegionFailed,
+  RegionLoading,
+  SkeletonLine,
+  SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { shortId } from '@/helpers/formatters'
 import { UiText } from '@/ui/UiText'
@@ -70,10 +73,23 @@ function ChannelListPage() {
 
         if (!channels.data || !native) {
           return (
-            <View className='gap-4'>
-              <Skeleton className='h-36 rounded-3xl' />
-              <Skeleton className='h-48 rounded-3xl' />
-            </View>
+            <RegionLoading label={t('Loading')}>
+              <Card>
+                <Card.Body className='gap-3'>
+                  <View className='flex-row gap-4'>
+                    {[0, 1].map(index => (
+                      <View key={index} className='flex-1 gap-0.5'>
+                        <SkeletonLine className='w-16' isSmall />
+                        <SkeletonGroup.Item className='h-7 w-24 rounded-md' />
+                      </View>
+                    ))}
+                  </View>
+                  <SkeletonGroup.Item className='h-2 rounded-full' />
+                  <SkeletonLine className='w-1/2' isSmall />
+                </Card.Body>
+              </Card>
+              <SkeletonList rows={3} hasDescription suffixLines={2} hasSeparators />
+            </RegionLoading>
           )
         }
 

@@ -1,6 +1,6 @@
-import { Card, Skeleton } from 'heroui-native'
+import { Card, PressableFeedback, SkeletonGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
 import type { HomeAsset } from '@/app-screens/app/screens/Home/hooks/use-home-assets'
@@ -28,7 +28,7 @@ export function AssetSlide({ asset, onPress }: Props) {
   const { onChain } = asset
 
   return (
-    <Pressable
+    <PressableFeedback
       onPress={onPress}
       accessibilityRole='button'
       accessibilityHint={t('Opens the asset details')}
@@ -72,7 +72,7 @@ export function AssetSlide({ asset, onPress }: Props) {
           )}
         </Card.Body>
       </Card>
-    </Pressable>
+    </PressableFeedback>
   )
 }
 
@@ -82,10 +82,10 @@ function LightningLines({ lightning }: { lightning: NonNullable<HomeAsset['light
 
   if (lightning.state === 'loading') {
     return (
-      <View className='gap-1' accessibilityLabel={t('Loading your Lightning balances')}>
-        <Skeleton className='h-4 rounded-md' />
-        <Skeleton className='h-4 w-2/3 rounded-md' />
-      </View>
+      <SkeletonGroup className='gap-1' accessibilityLabel={t('Loading your Lightning balances')}>
+        <SkeletonGroup.Item className='h-4 rounded-md' />
+        <SkeletonGroup.Item className='h-4 w-2/3 rounded-md' />
+      </SkeletonGroup>
     )
   }
 

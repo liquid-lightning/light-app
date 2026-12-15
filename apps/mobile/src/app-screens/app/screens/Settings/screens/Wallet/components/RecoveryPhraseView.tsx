@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Button } from 'heroui-native'
+import { Alert, Button } from 'heroui-native'
 import { CopyIcon, EyeIcon, EyeOffIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +10,6 @@ import { useSensitiveClipboard } from '@/common/RecoveryPhrase/use-sensitive-cli
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
-import { UiText } from '@/ui/UiText'
 
 import { RecoveryPhrasePage } from './RecoveryPhrasePage'
 
@@ -51,11 +50,16 @@ export function RecoveryPhraseView({ phrase }: Props) {
         </Button>
       }
     >
-      <UiText variant='body-medium' className='text-muted'>
-        {t(
-          "Never share the phrase. Anyone with the phrase controls the funds, and without the phrase a lost wallet can't be recovered.",
-        )}
-      </UiText>
+      <Alert status='warning'>
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Description>
+            {t(
+              "Never share the phrase. Anyone with the phrase controls the funds, and without the phrase a lost wallet can't be recovered.",
+            )}
+          </Alert.Description>
+        </Alert.Content>
+      </Alert>
 
       <PhraseWordGrid words={words} isHidden={isHidden} />
 

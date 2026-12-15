@@ -1,17 +1,21 @@
 import type { AccountGroupId, LightningScope } from '@repo/wallet-core'
 import { Link } from 'expo-router'
+import { ListGroup, Separator } from 'heroui-native'
 import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { useLightningScope } from '@/app-screens/app/screens/Settings/hooks/use-lightning-scope'
 import { useLightning } from '@/common/Lightning/use-lightning'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 
 type Props = {
   accountGroupId: AccountGroupId
 }
 
-/** The account's Lightning page; the only Lightning entry before Enable, shown where the network has a service. */
+/**
+ * The account's Lightning page; the only Lightning entry before Enable, shown
+ * where the network has a service, after its own separator from the row above.
+ */
 export function LightningMenuItem({ accountGroupId }: Props) {
   const scope = useLightningScope(accountGroupId)
 
@@ -27,19 +31,26 @@ function LightningLink({ scope }: { scope: LightningScope }) {
   if (!isAvailable) return null
 
   return (
-    <Link
-      href={{
-        pathname: '/settings/account/[accountGroupId]/lightning',
-        params: { accountGroupId: scope.accountGroupId },
-      }}
-      asChild
-    >
-      <SettingsMenuItem
-        icon={ZapIcon}
-        iconTone='warning'
-        title={t('Lightning')}
-        subtitle={isEnabled ? t('On') : t('Off')}
-      />
-    </Link>
+    <>
+      <Separator />
+      <Link
+        href={{
+          pathname: '/settings/account/[accountGroupId]/lightning',
+          params: { accountGroupId: scope.accountGroupId },
+        }}
+        asChild
+      >
+        <ListGroup.Item>
+          <ListGroup.ItemPrefix>
+            <UiLucideIcon as={ZapIcon} size={20} className='text-warning' />
+          </ListGroup.ItemPrefix>
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle>{t('Lightning')}</ListGroup.ItemTitle>
+            <ListGroup.ItemDescription>{isEnabled ? t('On') : t('Off')}</ListGroup.ItemDescription>
+          </ListGroup.ItemContent>
+          <ListGroup.ItemSuffix />
+        </ListGroup.Item>
+      </Link>
+    </>
   )
 }

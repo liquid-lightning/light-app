@@ -1,6 +1,6 @@
 import { Link } from 'expo-router'
 import { usePreventScreenCapture } from 'expo-screen-capture'
-import { Button } from 'heroui-native'
+import { Alert, Button, Description } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -11,7 +11,6 @@ import { PhraseWordGrid } from '@/common/RecoveryPhrase/PhraseWordGrid'
 import { useSensitiveClipboard } from '@/common/RecoveryPhrase/use-sensitive-clipboard'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
-import { UiText } from '@/ui/UiText'
 
 const log = logger.child({ module: 'create-phrase' })
 
@@ -58,15 +57,12 @@ export default function CreatePhrase() {
   return (
     <OnboardingPage
       title={t('Recovery phrase')}
-      description={t(
-        'Keep this recovery phrase safe, offline if possible. Anyone with the phrase controls the funds.',
-      )}
       footer={
         <>
           {!hasRevealedPhrase && (
-            <UiText variant='body-small' className='text-muted text-center'>
+            <Description className='text-center'>
               {t('Show the phrase and write it down to continue.')}
-            </UiText>
+            </Description>
           )}
           <Link href='/onboarding/verify' asChild>
             <Button size='lg' isDisabled={!hasRevealedPhrase}>
@@ -76,6 +72,17 @@ export default function CreatePhrase() {
         </>
       }
     >
+      <Alert status='warning'>
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Description>
+            {t(
+              'Keep this recovery phrase safe, offline if possible. Anyone with the phrase controls the funds.',
+            )}
+          </Alert.Description>
+        </Alert.Content>
+      </Alert>
+
       <PhraseWordGrid words={words} isHidden={!isVisible} />
 
       <View className='flex-row gap-3'>

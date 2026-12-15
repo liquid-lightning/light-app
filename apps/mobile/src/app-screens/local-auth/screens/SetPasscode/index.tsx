@@ -1,4 +1,4 @@
-import { Button } from 'heroui-native'
+import { Button, FieldError, Surface } from 'heroui-native'
 import { LockKeyholeIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -119,7 +119,7 @@ export default function SetPasscode() {
 
       {/* Passcode Dots */}
       <View className='mt-10 items-center'>
-        <View className='bg-surface flex-row gap-5 rounded-2xl px-8 py-5'>
+        <Surface className='flex-row gap-5 px-8 py-5'>
           {Array.from({ length: PASSCODE_LENGTH }).map((_, i) => (
             <PasscodeDot
               key={i}
@@ -128,13 +128,12 @@ export default function SetPasscode() {
               totalFilled={passcode.length}
             />
           ))}
-        </View>
+        </Surface>
 
-        {hasMismatch ? (
-          <UiText variant='caption1' className='text-danger mt-3 text-center'>
-            {t('Those passcodes didn’t match. Start again.')}
-          </UiText>
-        ) : (
+        <FieldError isInvalid={hasMismatch} className='mt-3'>
+          {t('Those passcodes didn’t match. Start again.')}
+        </FieldError>
+        {!hasMismatch && (
           <UiText variant='caption2' className='text-muted mt-3'>
             {t('{{entered}} of {{total}} digits entered', {
               entered: passcode.length,

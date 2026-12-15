@@ -1,5 +1,5 @@
 import type { ConfirmationRequest } from '@repo/wallet-core'
-import { Button } from 'heroui-native'
+import { Alert, Button } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
 import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/components/confirmation-entry'
@@ -18,9 +18,6 @@ export function ProcessCtUnreadable({ request, network }: Props) {
       requester={request.requester}
       network={network}
       title={t("This request can't be shown")}
-      statement={t(
-        'The wallet could not read what the dapp asked for, so nothing was signed or sent.',
-      )}
       footer={
         <Button
           variant='secondary'
@@ -30,6 +27,15 @@ export function ProcessCtUnreadable({ request, network }: Props) {
           <Button.Label>{t('Close')}</Button.Label>
         </Button>
       }
-    />
+    >
+      <Alert status='warning'>
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Description>
+            {t('The wallet could not read what the dapp asked for, so nothing was signed or sent.')}
+          </Alert.Description>
+        </Alert.Content>
+      </Alert>
+    </ConfirmationLayout>
   )
 }

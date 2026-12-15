@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
-import { TagGroup } from 'heroui-native'
+import { SkeletonGroup, TagGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 
 import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
@@ -8,7 +9,7 @@ import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/light
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 
 import { NodeAssetsLoader } from '../components/NodeAssetsLoader'
-import { FaucetPanel } from './components/FaucetPanel'
+import { FaucetPanel, FaucetPanelSkeleton } from './components/FaucetPanel'
 
 /**
  * Test coins from the provider's faucet, per asset: the native asset to the node's Lightning
@@ -19,8 +20,23 @@ export default function Faucet() {
 
   return (
     <LightningScreen title={t('Faucet')} requiresTestNetwork>
-      <NodeAssetsLoader>{assets => <FaucetView assets={assets} />}</NodeAssetsLoader>
+      <NodeAssetsLoader skeleton={<FaucetSkeleton />}>
+        {assets => <FaucetView assets={assets} />}
+      </NodeAssetsLoader>
     </LightningScreen>
+  )
+}
+
+/** The faucet page while the node's assets load: the asset tags and the first asset's faucet. */
+function FaucetSkeleton() {
+  return (
+    <>
+      <View className='flex-row gap-2'>
+        <SkeletonGroup.Item className='h-8 w-16 rounded-full' />
+        <SkeletonGroup.Item className='h-8 w-16 rounded-full' />
+      </View>
+      <FaucetPanelSkeleton />
+    </>
   )
 }
 

@@ -1,17 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router'
 import { usePreventScreenCapture } from 'expo-screen-capture'
-import { Button, Spinner } from 'heroui-native'
+import { Button, ListGroup, SkeletonGroup } from 'heroui-native'
 import { PlusIcon, Trash2Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import {
+  SettingsGroupSkeleton,
+  SettingsPageSkeleton,
+} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
 import { useAppPaddings } from '@/theme/utils'
+import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 
 import { RecoveryPhraseGate } from './components/RecoveryPhraseGate'
@@ -37,10 +41,19 @@ export default function WalletPage() {
   const { data } = accounts
 
   if (!data && accounts.isPending) {
+    // The gate: its note, its button, then the page's groups.
     return (
-      <View className='bg-background flex-1 items-center justify-center'>
-        <Spinner size='lg' accessibilityLabel={t('Loading the accounts')} />
-      </View>
+      <SettingsPageSkeleton accessibilityLabel={t('Loading the accounts')} className='gap-4'>
+        <View className='gap-2'>
+          <SkeletonGroup.Item className='h-4 w-full rounded-md' />
+          <SkeletonGroup.Item className='h-4 w-2/3 rounded-md' />
+        </View>
+        <View className='gap-3 pt-4'>
+          <SkeletonGroup.Item className='h-12 w-full rounded-full' />
+          <SettingsGroupSkeleton rows={1} leading='icon' />
+          <SettingsGroupSkeleton rows={1} leading='icon' />
+        </View>
+      </SettingsPageSkeleton>
     )
   }
 
@@ -76,18 +89,28 @@ export default function WalletPage() {
               href={{ pathname: '/settings/add-account', params: { walletId: entry.walletId } }}
               asChild
             >
-              <SettingsMenuItem icon={PlusIcon} iconTone='accent' title={t('Add account')} />
+              <ListGroup.Item>
+                <ListGroup.ItemPrefix>
+                  <UiLucideIcon as={PlusIcon} size={20} className='text-accent' />
+                </ListGroup.ItemPrefix>
+                <ListGroup.ItemContent>
+                  <ListGroup.ItemTitle>{t('Add account')}</ListGroup.ItemTitle>
+                </ListGroup.ItemContent>
+                <ListGroup.ItemSuffix />
+              </ListGroup.Item>
             </Link>
           </SettingsGroup>
           <SettingsGroup title={t('Danger zone')}>
-            <SettingsMenuItem
-              icon={Trash2Icon}
-              iconTone='danger'
-              variant='danger'
-              title={t('Remove wallet')}
-              showChevron={false}
-              onPress={() => setIsRemoveOpen(true)}
-            />
+            <ListGroup.Item accessibilityRole='button' onPress={() => setIsRemoveOpen(true)}>
+              <ListGroup.ItemPrefix>
+                <UiLucideIcon as={Trash2Icon} size={20} className='text-danger' />
+              </ListGroup.ItemPrefix>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle className='text-danger'>
+                  {t('Remove wallet')}
+                </ListGroup.ItemTitle>
+              </ListGroup.ItemContent>
+            </ListGroup.Item>
           </SettingsGroup>
         </RecoveryPhraseGate>
       ) : (

@@ -1,4 +1,5 @@
-import { AlertTriangleIcon, LockKeyholeIcon } from 'lucide-react-native'
+import { FieldError, Surface } from 'heroui-native'
+import { LockKeyholeIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +9,6 @@ import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { localAuthStore, MAX_ATTEMPTS } from '@/store/modules/local-auth'
 import { cn } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiIconBadge } from '@/ui/UiIconBadge'
 import UiNumPad from '@/ui/UiNumPad'
 import { UiText } from '@/ui/UiText'
@@ -102,20 +102,15 @@ export function PasscodeStep({
       </View>
 
       <View className='mt-8 items-center'>
-        <View className='bg-surface flex-row gap-5 rounded-2xl px-8 py-5'>
+        <Surface className='flex-row gap-5 px-8 py-5'>
           {Array.from({ length: PASSCODE_LENGTH }).map((_, i) => (
             <PasscodeDot key={i} filled={i < passcode.length} hasError={hasError} />
           ))}
-        </View>
+        </Surface>
 
-        {attemptsLeft < MAX_ATTEMPTS && (
-          <View className='mt-4 flex-row items-center gap-2'>
-            <UiLucideIcon as={AlertTriangleIcon} className='text-danger' size={16} />
-            <UiText variant='caption1' className='text-danger'>
-              {t('{{count}} attempt remaining', { count: attemptsLeft })}
-            </UiText>
-          </View>
-        )}
+        <FieldError isInvalid={attemptsLeft < MAX_ATTEMPTS} className='mt-4'>
+          {t('{{count}} attempt remaining', { count: attemptsLeft })}
+        </FieldError>
       </View>
 
       <View className='mt-auto pt-8'>

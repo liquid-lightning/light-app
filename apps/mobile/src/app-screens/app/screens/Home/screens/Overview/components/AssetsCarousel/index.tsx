@@ -1,3 +1,4 @@
+import { Card, SkeletonGroup } from 'heroui-native'
 import { useWindowDimensions, View } from 'react-native'
 import type { SharedValue } from 'react-native-reanimated'
 import { Carousel } from 'react-native-reanimated-carousel'
@@ -22,6 +23,26 @@ type Props = {
   progress: SharedValue<number>
   onSelect: (index: number) => void
   onOpenDetails: () => void
+}
+
+/** A slide still loading, shaped like an `AssetSlide` without a Lightning part. */
+export function AssetsCarouselSkeleton({ accessibilityLabel }: { accessibilityLabel: string }) {
+  return (
+    <SkeletonGroup accessibilityLabel={accessibilityLabel}>
+      <Card style={{ height: SLIDE_HEIGHT }}>
+        <Card.Header className='flex-row items-center gap-3'>
+          <SkeletonGroup.Item className='size-8 rounded-full' />
+          <View className='flex-1 gap-1.5'>
+            <SkeletonGroup.Item className='h-4 w-16 rounded-md' />
+            <SkeletonGroup.Item className='h-3 w-28 rounded-md' />
+          </View>
+        </Card.Header>
+        <Card.Body className='pt-3'>
+          <SkeletonGroup.Item className='h-8 w-2/3 rounded-md' />
+        </Card.Body>
+      </Card>
+    </SkeletonGroup>
+  )
 }
 
 /** The account's assets, one slide each; the current slide is the selected asset. */

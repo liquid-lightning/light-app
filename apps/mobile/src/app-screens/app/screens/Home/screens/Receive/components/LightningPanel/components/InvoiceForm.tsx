@@ -284,7 +284,7 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
 
       {asset.isNative && (
         <View className='gap-2'>
-          <UiText variant='title-small'>{t('Expiry')}</UiText>
+          <Label>{t('Expiry')}</Label>
           <View className='flex-row gap-3'>
             {(
               [

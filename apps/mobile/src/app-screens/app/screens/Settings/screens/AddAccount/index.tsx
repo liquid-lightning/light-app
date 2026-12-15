@@ -1,12 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, useLocalSearchParams } from 'expo-router'
-import { Button, Chip, Spinner, Tabs } from 'heroui-native'
+import { Button, Chip, SkeletonGroup, Tabs } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
 import { walletQueries } from '@/api/modules/wallet'
+import {
+  SettingsFieldSkeleton,
+  SettingsPageSkeleton,
+} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { listWallets, type WalletEntry } from '@/app-screens/app/screens/Settings/wallets'
 import { useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
@@ -31,10 +35,21 @@ export default function AddAccount() {
   const { data } = accounts
 
   if (!data && accounts.isPending) {
+    // The tabs, the helper text, the account type, then the create form.
     return (
-      <View className='bg-background flex-1 items-center justify-center'>
-        <Spinner size='lg' accessibilityLabel={t('Loading the accounts')} />
-      </View>
+      <SettingsPageSkeleton accessibilityLabel={t('Loading the accounts')} className='gap-6'>
+        <SkeletonGroup.Item className='h-10 w-full rounded-full' />
+        <View className='gap-2'>
+          <SkeletonGroup.Item className='h-4 w-full rounded-md' />
+          <SkeletonGroup.Item className='h-4 w-1/2 rounded-md' />
+        </View>
+        <View className='flex-row items-center justify-between'>
+          <SkeletonGroup.Item className='h-4 w-28 rounded-md' />
+          <SkeletonGroup.Item className='h-6 w-14 rounded-full' />
+        </View>
+        <SettingsFieldSkeleton />
+        <SkeletonGroup.Item className='h-12 w-full rounded-full' />
+      </SettingsPageSkeleton>
     )
   }
 

@@ -19,7 +19,7 @@ import { AccountMenu } from './components/AccountMenu'
 import { ActivityPreview } from './components/ActivityPreview'
 import { AssetAboutContent } from './components/AssetAboutContent'
 import { AssetActions } from './components/AssetActions'
-import { AssetsCarousel } from './components/AssetsCarousel'
+import { AssetsCarousel, AssetsCarouselSkeleton } from './components/AssetsCarousel'
 import { AssetsCarouselDots } from './components/AssetsCarouselDots'
 import { ChainSelect } from './components/ChainSelect'
 import { ConnectedDappsMenu } from './components/ConnectedDappsMenu'
@@ -96,7 +96,19 @@ function OverviewPage() {
         {(() => {
           // Until a sync produced data there are no assets, only how the sync goes.
           if (!assets || !selected) {
-            return <PortfolioPlaceholder portfolio={portfolio} emptyText={t('No assets yet')} />
+            return (
+              <PortfolioPlaceholder
+                portfolio={portfolio}
+                emptyText={t('No assets yet')}
+                skeleton={
+                  <View className='gap-1'>
+                    {/* Where the dots, the sync status and the amounts toggle go. */}
+                    <View className='h-10' />
+                    <AssetsCarouselSkeleton accessibilityLabel={t('Syncing…')} />
+                  </View>
+                }
+              />
+            )
           }
 
           return (

@@ -28,6 +28,10 @@ import {
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonButton,
+  SkeletonField,
+  SkeletonList,
+  SkeletonParagraph,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { UiText } from '@/ui/UiText'
@@ -70,7 +74,14 @@ function FeeBalancePage() {
           )
         }
 
-        return <RegionLoading label={t('Loading the node wallet')} />
+        return (
+          <RegionLoading label={t('Loading the node wallet')}>
+            <SkeletonParagraph lines={3} />
+            <SkeletonList rows={1} hasDescription suffixLines={0} />
+            <SkeletonField />
+            <SkeletonButton />
+          </RegionLoading>
+        )
       })()}
     </PageFrame>
   )

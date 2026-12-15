@@ -65,7 +65,11 @@ export function ConfirmationLayout({
                       {host}
                     </UiText>
                   )}
-                  <DappVerification requester={requester} hidesInvalid={warnsOfMismatch} />
+                  <DappVerification
+                    requester={requester}
+                    hidesInvalid={warnsOfMismatch}
+                    className='mt-1 self-start'
+                  />
                 </View>
               </>
             )}

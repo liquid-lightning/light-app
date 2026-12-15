@@ -1,11 +1,15 @@
 import { LIQUID_CHAIN_GROUP_ID, parseLiquidChainRecord } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
-import { Button, Spinner } from 'heroui-native'
+import { Button, SkeletonGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
+import {
+  SettingsFieldSkeleton,
+  SettingsPageSkeleton,
+} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { NetworkForm } from '@/app-screens/app/screens/Settings/screens/Networks/components/NetworkForm'
 import { logger } from '@/core/logging'
 import { useAppPaddings } from '@/theme/utils'
@@ -23,10 +27,15 @@ export default function NetworkItem() {
   const { data } = chains
 
   if (!data && chains.isPending) {
+    // The network form: its fields, then its save.
     return (
-      <View className='bg-background flex-1 items-center justify-center'>
-        <Spinner size='lg' accessibilityLabel={t('Loading networks')} />
-      </View>
+      <SettingsPageSkeleton accessibilityLabel={t('Loading networks')} className='gap-6'>
+        <SettingsFieldSkeleton />
+        <SettingsFieldSkeleton />
+        <SettingsFieldSkeleton />
+        <SettingsFieldSkeleton />
+        <SkeletonGroup.Item className='h-12 w-full rounded-full' />
+      </SettingsPageSkeleton>
     )
   }
 

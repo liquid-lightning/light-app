@@ -1,13 +1,12 @@
 import type { LightningScope } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
-import { AlertTriangleIcon } from 'lucide-react-native'
+import { Alert } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
 import { lightningMutations } from '@/api/modules/lightning'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { emitter } from '@/core'
-import { UiAlert, UiAlertDescription } from '@/ui/UiAlert'
 import UiButtonPending from '@/ui/UiButton/pending'
 
 type Props = {
@@ -41,11 +40,14 @@ export function EnableLightning({ scope }: Props) {
   return (
     <>
       {enable.isError && (
-        <UiAlert variant='destructive' icon={AlertTriangleIcon}>
-          <UiAlertDescription>
-            {errorMessage.ofError(enable.error, t("Couldn't turn on Lightning. Try again."))}
-          </UiAlertDescription>
-        </UiAlert>
+        <Alert status='danger'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              {errorMessage.ofError(enable.error, t("Couldn't turn on Lightning. Try again."))}
+            </Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
 
       <UiButtonPending

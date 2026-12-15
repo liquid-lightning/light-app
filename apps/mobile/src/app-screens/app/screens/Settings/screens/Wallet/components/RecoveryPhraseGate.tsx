@@ -1,12 +1,11 @@
 import type { WalletId } from '@repo/wallet-core'
-import { AlertTriangleIcon } from 'lucide-react-native'
+import { Alert } from 'heroui-native'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { revealRecoveryPhrase } from '@/api/modules/wallet'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
 import { logger } from '@/core/logging'
-import { UiAlert, UiAlertDescription } from '@/ui/UiAlert'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
@@ -66,11 +65,12 @@ export function RecoveryPhraseGate({ walletId, onRevealed, children }: Props) {
       </UiText>
 
       {hasRevealFailed && (
-        <UiAlert variant='destructive' icon={AlertTriangleIcon}>
-          <UiAlertDescription>
-            {t("Couldn't show the recovery phrase. Try again.")}
-          </UiAlertDescription>
-        </UiAlert>
+        <Alert status='danger'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("Couldn't show the recovery phrase. Try again.")}</Alert.Title>
+          </Alert.Content>
+        </Alert>
       )}
 
       {element}

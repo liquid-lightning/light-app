@@ -8,7 +8,7 @@ import { UiText } from '@/ui/UiText'
 
 type Props = PropsWithChildren<{
   title: string
-  description: string
+  description?: string
   footer: ReactNode
 }>
 
@@ -34,9 +34,11 @@ export function OnboardingPage({ title, description, footer, children }: Props) 
     >
       <View className='mb-6 gap-2'>
         <UiText variant='headline-small'>{title}</UiText>
-        <UiText variant='body-medium' className='text-muted'>
-          {description}
-        </UiText>
+        {description !== undefined && (
+          <UiText variant='body-medium' className='text-muted'>
+            {description}
+          </UiText>
+        )}
       </View>
 
       <View className='gap-4'>{children}</View>

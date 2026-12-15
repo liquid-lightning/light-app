@@ -1,8 +1,7 @@
 import { type DappRequester, hostOf } from '@repo/wallet-core'
+import { Chip } from 'heroui-native'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-
-import { UiText } from '@/ui/UiText'
 
 /**
  * The dapp's host: the origin WalletConnect Verify attested (`VALID` and `INVALID`), else the url
@@ -33,7 +32,7 @@ type Props = {
 
 /**
  * How far WalletConnect Verify vouched for the dapp's claimed domain: nothing for `VALID`, a
- * muted "Unverified" for `UNKNOWN`, a warning for `INVALID`.
+ * default "Unverified" chip for `UNKNOWN`, a warning chip for `INVALID`.
  */
 export function DappVerification({ requester, hidesInvalid = false, className }: Props) {
   const { t } = useTranslation()
@@ -41,20 +40,20 @@ export function DappVerification({ requester, hidesInvalid = false, className }:
 
   if (validation === 'UNKNOWN') {
     return (
-      <UiText variant='body-small' className={`text-muted ${className ?? ''}`}>
+      <Chip size='sm' variant='soft' color='default' className={className}>
         {t('Unverified')}
-      </UiText>
+      </Chip>
     )
   }
 
   if (validation === 'INVALID' && !hidesInvalid) {
     return (
-      <UiText variant='body-small' className={`text-warning ${className ?? ''}`}>
+      <Chip size='sm' variant='soft' color='warning' className={className}>
         {t('Claims to be {{claimed}} but is {{actual}}', {
           claimed: dappClaimedHost(requester),
           actual: hostOf(requester.verified.origin) ?? requester.verified.origin,
         })}
-      </UiText>
+      </Chip>
     )
   }
 

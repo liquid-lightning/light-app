@@ -1,15 +1,15 @@
 import type { AccountGroupId } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'expo-router'
-import { Button, Chip, Spinner } from 'heroui-native'
+import { Button, Chip, ListGroup, Separator, SkeletonGroup } from 'heroui-native'
 import { CircleCheckIcon, KeyRoundIcon } from 'lucide-react-native'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import { SettingsRowsSkeleton } from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
 import { emitter } from '@/core'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
@@ -51,9 +51,9 @@ export function AccountsGroup() {
 
         if (!data && accounts.isPending) {
           return (
-            <View className='items-center py-6'>
-              <Spinner accessibilityLabel={t('Loading the accounts')} />
-            </View>
+            <SkeletonGroup accessibilityLabel={t('Loading the accounts')}>
+              <SettingsRowsSkeleton rows={2} leading='avatar' />
+            </SkeletonGroup>
           )
         }
 
@@ -73,8 +73,9 @@ export function AccountsGroup() {
         const wallets = listWallets(data)
         const hasWalletHeaders = wallets.length > 1
 
-        return wallets.map(wallet => (
+        return wallets.map((wallet, walletIndex) => (
           <Fragment key={wallet.walletId}>
+            {hasWalletHeaders && walletIndex > 0 && <Separator />}
             {hasWalletHeaders && (
               <Link
                 href={{
@@ -83,45 +84,55 @@ export function AccountsGroup() {
                 }}
                 asChild
               >
-                <SettingsMenuItem
-                  icon={KeyRoundIcon}
-                  iconTone='warning'
-                  title={t('Wallet {{number}}', { number: wallet.number })}
-                  trailingContent={
-                    wallet.isImported ? <Chip size='sm'>{t('Imported')}</Chip> : undefined
-                  }
-                />
+                <ListGroup.Item>
+                  <ListGroup.ItemPrefix>
+                    <UiLucideIcon as={KeyRoundIcon} size={20} className='text-warning' />
+                  </ListGroup.ItemPrefix>
+                  <ListGroup.ItemContent>
+                    <ListGroup.ItemTitle>
+                      {t('Wallet {{number}}', { number: wallet.number })}
+                    </ListGroup.ItemTitle>
+                  </ListGroup.ItemContent>
+                  {wallet.isImported && <Chip size='sm'>{t('Imported')}</Chip>}
+                  <ListGroup.ItemSuffix />
+                </ListGroup.Item>
               </Link>
             )}
-            {wallet.accountGroups.map(group => {
+            {wallet.accountGroups.map((group, groupIndex) => {
               const isSelected = group.id === data.selectedAccountGroupId
               // A wallet header already says it, so the row repeats it only without one.
               const isImported = !hasWalletHeaders && wallet.isImported
+              const isFirstRow = !hasWalletHeaders && walletIndex === 0 && groupIndex === 0
 
               return (
-                <Link
-                  key={group.id}
-                  href={{
-                    pathname: '/settings/account/[accountGroupId]',
-                    params: { accountGroupId: group.id },
-                  }}
-                  asChild
-                >
-                  <SettingsMenuItem
-                    leadingContent={<UiAvatarInitial size='sm' name={group.name} />}
-                    title={group.name}
-                    accessibilityLabel={t('Open {{name}} settings', { name: group.name })}
-                    accessibilityHint={isImported ? t('Imported account') : undefined}
-                    accessibilityState={{ selected: isSelected }}
-                    // The nested "Switch" button is not reachable by a screen reader
-                    // inside the row, so the row offers the same action.
-                    accessibilityActions={
-                      isSelected ? undefined : [{ name: SWITCH_ACTION, label: t('Switch') }]
-                    }
-                    onAccessibilityAction={event => {
-                      if (event.nativeEvent.actionName === SWITCH_ACTION) void switchTo(group.id)
+                <Fragment key={group.id}>
+                  {!isFirstRow && <Separator />}
+                  <Link
+                    href={{
+                      pathname: '/settings/account/[accountGroupId]',
+                      params: { accountGroupId: group.id },
                     }}
-                    trailingContent={
+                    asChild
+                  >
+                    <ListGroup.Item
+                      accessibilityLabel={t('Open {{name}} settings', { name: group.name })}
+                      accessibilityHint={isImported ? t('Imported account') : undefined}
+                      accessibilityState={{ selected: isSelected }}
+                      // The nested "Switch" button is not reachable by a screen reader
+                      // inside the row, so the row offers the same action.
+                      accessibilityActions={
+                        isSelected ? undefined : [{ name: SWITCH_ACTION, label: t('Switch') }]
+                      }
+                      onAccessibilityAction={event => {
+                        if (event.nativeEvent.actionName === SWITCH_ACTION) void switchTo(group.id)
+                      }}
+                    >
+                      <ListGroup.ItemPrefix>
+                        <UiAvatarInitial size='sm' name={group.name} />
+                      </ListGroup.ItemPrefix>
+                      <ListGroup.ItemContent>
+                        <ListGroup.ItemTitle numberOfLines={1}>{group.name}</ListGroup.ItemTitle>
+                      </ListGroup.ItemContent>
                       <View className='flex-row items-center gap-2'>
                         {isImported && <Chip size='sm'>{t('Imported')}</Chip>}
                         {isSelected && (
@@ -140,9 +151,10 @@ export function AccountsGroup() {
                           </Button>
                         )}
                       </View>
-                    }
-                  />
-                </Link>
+                      <ListGroup.ItemSuffix />
+                    </ListGroup.Item>
+                  </Link>
+                </Fragment>
               )
             })}
           </Fragment>

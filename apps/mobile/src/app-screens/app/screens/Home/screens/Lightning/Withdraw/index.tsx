@@ -14,6 +14,9 @@ import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/com
 import {
   RegionFailed,
   RegionLoading,
+  SkeletonButton,
+  SkeletonField,
+  SkeletonParagraph,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 
 import { type WithdrawDraft, WithdrawForm } from './components/WithdrawForm'
@@ -56,7 +59,14 @@ function WithdrawPage() {
             )
           }
 
-          return <RegionLoading label={t('Loading the node wallet')} />
+          return (
+            <RegionLoading label={t('Loading the node wallet')}>
+              <SkeletonParagraph lines={2} />
+              <SkeletonField />
+              <SkeletonField />
+              <SkeletonButton />
+            </RegionLoading>
+          )
         })()}
       </PageFrame>
     )

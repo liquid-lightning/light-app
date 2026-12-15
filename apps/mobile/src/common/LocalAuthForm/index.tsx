@@ -1,12 +1,12 @@
+import { Button, LinkButton } from 'heroui-native'
 import { RotateCcwIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { BiometricStatuses, localAuthStore, PasscodeStatuses } from '@/store/modules/local-auth'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
-import { UiText } from '@/ui/UiText'
 
 import { BiometricStep } from './components/BiometricStep'
 import { LockoutStep } from './components/LockoutStep'
@@ -84,16 +84,10 @@ export function LocalAuthForm(props: Props) {
   // happens in an unlocked app, which the user can simply leave.
   const resetLink = (label: string) =>
     props.purpose === LocalAuthPurposes.Unlock && (
-      <Pressable
-        onPress={props.onReset}
-        accessibilityRole='button'
-        className='flex-row items-center justify-center gap-2 py-3'
-      >
+      <LinkButton onPress={props.onReset} className='self-center'>
         <UiLucideIcon as={RotateCcwIcon} className='text-muted' size={18} />
-        <UiText variant='button-small' className='text-muted'>
-          {label}
-        </UiText>
-      </Pressable>
+        <LinkButton.Label className='text-muted'>{label}</LinkButton.Label>
+      </LinkButton>
     )
 
   return (
@@ -132,14 +126,15 @@ export function LocalAuthForm(props: Props) {
             biometricKey={
               hasBiometrics && (
                 // Back to biometrics: the step remounts and prompts again.
-                <Pressable
+                <Button
+                  variant='ghost'
+                  isIconOnly
                   onPress={() => setIsUsingPasscode(false)}
-                  accessibilityRole='button'
                   accessibilityLabel={flow.biometricHintOf(biometricLabel)}
-                  className='flex-center'
+                  className='self-center'
                 >
                   <UiLucideIcon as={BiometricIcon} className='text-accent' size={24} />
-                </Pressable>
+                </Button>
               )
             }
             footer={resetLink(t('Forgot passcode? Reset app'))}

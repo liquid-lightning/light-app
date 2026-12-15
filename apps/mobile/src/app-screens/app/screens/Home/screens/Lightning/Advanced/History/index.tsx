@@ -1,6 +1,6 @@
 import type { LightningNodeTransaction } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { BottomSheet, type BottomSheetRef, ListGroup, Separator } from 'heroui-native'
+import { BottomSheet, type BottomSheetRef, Chip, ListGroup, Separator } from 'heroui-native'
 import { Fragment, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -15,6 +15,7 @@ import {
   RegionEmpty,
   RegionFailed,
   RegionLoading,
+  SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { shortId } from '@/helpers/formatters'
 import { cn } from '@/theme/utils'
@@ -87,7 +88,13 @@ function HistoryView() {
               />
             )
           }
-          if (!entries) return <RegionLoading label={t("Loading the node's transactions")} />
+          if (!entries) {
+            return (
+              <RegionLoading label={t("Loading the node's transactions")}>
+                <SkeletonList rows={6} hasDescription suffixLines={2} hasSeparators />
+              </RegionLoading>
+            )
+          }
           if (!entries.length) return <RegionEmpty title={t('No on-chain transactions yet.')} />
 
           return (
@@ -154,9 +161,9 @@ function TransactionRow({ entry, onPress }: { entry: Entry; onPress: () => void 
               {signed(line, assetOf(line.rawAssetId))}
             </UiText>
           ))}
-          <UiText variant='caption2' className={isConfirmed ? 'text-success' : 'text-warning'}>
+          <Chip size='sm' variant='soft' color={isConfirmed ? 'success' : 'warning'}>
             {isConfirmed ? t('Confirmed') : t('Unconfirmed')}
-          </UiText>
+          </Chip>
         </View>
       </ListGroup.ItemSuffix>
     </ListGroup.Item>

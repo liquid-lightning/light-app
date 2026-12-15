@@ -1,4 +1,4 @@
-import { Button, FieldError, InputGroup, Label, TextField } from 'heroui-native'
+import { Button, Description, FieldError, InputGroup, Label, TextField } from 'heroui-native'
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -16,7 +16,7 @@ type Props = {
   asset: MsatDisplayAsset
   /** "Amount" unless the field names another amount (a maximum fee). */
   label?: string
-  /** What is available, beside the label ("Available: 1 000 sats"). */
+  /** What is available, under the field ("Available: 1 000 sats"). */
   availableText?: string
   /** Fills the field with the most it can take. */
   onMax?: () => void
@@ -52,18 +52,11 @@ export function MsatAmountField({
     <TextField isDisabled={isDisabled} isInvalid={!!error} className={className}>
       <View className='flex-row items-center justify-between gap-2'>
         <Label>{label ?? t('Amount')}</Label>
-        <View className='shrink flex-row items-center gap-1'>
-          {availableText && (
-            <UiText variant='caption1' className='text-muted shrink' numberOfLines={1}>
-              {availableText}
-            </UiText>
-          )}
-          {onMax && (
-            <Button variant='ghost' size='sm' isDisabled={isDisabled} onPress={onMax}>
-              <Button.Label>{maxLabel ?? t('Max')}</Button.Label>
-            </Button>
-          )}
-        </View>
+        {onMax && (
+          <Button variant='ghost' size='sm' isDisabled={isDisabled} onPress={onMax}>
+            <Button.Label>{maxLabel ?? t('Max')}</Button.Label>
+          </Button>
+        )}
       </View>
       <InputGroup>
         <InputGroup.Input
@@ -81,6 +74,7 @@ export function MsatAmountField({
           </UiText>
         </InputGroup.Suffix>
       </InputGroup>
+      {availableText && <Description numberOfLines={1}>{availableText}</Description>}
       <FieldError>{error}</FieldError>
     </TextField>
   )

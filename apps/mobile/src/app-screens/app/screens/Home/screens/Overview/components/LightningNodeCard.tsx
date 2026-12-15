@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'expo-router'
-import { Card, ListGroup, Separator } from 'heroui-native'
+import { Alert, Button, Card, ListGroup, Separator } from 'heroui-native'
 import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
@@ -13,18 +13,17 @@ import { LightningNodeWait } from '@/common/Lightning/LightningNodeWait'
 import { LightningStatusChip } from '@/common/Lightning/LightningStatusChip'
 import { useLightningNodeStatus } from '@/common/Lightning/use-lightning-node-status'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
-import { UiText } from '@/ui/UiText'
 
 /**
  * The account's node, at the end of Home once Lightning is enabled: its
- * state, the wait while it comes up or why it is offline (tap the chip to
+ * state, the wait while it comes up or why it is offline (with a way to
  * reconnect), and its channels, fee balance and advanced tools.
  */
 export function LightningNodeCard() {
   const { t } = useTranslation()
   const { scope } = useHome()
   const { format } = useMsatFormat()
-  const { status: node, failure, reconnect } = useLightningNodeStatus(scope)
+  const { status: node, failure, reconnect, isReconnecting } = useLightningNodeStatus(scope)
   const isRunning = node?.state === 'on'
   const balances = useLightningBalances(scope, isRunning)
   const channels = useQuery({ ...lightningQueries.channels(scope), enabled: isRunning })
@@ -35,13 +34,20 @@ export function LightningNodeCard() {
       <Card.Header className='flex-row items-center gap-2'>
         <UiLucideIcon as={ZapIcon} size={18} className='text-accent' />
         <Card.Title className='flex-1'>{t('Lightning')}</Card.Title>
-        {node && <LightningStatusChip status={node} onReconnect={reconnect} />}
+        {node && <LightningStatusChip status={node} />}
       </Card.Header>
       <Card.Body className='gap-3 pt-3'>
         {failure !== null && (
-          <UiText variant='body-small' className='text-danger'>
-            {failure}
-          </UiText>
+          <Alert status='danger'>
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{t('Offline')}</Alert.Title>
+              <Alert.Description>{failure}</Alert.Description>
+            </Alert.Content>
+            <Button variant='secondary' size='sm' isDisabled={isReconnecting} onPress={reconnect}>
+              {t('Reconnect')}
+            </Button>
+          </Alert>
         )}
         {node && <LightningNodeWait status={node} />}
         <ListGroup variant='transparent'>

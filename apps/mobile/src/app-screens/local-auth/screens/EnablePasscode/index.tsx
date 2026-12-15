@@ -8,33 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { BiometricStatuses, localAuthStore } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
 import { UiIconBadge } from '@/ui/UiIconBadge'
 import { UiText } from '@/ui/UiText'
 
-type FeatureItemProps = {
-  icon: typeof ShieldCheckIcon
-  title: string
-  description: string
-}
-
-function FeatureItem({ icon, title, description }: FeatureItemProps) {
-  return (
-    <View className='bg-surface flex-row items-start gap-4 rounded-2xl p-4'>
-      <View className='bg-accent/10 rounded-xl p-3'>
-        <UiLucideIcon as={icon} className='text-accent' size={22} />
-      </View>
-      <View className='flex-1 gap-1'>
-        <UiText variant='label-large' className='text-foreground'>
-          {title}
-        </UiText>
-        <UiText variant='body-small' className='text-muted'>
-          {description}
-        </UiText>
-      </View>
-    </View>
-  )
-}
+import { FeatureList } from '../../components/FeatureList'
 
 export default function EnablePasscode() {
   const { t } = useTranslation()
@@ -84,19 +61,22 @@ export default function EnablePasscode() {
       </View>
 
       {/* Features Section */}
-      <View className='mt-10 gap-3'>
-        <FeatureItem
-          icon={ShieldCheckIcon}
-          title={t('Enhanced Security')}
-          description={t(
-            'Keep your sensitive information protected with an additional layer of security',
-          )}
-        />
-
-        <FeatureItem
-          icon={SmartphoneIcon}
-          title={t('Quick Access')}
-          description={t('Unlock the app instantly without entering your full credentials')}
+      <View className='mt-10'>
+        <FeatureList
+          features={[
+            {
+              icon: ShieldCheckIcon,
+              title: t('Enhanced Security'),
+              description: t(
+                'Keep your sensitive information protected with an additional layer of security',
+              ),
+            },
+            {
+              icon: SmartphoneIcon,
+              title: t('Quick Access'),
+              description: t('Unlock the app instantly without entering your full credentials'),
+            },
+          ]}
         />
       </View>
 

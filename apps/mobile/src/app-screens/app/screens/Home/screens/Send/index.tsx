@@ -9,6 +9,7 @@ import { walletQueries } from '@/api/modules/wallet'
 import { useHome } from '@/app-screens/app/screens/Home/components/HomeProvider'
 import { PortfolioPlaceholder } from '@/app-screens/app/screens/Home/components/PortfolioPlaceholder'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
+import { useAppPaddings } from '@/theme/utils'
 
 import { LightningResult } from './components/LightningResult'
 import { LightningReview, type PaidRequest } from './components/LightningReview'
@@ -26,6 +27,7 @@ type Step =
 /** Sends an asset of the portfolio: the form, its review, then the receipt. */
 export default function Send() {
   const { t } = useTranslation()
+  const appPaddings = useAppPaddings()
   const requestedAssetId = useAssetIdParam()
   const { scope } = useHome()
   const portfolio = useQuery(walletQueries.portfolio(scope))
@@ -35,7 +37,10 @@ export default function Send() {
   // Until a sync produced data there is nothing to send, only how the sync goes.
   if (!nativeAsset) {
     return (
-      <View className='bg-background flex-1 justify-center'>
+      <View
+        className='bg-background flex-1 justify-center'
+        style={{ paddingHorizontal: appPaddings.left }}
+      >
         <PortfolioPlaceholder
           portfolio={portfolio}
           emptyText={t(

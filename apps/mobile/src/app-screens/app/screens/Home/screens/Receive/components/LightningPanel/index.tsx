@@ -1,5 +1,5 @@
 import type { LightningInvoice } from '@repo/wallet-core'
-import { Button, Spinner } from 'heroui-native'
+import { Alert, Button, SkeletonGroup } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -9,7 +9,6 @@ import {
   type LightningDisplayAsset,
   useLightningAssets,
 } from '@/app-screens/app/screens/Home/lightning/hooks/use-lightning-assets'
-import { UiText } from '@/ui/UiText'
 
 import { CreatedInvoice } from './components/CreatedInvoice'
 import { InvoiceForm } from './components/InvoiceForm'
@@ -42,9 +41,14 @@ export function LightningPanel({ requestedAssetId }: Props) {
   // The native asset comes with the wallet's first sync; issued assets join once the node lists them.
   if (!native) {
     return (
-      <UiText variant='body-medium' className='text-muted'>
-        {t('Lightning invoices can be created once the balance has synced.')}
-      </UiText>
+      <Alert status='accent'>
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Description>
+            {t('Lightning invoices can be created once the balance has synced.')}
+          </Alert.Description>
+        </Alert.Content>
+      </Alert>
     )
   }
 
@@ -57,17 +61,30 @@ export function LightningPanel({ requestedAssetId }: Props) {
   return (
     <View className='gap-4'>
       {assets.providerAssets.isPending && (
-        <Spinner size='sm' accessibilityLabel={t('Loading the Lightning assets')} />
+        // The asset picker, and while the form waits for it, the form's first fields.
+        <SkeletonGroup className='gap-6' accessibilityLabel={t('Loading the Lightning assets')}>
+          {Array.from({ length: awaitsRequested ? 3 : 1 }, (_, index) => (
+            <View key={index} className='gap-2'>
+              <SkeletonGroup.Item className='h-5 w-24 rounded-md' />
+              <SkeletonGroup.Item className='h-12 rounded-2xl' />
+            </View>
+          ))}
+        </SkeletonGroup>
       )}
       {assets.providerAssets.isError && (
-        <View className='flex-row items-center gap-2'>
-          <UiText variant='body-small' className='text-muted flex-1'>
-            {t("Couldn't read the node's assets. Try again.")}
-          </UiText>
-          <Button variant='ghost' size='sm' onPress={() => void assets.providerAssets.refetch()}>
+        <Alert status='danger'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("Couldn't read the node's assets. Try again.")}</Alert.Title>
+          </Alert.Content>
+          <Button
+            variant='secondary'
+            size='sm'
+            onPress={() => void assets.providerAssets.refetch()}
+          >
             {t('Try again')}
           </Button>
-        </View>
+        </Alert>
       )}
       {!awaitsRequested && (
         <InvoiceForm

@@ -1,10 +1,9 @@
+import { Alert } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { UiText } from '@/ui/UiText'
-
 /** What the service holds and what the user keeps (plan §5.4), shown before and after Enable. */
-export function CustodyText() {
+export function CustodyAlert() {
   const { t } = useTranslation()
 
   const lines = [
@@ -16,17 +15,19 @@ export function CustodyText() {
   ]
 
   return (
-    <View className='gap-2' accessibilityRole='list'>
-      {lines.map(line => (
-        <View key={line} className='flex-row gap-2'>
-          <UiText variant='body-medium' className='text-muted'>
-            •
-          </UiText>
-          <UiText variant='body-medium' className='text-muted shrink'>
-            {line}
-          </UiText>
+    <Alert status='warning'>
+      <Alert.Indicator />
+      <Alert.Content className='gap-2'>
+        <Alert.Title>{t('Custody')}</Alert.Title>
+        <View className='gap-2' accessibilityRole='list'>
+          {lines.map(line => (
+            <View key={line} className='flex-row gap-2'>
+              <Alert.Description>•</Alert.Description>
+              <Alert.Description className='shrink'>{line}</Alert.Description>
+            </View>
+          ))}
         </View>
-      ))}
-    </View>
+      </Alert.Content>
+    </Alert>
   )
 }

@@ -42,15 +42,17 @@ export function DetailsGroup({ title, rows }: { title: string; rows: readonly De
             )}
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle>{row.label}</ListGroup.ItemTitle>
-              {row.isProvidedByDapp && <DappProvided />}
-              {row.note !== undefined &&
-                (row.isNoteByDapp ? (
-                  <DappProvided>{row.note}</DappProvided>
-                ) : (
-                  <UiText variant='caption2' className='text-muted font-mono' numberOfLines={1}>
-                    {row.note}
-                  </UiText>
-                ))}
+              {row.isProvidedByDapp && <DappProvided className='mt-1 self-start' />}
+              {row.note !== undefined && row.isNoteByDapp && (
+                <UiText variant='body-small' className='text-accent'>
+                  {row.note}
+                </UiText>
+              )}
+              {row.note !== undefined && !row.isNoteByDapp && (
+                <UiText variant='caption2' className='text-muted font-mono' numberOfLines={1}>
+                  {row.note}
+                </UiText>
+              )}
               {row.address !== undefined && (
                 <UiText variant='caption2' className='text-muted font-mono' selectable>
                   {row.address}

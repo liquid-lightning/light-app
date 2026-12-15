@@ -1,6 +1,6 @@
 import type { LightningFaucet } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ListGroup, Surface } from 'heroui-native'
+import { Alert, ListGroup, SkeletonGroup, Surface } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -17,6 +17,9 @@ import {
   RegionEmpty,
   RegionFailed,
   RegionLoading,
+  SkeletonButton,
+  SkeletonLine,
+  SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import { useNow } from '@/helpers/use-now'
@@ -60,7 +63,13 @@ export function FaucetPanel({ asset }: { asset: LightningDisplayAsset }) {
       />
     )
   }
-  if (!faucet.data) return <RegionLoading label={t('Loading faucet…')} />
+  if (!faucet.data) {
+    return (
+      <RegionLoading label={t('Loading faucet…')}>
+        <FaucetPanelSkeleton />
+      </RegionLoading>
+    )
+  }
   if (!faucet.data.enabled) {
     return (
       <RegionEmpty
@@ -70,6 +79,20 @@ export function FaucetPanel({ asset }: { asset: LightningDisplayAsset }) {
   }
 
   return <EnabledFaucet asset={asset} faucet={faucet.data} />
+}
+
+/** A faucet while it loads: what a claim gives, its details and the claim. Inside `RegionLoading`. */
+export function FaucetPanelSkeleton() {
+  return (
+    <>
+      <View className='items-center gap-1'>
+        <SkeletonGroup.Item className='h-11 w-40 rounded-lg' />
+        <SkeletonLine className='w-16' isSmall />
+      </View>
+      <SkeletonList rows={3} />
+      <SkeletonButton />
+    </>
+  )
 }
 
 function EnabledFaucet({
@@ -139,9 +162,14 @@ function EnabledFaucet({
 
       {claimed && (
         <View className='gap-2'>
-          <UiText variant='title-small' className='text-success'>
-            {t('Sent {{amount}} ✓', { amount: format(claimed.amount, asset) })}
-          </UiText>
+          <Alert status='success'>
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>
+                {t('Sent {{amount}} ✓', { amount: format(claimed.amount, asset) })}
+              </Alert.Title>
+            </Alert.Content>
+          </Alert>
           <SheetCopyCard
             label={t('Transaction ID')}
             value={claimed.txid}
@@ -171,9 +199,12 @@ function EnabledFaucet({
         return (
           <View className='gap-3'>
             {isTooLittle && (
-              <UiText variant='body-small' className='text-warning'>
-                {t('The faucet has less than one claim left.')}
-              </UiText>
+              <Alert status='warning'>
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>{t('The faucet has less than one claim left.')}</Alert.Title>
+                </Alert.Content>
+              </Alert>
             )}
             <UiButtonPending
               isPending={claim.isPending}

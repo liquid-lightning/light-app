@@ -1,5 +1,5 @@
 import { LIQUID_NETWORK_KINDS, type LiquidNetworkKind } from '@repo/wallet-core'
-import { Label, Select } from 'heroui-native'
+import { Label, Radio, RadioGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -28,33 +28,23 @@ export function NetworkKindField({ value, onChange, isDisabled }: Props) {
   return (
     <View className='gap-2'>
       <Label>{t('Network kind')}</Label>
-      <Select
-        presentation='dialog'
-        value={{ value, label: labels[value] }}
+      <RadioGroup
+        accessibilityLabel={t('Network kind')}
+        value={value}
         isDisabled={isDisabled}
-        onValueChange={option => {
-          const network = NETWORK_KINDS.find(kind => kind === option?.value)
+        onValueChange={next => {
+          const network = NETWORK_KINDS.find(kind => kind === next)
 
           if (network) onChange(network)
         }}
       >
-        <Select.Trigger accessibilityLabel={t('Network kind')}>
-          <Select.Value placeholder={t('Network kind')} />
-          <Select.TriggerIndicator />
-        </Select.Trigger>
-        <Select.Portal>
-          <Select.Overlay />
-          <Select.Content presentation='dialog'>
-            <Select.ListLabel>{t('Network kind')}</Select.ListLabel>
-            {NETWORK_KINDS.map(kind => (
-              <Select.Item key={kind} value={kind} label={labels[kind]}>
-                <Select.ItemLabel />
-                <Select.ItemIndicator />
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select.Portal>
-      </Select>
+        {NETWORK_KINDS.map(kind => (
+          <RadioGroup.Item key={kind} value={kind}>
+            <Label>{labels[kind]}</Label>
+            <Radio />
+          </RadioGroup.Item>
+        ))}
+      </RadioGroup>
     </View>
   )
 }

@@ -1,10 +1,17 @@
-import { BottomSheet, type BottomSheetRef, Switch } from 'heroui-native'
+import {
+  BottomSheet,
+  type BottomSheetRef,
+  ControlField,
+  Description,
+  Label,
+  ListGroup,
+  Separator,
+} from 'heroui-native'
 import { FingerprintIcon, KeyRoundIcon, ShieldCheckIcon } from 'lucide-react-native'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { SettingsMenuItem } from '@/app-screens/app/components/SettingsMenuItem'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
 import {
   BiometricStatuses,
@@ -12,9 +19,7 @@ import {
   localAuthStore,
   PasscodeStatuses,
 } from '@/store/modules/local-auth'
-import { cn } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/icons/UiLucideIcon'
-import { UiText } from '@/ui/UiText'
 
 export function LocalAuthMethodMenuItem() {
   const { t } = useTranslation()
@@ -77,13 +82,16 @@ export function LocalAuthMethodMenuItem() {
 
   return (
     <>
-      <SettingsMenuItem
-        icon={ShieldCheckIcon}
-        iconTone='success'
-        title={t('Authentication')}
-        subtitle={getSubtitle()}
-        onPress={() => sheetRef.current?.present()}
-      />
+      <ListGroup.Item accessibilityRole='button' onPress={() => sheetRef.current?.present()}>
+        <ListGroup.ItemPrefix>
+          <UiLucideIcon as={ShieldCheckIcon} size={20} className='text-success' />
+        </ListGroup.ItemPrefix>
+        <ListGroup.ItemContent>
+          <ListGroup.ItemTitle>{t('Authentication')}</ListGroup.ItemTitle>
+          <ListGroup.ItemDescription>{getSubtitle()}</ListGroup.ItemDescription>
+        </ListGroup.ItemContent>
+        <ListGroup.ItemSuffix />
+      </ListGroup.Item>
 
       <BottomSheet ref={sheetRef}>
         <BottomSheet.Content>
@@ -91,48 +99,37 @@ export function LocalAuthMethodMenuItem() {
             <BottomSheet.Title className='text-center'>{t('Security Options')}</BottomSheet.Title>
           </BottomSheet.Header>
 
-          <BottomSheet.Body className={cn('mt-6 flex gap-4')}>
-            {/* Passcode Option */}
-            <View className='bg-surface flex flex-row items-center gap-3 rounded-2xl p-4'>
-              <View className='bg-accent-soft size-10 items-center justify-center rounded-xl'>
-                <UiLucideIcon as={KeyRoundIcon} size={20} className='text-accent' />
-              </View>
-              <View className='flex-1'>
-                <UiText variant='body-medium' className='text-foreground font-semibold'>
-                  {t('Passcode')}
-                </UiText>
-                <UiText variant='caption2' className='text-muted mt-0.5'>
-                  {t('4-digit PIN protection')}
-                </UiText>
-              </View>
-              <Switch
+          <BottomSheet.Body className='mt-6'>
+            <ListGroup>
+              <ControlField
+                className='p-4'
                 isSelected={isPasscodeEnabled}
                 isDisabled={isOnlyPasscodeEnabled}
                 onSelectedChange={() => void handleChangePasscodeStatus()}
-              />
-            </View>
-
-            {/* Biometric Option */}
-            <View className='bg-surface flex flex-row items-center gap-3 rounded-2xl p-4'>
-              <View className='bg-success-soft size-10 items-center justify-center rounded-xl'>
+              >
+                <UiLucideIcon as={KeyRoundIcon} size={20} className='text-accent' />
+                <View className='flex-1'>
+                  <Label>{t('Passcode')}</Label>
+                  <Description>{t('4-digit PIN protection')}</Description>
+                </View>
+                <ControlField.Indicator />
+              </ControlField>
+              <Separator />
+              {/* Without an enrolled biometric there is nothing to switch on. */}
+              <ControlField
+                className='p-4'
+                isSelected={isBiometricsEnabled}
+                isDisabled={!isBiometricsEnrolled || isOnlyBiometricsEnabled}
+                onSelectedChange={() => void handleChangeBiometricStatus()}
+              >
                 <UiLucideIcon as={FingerprintIcon} size={20} className='text-success' />
-              </View>
-              <View className='flex-1'>
-                <UiText variant='body-medium' className='text-foreground font-semibold'>
-                  {t('Biometric')}
-                </UiText>
-                <UiText variant='caption2' className='text-muted mt-0.5'>
-                  {t('Face ID or Touch ID')}
-                </UiText>
-              </View>
-              {isBiometricsEnrolled && (
-                <Switch
-                  isSelected={isBiometricsEnabled}
-                  isDisabled={isOnlyBiometricsEnabled}
-                  onSelectedChange={() => void handleChangeBiometricStatus()}
-                />
-              )}
-            </View>
+                <View className='flex-1'>
+                  <Label>{t('Biometric')}</Label>
+                  <Description>{t('Face ID or Touch ID')}</Description>
+                </View>
+                {isBiometricsEnrolled && <ControlField.Indicator />}
+              </ControlField>
+            </ListGroup>
           </BottomSheet.Body>
         </BottomSheet.Content>
       </BottomSheet>

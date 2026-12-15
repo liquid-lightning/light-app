@@ -1,6 +1,5 @@
 import '../../global.css'
 import '@/core/crypto/install'
-import { BottomSheetProvider } from '@swmansion/react-native-bottom-sheet'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { type Href, Stack } from 'expo-router'
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation'
@@ -82,12 +81,9 @@ export default function RootLayout() {
         <KeyboardProvider>
           <APIProvider>
             <HeroUINativeProvider>
-              {/* Host for ModalBottomSheet: modal sheets render into it to cover the whole screen. */}
-              <BottomSheetProvider>
-                <StoresHydratedGuard>
-                  <AppStack />
-                </StoresHydratedGuard>
-              </BottomSheetProvider>
+              <StoresHydratedGuard>
+                <AppStack />
+              </StoresHydratedGuard>
             </HeroUINativeProvider>
           </APIProvider>
         </KeyboardProvider>

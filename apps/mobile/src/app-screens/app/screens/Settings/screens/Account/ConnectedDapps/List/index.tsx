@@ -1,13 +1,17 @@
 import type { AccountGroupRecord } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, useLocalSearchParams } from 'expo-router'
-import { Button, Spinner } from 'heroui-native'
+import { Button } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { ConnectedDappsList } from '@/app-screens/app/components/ConnectedDapps'
 import { SettingsGroup } from '@/app-screens/app/screens/Settings/components/SettingsGroup'
+import {
+  SettingsGroupSkeleton,
+  SettingsPageSkeleton,
+} from '@/app-screens/app/screens/Settings/components/SettingsSkeleton'
 import { useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 
@@ -23,9 +27,9 @@ export default function ConnectedDappsListScreen() {
 
   if (!data && accounts.isPending) {
     return (
-      <View className='bg-background flex-1 items-center justify-center'>
-        <Spinner size='lg' accessibilityLabel={t('Loading the accounts')} />
-      </View>
+      <SettingsPageSkeleton accessibilityLabel={t('Loading the accounts')}>
+        <SettingsGroupSkeleton rows={3} leading='avatar' hasDescription />
+      </SettingsPageSkeleton>
     )
   }
 

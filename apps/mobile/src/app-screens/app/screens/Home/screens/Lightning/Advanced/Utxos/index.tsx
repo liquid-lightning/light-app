@@ -18,6 +18,7 @@ import {
   RegionEmpty,
   RegionFailed,
   RegionLoading,
+  SkeletonList,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { shortId } from '@/helpers/formatters'
 import { UiText } from '@/ui/UiText'
@@ -98,7 +99,11 @@ function UtxosView() {
           )
         }
         if (!utxos.data || !providerAssets.data) {
-          return <RegionLoading label={t('Loading the outputs')} />
+          return (
+            <RegionLoading label={t('Loading the outputs')}>
+              <SkeletonList rows={6} hasDescription suffixLines={3} hasSeparators />
+            </RegionLoading>
+          )
         }
 
         const tip = node.data?.blockHeight

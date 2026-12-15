@@ -32,7 +32,6 @@ import { useMsatFormat } from '@/app-screens/app/screens/Home/lightning/hooks/us
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/lightning/hooks/use-read-msat-amount'
 import { useLightningErrorMessage } from '@/common/Lightning/use-lightning-error-message'
 import UiButtonPending from '@/ui/UiButton/pending'
-import { UiText } from '@/ui/UiText'
 
 import { RouteCheckResult } from './RouteCheckResult'
 
@@ -256,7 +255,7 @@ export function RouteCheckForm({ nativeAsset }: { nativeAsset: LightningDisplayA
       </View>
 
       <View className='gap-2'>
-        <UiText variant='title-small'>{t('Layers')}</UiText>
+        <Label>{t('Layers')}</Label>
         <Controller
           control={control}
           name='layers'

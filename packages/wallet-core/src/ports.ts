@@ -56,9 +56,14 @@ export type WalletEventName =
   | 'dappSessionsUpdated'
   /** App-facing only: an account's Lightning on a chain changed (`accountGroupId`, `chainId`). */
   | 'lightningChanged'
+  /**
+   * App-facing only: an account's holdings may read differently (`accountGroupId`): a source's
+   * read landed, the selection or the account's Lightning changed.
+   */
+  | 'holdingsChanged'
 
 export type WalletEventPayload = {
-  /** On `lightningChanged`: the account whose Lightning changed. */
+  /** On `lightningChanged` and `holdingsChanged`: the account concerned. */
   accountGroupId?: string
   chainId?: string
   /** On `accountsChanged`: set when the wallet locked or unlocked rather than an account changed. */

@@ -20,6 +20,11 @@ import { createDappProvider } from './dapps/createDappProvider'
 import { createDappChains } from './dapps/dappChains'
 import { createDappSessions, type DappSessions } from './dapps/dappSessions'
 import { createDappSessionStore } from './dapps/dappSessionStore'
+import type { HoldingsService } from './holdings/contract'
+import { createHoldingsService } from './holdings/createHoldingsService'
+import { createHoldingsReadStore } from './holdings/holdingsReadStore'
+import { createLightningHoldingsSource } from './holdings/sources/createLightningHoldingsSource'
+import { createOnchainHoldingsSource } from './holdings/sources/createOnchainHoldingsSource'
 import { createLocalRootKeyManagerState } from './key-manager/state/local-root'
 import {
   createKeyManagerStore,
@@ -32,8 +37,8 @@ import { createEmberClient } from './lightning/providers/ember/createEmberClient
 import type { LightningSetup } from './lightning/providers/ember/emberTypes'
 import { createPortfolioService, type PortfolioService } from './portfolio/createPortfolioService'
 import {
+  combinePortfolioSnapshotStores,
   createMemoryPortfolioSnapshotStore,
-  portfolioKey,
 } from './portfolio/portfolioSnapshotStore'
 import type {
   Clock,
@@ -88,6 +93,11 @@ export type WalletCore = {
   /** The portfolio of one (account, chain) scope, of any family. */
   portfolio: PortfolioService
   /**
+   * What an account holds on each family's selected chain, wherever its money is (on-chain, on
+   * its Lightning node); emits `holdingsChanged`.
+   */
+  holdings: HoldingsService
+  /**
    * Transfers sent from this app and not yet in the scanned activity, per
    * `pendingTransfersStorageKey(accountGroupId, chainId)`. The app adds one after a successful
    * `wallet.sendTransfer` (with the quote it confirmed) and removes it once the activity shows
@@ -96,7 +106,7 @@ export type WalletCore = {
   pendingTransfers: PendingTransfersStore
   /**
    * State changes: `accountsChanged` on unlock, lock and account edits; `chainChanged`;
-   * `dappSessionsUpdated`; `lightningChanged`; …
+   * `dappSessionsUpdated`; `lightningChanged`; `holdingsChanged`; …
    */
   events: Pick<WalletEvents, 'on'>
   /**
@@ -140,7 +150,16 @@ export function createWalletCore({
     store: createSecureJsonStore({ ...CHAIN_STORE_RECORD, storage: vault.storage }),
   })
   const labels = createTransactionLabels(vault.storage)
+  const isUnlocked = () => keyManager.getCachedState() !== null
+  // This process's syncs, which dapps read; the last reads kept in the vault start each scope.
   const snapshots = createMemoryPortfolioSnapshotStore()
+  const lastReads = createHoldingsReadStore({
+    hasAccountGroup: accountGroupId =>
+      keyManager.getCachedState()?.accountModel.accountGroups[accountGroupId] !== undefined,
+    isUnlocked,
+    logger,
+    storage: vault.storage,
+  })
 
   const session = createWalletSession({
     clock,
@@ -178,7 +197,7 @@ export function createWalletCore({
       labels,
       logger,
       lwk: native,
-      readPortfolioSnapshot: scope => snapshots.load(portfolioKey(scope)),
+      readPortfolioSnapshot: snapshots.load,
     }),
     bitcoin: createBitcoinFamily({
       accountRegistry,
@@ -206,16 +225,13 @@ export function createWalletCore({
     clock,
     logger,
     resolveScan: wallet.portfolioScan,
-    store: snapshots,
+    // Purging an account group drops its whole holdings item, its Lightning reads too.
+    store: combinePortfolioSnapshotStores([snapshots, lastReads.onchain]),
   })
 
   session.onLocked(() => portfolio.forgetScanned())
 
-  const confirmationQueue = createConfirmationQueue({
-    crypto,
-    isUnlocked: () => keyManager.getCachedState() !== null,
-    session,
-  })
+  const confirmationQueue = createConfirmationQueue({ crypto, isUnlocked, session })
   const getAccountModel = () => keyManager.getCachedState()?.accountModel ?? null
   const updateAccountModel = async (
     update: (accountModel: AccountModelState) => AccountModelState,
@@ -248,6 +264,32 @@ export function createWalletCore({
     onLocked: session.onLocked,
     records: createLightningNodeRecords(createLightningNodesStore(vault.storage)),
   })
+  const holdings = createHoldingsService({
+    events,
+    isUnlocked,
+    logger,
+    onLocked: session.onLocked,
+    selectedChains: async () => {
+      const state = await chains.getState()
+
+      return CHAIN_FAMILIES.flatMap(family =>
+        state.chains.filter(
+          chain => chain.family === family && chain.id === state.selected[family],
+        ),
+      )
+    },
+    sources: {
+      lightning: createLightningHoldingsSource({
+        clock,
+        enabledChain: lightning.enabledChain,
+        events,
+        lastReads: lastReads.lightning,
+        lightning: lightning.service,
+        logger,
+      }),
+      onchain: createOnchainHoldingsSource({ portfolio }),
+    },
+  })
   const dappChains = createDappChains({ families, listChains })
   const dappSessionStore = createDappSessionStore({
     chains: dappChains,
@@ -266,6 +308,7 @@ export function createWalletCore({
       events,
       keyManager,
       purgeAccount: async accountGroupId => {
+        holdings.purgeAccount(accountGroupId)
         await Promise.all([
           portfolio.purgeAccount(accountGroupId),
           lightning.purgeAccount(accountGroupId),
@@ -285,6 +328,7 @@ export function createWalletCore({
       waitForUnlock: confirmationQueue.waitForUnlock,
     }),
     events,
+    holdings: { get: holdings.get, refresh: holdings.refresh },
     lightning: lightning.service,
     pendingTransfers: createSessionPendingTransfersStore(),
     portfolio: {

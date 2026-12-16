@@ -1,8 +1,8 @@
-import { useQueries } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-import { type ScopedChain, walletQueries } from '@/api/modules/wallet'
+import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { UNKNOWN_AMOUNT } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import type { TranslationKey } from '@/core/localization/resources'
 import {
@@ -31,19 +31,17 @@ type Props = {
  */
 export function LightningDisplayUnitMenuItem({ scopedChains }: Props) {
   const { t } = useTranslation()
-  const portfolios = useQueries({
-    queries: scopedChains.map(scopedChain => walletQueries.portfolio(scopedChain.scope)),
-  })
+  const holdings = useQuery(walletQueries.holdings(useWalletSelection()))
   const unit = lightningDisplayUnitStore.useStore(state => state.unit)
   const setUnit = lightningDisplayUnitStore.useStore(state => state.setUnit)
 
-  // Known once a network's first sync produced data.
+  // Known once a source read the account's holdings on the network.
   const coinSymbols = new Set(
-    portfolios.flatMap(portfolio => {
-      const symbol = portfolio.data?.data?.assets.find(asset => asset.isNative)?.symbol
-
-      return symbol === undefined ? [] : [symbol]
-    }),
+    (holdings.data?.assets ?? []).flatMap(holding =>
+      holding.isNative && scopedChains.some(({ chain }) => chain.id === holding.chainId)
+        ? [holding.symbol]
+        : [],
+    ),
   )
   const coinLabel = [...coinSymbols].join(' / ') || UNKNOWN_AMOUNT
 

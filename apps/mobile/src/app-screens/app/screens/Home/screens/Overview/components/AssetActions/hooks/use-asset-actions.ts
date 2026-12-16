@@ -1,3 +1,4 @@
+import type { Holding, HoldingAction } from '@repo/wallet-core'
 import type { Href } from 'expo-router'
 import {
   ArrowDownLeftIcon,
@@ -9,14 +10,9 @@ import {
 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-import type {
-  AssetCapability,
-  HomeAsset,
-} from '@/app-screens/app/screens/Home/hooks/use-home-assets'
-
-/** What an asset's action looks like and where it leads. */
+/** What a holding's action looks like and where it leads. */
 export type AssetAction = {
-  capability: AssetCapability
+  id: HoldingAction
   icon: LucideIcon
   label: string
   href: Href
@@ -24,28 +20,16 @@ export type AssetAction = {
   isPrimary: boolean
 }
 
-// The row's order. Every destination takes the asset as `assetId`, preselected and still
-// editable; Lightning's work on the asset's network (`chainId`).
-const ORDER = [
-  'send',
-  'receive',
-  'topUp',
-  'withdraw',
-  'openChannel',
-] as const satisfies readonly AssetCapability[]
-
 /**
- * The one action registry: a capability's icon, label and destination for an
- * asset. Returns an asset's actions in registry order.
+ * The one action registry: an action's icon, label and destination for a
+ * holding. Every destination takes the asset as `assetId`, preselected and
+ * still editable; Lightning's work on the asset's network (`chainId`). Returns
+ * a holding's actions in the core's order.
  */
 export function useAssetActions() {
   const { t } = useTranslation()
 
-  const describe = (
-    capability: AssetCapability,
-    { assetId, symbol, scopedChain }: HomeAsset,
-  ): AssetAction => {
-    const chainId = scopedChain.chain.id
+  const describe = (id: HoldingAction, { assetId, chainId, symbol }: Holding): AssetAction => {
     const actions = {
       send: {
         icon: ArrowUpRightIcon,
@@ -77,13 +61,10 @@ export function useAssetActions() {
         href: { pathname: '/lightning/[chainId]/open-channel', params: { chainId, assetId } },
         isPrimary: false,
       },
-    } satisfies Record<AssetCapability, Omit<AssetAction, 'capability'>>
+    } satisfies Record<HoldingAction, Omit<AssetAction, 'id'>>
 
-    return { capability, ...actions[capability] }
+    return { id, ...actions[id] }
   }
 
-  return (asset: HomeAsset): AssetAction[] =>
-    ORDER.filter(capability => asset.capabilities.includes(capability)).map(capability =>
-      describe(capability, asset),
-    )
+  return (holding: Holding): AssetAction[] => holding.actions.map(id => describe(id, holding))
 }

@@ -7,6 +7,7 @@ import { View } from 'react-native'
 
 import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
+import { positionOf } from '@/app-screens/app/screens/Home/holdings'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { receiveAddressViews } from '@/common/chain-families'
 import { assetChainId } from '@/helpers/caip'
@@ -45,18 +46,22 @@ export default function Receive() {
 
 function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; assetId: AssetId }) {
   const { t } = useTranslation()
-  const { accountGroup } = useWalletSelection()
+  const selection = useWalletSelection()
+  const { accountGroup } = selection
   // The tab the user picked, kept in the URL: one of the family's address views or Lightning.
   const { tab: pickedTab } = useLocalSearchParams<'/receive'>()
   const { chain, scope } = scopedChain
   const receiveAddress = useQuery(walletQueries.receiveAddress(scope))
-  const walletAssets = useQuery({
-    ...walletQueries.portfolio(scope),
-    select: snapshot => snapshot.data?.assets,
+  const holding = useQuery({
+    ...walletQueries.holdings(selection),
+    select: holdings => holdings.assets?.find(candidate => candidate.assetId === assetId),
   }).data
   const isLightningOn = useLightning(scope).isEnabled
+  // Held, though not by the wallet itself once it has read the network.
   const isLightningOnly =
-    walletAssets !== undefined && !walletAssets.some(asset => asset.assetId === assetId)
+    holding !== undefined &&
+    !holding.pending.includes('onchain') &&
+    positionOf(holding, 'onchain') === undefined
 
   const { data } = receiveAddress
 

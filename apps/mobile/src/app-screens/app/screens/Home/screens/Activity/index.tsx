@@ -34,8 +34,8 @@ function AssetActivity({ scopedChain, assetId }: { scopedChain: ScopedChain; ass
   const { t } = useTranslation()
   const { scope } = scopedChain
   const asset = useQuery({
-    ...walletQueries.portfolio(scope),
-    select: snapshot => snapshot.data?.assets.find(candidate => candidate.assetId === assetId),
+    ...walletQueries.holdings(useWalletSelection()),
+    select: holdings => holdings.assets?.find(candidate => candidate.assetId === assetId),
   }).data
   const held = useQuery(walletQueries.heldTransactions(scope))
 

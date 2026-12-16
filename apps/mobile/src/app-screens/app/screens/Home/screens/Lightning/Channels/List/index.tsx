@@ -7,12 +7,12 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { theirSideOf } from '@/app-screens/app/screens/Home/channels'
 import {
   type LightningDisplayAsset,
   useLightningAssets,
 } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { theirSideOf } from '@/app-screens/app/screens/Home/screens/Lightning/Channels/their-side'
 import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { shortId } from '@/helpers/formatters'

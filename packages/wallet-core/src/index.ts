@@ -81,6 +81,19 @@ export { BITCOIN_NATIVE_ASSET } from './chains/bitcoin/domain/BitcoinAsset'
 export { BITCOIN_FEE_SPEED_BLOCKS } from './chains/bitcoin/domain/feeSpeeds'
 export { LIQUID_FEE_SPEED_BLOCKS } from './chains/liquid/application/feeSpeeds'
 
+// Holdings: what an account holds, wherever its money is
+export { HOLDING_SOURCES } from './holdings/contract'
+export type {
+  AccountHoldings,
+  Holding,
+  HoldingAction,
+  HoldingPosition,
+  HoldingSource,
+  HoldingsChain,
+  HoldingsService,
+  HoldingsSourceState,
+} from './holdings/contract'
+
 // Presentation helpers
 export { formatUnits, hostOf, parseUnits } from './shared/formatters'
 
@@ -186,6 +199,7 @@ export {
   type LightningService,
 } from './lightning/createLightningService'
 export { LIGHTNING_LABEL_ORIGIN } from './lightning/contract'
+export { isLiveChannel } from './lightning/channels'
 export type {
   AllFunds,
   AssetReadiness,

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import type { Logger } from '@repo/logger'
 
+import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
 import { createManualClock } from '../testing/memoryPorts'
 import { createPortfolioSyncEngine } from './createPortfolioSyncEngine'
 
@@ -21,7 +22,6 @@ function engineScanning(outcomes: ('fail' | 'ok')[]) {
   let scans = 0
   const engine = createPortfolioSyncEngine({ clock, logger: silent })
   const target = {
-    key: 'account',
     scan: async () => {
       const outcome = outcomes[scans] ?? 'ok'
 
@@ -31,6 +31,7 @@ function engineScanning(outcomes: ('fail' | 'ok')[]) {
 
       return DATA
     },
+    scope: { accountGroupId: 'account-group:one' as AccountGroupId, chainId: 'chain' },
   }
 
   return { clock, engine, scans: () => scans, target }

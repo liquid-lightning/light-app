@@ -11,14 +11,11 @@ export function portfolioKey({ accountGroupId, chainId }: WalletScope): string {
   return `${accountGroupId}::${chainId}`
 }
 
-/**
- * The last synced portfolio per `portfolioKey`. Asynchronous so an encrypted persistent store can
- * replace the in-memory one without changing callers.
- */
+/** The last synced portfolio per scope. */
 export type PortfolioSnapshotStore = {
-  load: (key: string) => Promise<PersistedPortfolioSnapshot | null>
+  load: (scope: WalletScope) => Promise<PersistedPortfolioSnapshot | null>
   removeForAccountGroup: (accountGroupId: AccountGroupId) => Promise<void>
-  save: (key: string, snapshot: PersistedPortfolioSnapshot) => Promise<void>
+  save: (scope: WalletScope, snapshot: PersistedPortfolioSnapshot) => Promise<void>
 }
 
 /**
@@ -29,8 +26,8 @@ export function createMemoryPortfolioSnapshotStore(): PortfolioSnapshotStore {
   const snapshots = new Map<string, PersistedPortfolioSnapshot>()
 
   return {
-    async load(key) {
-      return snapshots.get(key) ?? null
+    async load(scope) {
+      return snapshots.get(portfolioKey(scope)) ?? null
     },
     async removeForAccountGroup(accountGroupId) {
       const prefix = portfolioKey({ accountGroupId, chainId: '' })
@@ -39,8 +36,31 @@ export function createMemoryPortfolioSnapshotStore(): PortfolioSnapshotStore {
         if (key.startsWith(prefix)) snapshots.delete(key)
       }
     },
-    async save(key, snapshot) {
-      snapshots.set(key, snapshot)
+    async save(scope, snapshot) {
+      snapshots.set(portfolioKey(scope), snapshot)
+    },
+  }
+}
+
+/** Saves to and removes from every store; loads from the first that has the snapshot. */
+export function combinePortfolioSnapshotStores(
+  stores: readonly PortfolioSnapshotStore[],
+): PortfolioSnapshotStore {
+  return {
+    async load(scope) {
+      for (const store of stores) {
+        const snapshot = await store.load(scope)
+
+        if (snapshot) return snapshot
+      }
+
+      return null
+    },
+    async removeForAccountGroup(accountGroupId) {
+      await Promise.all(stores.map(store => store.removeForAccountGroup(accountGroupId)))
+    },
+    async save(scope, snapshot) {
+      await Promise.all(stores.map(store => store.save(scope, snapshot)))
     },
   }
 }

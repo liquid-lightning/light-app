@@ -291,6 +291,14 @@ export function createLightningService({
   service: LightningService
   /** Drops what Lightning keeps of a removed account group (records, connections, payments). */
   purgeAccount: (accountGroupId: AccountGroupId) => Promise<void>
+  /**
+   * The scope's Lightning when the account enabled it on a chain the provider serves, with the
+   * chain's native asset and the provider's id of the current node; null elsewhere. Reads only
+   * what the phone keeps, never the node.
+   */
+  enabledChain: (
+    scope: LightningScope,
+  ) => Promise<{ nativeAssetId: AssetId; nodeId: string } | null>
 } {
   const log = logger.child({ module: 'lightning' })
   const sessions = createNodeSessions()
@@ -1454,6 +1462,14 @@ export function createLightningService({
   }
 
   return {
+    async enabledChain(scope) {
+      const context = servedContext(await contextOf(scope))
+      const record = context ? await records.current(scope) : null
+
+      if (!context || !record) return null
+
+      return { nativeAssetId: context.assetIds().native, nodeId: record.providerNodeId }
+    },
     async purgeAccount(accountGroupId) {
       sessions.dropAccount(accountGroupId)
       pending.removeAccount(accountGroupId)

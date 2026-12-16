@@ -1,35 +1,39 @@
-import { Card, PressableFeedback, SkeletonGroup } from 'heroui-native'
+import { HOLDING_SOURCES, type Holding } from '@repo/wallet-core'
+import { Card, PressableFeedback } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { LightningCustodyLabel } from '@/app-screens/app/components/LightningCustodyLabel'
-import type { HomeAsset } from '@/app-screens/app/screens/Home/hooks/use-home-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { positionOf } from '@/app-screens/app/screens/Home/holdings'
+import { showsBreakdown } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/breakdown'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/components/AssetSlide/hooks/use-format-amount'
 import { isListedAsset } from '@/common/chain-families'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiText } from '@/ui/UiText'
 
+import { SourceLines } from './components/SourceLines'
+
 type Props = {
-  asset: HomeAsset
+  holding: Holding
   onPress: () => void
 }
 
 /**
- * An asset as a token card: its symbol, name and total, then where the money
- * is. The Lightning part shows only once the account enabled Lightning, and
- * fills in when the node answers.
+ * A holding as a token card: its symbol, name and total, then where the money
+ * is once another source than the wallet's own takes part, each source's lines
+ * filling in as it reads.
  */
-export function AssetSlide({ asset, onPress }: Props) {
+export function AssetSlide({ holding, onPress }: Props) {
   const { t } = useTranslation()
   const formatAmount = useFormatAmount()
   const isHidden = hiddenAmountsStore.useStore(state => state.isHidden)
-  const { onChain } = asset
+  const onchain = positionOf(holding, 'onchain')
   const description = (() => {
-    if (onChain && !isListedAsset(onChain)) return t('{{name}}, raw units', { name: asset.name })
+    if (onchain && !isListedAsset(onchain.asset)) {
+      return t('{{name}}, raw units', { name: holding.name })
+    }
 
-    return asset.name
+    return holding.name
   })()
 
   return (
@@ -41,9 +45,9 @@ export function AssetSlide({ asset, onPress }: Props) {
     >
       <Card className='flex-1'>
         <Card.Header className='flex-row items-center gap-3'>
-          <UiAvatarInitial size='sm' name={asset.symbol} />
+          <UiAvatarInitial size='sm' name={holding.symbol} />
           <View className='flex-1'>
-            <Card.Title numberOfLines={1}>{asset.symbol}</Card.Title>
+            <Card.Title numberOfLines={1}>{holding.symbol}</Card.Title>
             <Card.Description numberOfLines={1}>{description}</Card.Description>
           </View>
         </Card.Header>
@@ -55,74 +59,19 @@ export function AssetSlide({ asset, onPress }: Props) {
             accessibilityLabel={isHidden ? t('Amount hidden') : undefined}
           >
             {t('{{amount}} {{symbol}}', {
-              amount: formatAmount(asset.total, asset.decimals),
-              symbol: asset.symbol,
+              amount: formatAmount(holding.total, holding.decimals),
+              symbol: holding.symbol,
             })}
           </UiText>
-          {asset.lightning && (
+          {showsBreakdown(holding) && (
             <View className='gap-1'>
-              <AmountLine
-                label={t('On-chain')}
-                value={t('{{amount}} {{symbol}}', {
-                  amount: formatAmount(onChain?.amount ?? '0', asset.decimals),
-                  symbol: asset.symbol,
-                })}
-              />
-              <LightningLines lightning={asset.lightning} />
+              {HOLDING_SOURCES.map(source => (
+                <SourceLines key={source} source={source} holding={holding} />
+              ))}
             </View>
           )}
         </Card.Body>
       </Card>
     </PressableFeedback>
-  )
-}
-
-function LightningLines({ lightning }: { lightning: NonNullable<HomeAsset['lightning']> }) {
-  const { t } = useTranslation()
-  const { format } = useMsatFormat()
-
-  if (lightning.state === 'loading') {
-    return (
-      <SkeletonGroup className='gap-1' accessibilityLabel={t('Loading your Lightning balances')}>
-        <SkeletonGroup.Item className='h-4 rounded-md' />
-        <SkeletonGroup.Item className='h-4 w-2/3 rounded-md' />
-      </SkeletonGroup>
-    )
-  }
-
-  if (lightning.state === 'error') {
-    return (
-      <UiText variant='body-small' className='text-muted'>
-        {t("Couldn't load your Lightning balances.")}
-      </UiText>
-    )
-  }
-
-  const { balance, totalMsat, custody } = lightning
-
-  return (
-    <>
-      <AmountLine label={t('Lightning')} value={format(totalMsat, balance.asset)} />
-      <UiText variant='body-small' className='text-muted' numberOfLines={1}>
-        {t('Can send {{send}} · Can receive {{receive}}', {
-          send: format(balance.canSend, balance.asset),
-          receive: format(balance.canReceive, balance.asset),
-        })}
-      </UiText>
-      <LightningCustodyLabel custody={custody} />
-    </>
-  )
-}
-
-function AmountLine({ label, value }: { label: string; value: string }) {
-  return (
-    <View className='flex-row items-baseline justify-between gap-2'>
-      <UiText variant='body-small' className='text-muted'>
-        {label}
-      </UiText>
-      <UiText variant='body-small' numberOfLines={1} className='shrink'>
-        {value}
-      </UiText>
-    </View>
   )
 }

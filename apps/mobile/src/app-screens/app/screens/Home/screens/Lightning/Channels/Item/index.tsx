@@ -9,13 +9,13 @@ import { View } from 'react-native'
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
 import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { theirSideOf } from '@/app-screens/app/screens/Home/channels'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import {
   type MsatDisplayAsset,
   useMsatFormat,
 } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { theirSideOf } from '@/app-screens/app/screens/Home/screens/Lightning/Channels/their-side'
 import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { explorerTxUrl, shownAssetId } from '@/common/chain-families'

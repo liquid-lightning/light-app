@@ -146,12 +146,14 @@ function invalidateStatus(scope: LightningScope) {
   })
 }
 
-// The wallet side of a move between the wallet and the node: its balance
-// changes, and the activity and held coins follow once the sync finishes.
+// The wallet side of a move between the wallet and the node: the account's
+// holdings change, and the activity and held coins follow once the sync finishes.
 function invalidateWalletBalance(scope: LightningScope) {
   if (!isUnlocked()) return
 
-  return queryClient.invalidateQueries({ queryKey: walletKeys.portfolio(scope) })
+  return queryClient.invalidateQueries({
+    queryKey: walletKeys.accountHoldings(scope.accountGroupId),
+  })
 }
 
 // Enable and recreate return the woken node's status: it becomes the active

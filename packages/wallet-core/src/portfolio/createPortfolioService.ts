@@ -36,27 +36,43 @@ export function createPortfolioService({
   purgeAccount: (accountGroupId: AccountGroupId) => Promise<void>
   /** Forgets which scopes were scanned, so nothing rescans while locked. */
   forgetScanned: () => void
+  /**
+   * Runs `listener` each time a sync of a scope settled, background ones included, its snapshot
+   * updated. Returns the unsubscribe.
+   */
+  onSettled: (listener: (scope: WalletScope) => void) => () => void
 } {
   const sync = createPortfolioSyncEngine({ clock, logger, store })
   const scanned = new Set<string>()
+  const settledListeners = new Set<(scope: WalletScope) => void>()
 
   const targetOf = async (scope: WalletScope): Promise<PortfolioSyncTarget> => {
     const key = portfolioKey(scope)
     const scan = await resolveScan(scope)
 
     return {
-      key,
+      onSettled: () => {
+        for (const listener of settledListeners) listener(scope)
+      },
       scan: () => {
         scanned.add(key)
 
         return scan()
       },
+      scope,
     }
   }
 
   return {
     forgetScanned: () => scanned.clear(),
     get: async scope => sync.getSnapshot(await targetOf(scope)),
+    onSettled(listener) {
+      settledListeners.add(listener)
+
+      return () => {
+        settledListeners.delete(listener)
+      }
+    },
     async purgeAccount(accountGroupId) {
       await store.removeForAccountGroup(accountGroupId)
 

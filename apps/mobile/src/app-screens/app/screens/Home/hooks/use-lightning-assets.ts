@@ -1,10 +1,4 @@
-import type {
-  AssetId,
-  ChainRecord,
-  LightningAsset,
-  LightningScope,
-  PortfolioAsset,
-} from '@repo/wallet-core'
+import type { AssetId, LightningAsset, LightningScope } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 
 import { lightningQueries } from '@/api/modules/lightning'
@@ -25,29 +19,34 @@ const UNLISTED_ID_HEAD = 6
 const UNLISTED_ID_TAIL = 5
 
 /**
- * The assets Lightning moves on a chain: the chain's native asset first, then
- * every issued asset the provider supports. The native asset comes from the
- * wallet (`walletNative`) once a sync produced data, since the node's list may
- * leave it out, else from the node's list (`providerAssets`). `chain` names an
- * unlisted asset as its family shows asset ids; unknown, by its whole id.
+ * The assets Lightning moves on the scope: the chain's native asset first, then
+ * every issued asset the provider supports. The native asset is named as the
+ * account's holdings name it once a source read it, since the node's list may
+ * leave it out, else as the node's list does. An unlisted asset is named as its
+ * family shows asset ids; unknown, by its whole id. `isEnabled` false leaves the
+ * node's list unread.
  */
-export function lightningDisplayAssets(
-  chain: ChainRecord | undefined,
-  walletNative: PortfolioAsset | undefined,
-  providerAssets: readonly LightningAsset[] | undefined,
-) {
-  const providedNative = providerAssets?.find(asset => asset.isNative)
-  const native: LightningDisplayAsset | undefined = walletNative
+export function useLightningAssets(scope: LightningScope, isEnabled = true) {
+  const selection = useWalletSelection()
+  const nativeHolding = useQuery({
+    ...walletQueries.holdings(selection),
+    select: holdings =>
+      holdings.assets?.find(holding => holding.chainId === scope.chainId && holding.isNative),
+  }).data
+  const providerAssets = useQuery({ ...lightningQueries.assets(scope), enabled: isEnabled })
+  const chain = selection.selected.find(candidate => candidate.chain.id === scope.chainId)?.chain
+  const providedNative = providerAssets.data?.find(asset => asset.isNative)
+  const native: LightningDisplayAsset | undefined = nativeHolding
     ? {
-        assetId: walletNative.assetId,
-        symbol: walletNative.symbol,
-        name: walletNative.name,
-        precision: walletNative.decimals,
+        assetId: nativeHolding.assetId,
+        symbol: nativeHolding.symbol,
+        name: nativeHolding.name,
+        precision: nativeHolding.decimals,
         isNative: true,
         price: providedNative?.price ?? null,
       }
     : providedNative
-  const issued = (providerAssets ?? []).filter(
+  const issued = (providerAssets.data ?? []).filter(
     asset => !asset.isNative && asset.assetId !== native?.assetId,
   )
 
@@ -56,7 +55,7 @@ export function lightningDisplayAssets(
     assetId === native?.assetId ? native : issued.find(asset => asset.assetId === assetId)
 
   return {
-    /** Undefined until the wallet synced once or the node's list is read. */
+    /** Undefined until a source read the account's holdings or the node's list is read. */
     native,
     /** Issued assets; empty until the node's list is read. */
     issued,
@@ -74,24 +73,6 @@ export function lightningDisplayAssets(
           UNLISTED_ID_TAIL,
         ),
       },
-  }
-}
-
-/**
- * The assets Lightning moves on the scope (`lightningDisplayAssets`).
- * `isEnabled` false leaves the node's list unread.
- */
-export function useLightningAssets(scope: LightningScope, isEnabled = true) {
-  const { selected } = useWalletSelection()
-  const walletNative = useQuery({
-    ...walletQueries.portfolio(scope),
-    select: snapshot => snapshot.data?.assets.find(asset => asset.isNative),
-  }).data
-  const providerAssets = useQuery({ ...lightningQueries.assets(scope), enabled: isEnabled })
-  const chain = selected.find(candidate => candidate.chain.id === scope.chainId)?.chain
-
-  return {
-    ...lightningDisplayAssets(chain, walletNative, providerAssets.data),
     /** The node's asset list, for its loading and failure states. */
     providerAssets,
   }

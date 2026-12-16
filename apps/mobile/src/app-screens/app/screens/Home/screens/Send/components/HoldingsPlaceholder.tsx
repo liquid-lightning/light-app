@@ -1,28 +1,25 @@
-import type { PortfolioSnapshot } from '@repo/wallet-core'
+import type { AccountHoldings } from '@repo/wallet-core'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Alert, Spinner } from 'heroui-native'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { UiText } from '@/ui/UiText'
 
 type Props = {
-  portfolio: UseQueryResult<PortfolioSnapshot>
-  /** Shown once the portfolio has neither a sync running nor a failure. */
+  holdings: UseQueryResult<AccountHoldings>
+  /** Shown once the holdings have neither a read running nor a failure. */
   emptyText: string
-  /** Stands in for the content while syncing, when its layout is known; a spinner otherwise. */
-  skeleton?: ReactNode
 }
 
-/** What stands in for portfolio data before the first sync has produced any. */
-export function PortfolioPlaceholder({ portfolio, emptyText, skeleton }: Props) {
+/** What stands in for the account's assets to send before any source has read them. */
+export function HoldingsPlaceholder({ holdings, emptyText }: Props) {
   const { t } = useTranslation()
-  const snapshot = portfolio.data
+  const { data } = holdings
+  const states = (data?.chains ?? []).flatMap(chain => Object.values(chain.sources))
+  const hasNoRead = data?.assets === null
 
-  if (portfolio.isPending || snapshot?.isSyncing) {
-    if (skeleton !== undefined) return skeleton
-
+  if (holdings.isPending || (hasNoRead && states.some(state => state?.state === 'loading'))) {
     return (
       <View className='flex-row items-center justify-center gap-2 py-4'>
         <Spinner size='sm' />
@@ -33,8 +30,8 @@ export function PortfolioPlaceholder({ portfolio, emptyText, skeleton }: Props) 
     )
   }
 
-  // The portfolio query polls faster while a sync failed, so retrying is automatic.
-  if (portfolio.isError || snapshot?.error) {
+  // Every source failed; the holdings poll faster then, so retrying is automatic.
+  if (holdings.isError || hasNoRead) {
     return (
       <Alert status='warning'>
         <Alert.Indicator />

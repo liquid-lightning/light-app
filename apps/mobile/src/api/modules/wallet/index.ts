@@ -2,6 +2,7 @@ import {
   CHAIN_FAMILIES,
   pendingTransfersStorageKey,
   type AccountGroupId,
+  type AccountHoldings,
   type AccountGroupRecord,
   type AccountsState,
   type ActivityPage,
@@ -14,7 +15,6 @@ import {
   type EstimateMaxSendInput,
   type ImportAccountInput,
   type InspectTransferInput,
-  type PortfolioSnapshot,
   type RemoveAccountInput,
   type RemoveChainInput,
   type RemoveWalletInput,
@@ -43,25 +43,32 @@ import { walletSessionStore } from '@/store/modules/wallet-session'
 
 const log = logger.child({ module: 'wallet-api' })
 
-// `portfolio.get` returns the cached snapshot and starts a sync when one is due,
-// and the core announces no finished sync: polling is how its result arrives.
-const PORTFOLIO_SYNCING_POLL_MS = 2_000
-const PORTFOLIO_IDLE_POLL_MS = 20_000
+// `holdings.get` returns the cached holdings and reads each stale source in the
+// background, announcing each read as it lands; the core runs no timers, so polling
+// is what lets a source go stale and read again. A source not landed yet (a node
+// coming up) or reading again (a background sync) reads every 1.5 s, so its end
+// shows promptly; a failed one as soon as the core retries it.
+const HOLDINGS_BUSY_POLL_MS = 1_500
+const HOLDINGS_FAILED_POLL_MS = 5_000
+const HOLDINGS_IDLE_POLL_MS = 20_000
 // Held transactions disappear once the chain knows them; only the backend can say.
 const HELD_TRANSACTIONS_POLL_MS = 30_000
 
 /**
- * Every account and network pair (`WalletScope`) has its own snapshot,
- * activity, held transactions and pending transfers; every call names its
- * scope, and so does every key.
+ * Every account and network pair (`WalletScope`) has its own activity, held
+ * transactions and pending transfers; every call names its
+ * scope, and so does every key. Holdings are per account, over each family's
+ * selected network, which their key names too.
  */
 export const walletKeys = {
   all: ['wallet'] as const,
   accounts: () => [...walletKeys.all, 'accounts'] as const,
   chains: () => [...walletKeys.all, 'chains'] as const,
-  portfolios: () => [...walletKeys.all, 'portfolio'] as const,
-  portfolio: ({ accountGroupId, chainId }: WalletScope) =>
-    [...walletKeys.portfolios(), accountGroupId, chainId] as const,
+  holdingsLists: () => [...walletKeys.all, 'holdings'] as const,
+  accountHoldings: (accountGroupId: AccountGroupId) =>
+    [...walletKeys.holdingsLists(), accountGroupId] as const,
+  holdings: (accountGroupId: AccountGroupId, chainIds: readonly ChainId[]) =>
+    [...walletKeys.accountHoldings(accountGroupId), chainIds] as const,
   activities: () => [...walletKeys.all, 'activity'] as const,
   scopeActivities: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.activities(), accountGroupId, chainId] as const,
@@ -86,9 +93,9 @@ export const walletKeys = {
 const syncedListeners = new Set<(scope: WalletScope) => void>()
 
 /**
- * Runs `listener` whenever a wallet sync of a scope finished (its snapshot's
- * `syncedAt` moved): for other sources whose data follows the chain. Returns
- * the unsubscribe.
+ * Runs `listener` whenever a wallet sync of a scope finished (the holdings'
+ * on-chain `syncedAt` moved): for other sources whose data follows the chain.
+ * Returns the unsubscribe.
  */
 export function onWalletSynced(listener: (scope: WalletScope) => void) {
   syncedListeners.add(listener)
@@ -105,6 +112,47 @@ function invalidateSyncedData(scope: WalletScope) {
   void queryClient.invalidateQueries({ queryKey: walletKeys.receiveAddress(scope) })
 
   for (const listener of syncedListeners) listener(scope)
+}
+
+/** The selection holdings are read for: the account, on each family's selected network. */
+type HoldingsSelection = Pick<WalletSelection, 'accountGroup' | 'selected'>
+
+const holdingsKeyOf = ({ accountGroup, selected }: HoldingsSelection) =>
+  walletKeys.holdings(
+    accountGroup.id,
+    selected.map(({ chain }) => chain.id),
+  )
+
+const onchainSyncedAt = (chain: AccountHoldings['chains'][number] | undefined) =>
+  chain?.sources.onchain?.state === 'ready' ? chain.sources.onchain.syncedAt : null
+
+// A finished sync moves a network's on-chain `syncedAt`: what follows the scan
+// reads again. Compared with the holdings in the cache under `queryKey`.
+function landHoldings(queryKey: readonly unknown[], holdings: AccountHoldings) {
+  const previous = queryClient.getQueryData<AccountHoldings>(queryKey)
+
+  for (const chain of holdings.chains) {
+    const before = previous?.chains.find(candidate => candidate.chainId === chain.chainId)
+
+    if (before && onchainSyncedAt(before) === onchainSyncedAt(chain)) continue
+
+    invalidateSyncedData({ accountGroupId: holdings.accountGroupId, chainId: chain.chainId })
+  }
+
+  return holdings
+}
+
+/** How soon the holdings read again: sooner while a source reads or failed. */
+function holdingsPollMs(holdings: AccountHoldings | undefined) {
+  const states = (holdings?.chains ?? []).flatMap(chain => Object.values(chain.sources))
+  const isBusy = states.some(
+    state => state?.state === 'loading' || (state?.state === 'ready' && state.isRefreshing),
+  )
+
+  if (isBusy) return HOLDINGS_BUSY_POLL_MS
+  if (states.some(state => state?.state === 'error')) return HOLDINGS_FAILED_POLL_MS
+
+  return HOLDINGS_IDLE_POLL_MS
 }
 
 /**
@@ -189,24 +237,21 @@ export const walletQueries = {
       queryKey: walletKeys.dappSessions(),
       queryFn: () => walletCore.dappSessions.list(),
     }),
-  portfolio: (scope: WalletScope) =>
-    queryOptions({
-      queryKey: walletKeys.portfolio(scope),
-      queryFn: async () => {
-        const previous = queryClient.getQueryData<PortfolioSnapshot>(walletKeys.portfolio(scope))
-        const snapshot = await walletCore.portfolio.get(scope)
+  // What the account holds on each family's selected network, from every source:
+  // the one read of the account's assets. `holdingsChanged` refetches as each
+  // source lands; a lock drops it with every wallet key.
+  holdings: (selection: HoldingsSelection) => {
+    const queryKey = holdingsKeyOf(selection)
 
-        if (snapshot.syncedAt !== previous?.syncedAt) invalidateSyncedData(scope)
-
-        return snapshot
-      },
-      refetchInterval: query =>
-        query.state.data?.isSyncing || query.state.data?.error
-          ? PORTFOLIO_SYNCING_POLL_MS
-          : PORTFOLIO_IDLE_POLL_MS,
+    return queryOptions({
+      queryKey,
+      queryFn: async () =>
+        landHoldings(queryKey, await walletCore.holdings.get(selection.accountGroup.id)),
+      refetchInterval: query => holdingsPollMs(query.state.data),
       // Returning to the app is when balances are expected to catch up.
       refetchOnWindowFocus: true,
-    }),
+    })
+  },
   // Reads the last scan, so it changes only when a sync finishes.
   activity: (scope: WalletScope, assetId: AssetId) =>
     infiniteQueryOptions({
@@ -393,6 +438,8 @@ export const walletMutations = {
           queryKey: walletKeys.all,
           predicate: query => query.queryKey[3] === chain.id,
         })
+        // The holdings read the selected networks; the core announces no edit.
+        void queryClient.invalidateQueries({ queryKey: walletKeys.holdingsLists() })
       },
     }),
   // Removing the selected network moves the selection back to a built-in one.
@@ -409,22 +456,23 @@ export const walletMutations = {
           queryKey: walletKeys.all,
           predicate: query => query.queryKey[3] === chainId,
         })
+        // The holdings read the selected networks; the core announces no removal.
+        void queryClient.invalidateQueries({ queryKey: walletKeys.holdingsLists() })
       },
     }),
-  // Syncs every given scope now; resolves once every forced sync settles. A
-  // failed sync is in its snapshot's `error`, not a rejection.
-  refreshPortfolios: () =>
+  // Pull to refresh: reads every source of the account now and resolves once each
+  // settled. A failed source is in its state, not a rejection.
+  refreshHoldings: () =>
     mutationOptions({
-      mutationKey: [...walletKeys.mutations(), 'refresh-portfolios'] as const,
-      mutationFn: (scopes: readonly WalletScope[]) =>
-        Promise.all(scopes.map(scope => walletCore.portfolio.refresh(scope))),
-      onSuccess: (snapshots, scopes) => {
+      mutationKey: [...walletKeys.mutations(), 'refresh-holdings'] as const,
+      mutationFn: (selection: HoldingsSelection) =>
+        walletCore.holdings.refresh(selection.accountGroup.id),
+      onSuccess: (holdings, selection) => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
-        scopes.forEach((scope, index) => {
-          queryClient.setQueryData(walletKeys.portfolio(scope), snapshots[index])
-          invalidateSyncedData(scope)
-        })
+        const queryKey = holdingsKeyOf(selection)
+
+        queryClient.setQueryData(queryKey, landHoldings(queryKey, holdings))
       },
     }),
   // Syncs and quotes the transfer at every fee speed; a review, nothing to cache.
@@ -468,7 +516,9 @@ export const walletMutations = {
       onSettled: (_data, _error, { scope }) => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
-        void queryClient.invalidateQueries({ queryKey: walletKeys.portfolio(scope) })
+        void queryClient.invalidateQueries({
+          queryKey: walletKeys.accountHoldings(scope.accountGroupId),
+        })
       },
     }),
   // Disconnecting or changing a policy emits `accountsChanged` or
@@ -593,6 +643,14 @@ walletCore.events.on('dappSessionsUpdated', () => {
 })
 walletCore.events.on('chainChanged', () => {
   void queryClient.invalidateQueries({ queryKey: walletKeys.chains() })
+})
+// Never emitted while locked.
+walletCore.events.on('holdingsChanged', ({ accountGroupId }) => {
+  if (accountGroupId === undefined) return
+
+  void queryClient.invalidateQueries({
+    queryKey: walletKeys.accountHoldings(accountGroupId as AccountGroupId),
+  })
 })
 // Results that land after a lock must not write the locked wallet's data back.
 // The session opens go with them (they are under `walletKeys.all`).

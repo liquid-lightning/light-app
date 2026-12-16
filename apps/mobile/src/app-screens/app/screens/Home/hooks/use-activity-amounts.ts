@@ -1,21 +1,26 @@
 import type { AssetId, WalletScope } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 
-import { walletQueries } from '@/api/modules/wallet'
+import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { positionOf } from '@/app-screens/app/screens/Home/holdings'
 import { isListedAsset } from '@/common/chain-families'
 import { useFormatUnits } from '@/common/use-format-units'
 import { assetReference } from '@/helpers/caip'
 import { shortId } from '@/helpers/formatters'
 
 /**
- * Amounts in an account's activity on a network, named by its portfolio's
- * assets. Activity is never masked: only balances honour the hidden-amounts
- * toggle.
+ * Amounts in an account's activity on a network, named by the wallet's own
+ * entries of its holdings there. Activity is never masked: only balances honour
+ * the hidden-amounts toggle.
  */
 export function useActivityAmounts(scope: WalletScope) {
-  const portfolio = useQuery(walletQueries.portfolio(scope))
+  const holdings = useQuery(walletQueries.holdings(useWalletSelection()))
   const formatUnits = useFormatUnits()
-  const assets = portfolio.data?.data?.assets ?? []
+  const assets = (holdings.data?.assets ?? []).flatMap(holding => {
+    const onchain = holding.chainId === scope.chainId && positionOf(holding, 'onchain')
+
+    return onchain ? [onchain.asset] : []
+  })
   const nativeAsset = assets.find(asset => asset.isNative)
 
   const listedAsset = (assetId: AssetId) =>

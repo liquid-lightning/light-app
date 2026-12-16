@@ -1,28 +1,27 @@
-import { useMutation } from '@tanstack/react-query'
-import { BottomSheet, type BottomSheetRef, Card, SkeletonGroup } from 'heroui-native'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { BottomSheet, type BottomSheetRef } from 'heroui-native'
 import { useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { RefreshControl, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 
 import { refreshLightningData } from '@/api/modules/lightning'
-import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
-import { PortfolioPlaceholder } from '@/app-screens/app/screens/Home/components/PortfolioPlaceholder'
-import { useHomeAssets } from '@/app-screens/app/screens/Home/hooks/use-home-assets'
+import { useWalletSelection, walletMutations, walletQueries } from '@/api/modules/wallet'
+import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
+import { showsBreakdown } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/breakdown'
 import { useAppPaddings } from '@/theme/utils'
 import { UiPage } from '@/ui/UiPage'
-import { UiSkeleton } from '@/ui/UiSkeleton'
 
 import { AccountSwitcher } from './components/AccountSwitcher'
-import { ActivityPreview } from './components/ActivityPreview'
+import { ActivityPreview, ActivityPreviewSkeleton } from './components/ActivityPreview'
 import { AssetAboutContent } from './components/AssetAboutContent'
-import { AssetActions } from './components/AssetActions'
-import { AssetsCarousel, AssetsCarouselSkeleton } from './components/AssetsCarousel'
+import { AssetActions, AssetActionsSkeleton } from './components/AssetActions'
+import { AssetsCarousel } from './components/AssetsCarousel'
 import { AssetsCarouselDots } from './components/AssetsCarouselDots'
 import { HeaderActions } from './components/HeaderActions'
 import { HiddenAmountsToggle } from './components/HiddenAmountsToggle'
 import { LightningNodeCard } from './components/LightningNodeCard'
 import { SyncStatus } from './components/SyncStatus'
+import { assetsSlotsOf, onchainStatesOf, selectedSlotOf, type SlotSelection } from './slots'
 
 /**
  * Home around the account's assets (plan §7.0.1): the assets carousel, every
@@ -42,29 +41,41 @@ export default function Overview() {
   )
 }
 
+/**
+ * One layout from the first frame: a slide per selected network stands in while its wallet
+ * syncs, so the slides, their dots and the sync status are there before the holdings land.
+ */
 function OverviewPage() {
-  const { t } = useTranslation()
   const appPaddings = useAppPaddings()
-  const { selected: scopedChains } = useWalletSelection()
-  const { assets, portfolios, lightningChains } = useHomeAssets()
-  const refreshPortfolios = useMutation(walletMutations.refreshPortfolios())
-  // The carousel keeps its slide by asset when the list reorders, so the selection follows the
-  // asset; only once that asset is gone does its last position stand in.
-  const [selection, setSelection] = useState<{ id?: string; index: number }>({ index: 0 })
+  const selection = useWalletSelection()
+  const { selected: scopedChains } = selection
+  const holdings = useQuery(walletQueries.holdings(selection))
+  const lightningChains = useLightningChains().flatMap(({ scopedChain, isEnabled }) =>
+    isEnabled ? [scopedChain] : [],
+  )
+  const refreshHoldings = useMutation(walletMutations.refreshHoldings())
+  // The carousel keeps its slide by key when the slides change, so the selection follows the
+  // slide; only once that slide is gone does its last position stand in.
+  const [carouselSelection, setCarouselSelection] = useState<SlotSelection>({ index: 0 })
   const detailsRef = useRef<BottomSheetRef>(null)
   // The carousel writes where it is; the dots above it read it.
   const carouselProgress = useSharedValue(0)
 
-  const selected =
-    assets?.find(asset => asset.assetId === selection.id) ??
-    assets?.[Math.min(selection.index, assets.length - 1)]
-  const snapshots = portfolios.flatMap(portfolio => (portfolio.data ? [portfolio.data] : []))
-  // The oldest sync stands for all: the amounts are no fresher than it.
-  const syncedAt = snapshots.some(snapshot => snapshot.syncedAt === null)
-    ? null
-    : Math.min(...snapshots.map(snapshot => snapshot.syncedAt ?? 0))
-  // Until one has data, the first network without any tells how its sync goes.
-  const leadPortfolio = portfolios.find(portfolio => !portfolio.data?.data) ?? portfolios[0]
+  const slots = assetsSlotsOf(scopedChains, holdings)
+  const selectedSlot = selectedSlotOf(slots, carouselSelection)
+  // A slide's breakdown is there once Lightning is on a network, known before the holdings.
+  const hasBreakdown =
+    lightningChains.length > 0 ||
+    slots.some(slot => slot.kind === 'holding' && showsBreakdown(slot.holding))
+  // Each network's wallet sync: the amounts are no fresher than the oldest.
+  const onchainStates = onchainStatesOf(scopedChains, holdings.data)
+  const isSyncing =
+    holdings.isPending ||
+    refreshHoldings.isPending ||
+    onchainStates.some(
+      state => state?.state === 'loading' || (state?.state === 'ready' && state.isRefreshing),
+    )
+  const syncedAts = onchainStates.map(state => (state?.state === 'ready' ? state.syncedAt : null))
 
   return (
     <>
@@ -72,85 +83,59 @@ function OverviewPage() {
         contentContainerStyle={{ paddingTop: 0, paddingBottom: 24 }}
         refreshControl={
           <RefreshControl
-            refreshing={refreshPortfolios.isPending}
+            refreshing={refreshHoldings.isPending}
             // light-app's pull reads the node's funds, invoices and payments too (`MainTab.kt:204-210`).
             onRefresh={() => {
-              refreshPortfolios.mutate(scopedChains.map(({ scope }) => scope))
+              refreshHoldings.mutate(selection)
               for (const { scope } of lightningChains) void refreshLightningData(scope)
             }}
           />
         }
       >
+        <View className='gap-1'>
+          {/* The carousel's dots on one side; how the sync goes and the amounts toggle on the other. */}
+          <View className='flex-row items-center justify-between gap-3'>
+            <AssetsCarouselDots count={slots.length} progress={carouselProgress} />
+            <View className='ml-auto shrink flex-row items-center gap-1'>
+              <SyncStatus isSyncing={isSyncing} syncedAts={syncedAts} />
+              <HiddenAmountsToggle />
+            </View>
+          </View>
+          {/* Edge to edge, so a slide swipes out of the page's padding. */}
+          <View style={{ marginLeft: -appPaddings.left, marginRight: -appPaddings.right }}>
+            <AssetsCarousel
+              slots={slots}
+              selectedIndex={Math.max(
+                0,
+                slots.findIndex(slot => slot === selectedSlot),
+              )}
+              hasBreakdown={hasBreakdown}
+              progress={carouselProgress}
+              onSelect={index => setCarouselSelection({ key: slots[index]?.key, index })}
+              onOpenDetails={() => void detailsRef.current?.present()}
+              slideInset={{ left: appPaddings.left, right: appPaddings.right }}
+            />
+          </View>
+        </View>
+
         {(() => {
-          // Until a sync produced data there are no assets, only how the sync goes.
-          if (!assets || !selected || !leadPortfolio) {
+          // A network still syncing, or failed to, has no asset to act on yet.
+          if (selectedSlot?.kind !== 'holding') {
             return (
-              <PortfolioPlaceholder
-                portfolio={leadPortfolio}
-                emptyText={t('No assets yet')}
-                skeleton={
-                  <SkeletonGroup accessibilityLabel={t('Syncing…')} className='gap-6'>
-                    <View className='gap-1'>
-                      {/* Where the dots, the sync status and the amounts toggle go. */}
-                      <View className='h-10' />
-                      <AssetsCarouselSkeleton hasLightning={lightningChains.length > 0} />
-                    </View>
-                    {/* The asset's actions: Send and Receive. */}
-                    <View className='flex-row gap-2'>
-                      <UiSkeleton.Button className='flex-1' />
-                      <UiSkeleton.Button className='flex-1' />
-                    </View>
-                    {/* The asset's newest activity. */}
-                    <Card>
-                      <Card.Header>
-                        <UiSkeleton.Line className='w-24' />
-                      </Card.Header>
-                      <Card.Body className='pt-3'>
-                        <UiSkeleton.Rows rows={3} prefix='icon' hasDescription />
-                      </Card.Body>
-                    </Card>
-                  </SkeletonGroup>
-                }
-              />
+              <>
+                <AssetActionsSkeleton />
+                <ActivityPreviewSkeleton />
+              </>
             )
           }
 
           return (
             <>
-              <View className='gap-1'>
-                {/* The carousel's dots on one side; how the sync goes and the amounts toggle on the other. */}
-                <View className='flex-row items-center justify-between gap-3'>
-                  <AssetsCarouselDots count={assets.length} progress={carouselProgress} />
-                  <View className='ml-auto shrink flex-row items-center gap-1'>
-                    {snapshots.length > 0 && (
-                      <SyncStatus
-                        isSyncing={
-                          snapshots.some(snapshot => snapshot.isSyncing) ||
-                          refreshPortfolios.isPending
-                        }
-                        syncedAt={syncedAt}
-                      />
-                    )}
-                    <HiddenAmountsToggle />
-                  </View>
-                </View>
-                {/* Edge to edge, so a slide swipes out of the page's padding. */}
-                <View style={{ marginLeft: -appPaddings.left, marginRight: -appPaddings.right }}>
-                  <AssetsCarousel
-                    assets={assets}
-                    selectedIndex={assets.indexOf(selected)}
-                    progress={carouselProgress}
-                    onSelect={index => setSelection({ id: assets[index]?.assetId, index })}
-                    onOpenDetails={() => void detailsRef.current?.present()}
-                    slideInset={{ left: appPaddings.left, right: appPaddings.right }}
-                  />
-                </View>
-              </View>
-              <AssetActions asset={selected} />
+              <AssetActions holding={selectedSlot.holding} />
               <ActivityPreview
-                key={selected.assetId}
-                scopedChain={selected.scopedChain}
-                assetId={selected.assetId}
+                key={selectedSlot.key}
+                scopedChain={selectedSlot.scopedChain}
+                assetId={selectedSlot.holding.assetId}
               />
             </>
           )
@@ -165,7 +150,12 @@ function OverviewPage() {
         ))}
       </UiPage>
       <BottomSheet ref={detailsRef}>
-        {selected && <AssetAboutContent asset={selected} />}
+        {selectedSlot?.kind === 'holding' && (
+          <AssetAboutContent
+            holding={selectedSlot.holding}
+            chain={selectedSlot.scopedChain.chain}
+          />
+        )}
       </BottomSheet>
     </>
   )

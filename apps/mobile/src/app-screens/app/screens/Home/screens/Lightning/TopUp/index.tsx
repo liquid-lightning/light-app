@@ -3,7 +3,8 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { walletQueries } from '@/api/modules/wallet'
+import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { positionOf } from '@/app-screens/app/screens/Home/holdings'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { baseUnitsToMsat } from '@/app-screens/app/screens/Home/msat-units'
@@ -38,30 +39,37 @@ function TopUpPage() {
   const requested = useAssetIdParam()
   const { scope } = useLightningRouteChain()
   const lightningAssets = useLightningAssets(scope)
-  const portfolio = useQuery({
-    ...walletQueries.portfolio(scope),
-    select: snapshot => snapshot.data?.assets,
-  })
-  const walletAssets = portfolio.data
+  // The network's holdings once the wallet itself has read it: what it can move.
+  const holdings = useQuery({
+    ...walletQueries.holdings(useWalletSelection()),
+    select: ({ assets, chains }) => {
+      const chain = chains.find(candidate => candidate.chainId === scope.chainId)
 
-  if (!walletAssets || !lightningAssets.native) {
+      if (chain?.sources.onchain?.state !== 'ready') return undefined
+
+      return assets?.filter(holding => holding.chainId === scope.chainId)
+    },
+  })
+  const chainHoldings = holdings.data
+
+  if (!chainHoldings || !lightningAssets.native) {
     return (
       <UiPage isKeyboardAware>
         {(() => {
-          if (portfolio.isError || lightningAssets.providerAssets.isError) {
+          if (holdings.isError || lightningAssets.providerAssets.isError) {
             return (
               <UiEmptyError
                 title={t("Couldn't load the wallet")}
                 description={t('Something went wrong while reading the wallet. Try again.')}
                 onRetry={() => {
-                  void portfolio.refetch()
+                  void holdings.refetch()
                   void lightningAssets.providerAssets.refetch()
                 }}
               />
             )
           }
 
-          // The wallet's balances come with its first sync.
+          // The wallet's balances come with the holdings' first read.
           return (
             <UiSkeleton label={t('Loading the wallet')}>
               <UiSkeleton.Paragraph lines={2} />
@@ -75,10 +83,11 @@ function TopUpPage() {
     )
   }
 
-  // Assets both Lightning moves and the wallet holds; the native asset always.
+  // Assets both Lightning moves and the wallet itself holds; the native asset always.
   const assets = lightningAssets.all.flatMap((asset): TopUpAsset[] => {
-    const held = walletAssets.find(candidate => candidate.assetId === asset.assetId)
-    const walletMsat = baseUnitsToMsat(held?.amount ?? '0')
+    const holding = chainHoldings.find(candidate => candidate.assetId === asset.assetId)
+    const onchain = holding && positionOf(holding, 'onchain')
+    const walletMsat = baseUnitsToMsat(onchain?.amount ?? '0')
 
     if (!asset.isNative && walletMsat === '0' && asset.assetId !== requested) return []
 

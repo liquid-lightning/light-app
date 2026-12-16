@@ -8,6 +8,7 @@ import {
   Chip,
   ListGroup,
   Separator,
+  SkeletonGroup,
 } from 'heroui-native'
 import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -29,6 +30,28 @@ type Props = {
   scopedChain: ScopedChain
   /** The asset whose activity shows. */
   assetId: AssetId
+}
+
+/** The preview while its asset is not read yet: the card, its rows and its "Show all". */
+export function ActivityPreviewSkeleton() {
+  const { t } = useTranslation()
+
+  return (
+    <UiSkeleton label={t('Loading activity')} className='gap-0'>
+      <Card>
+        <Card.Header>
+          <Card.Title>{t('Activity')}</Card.Title>
+        </Card.Header>
+        <Card.Body className='pt-3'>
+          <UiSkeleton.Rows rows={SKELETON_ROWS} prefix='icon' hasDescription />
+        </Card.Body>
+        {/* As tall as the small "Show all" button. */}
+        <Card.Footer className='items-center pt-3'>
+          <SkeletonGroup.Item className='h-10 w-24 rounded-full' />
+        </Card.Footer>
+      </Card>
+    </UiSkeleton>
+  )
 }
 
 /**

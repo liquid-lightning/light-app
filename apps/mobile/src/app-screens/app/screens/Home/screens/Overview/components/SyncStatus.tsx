@@ -10,34 +10,46 @@ const JUST_NOW_MS = 45_000
 const TICK_MS = 30_000
 
 type Props = {
+  /** A network's wallet sync is under way, the first one included. */
   isSyncing: boolean
-  syncedAt: number | null
+  /** Each network's last sync, kept from before the unlock included; null until its first. */
+  syncedAts: (number | null)[]
 }
 
-export function SyncStatus({ isSyncing, syncedAt }: Props) {
+/**
+ * How the wallet syncs go, from the oldest network's last sync: "Updated … · Syncing…" while one
+ * runs over amounts already shown, "Syncing…" alone while none has any, else "Updated …".
+ */
+export function SyncStatus({ isSyncing, syncedAts }: Props) {
   const { t } = useTranslation()
   const now = useNow(TICK_MS)
+  const synced = syncedAts.filter(syncedAt => syncedAt !== null)
+  const syncedAt = synced.length > 0 ? Math.min(...synced) : null
 
-  // Before the first sync finished there is nothing to report; the balance shows the sync.
-  if (syncedAt === null) return null
+  const status = (() => {
+    if (syncedAt === null) return isSyncing ? t('Syncing…') : null
 
-  if (isSyncing) {
-    return (
-      <UiText variant='body-small' className='text-muted'>
-        {t('Syncing…')}
-      </UiText>
-    )
-  }
+    const isJustNow = now - syncedAt < JUST_NOW_MS
 
-  const updated = (() => {
-    if (now - syncedAt < JUST_NOW_MS) return t('Updated just now')
+    if (isSyncing) {
+      return isJustNow
+        ? t('Updated just now · Syncing…')
+        : t('Updated {{time}} · Syncing…', { time: formatDateDiff(new Date(syncedAt)) })
+    }
 
-    return t('Updated {{time}}', { time: formatDateDiff(new Date(syncedAt)) })
+    // A network failed to sync and no sync runs: its slide says so.
+    if (synced.length < syncedAts.length) return null
+
+    return isJustNow
+      ? t('Updated just now')
+      : t('Updated {{time}}', { time: formatDateDiff(new Date(syncedAt)) })
   })()
+
+  if (status === null) return null
 
   return (
     <UiText variant='body-small' className='text-muted'>
-      {updated}
+      {status}
     </UiText>
   )
 }

@@ -1,0 +1,31 @@
+# 🔗 Links:
+# Bun setup action docs: https://github.com/oven-sh/setup-bun
+# Composite actions docs: https://docs.github.com/en/actions/creating-actions/creating-a-composite-action
+
+# ✍️ Description:
+# This is a composite action, which means it can be used in other actions.
+# It is used in almost all workflows to set up the environment and install dependencies.
+# Updating the package manager or Node version here will be reflected in all workflows.
+
+# 👀 Example usage:
+#       - name : 📦 Setup Node + Bun + install deps
+#         uses: ./.github/actions/setup-node-bun-install
+
+name: 'Setup Node + Bun + Install Dependencies'
+description: 'Setup Node + Bun + Install Dependencies'
+runs:
+  using: composite
+  steps:
+    - name: Install Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.4.4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+
+    - name: Install dependencies
+      run: bun install --frozen-lockfile
+      shell: bash

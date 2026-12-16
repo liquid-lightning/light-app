@@ -1,0 +1,5 @@
+[install]
+# Expo's native tooling (CocoaPods autolinking paths, Metro resolution,
+# duplicate-module checks) expects a flat node_modules. Bun defaults to the
+# isolated linker for workspaces, so pin the hoisted one explicitly.
+linker = "hoisted"

@@ -1,0 +1,10 @@
+pre-commit:
+  commands:
+    lint:
+      run: bun run lint
+    typecheck:
+      run: bun run typecheck
+    format:
+      glob: '*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,scss,yml,yaml}'
+      run: bun x oxfmt --write --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true

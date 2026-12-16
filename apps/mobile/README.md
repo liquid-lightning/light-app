@@ -1,0 +1,104 @@
+# @repo/mobile
+
+The Expo React Native app: multi-environment builds, automated CI/CD through EAS
+Workflows, and a release flow that reaches TestFlight and Google Play from a
+tag.
+
+Expo SDK 58 · React Native 0.88 · React 19
+
+## Quickstart
+
+```bash
+git submodule update --init                     # from the repository root, after a fresh clone
+bun install                                     # from the repository root
+bun run --cwd packages/wallet-native build:ios  # required: the Rust library, or build:android
+cd apps/mobile
+bun run prebuild     # generate native projects, install pods
+bun run start        # Metro
+bun run ios          # or: bun run android
+```
+
+The Rust library step is not optional: its binaries are built from source and
+never committed. Rebuild it whenever `packages/wallet-native/rust` or its
+submodules change — see [docs/setup.md](docs/setup.md#rust-library).
+
+First time on this machine, or setting the template up for your own app, start
+with [docs/setup.md](docs/setup.md) — it covers the toolchain, device
+registration, and the identifiers in [`env.ts`](env.ts) you need to change.
+
+## Documentation
+
+| Guide                                         | Contents                                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [setup.md](docs/setup.md)                     | Toolchain, Expo account, device registration, app identifiers, native dependencies |
+| [environments.md](docs/environments.md)       | `APP_ENV`, `.env` files, Zod validation, update channels                           |
+| [releasing.md](docs/releasing.md)             | Versioning, store credentials, EAS in the monorepo, the release flow, fingerprints |
+| [troubleshooting.md](docs/troubleshooting.md) | Build failures, clean rebuilds, debugging                                          |
+
+## Stack
+
+| Concern      | Choice                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Navigation   | `expo-router` — filesystem routes, typed routes enabled                                                         |
+| Styling      | `uniwind` (Tailwind for React Native) + `tailwind-variants`, `cva`                                              |
+| Components   | `heroui-native`, with `@rn-primitives/*` for behaviour-only parts                                               |
+| Server state | TanStack Query, with TanStack Pacer for rate control                                                            |
+| Client state | Zustand                                                                                                         |
+| Forms        | `react-hook-form` + Zod                                                                                         |
+| Localization | `i18next` / `react-i18next`, source text as keys                                                                |
+| Logging      | `@repo/logger` facade, composed with console and native-file transports in `src/core/logging`                   |
+| Storage      | `react-native-mmkv`, `expo-secure-store` for secrets                                                            |
+| Crypto       | `@noble/*`, `react-native-quick-crypto`, `ethers`                                                               |
+| GPU          | `react-native-skia`, `react-native-webgpu`, `typegpu` + `@typegpu/kit`, `three` — see the `gpu-rendering` skill |
+| Animation    | `react-native-reanimated` 4 with worklets                                                                       |
+| Release      | CalVer tag → GitHub Release with notes from `.changelog/entries` → EAS Workflow per environment                 |
+
+## Project Structure
+
+```text
+src/
+├── app/            # route tree — URL shape only; route files re-export screens
+├── app-screens/    # screen implementations, mirroring the route tree
+├── ui/             # reusable primitives; depends on nothing outside itself
+├── common/         # shared business components
+├── core/           # crypto, gpu, localization, logging, storage, error handling
+├── api/            # HTTP client and API modules
+├── store/          # Zustand stores
+├── theme/          # styling utilities
+└── helpers/        # pure utilities
+```
+
+`src/app/` and `src/app-screens/` are two mirrored trees. The route tree owns
+URLs and nothing else — a route file contains a re-export, a `_layout.tsx`, or a
+framework hook such as `+not-found.tsx`. Implementations live in
+`src/app-screens/`, where directories can be named after what they render
+instead of after URL syntax:
+
+```text
+src/app/(local-auth)/set-passcode.tsx   →   src/app-screens/local-auth/screens/SetPasscode/
+```
+
+Components are placed at the narrowest boundary containing all of their
+consumers, so a component used by one screen lives in that screen's
+`components/`, not in a shared folder.
+
+## Scripts
+
+Run from `apps/mobile/`. Lint, format, and the whole-workspace typecheck run
+from the repository root.
+
+| Script                    | Purpose                                            |
+| ------------------------- | -------------------------------------------------- |
+| `bun run prebuild`        | Regenerate native projects and install pods        |
+| `bun run start`           | Metro, with cache cleared                          |
+| `bun run ios` / `android` | Build and run on a connected device                |
+| `bun run typecheck`       | Generate typed routes, then `tsc --noEmit`         |
+| `bun run lint:i18n`       | Locale parity and placeholder checks               |
+| `bun run test`            | Jest — installed and wired, but no tests exist yet |
+| `bun run doctor`          | `expo-doctor` dependency diagnosis                 |
+
+Local development reads `envs/local.env`; builds for `dev`, `regtest`,
+`staging`, and `production` go through EAS profiles — see
+[docs/environments.md](docs/environments.md). Releases are started from the
+repository root with `bun run release` — see
+[docs/releasing.md](docs/releasing.md#starting-a-release).

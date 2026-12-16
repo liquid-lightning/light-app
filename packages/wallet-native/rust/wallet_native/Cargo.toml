@@ -1,0 +1,19 @@
+[package]
+name = "wallet_native"
+description = "The Lightspear wallet's native library: links every UniFFI crate into one cdylib"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+# `cdylib` is what ubrn's jsi2 player loads; `lib` lets ubrn read the crate
+# metadata and keeps the crate testable.
+crate-type = ["lib", "cdylib"]
+name = "wallet_native"
+
+[dependencies]
+wallet_native_bitcoin = { workspace = true }
+wallet_native_lightning = { workspace = true }
+wallet_native_liquid = { workspace = true }
+wallet_native_simplicity = { workspace = true }

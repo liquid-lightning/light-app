@@ -1,0 +1,203 @@
+import { isLightningError, type LightningPaymentDetail, type PayInput } from '@repo/wallet-core'
+import { useMutationState, useQuery } from '@tanstack/react-query'
+import { Stack, useLocalSearchParams } from 'expo-router'
+import { Alert, ListGroup, SkeletonGroup, Spinner } from 'heroui-native'
+import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
+
+import { lightningKeys, lightningQueries } from '@/api/modules/lightning'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { PaymentStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatusChips'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
+import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
+import { CopyCard } from '@/common/CopyCard'
+import { DetailRow } from '@/common/DetailRow'
+import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
+import { UNKNOWN_AMOUNT, useMsatFormat } from '@/common/lightning/use-msat-format'
+import { useActivityDates } from '@/common/use-activity-dates'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
+import { UiText } from '@/ui/UiText'
+
+/**
+ * One Lightning payment: light-app's payment detail and tracker
+ * (`SheetHost.kt:1776-1865`). A payment in flight is read again every few
+ * seconds until the node reports its outcome; it is never shown as failed
+ * before that.
+ */
+export default function LightningPayment() {
+  const { t } = useTranslation()
+  const { paymentHash } = useLocalSearchParams<'/lightning/[chainId]/payment/[paymentHash]'>()
+  const { scope } = useLightningRouteChain()
+  const payment = useQuery(lightningQueries.payment(scope, paymentHash))
+  const errorMessage = useLightningErrorMessage()
+  // The Pay that opened this page: the core records the payment only once the
+  // node runs, so until then the tracker follows the call itself.
+  const pay = useMutationState({
+    filters: { mutationKey: [...lightningKeys.mutations(), 'pay'] },
+    select: mutation => mutation.state,
+  })
+    .filter(state => {
+      const { request } = state.variables as PayInput
+
+      return 'paymentHash' in request && request.paymentHash === paymentHash
+    })
+    .at(-1)
+  const isUnrecorded = payment.data === undefined && isLightningError(payment.error, 'not-found')
+
+  return (
+    <>
+      <Stack.Screen options={{ title: t('Payment') }} />
+      {(() => {
+        if (payment.data) return <PaymentView payment={payment.data} refetch={payment.refetch} />
+
+        // A settled pay the core hasn't recorded yet: its refetch is still on the way.
+        const isSettling = pay?.status === 'success' && isUnrecorded && payment.isFetching
+        if (isSettling || (pay?.status === 'pending' && (payment.isPending || isUnrecorded))) {
+          return (
+            <UiPage isKeyboardAware>
+              <UiSkeleton label={t('Routing…')}>
+                <PaymentSkeleton />
+              </UiSkeleton>
+            </UiPage>
+          )
+        }
+
+        if (pay?.status === 'error' && (payment.isPending || isUnrecorded)) {
+          return (
+            <UiPage isKeyboardAware>
+              <UiEmptyError
+                title={t("Couldn't pay")}
+                description={errorMessage.ofError(pay.error, t('Try again in a moment.'))}
+              />
+            </UiPage>
+          )
+        }
+
+        return (
+          <RecordFallback
+            error={payment.error}
+            loadingLabel={t('Loading the payment')}
+            skeleton={<PaymentSkeleton />}
+            failedTitle={t("Couldn't load the payment")}
+            notFoundDescription={t("Your node doesn't know this payment.")}
+            onRetry={() => void payment.refetch()}
+          />
+        )
+      })()}
+    </>
+  )
+}
+
+/** The payment's page while it loads: its headline, its details and its identifiers. */
+function PaymentSkeleton() {
+  return (
+    <>
+      <SkeletonGroup.Item className='h-8 w-40 self-center rounded-lg' />
+      <UiSkeleton.List rows={6} />
+      <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
+      <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
+    </>
+  )
+}
+
+type ViewProps = {
+  payment: LightningPaymentDetail
+  refetch: () => Promise<unknown>
+}
+
+function PaymentView({ payment, refetch }: ViewProps) {
+  const { t } = useTranslation()
+  const { scope } = useLightningRouteChain()
+  const assets = useLightningAssets(scope)
+  const { format } = useMsatFormat()
+  const dates = useActivityDates()
+
+  const asset = assets.find(payment.assetId)
+  const isPending = payment.status === 'pending'
+  const description = payment.description?.trim()
+  const invoice = payment.bolt11 ?? payment.bolt12
+
+  const headline = (() => {
+    if (asset && payment.amount !== null) return format(payment.amount, asset, { sign: 'out' })
+
+    // light-app's tracker names the state when the amount is not known yet.
+    // "Routing…" while this phone's pay call runs (light-app's PAYING).
+    const states = {
+      pending: payment.routing ? t('Routing…') : t('Pending — still in flight'),
+      complete: t('Paid'),
+      failed: t('Failed'),
+    }
+
+    return states[payment.status]
+  })()
+
+  return (
+    <UiPage isKeyboardAware onRefresh={refetch}>
+      <View className='items-center gap-2'>
+        {payment.routing && <Spinner accessibilityLabel={t('Routing…')} />}
+        <UiText variant='headline-small' className='text-center' numberOfLines={1}>
+          {headline}
+        </UiText>
+        {/* With the amount as the headline, the routing state shows here. */}
+        {payment.routing && asset && payment.amount !== null && (
+          <UiText variant='body-small' className='text-muted text-center'>
+            {t('Routing…')}
+          </UiText>
+        )}
+      </View>
+
+      {isPending && (
+        <Alert status='warning'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              {t('Payment runs in the background — keep using the app while it routes.')}
+            </Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
+
+      <ListGroup>
+        <DetailRow label={t('Status')}>
+          <PaymentStatusChip status={payment.status} />
+        </DetailRow>
+        <DetailRow label={t('Description')} value={description || '—'} />
+        {asset && <DetailRow label={t('Asset')} value={asset.symbol} />}
+        <DetailRow
+          label={t('Fee')}
+          value={asset ? format(payment.fee, asset, { full: true }) : UNKNOWN_AMOUNT}
+        />
+        <DetailRow label={t('Created')} value={dates.date(payment.createdAt)} />
+        {payment.completedAt !== null && (
+          <DetailRow label={t('Completed')} value={dates.date(payment.completedAt)} />
+        )}
+        {payment.parts !== null && <DetailRow label={t('Parts')} value={String(payment.parts)} />}
+      </ListGroup>
+
+      {payment.destination !== null && (
+        <CopyCard
+          label={t('Destination')}
+          value={payment.destination}
+          copiedMessage={t('Destination copied')}
+        />
+      )}
+      <CopyCard
+        label={t('Payment hash')}
+        value={payment.paymentHash}
+        copiedMessage={t('Payment hash copied')}
+      />
+      {payment.preimage !== null && (
+        <CopyCard
+          label={t('Preimage')}
+          value={payment.preimage}
+          copiedMessage={t('Preimage copied')}
+        />
+      )}
+      {invoice !== null && (
+        <CopyCard label={t('Invoice')} value={invoice} copiedMessage={t('Invoice copied')} />
+      )}
+    </UiPage>
+  )
+}

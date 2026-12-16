@@ -1,0 +1,164 @@
+import { AuthenticationType } from 'expo-local-authentication'
+import { Button } from 'heroui-native'
+import { FingerprintIcon, ScanFaceIcon, SparklesIcon, ZapIcon } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { useOpenWalletSession } from '@/common/use-open-wallet-session'
+import { emitter } from '@/core'
+import type { TranslationKey } from '@/core/localization/resources'
+import { logger } from '@/core/logging'
+import { localAuthStore } from '@/store/modules/local-auth'
+import { cn, useAppPaddings } from '@/theme/utils'
+import { UiIconBadge } from '@/ui/UiIconBadge'
+import UiLinkButtonAccent from '@/ui/UiLinkButton/accent'
+import UiLinkButtonMuted from '@/ui/UiLinkButton/muted'
+import { UiText } from '@/ui/UiText'
+
+import { FeatureList } from '../../components/FeatureList'
+
+const log = logger.child({ module: 'enable-biometrics' })
+
+type BiometricConfig = {
+  icon: typeof FingerprintIcon
+  title: TranslationKey
+  description: TranslationKey
+  buttonText: TranslationKey
+}
+
+// `title`, `description` and `buttonText` hold source keys, not translated
+// strings: this map is built once at module scope, so translating here would
+// pin the copy to whichever locale was active on first import.
+const BIOMETRIC_CONFIG: Record<AuthenticationType, BiometricConfig> = {
+  [AuthenticationType.FINGERPRINT]: {
+    icon: FingerprintIcon,
+    title: 'Enable Touch ID',
+    description: 'Use your fingerprint for quick and secure access to your app',
+    buttonText: 'Enable Touch ID',
+  },
+  [AuthenticationType.FACIAL_RECOGNITION]: {
+    icon: ScanFaceIcon,
+    title: 'Enable Face ID',
+    description: 'Use facial recognition for quick and secure access to your app',
+    buttonText: 'Enable Face ID',
+  },
+  [AuthenticationType.IRIS]: {
+    icon: ScanFaceIcon,
+    title: 'Enable Iris Scan',
+    description: 'Use iris recognition for quick and secure access to your app',
+    buttonText: 'Enable Iris Scan',
+  },
+}
+
+export default function EnableBiometrics() {
+  const { t } = useTranslation()
+  const insets = useSafeAreaInsets()
+  const appPaddings = useAppPaddings()
+
+  const biometricTypes = localAuthStore.useLocalAuthStore(state => state.biometricAuthTypes)
+  const enableBiometrics = localAuthStore.useEnableBiometrics()
+  const switchToPasscodeSetup = localAuthStore.useLocalAuthStore(
+    state => state.switchToPasscodeSetup,
+  )
+  const skipBiometricsSetup = localAuthStore.useSkipBiometricsSetup()
+  const openWalletSession = useOpenWalletSession()
+  // Set only when Profile asked for biometrics: another method already guards
+  // the app then, so declining is safe. On first run it is the only method on
+  // offer, and the one alternative is a passcode.
+  const isRequestedFromSettings = localAuthStore.useLocalAuthStore(
+    state => state.setupRequest !== null,
+  )
+
+  const biometricType = biometricTypes[0] ?? AuthenticationType.FINGERPRINT
+  const config = BIOMETRIC_CONFIG[biometricType]
+
+  const tryToEnableBiometrics = async () => {
+    try {
+      if (await enableBiometrics()) openWalletSession()
+    } catch (error) {
+      log.error('Enabling biometrics failed', error)
+
+      void emitter.emit('error', {
+        message: t('Could not enable biometric authentication. Please try again.'),
+      })
+    }
+  }
+
+  const choosePasscodeInstead = () => {
+    switchToPasscodeSetup()
+  }
+
+  // The method already in place stays the one that guards the app. A lock
+  // during the setup leaves this the last step before the wallet opens.
+  const cancelBiometricsSetup = () => {
+    skipBiometricsSetup()
+    openWalletSession()
+  }
+
+  return (
+    <View
+      style={{
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+        paddingLeft: appPaddings.left,
+        paddingRight: appPaddings.right,
+      }}
+      className={cn('bg-background flex flex-1')}
+    >
+      {/* Header Section */}
+      <View className='mt-12 items-center'>
+        <UiIconBadge icon={config.icon} tone='accent' className='mb-6' />
+
+        <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
+          {t(config.title)}
+        </UiText>
+
+        <UiText variant='body-medium' className='text-muted max-w-70 text-center'>
+          {t(config.description)}
+        </UiText>
+      </View>
+
+      {/* Features Section */}
+      <View className='mt-10'>
+        <FeatureList
+          features={[
+            {
+              icon: ZapIcon,
+              title: t('Instant Access'),
+              description: t('Skip the passcode and unlock your app in a fraction of a second'),
+            },
+            {
+              icon: SparklesIcon,
+              title: t('Seamless Experience'),
+              description: t('Authenticate sensitive actions without interrupting your flow'),
+            },
+          ]}
+        />
+      </View>
+
+      {/* Bottom Section */}
+      <View className='mt-auto pb-2'>
+        <Button size='lg' onPress={tryToEnableBiometrics}>
+          {t(config.buttonText)}
+        </Button>
+
+        {(() => {
+          if (isRequestedFromSettings) {
+            return (
+              <UiLinkButtonMuted onPress={cancelBiometricsSetup} className='mt-4'>
+                {t('Cancel')}
+              </UiLinkButtonMuted>
+            )
+          }
+
+          return (
+            <UiLinkButtonAccent onPress={choosePasscodeInstead} className='mt-4'>
+              {t('Use a passcode instead')}
+            </UiLinkButtonAccent>
+          )
+        })()}
+      </View>
+    </View>
+  )
+}

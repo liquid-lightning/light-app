@@ -1,0 +1,125 @@
+import { FieldError } from 'heroui-native'
+import { LockKeyholeIcon } from 'lucide-react-native'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
+
+import { emitter } from '@/core'
+import { logger } from '@/core/logging'
+import { localAuthStore, MAX_ATTEMPTS } from '@/store/modules/local-auth'
+import { UiIconBadge } from '@/ui/UiIconBadge'
+import UiNumPad from '@/ui/UiNumPad'
+import { UiText } from '@/ui/UiText'
+
+import { PasscodeDots } from '../PasscodeDots'
+
+const log = logger.child({ module: 'local-auth-form' })
+
+const PASSCODE_LENGTH = 4
+// How long a wrong entry stays red before the dots clear.
+const WRONG_ENTRY_MS = 500
+
+type Props = {
+  title: string
+  hint: string
+  /** Resolves whether the passcode is right; rejects when it cannot be checked at all. */
+  authenticate: (passcode: string) => Promise<boolean>
+  /** Absent when success needs nothing beyond what `authenticate` did. */
+  onAuthenticated?: () => void
+  /** The biometric key in the number pad, when biometrics are enabled too. */
+  biometricKey?: ReactNode
+  /** Actions under the number pad. */
+  footer?: ReactNode
+}
+
+/** The passcode entry: four digits, the attempts left, and the number pad. */
+export function PasscodeStep({
+  title,
+  hint,
+  authenticate,
+  onAuthenticated,
+  biometricKey,
+  footer,
+}: Props) {
+  const { t } = useTranslation()
+  const attemptsLeft = localAuthStore.useLocalAuthStore(state => state.attemptsLeft)
+
+  const [passcode, setPasscode] = useState('')
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [hasError, setHasError] = useState(false)
+
+  const submit = async (value: string) => {
+    setIsVerifying(true)
+
+    try {
+      if (await authenticate(value)) {
+        onAuthenticated?.()
+        return
+      }
+    } catch (error) {
+      // A missing or unreadable stored passcode is a broken invariant, not a
+      // wrong entry: it does not consume one of the user's attempts.
+      log.error('Verifying the stored passcode failed', error)
+
+      void emitter.emit('error', {
+        message: t('Your passcode could not be verified. Reset the app to set it up again.'),
+      })
+
+      setPasscode('')
+      return
+    } finally {
+      setIsVerifying(false)
+    }
+
+    setHasError(true)
+    setTimeout(() => {
+      setPasscode('')
+      setHasError(false)
+    }, WRONG_ENTRY_MS)
+  }
+
+  // Keys pressed while the passcode is checked, or while a wrong one shows, are ignored.
+  const handleSetPasscode = (value: string) => {
+    if (isVerifying || hasError || value.length > PASSCODE_LENGTH) return
+
+    setPasscode(value)
+
+    if (value.length === PASSCODE_LENGTH) void submit(value)
+  }
+
+  return (
+    <>
+      <View className='mt-8 items-center'>
+        <UiIconBadge icon={LockKeyholeIcon} tone='accent' size='md' className='mb-5' />
+
+        <UiText variant='headline-small' className='text-foreground mb-2 text-center'>
+          {title}
+        </UiText>
+
+        <UiText variant='body-small' className='text-muted text-center'>
+          {hint}
+        </UiText>
+      </View>
+
+      <View className='mt-8 items-center'>
+        <PasscodeDots length={PASSCODE_LENGTH} entered={passcode.length} hasError={hasError} />
+
+        <FieldError isInvalid={attemptsLeft < MAX_ATTEMPTS} className='mt-4'>
+          {t('{{count}} attempt remaining', { count: attemptsLeft })}
+        </FieldError>
+      </View>
+
+      <View className='mt-auto pt-8'>
+        <UiNumPad
+          value={passcode}
+          onValueChange={handleSetPasscode}
+          deleteLabel={t('Delete')}
+          className='mb-6'
+          extra={biometricKey}
+        />
+        {footer}
+      </View>
+    </>
+  )
+}

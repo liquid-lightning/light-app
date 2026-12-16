@@ -1,0 +1,31 @@
+[package]
+name = "wallet_native_lightning"
+description = "UniFFI surface of the ember Lightning client"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+wallet_native_runtime = { workspace = true }
+
+# Parses node mnemonics; `zeroize` wipes them on drop.
+bip39 = { workspace = true }
+ember-client = { workspace = true }
+# Read a paid BOLT11's description when `listpays` stores none, on any network.
+bech32 = { workspace = true }
+lightning-invoice = { workspace = true }
+# Names the gRPC status codes `EmberError` maps.
+tonic = { workspace = true }
+# Reads `notAfter` of the device certificates ember issues.
+x509-parser = { workspace = true }
+# Wipes the node seed and mnemonic copies the crate holds.
+zeroize = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }
+uniffi = { workspace = true }
+
+[dev-dependencies]
+# Sign test invoices for the Liquid prefixes, which no published vector covers.
+bitcoin_hashes = { version = "0.14" }
+secp256k1 = { version = "0.29", features = ["recovery"] }

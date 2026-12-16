@@ -1,0 +1,21 @@
+[package]
+name = "wallet_native_liquid"
+description = "UniFFI surface of LWK (Liquid Wallet Kit)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+wallet_native_runtime = { workspace = true }
+
+lwk_common = { workspace = true }
+lwk_signer = { workspace = true }
+lwk_wollet = { workspace = true }
+elements = { workspace = true }
+elements-miniscript = { workspace = true }
+thiserror = { workspace = true }
+uniffi = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

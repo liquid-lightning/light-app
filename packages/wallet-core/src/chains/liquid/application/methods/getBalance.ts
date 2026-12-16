@@ -1,0 +1,86 @@
+import type { KeyManagerState, UpdateKeyManagerState } from '../../../../key-manager/types'
+import { createWalletMethod } from '../../../../wallet-methods/createWalletMethod'
+import type { WalletRpcBaseContext } from '../../../../wallet-rpc/types'
+import type { LiquidChainRecord } from '../../chains/LiquidChainRecord'
+import type { ParsedLiquidAssetId } from '../../domain/LiquidAsset'
+import {
+  LIQUID_WALLET_RPC_METHODS,
+  type ParsedLiquidGetBalanceParams,
+  type LiquidGetBalanceResult,
+} from '../../domain/LiquidRpc'
+import { parseLiquidGetBalanceParams } from '../../domain/validation'
+import type { LiquidWalletAccount, LiquidWalletBackend } from '../backends/LiquidWalletBackend'
+import { resolveDappAccount } from '../dappAccountScope'
+import type { ReadPortfolioSnapshot } from '../LiquidRpcContext'
+import { resolveRequestedAsset } from '../requestedAsset'
+
+export type LiquidGetBalanceContext = WalletRpcBaseContext & {
+  chain: LiquidChainRecord
+  keyManagerState: KeyManagerState
+  readPortfolioSnapshot?: ReadPortfolioSnapshot
+  updateKeyManagerState?: UpdateKeyManagerState
+  walletBackend: LiquidWalletBackend
+}
+
+type LiquidGetBalanceReview = {
+  account: LiquidWalletAccount
+  requestedAsset: ParsedLiquidAssetId
+}
+
+export const getLiquidBalance = createWalletMethod<
+  ParsedLiquidGetBalanceParams,
+  LiquidGetBalanceContext,
+  LiquidGetBalanceReview,
+  LiquidGetBalanceResult
+>({
+  confirmation: ({ review }) => ({
+    data: {
+      accountIdentifier: review.account.accountIdentifier,
+      assetId: review.requestedAsset.assetId,
+      chainId: review.account.chainId,
+      kind: 'liquid.getBalance',
+    },
+    message: 'A dapp wants to read the Liquid balance for this account.',
+    title: 'Share Liquid balance?',
+  }),
+  execute: async ({ context, review }) => {
+    const { account, requestedAsset } = review
+
+    if (context.readPortfolioSnapshot && account.accountGroupId) {
+      const snapshot = await context.readPortfolioSnapshot(account.accountGroupId, account.chainId)
+
+      if (snapshot) {
+        const asset = snapshot.data.assets.find(entry => entry.assetId === requestedAsset.assetId)
+
+        return {
+          accountIdentifier: account.accountIdentifier,
+          assetId: requestedAsset.assetId,
+          balance: asset?.amount ?? '0',
+          chainId: account.chainId,
+          policyAssetId: account.policyAssetId,
+        }
+      }
+    }
+
+    await context.walletBackend.syncAccount(account)
+
+    return {
+      accountIdentifier: account.accountIdentifier,
+      assetId: requestedAsset.assetId,
+      balance: context.walletBackend.getBalance(account, requestedAsset.rawAssetId),
+      chainId: account.chainId,
+      policyAssetId: account.policyAssetId,
+    }
+  },
+  id: LIQUID_WALLET_RPC_METHODS.GET_BALANCE,
+  parse: parseLiquidGetBalanceParams,
+  read: true,
+  review: async ({ context, params }) => {
+    const account = await resolveDappAccount(context)
+
+    return {
+      account,
+      requestedAsset: resolveRequestedAsset(params.assetId, account),
+    }
+  },
+})

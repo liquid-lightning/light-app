@@ -1,0 +1,784 @@
+import { describe, expect, mock, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+
+import type { Logger } from '@repo/logger'
+import type { LiquidProcessConfidentialTransactionResult } from '@repo/wallet-rpc'
+
+import { rejectionOf } from '../../../../../testing/rejection'
+import { createWalletMethodRuntime } from '../../../../../wallet-methods/createWalletMethod'
+import { DENY_ALL_AUTHORIZATION } from '../../../../../wallet-rpc/types'
+import { type SmplxModule, smplxContractTools } from '../../../adapters/smplx/smplxContractTools'
+import type { LiquidWalletAccount } from '../../backends/LiquidWalletBackend'
+import { PROCESS_CT_CONFIRMATION_KIND } from './confirmation'
+import {
+  createProcessLiquidConfidentialTransaction,
+  type LiquidProcessCtContext,
+  type LiquidProcessCtDependencies,
+} from './index'
+
+const FIXTURES = new URL('../../../../../../../tx-manifest/src/__fixtures__/', import.meta.url)
+const fixture = (path: string) => readFileSync(new URL(path, FIXTURES), 'utf8')
+
+const p2pkManifest = JSON.parse(fixture('p2pk/txmanifest.json')) as Record<string, unknown>
+const multiassetManifest = JSON.parse(fixture('multiasset/txmanifest.json')) as Record<
+  string,
+  unknown
+>
+
+const SOURCE_PATH = './p2pk.simf'
+const SOURCE = fixture('p2pk/p2pk.simf')
+const PUBKEY = '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'
+const POLICY_ASSET = '144c654344aa716d6f3abcc1ca90e5641e4e2a7f633bc09fe3baf64585819a49'
+const PROGRAM_SCRIPT = `5120${'11'.repeat(32)}`
+const WALLET_SCRIPT = `0014${'33'.repeat(20)}`
+const SIGNER_SCRIPT = `0014${'77'.repeat(20)}`
+const BLINDING_KEY = `02${'88'.repeat(32)}`
+const FUNDING_TXID = 'c'.repeat(64)
+const PROGRAM_TXID = 'e'.repeat(64)
+const SIGNED_TXID = 'f'.repeat(64)
+const SENT_TXID = 'a'.repeat(64)
+const FEE_SATS = 344n
+
+const logger = { warn: mock() } as unknown as Logger
+
+const reversedBytes = (hex: string) => (hex.match(/../g) ?? []).reverse().join('')
+
+function txIn(txid: string, vout: number): string {
+  return `${reversedBytes(txid)}${reversedBytes((vout >>> 0).toString(16).padStart(8, '0'))}00ffffffff`
+}
+
+function txOut(scriptHex: string, sats: bigint, asset = POLICY_ASSET): string {
+  const length = (scriptHex.length / 2).toString(16).padStart(2, '0')
+
+  return `01${reversedBytes(asset)}01${sats.toString(16).padStart(16, '0')}00${length}${scriptHex}`
+}
+
+function blindedOut(scriptHex: string): string {
+  const length = (scriptHex.length / 2).toString(16).padStart(2, '0')
+
+  return `0a${'33'.repeat(32)}08${'44'.repeat(32)}02${'55'.repeat(32)}${length}${scriptHex}`
+}
+
+function transaction(inputs: string[], outputs: string[]): string {
+  return (
+    `0200000000${inputs.length.toString(16).padStart(2, '0')}${inputs.join('')}` +
+    `${outputs.length.toString(16).padStart(2, '0')}${outputs.join('')}00000000`
+  )
+}
+
+const SIGNED_HEX = transaction(
+  [txIn(FUNDING_TXID, 0)],
+  [txOut(PROGRAM_SCRIPT, 1000n), txOut(SIGNER_SCRIPT, 998_656n), txOut('', FEE_SATS)],
+)
+
+const explicitUtxo = {
+  address: 'tex1q_signing',
+  amount: '1000000',
+  assetId: `liquid:testnet/elip144:${POLICY_ASSET}`,
+  confidential: false,
+  scriptPubKey: WALLET_SCRIPT,
+  spendable: true,
+  txid: FUNDING_TXID,
+  txOut: `01${'49'.repeat(32)}0100000000000f424000160014${'33'.repeat(20)}`,
+  vout: 0,
+}
+
+const PROGRAM_HELD_SATS = 50_000n
+const PROGRAM_TXOUT = txOut(PROGRAM_SCRIPT, PROGRAM_HELD_SATS)
+
+type Journal = {
+  broadcasts: { txHex: string }[]
+  programInputs: {
+    signatureWitness: string | undefined
+    source: string
+    txOutHex: string
+    txid: string
+    vout: number
+  }[]
+  finalizedHex: string
+  freed: string[]
+  mnemonicRequests: { keySourceId?: string }[]
+  mnemonicHeldAfter: boolean
+  steps: string[]
+  taken: string[]
+  walletInputs: { txOutHex: string; txid: string; vout: number }[]
+}
+
+function journal(): Journal {
+  return {
+    broadcasts: [],
+    programInputs: [],
+    finalizedHex: SIGNED_HEX,
+    freed: [],
+    mnemonicHeldAfter: false,
+    mnemonicRequests: [],
+    steps: [],
+    taken: [],
+    walletInputs: [],
+  }
+}
+
+const ISSUED = {
+  assetEntropy: 'a'.repeat(64),
+  assetId: 'b'.repeat(64),
+  inflationAssetId: 'd'.repeat(64),
+}
+
+function smplxSubstitute(log: Journal) {
+  class SmplxProgram {
+    constructor(
+      readonly source: string,
+      readonly argumentsJson?: string,
+      readonly extraLeavesJson?: string,
+      readonly includeDebugSymbols?: boolean,
+    ) {
+      log.taken.push('program')
+    }
+    async trAddress() {
+      return 'tex1p_derived'
+    }
+    async cmr() {
+      return 'cc'.repeat(32)
+    }
+    async scriptPubkey() {
+      return PROGRAM_SCRIPT
+    }
+    async scriptHash() {
+      return '22'.repeat(32)
+    }
+    async tapleafHash() {
+      return '1e'.repeat(32)
+    }
+    uniffiDestroy() {
+      log.freed.push('program')
+    }
+  }
+
+  class SmplxTransactionBuilder {
+    constructor() {
+      log.taken.push('builder')
+    }
+    addProgramInput(
+      txid: string,
+      vout: number,
+      txOutHex: string,
+      source: string,
+      _argumentsJson?: string,
+      _witnessJson?: string,
+      signatureWitness?: string,
+    ) {
+      log.programInputs.push({ signatureWitness, source, txOutHex, txid, vout })
+    }
+    addProgramIssuanceInput() {
+      throw new Error('not reached')
+    }
+    addOutput() {}
+    addInput(txid: string, vout: number, txOutHex: string) {
+      log.walletInputs.push({ txOutHex, txid, vout })
+    }
+    addIssuanceInput(txid: string, vout: number, txOutHex: string) {
+      log.walletInputs.push({ txOutHex, txid, vout })
+
+      return ISSUED
+    }
+    setLocktimeHeight() {}
+    setInputSequence() {}
+    async setUnusedWitnesses() {}
+    uniffiDestroy() {
+      log.freed.push('builder')
+    }
+  }
+
+  class SmplxSigner {
+    constructor(
+      readonly mnemonic: string,
+      readonly network: string,
+    ) {
+      log.taken.push('signer')
+      log.steps.push(`signer:${network}`)
+    }
+    blindingPublicKey() {
+      return BLINDING_KEY
+    }
+    scriptPubkeyHex() {
+      return SIGNER_SCRIPT
+    }
+    async finalizeStrictFee(_builder: unknown, _feeRate: number) {
+      return { feeSats: FEE_SATS, hex: log.finalizedHex, txid: SIGNED_TXID }
+    }
+    uniffiDestroy() {
+      log.freed.push('signer')
+    }
+  }
+
+  return {
+    SmplxError: { instanceOf: () => false },
+    SmplxProgram,
+    SmplxSigner,
+    SmplxTransactionBuilder,
+    smplxEstimateStrictFee: async () => FEE_SATS,
+    smplxProgramAbi: async () =>
+      JSON.stringify({ parameters: { PUB_KEY: 'u256' }, witnesses: { SIGNATURE: '[u8; 64]' } }),
+  }
+}
+
+const toolsOf = (module: ReturnType<typeof smplxSubstitute>) =>
+  smplxContractTools(module as unknown as SmplxModule)
+
+const account = (overrides: Partial<LiquidWalletAccount> = {}) =>
+  ({
+    accountGroupIndex: 0,
+    accountIdentifier: 'liquid:testnet:dwid',
+    chain: { id: 'liquid:testnet' },
+    chainId: 'liquid:testnet',
+    descriptor: 'ct(...)',
+    dwid: 'dwid',
+    implementation: {},
+    policyAssetId: `liquid:testnet/elip144:${POLICY_ASSET}`,
+    rawPolicyAssetId: POLICY_ASSET,
+    ...overrides,
+  }) as unknown as LiquidWalletAccount
+
+function walletBackend(log: Journal) {
+  return {
+    getExplicitUtxos: (_account: unknown, asset: string) =>
+      asset === POLICY_ASSET ? [explicitUtxo] : [],
+    getFundingUtxos: () => [],
+    getSigningAddress: () => ({
+      address: 'tex1q_signing',
+      index: 0,
+      explicit: 'tex1q_signing_explicit',
+    }),
+    getTipHeight: () => 3_210_987,
+    getUtxos: () => [],
+    syncAccount: async () => {
+      log.steps.push('sync')
+    },
+  } as unknown as LiquidProcessCtContext['walletBackend']
+}
+
+function context(log: Journal, overrides: Partial<LiquidProcessCtContext> = {}) {
+  return {
+    authorization: DENY_ALL_AUTHORIZATION,
+    chain: {
+      id: 'liquid:testnet',
+      name: 'Liquid Testnet',
+      settings: { backend: { url: 'https://esplora.invalid' }, network: 'testnet' },
+    },
+    confirm: async (request: unknown, complete?: (choice: unknown) => Promise<unknown>) => {
+      await request
+      log.steps.push('confirm')
+      await complete?.(undefined)
+
+      return { approved: true }
+    },
+    keyManagerState: { keyrings: [] },
+    walletBackend: walletBackend(log),
+    ...overrides,
+  } as unknown as LiquidProcessCtContext
+}
+
+function dependencies(
+  log: Journal,
+  overrides: Partial<LiquidProcessCtDependencies> = {},
+): LiquidProcessCtDependencies {
+  return {
+    broadcastTransaction: async (_account, txHex) => {
+      log.steps.push('broadcast')
+      log.broadcasts.push({ txHex })
+
+      return SENT_TXID
+    },
+    rememberTransaction: async () => {},
+    contractTools: toolsOf(smplxSubstitute(log)),
+    readFeeRate: () => async () => 1000,
+    readTxOut: () => async () => ({
+      amountSats: '50000',
+      rawAssetId: POLICY_ASSET,
+      scriptPubKeyHex: PROGRAM_SCRIPT,
+      txOutHex: PROGRAM_TXOUT,
+    }),
+    resolveAccount: (async () =>
+      account()) as unknown as LiquidProcessCtDependencies['resolveAccount'],
+    readAddress: async () => () => ({ scriptPubKeyHex: WALLET_SCRIPT }),
+    unblinder: async () => () => undefined,
+    walletKeyOf: () => PUBKEY,
+    withWalletMnemonic: (async (
+      request: { keySourceId?: string },
+      use: (mnemonic: string) => unknown,
+    ) => {
+      log.steps.push('mnemonic')
+      log.mnemonicRequests.push(
+        request.keySourceId === undefined ? {} : { keySourceId: request.keySourceId },
+      )
+
+      let held: string | undefined = 'abandon abandon about'
+      const answer = await use(held)
+
+      held = undefined
+      log.mnemonicHeldAfter = held !== undefined
+
+      return answer
+    }) as unknown as LiquidProcessCtDependencies['withWalletMnemonic'],
+    ...overrides,
+  }
+}
+
+const payRequest = (broadcast = false) => ({
+  action: 'Pay',
+  broadcast,
+  contractSources: { [SOURCE_PATH]: SOURCE },
+  manifest: p2pkManifest,
+  params: { amount_sat: 1000, pubkey: PUBKEY },
+})
+
+const mintRequest = () => ({
+  action: 'MintReissuable',
+  broadcast: false,
+  contractSources: { [SOURCE_PATH]: SOURCE },
+  manifest: multiassetManifest,
+  params: { supply: 21 },
+})
+
+const receiveRequest = (broadcast = false) => ({
+  action: 'Receive',
+  broadcast,
+  contractSources: { [SOURCE_PATH]: SOURCE },
+  manifest: p2pkManifest,
+  params: { pubkey: PUBKEY },
+  state: { utxos: [{ txid: PROGRAM_TXID, utxo_type: 'p2pk_output', vout: 0 }] },
+})
+
+function invoke(
+  method: ReturnType<typeof createProcessLiquidConfidentialTransaction>,
+  request: unknown,
+  at: LiquidProcessCtContext,
+) {
+  return method(
+    request,
+    at,
+    createWalletMethodRuntime(logger),
+  ) as Promise<LiquidProcessConfidentialTransactionResult>
+}
+
+async function run(
+  request: unknown,
+  options: {
+    context?: Partial<LiquidProcessCtContext>
+    dependencies?: Partial<LiquidProcessCtDependencies>
+  } = {},
+) {
+  const log = journal()
+  const method = createProcessLiquidConfidentialTransaction(dependencies(log, options.dependencies))
+
+  return { log, result: await invoke(method, request, context(log, options.context)) }
+}
+
+async function failing(
+  request: unknown,
+  options: Parameters<typeof run>[1] = {},
+): Promise<{ code: unknown; data: unknown; log: Journal; message: string }> {
+  const log = journal()
+  const method = createProcessLiquidConfidentialTransaction(dependencies(log, options.dependencies))
+
+  try {
+    await invoke(method, request, context(log, options.context))
+  } catch (error) {
+    const thrown = error as { code?: unknown; data?: unknown; message: string }
+
+    return { code: thrown.code, data: thrown.data, log, message: thrown.message }
+  }
+
+  throw new Error('The method was expected to refuse and did not.')
+}
+
+const rateFor = async (targetBlocks: number) => (targetBlocks === 1 ? 3000 : 1000)
+
+describe('a wallet coin', () => {
+  test("funds an input the manifest pins to the wallet's address", async () => {
+    const pinned = structuredClone(p2pkManifest) as {
+      actions: { Pay: { inputs: Record<string, unknown>[]; params: Record<string, unknown> } }
+    }
+
+    Object.assign(pinned.actions.Pay.inputs[0]!, { from_address: 'params.payer' })
+    pinned.actions.Pay.params.payer = { type: 'string' }
+
+    const request = payRequest()
+    const { result } = await run({
+      ...request,
+      manifest: pinned,
+      params: { ...request.params, payer: 'tex1q_signing' },
+    })
+
+    expect(result.broadcast).toBe(false)
+  })
+})
+
+describe('the order a contract action happens in', () => {
+  test('reviews before it asks, and signs only after agreement', async () => {
+    const { log } = await run(payRequest())
+
+    expect(log.steps.filter(step => step !== 'signer:liquid-testnet')).toEqual([
+      'sync',
+      'confirm',
+      'mnemonic',
+    ])
+  })
+
+  test('still asks when a standing permission is granted, since it spends', async () => {
+    const { log } = await run(payRequest(), {
+      context: { authorization: { isGranted: () => true } },
+    })
+
+    expect(log.steps).toContain('sync')
+    expect(log.steps).toContain('confirm')
+  })
+
+  test('does not acquire the mnemonic when the person declines', async () => {
+    const log = journal()
+    const method = createProcessLiquidConfidentialTransaction(dependencies(log))
+
+    expect(
+      await rejectionOf(
+        invoke(
+          method,
+          payRequest(),
+          context(log, {
+            confirm: async request => {
+              await request
+
+              return { approved: false }
+            },
+          }),
+        ),
+      ),
+    ).toBeInstanceOf(Error)
+    expect(log.steps).not.toContain('mnemonic')
+    expect(log.taken).not.toContain('signer')
+  })
+
+  describe('the fee speed', () => {
+    const signedRate = async (result?: unknown) => {
+      const log = journal()
+      const module = smplxSubstitute(log)
+      const rates: number[] = []
+      const shown: unknown[] = []
+
+      module.SmplxSigner.prototype.finalizeStrictFee = async (
+        _builder: unknown,
+        feeRate: number,
+      ) => {
+        rates.push(feeRate)
+
+        return { feeSats: FEE_SATS, hex: log.finalizedHex, txid: SIGNED_TXID }
+      }
+
+      const method = createProcessLiquidConfidentialTransaction(
+        dependencies(log, { contractTools: toolsOf(module), readFeeRate: () => rateFor }),
+      )
+
+      await invoke(
+        method,
+        payRequest(),
+        context(log, {
+          confirm: async (request, complete) => {
+            shown.push((await request).data)
+            await complete?.(result)
+
+            return { approved: true, result }
+          },
+        }),
+      )
+
+      return { rates, shown: shown[0] as { speeds: { speed: string; targetBlocks: number }[] } }
+    }
+
+    test('offers a model for every speed', async () => {
+      const { shown } = await signedRate()
+
+      expect(shown.speeds.map(({ speed, targetBlocks }) => [speed, targetBlocks])).toEqual([
+        ['slow', 60],
+        ['normal', 10],
+        ['fast', 1],
+      ])
+    })
+
+    test('signs at the rate of the speed the person picked', async () => {
+      expect((await signedRate({ speed: 'slow' })).rates).toEqual([1000])
+    })
+
+    test('and at the fastest rate where no speed comes back', async () => {
+      expect((await signedRate()).rates).toEqual([3000])
+    })
+  })
+
+  test('tells the confirmation whether this will be sent', async () => {
+    const shown: unknown[] = []
+    const log = journal()
+    const method = createProcessLiquidConfidentialTransaction(dependencies(log))
+
+    await invoke(
+      method,
+      payRequest(true),
+      context(log, {
+        confirm: async (request, complete) => {
+          shown.push((await request).data)
+          await complete?.(undefined)
+
+          return { approved: true }
+        },
+      }),
+    )
+
+    expect(shown[0]).toMatchObject({ broadcast: true, kind: PROCESS_CT_CONFIRMATION_KIND })
+  })
+})
+
+describe('what comes back', () => {
+  test('hands back the signed transaction and reaches no network when broadcast is off', async () => {
+    const { log, result } = await run(payRequest(false))
+
+    expect(result).toMatchObject({
+      broadcast: false,
+      feeSats: '344',
+      transactionHex: SIGNED_HEX,
+      txid: SIGNED_TXID,
+    })
+    expect(log.broadcasts).toEqual([])
+  })
+
+  test("sends it and answers with the network's own txid when broadcast is on", async () => {
+    const { log, result } = await run(payRequest(true))
+
+    expect(result).toMatchObject({ broadcast: true, transactionHex: SIGNED_HEX, txid: SENT_TXID })
+    expect(log.broadcasts).toEqual([{ txHex: SIGNED_HEX }])
+  })
+
+  test('carries no deployment for an action that creates none', async () => {
+    const { result } = await run(payRequest())
+
+    expect(result.deployment).toBeUndefined()
+    expect(result.issuances).toBeUndefined()
+  })
+
+  test('names what each issuing input created, so a later action can reissue', async () => {
+    const { result } = await run(mintRequest())
+    const hash = expect.stringMatching(/^[0-9a-f]{64}$/)
+
+    expect(result.issuances).toEqual([
+      { entropy: hash, input: 'mint_in', issuedAsset: hash, reissuanceToken: hash },
+    ])
+  })
+})
+
+describe('the receipt the window shows', () => {
+  const receiptOf = async (broadcast: boolean) => {
+    const receipts: unknown[] = []
+    const log = journal()
+
+    await invoke(
+      createProcessLiquidConfidentialTransaction(dependencies(log)),
+      payRequest(broadcast),
+      context(log, {
+        confirm: async (_request, complete) => {
+          receipts.push(await complete?.(undefined))
+
+          return { approved: true }
+        },
+      }),
+    )
+
+    return receipts[0]
+  }
+
+  test("names the network's txid once the transaction is sent", async () => {
+    expect(await receiptOf(true)).toMatchObject({ fee: '344 sats', txid: SENT_TXID })
+  })
+
+  test('carries no txid when the dapp sends the transaction', async () => {
+    expect(await receiptOf(false)).toMatchObject({ fee: '344 sats', txid: undefined })
+  })
+})
+
+describe('what it refuses, and how', () => {
+  test('refuses a request it cannot read as a structured invalid-params error', async () => {
+    const { data, message } = await failing({ action: 7 })
+
+    expect(message).toBeTruthy()
+    expect(data).toMatchObject({ reason: 'invalid_manifest_request' })
+  })
+
+  test("carries the review's own reject token beside the sentence", async () => {
+    const { data, message } = await failing({ ...receiveRequest(), state: { utxos: [] } })
+
+    expect(message).toContain('state file')
+    expect(data).toMatchObject({ reason: 'invalid_manifest_request', reject: 'no-utxo-to-spend' })
+  })
+
+  test("refuses when the chain says something else is at the program's outpoint", async () => {
+    const { data } = await failing(receiveRequest(), {
+      dependencies: {
+        readTxOut: () => async () => ({
+          amountSats: '50000',
+          rawAssetId: POLICY_ASSET,
+          scriptPubKeyHex: `0014${'99'.repeat(20)}`,
+          txOutHex: PROGRAM_TXOUT,
+        }),
+      },
+    })
+
+    expect(data).toMatchObject({ reject: 'program-mismatch' })
+  })
+
+  test('refuses a network the contract module does not support', async () => {
+    const { message } = await failing(payRequest(), {
+      context: {
+        chain: {
+          id: 'liquid:other',
+          name: 'Other',
+          settings: { backend: { url: 'https://esplora.invalid' }, network: 'elsewhere' },
+        },
+      } as unknown as Partial<LiquidProcessCtContext>,
+    })
+
+    expect(message).toContain('elsewhere')
+  })
+
+  test('refuses before the gate, so nothing is shown for an action it will not build', async () => {
+    const { log } = await failing({ ...receiveRequest(), state: { utxos: [] } })
+
+    expect(log.steps).not.toContain('confirm')
+  })
+
+  test('refuses an account other than the first before it reviews, asks or signs', async () => {
+    const { code, data, log } = await failing(payRequest(true), {
+      dependencies: {
+        resolveAccount: (async () =>
+          account({
+            accountGroupIndex: 1,
+          })) as unknown as LiquidProcessCtDependencies['resolveAccount'],
+      },
+    })
+
+    expect(code).toBe(4200)
+    expect(data).toMatchObject({
+      accountGroupIndex: 1,
+      method: 'processConfidentialTransaction',
+      reason: 'unsupported_account',
+    })
+    expect(log.steps).toEqual([])
+    expect(log.taken).not.toContain('signer')
+    expect(log.mnemonicRequests).toEqual([])
+    expect(log.broadcasts).toEqual([])
+  })
+})
+
+describe('what it holds, and for how long', () => {
+  test('releases every handle it took, on the path that succeeds', async () => {
+    const { log } = await run(payRequest())
+
+    expect([...log.freed].sort()).toEqual([...log.taken].sort())
+    expect(log.freed).toContain('signer')
+    expect(log.freed).toContain('builder')
+  })
+
+  test('releases the signer and the builder when finalising throws', async () => {
+    const log = journal()
+    const module = smplxSubstitute(log)
+
+    module.SmplxSigner.prototype.finalizeStrictFee = async () => {
+      throw new Error('could not balance the transaction')
+    }
+
+    const method = createProcessLiquidConfidentialTransaction(
+      dependencies(log, { contractTools: toolsOf(module) }),
+    )
+
+    expect(await rejectionOf(invoke(method, payRequest(), context(log)))).toBeInstanceOf(Error)
+    expect(log.freed).toContain('signer')
+    expect(log.freed).toContain('builder')
+  })
+
+  test('refuses a signed transaction that pays a fee other than the one shown', async () => {
+    const module = smplxSubstitute(journal())
+
+    module.SmplxSigner.prototype.finalizeStrictFee = async () => ({
+      feeSats: FEE_SATS + 1n,
+      hex: SIGNED_HEX,
+      txid: SIGNED_TXID,
+    })
+
+    const { data, log } = await failing(payRequest(), {
+      dependencies: { contractTools: toolsOf(module) },
+    })
+
+    expect(data).toMatchObject({ reject: 'built-something-else' })
+    expect(log.broadcasts).toEqual([])
+  })
+
+  test('keeps no handle on the mnemonic once the call that used it has returned', async () => {
+    const { log } = await run(payRequest())
+
+    expect(log.mnemonicHeldAfter).toBe(false)
+  })
+
+  test("asks for the phrase of exactly the resolved account's wallet", async () => {
+    const { log } = await run(payRequest(), {
+      dependencies: {
+        resolveAccount: (async () =>
+          account({
+            keySourceId: 'keysource:hardware-1' as LiquidWalletAccount['keySourceId'],
+          })) as unknown as LiquidProcessCtDependencies['resolveAccount'],
+      },
+    })
+
+    expect(log.mnemonicRequests).toEqual([{ keySourceId: 'keysource:hardware-1' }])
+  })
+
+  test('asks against the local root when the account was resolved there', async () => {
+    const { log } = await run(payRequest())
+
+    expect(log.mnemonicRequests).toEqual([{}])
+  })
+})
+
+describe('spending a program, end to end', () => {
+  const receiveTransaction = (outputs: string[]) =>
+    transaction([txIn(PROGRAM_TXID, 0), txIn(FUNDING_TXID, 0)], outputs)
+
+  test("carries the program and the wallet's fee input into the builder it signs", async () => {
+    const log = journal()
+
+    log.finalizedHex = receiveTransaction([
+      blindedOut(WALLET_SCRIPT),
+      txOut(SIGNER_SCRIPT, 999_656n),
+      txOut('', FEE_SATS),
+    ])
+
+    const method = createProcessLiquidConfidentialTransaction(dependencies(log))
+    const result = await invoke(method, receiveRequest(false), context(log))
+
+    expect(log.programInputs.at(-1)).toEqual({
+      signatureWitness: 'SIGNATURE',
+      source: SOURCE,
+      txOutHex: PROGRAM_TXOUT,
+      txid: PROGRAM_TXID,
+      vout: 0,
+    })
+    expect(log.walletInputs.at(-1)).toEqual({
+      txOutHex: explicitUtxo.txOut,
+      txid: FUNDING_TXID,
+      vout: 0,
+    })
+
+    expect(result).toMatchObject({
+      broadcast: false,
+      feeSats: FEE_SATS.toString(),
+      transactionHex: log.finalizedHex,
+      txid: SIGNED_TXID,
+    })
+    expect(log.steps).toContain('confirm')
+    expect(log.broadcasts).toEqual([])
+    expect([...log.freed].sort()).toEqual([...log.taken].sort())
+  })
+})

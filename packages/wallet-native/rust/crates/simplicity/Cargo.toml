@@ -1,0 +1,25 @@
+[package]
+name = "wallet_native_simplicity"
+description = "UniFFI surface of the Simplex SDK (SimplicityHL programs)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+wallet_native_runtime = { workspace = true }
+
+smplx-sdk = { workspace = true }
+simplicityhl = { workspace = true }
+# Validates mnemonics before `smplx-sdk` (which panics on invalid ones) sees them.
+bip39 = { workspace = true }
+elements = { workspace = true }
+elements-miniscript = { workspace = true }
+hex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uniffi = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

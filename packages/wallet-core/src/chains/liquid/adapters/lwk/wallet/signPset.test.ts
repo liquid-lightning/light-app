@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { WalletTxOutLike } from '@repo/liquid-native'
+import type { WalletTxOutLike } from '@repo/wallet-native'
 
-import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
 import { WALLET_RPC_ERROR_REASONS } from '../../../../../wallet-rpc/errors'
 import type { LiquidWalletAccount } from '../../../application/backends/LiquidWalletBackend'
 import { loadHostFixtures } from '../testing/hostFixtures'
@@ -19,7 +19,7 @@ async function rejection(pending: Promise<unknown>): Promise<unknown> {
   throw new Error('Expected the call to fail.')
 }
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 const fixtures = await loadHostFixtures()
 const ASSET = fixtures.REGTEST_POLICY_ASSET
 const SIGNED_FOR = { action: 'Signed transaction', holding: [], origin: 'https://dapp.example' }

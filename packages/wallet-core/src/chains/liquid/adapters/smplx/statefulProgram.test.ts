@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test'
 
 import { encodeStateLeaves } from '@repo/tx-manifest'
 
-import { loadLiquidNativeHost } from '../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../testing/walletNativeHost'
 
-const smplx = await loadLiquidNativeHost()
+const smplx = await loadWalletNativeHost()
 
 const SOURCE = 'fn main() { }'
 const NETWORK = 'liquidtestnet'

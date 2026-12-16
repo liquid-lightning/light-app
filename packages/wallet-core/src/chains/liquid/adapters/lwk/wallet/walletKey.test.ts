@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
-import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
 import { walletKeyOf } from './walletKey'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -11,7 +11,7 @@ const MNEMONIC =
 describe("the wallet's own key", () => {
   test('is the key the signer signs program inputs with, read from the descriptor alone', () => {
     const descriptor = new lwk.Signer(new lwk.Mnemonic(MNEMONIC), lwk.Network.testnet())
-      .wpkhSlip77Descriptor()
+      .wpkhSlip77Descriptor(0)
       .toString()
     const signer = new lwk.SmplxSigner(MNEMONIC, 'liquidtestnet')
 

@@ -3,7 +3,7 @@ import { hkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, concatBytes, hexToBytes } from '@noble/hashes/utils.js'
 
-import type { LiquidNative } from '../../../../../ports'
+import type { WalletNative } from '../../../../../ports'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcInvalidParamsError,
@@ -31,7 +31,7 @@ import { getLocalRootSeedMaterial } from '../getLocalRootSeedMaterial'
 import { deriveBip39Seed } from './deriveBip39Seed'
 import { deriveSlip10P256PrivateKey } from './deriveSlip10P256PrivateKey'
 
-export type LwkLiquidIdentityBackendDependencies = { lwk: LiquidNative }
+export type LwkLiquidIdentityBackendDependencies = { lwk: WalletNative }
 
 export function createLwkLiquidIdentityBackend({
   lwk,
@@ -44,7 +44,7 @@ export function createLwkLiquidIdentityBackend({
 }
 
 async function getIdentityPublicKey(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   input: GetLiquidIdentityPublicKeyInput,
 ): Promise<LiquidGetIdentityPublicKeyResult> {
   try {
@@ -79,7 +79,7 @@ async function getIdentityPublicKey(
 }
 
 async function getIdentitySharedKey(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   input: GetLiquidIdentitySharedKeyInput,
 ): Promise<LiquidGetIdentitySharedKeyResult> {
   try {
@@ -126,7 +126,7 @@ async function getIdentitySharedKey(
 }
 
 async function signIdentity(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   input: SignLiquidIdentityInput,
 ): Promise<LiquidSignIdentityResult> {
   try {
@@ -166,7 +166,7 @@ async function signIdentity(
 }
 
 function deriveIdentityKeyMaterial(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   input: {
     identity: string
     index: number

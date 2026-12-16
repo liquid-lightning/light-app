@@ -1,0 +1,6 @@
+[bindings.typescript]
+# Return the concrete classes: they carry the Display-derived `toString()`,
+# which the generated `*Like` interfaces leave out.
+strictObjectTypes = true
+# `Vec<u8>` as `Uint8Array`, the byte type the app's crypto and storage use.
+strictByteArrays = true

@@ -17,7 +17,7 @@
     "test:watch": "bun run test --watch",
     "xcode": "xed -b ios",
     "doctor": "bunx expo-doctor@latest",
-    "eas-build-pre-install": "./scripts/git-lfs-pre-install.sh && bash ./scripts/eas-build-liquid-native.sh"
+    "eas-build-pre-install": "./scripts/git-lfs-pre-install.sh && bash ./scripts/eas-build-wallet-native.sh"
   },
   "dependencies": {
     "@callstack/liquid-glass": "^0.8.2",
@@ -34,9 +34,9 @@
     "@react-native-masked-view/masked-view": "^0.3.2",
     "@react-native/js-polyfills": "^0.88.2",
     "@reown/walletkit": "^1.7.0",
-    "@repo/liquid-native": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/wallet-core": "workspace:*",
+    "@repo/wallet-native": "workspace:*",
     "@repo/wallet-rpc": "workspace:*",
     "@repo/walletconnect-transport": "workspace:*",
     "@rn-primitives/collapsible": "^1.5.2",

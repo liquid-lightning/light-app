@@ -5,7 +5,7 @@ import { SMPLX_COMPILER_VERSION } from './compilerVersion'
 
 describe('the compiler version the wallet claims', () => {
   const workspaceManifest = new URL(
-    '../../../../../../liquid-native/vendor/smplx/Cargo.toml',
+    '../../../../../../wallet-native/vendor/smplx/Cargo.toml',
     import.meta.url,
   )
 

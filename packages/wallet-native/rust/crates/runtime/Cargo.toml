@@ -1,0 +1,10 @@
+[package]
+name = "wallet_native_runtime"
+description = "The one Tokio runtime the wallet's native crates run their async work on"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio = { workspace = true }

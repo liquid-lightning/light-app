@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
 import { createLwkBlockchainClient } from '../createLwkBlockchainClient'
 import { loadHostFixtures } from '../testing/hostFixtures'
 import { SentTransactions, TransactionRefusedError } from './sentTransactions'
@@ -14,7 +14,7 @@ async function rejection(pending: Promise<unknown>): Promise<unknown> {
   throw new Error('Expected the call to fail.')
 }
 
-const { LwkError } = await loadLiquidNativeHost()
+const { LwkError } = await loadWalletNativeHost()
 
 const TXID = 'ab'.repeat(32)
 
@@ -280,11 +280,11 @@ describe('a transaction the wallet sent', () => {
   })
 })
 
-describe.if(process.env.LIQUID_NATIVE_NETWORK_TESTS === '1')('a testnet broadcast', () => {
+describe.if(process.env.WALLET_NATIVE_NETWORK_TESTS === '1')('a testnet broadcast', () => {
   test('a transaction the node refuses carries its reason', async () => {
     answering(404, '')
 
-    const host = await loadLiquidNativeHost()
+    const host = await loadWalletNativeHost()
     const { FUNDING_TX_HEX } = await loadHostFixtures()
     const network = host.Network.testnet()
     const chain = {

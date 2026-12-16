@@ -50,7 +50,7 @@ import type {
   CryptoPort,
   Http,
   KeyValueStore,
-  LiquidNative,
+  WalletNative,
   Logger,
   SecureKeyStore,
   WalletEvents,
@@ -73,8 +73,8 @@ export type CreateWalletCoreInput = {
   /** Unencrypted settings and the encrypted vault records (MMKV in the app). */
   kv: KeyValueStore
   logger: Logger
-  /** The `@repo/liquid-native` module. */
-  lwk: LiquidNative
+  /** The `@repo/wallet-native` module. */
+  lwk: WalletNative
   /** Holds the vault data key (expo-secure-store in the app). */
   secureKeys: SecureKeyStore
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
 import type { LiquidWalletAccount } from '../../../application/backends/LiquidWalletBackend'
 import {
   getWalletAddress,
@@ -8,7 +8,7 @@ import {
   getWalletSigningAddress,
 } from './getReceiveAddress'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 
 const PHRASE =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -16,7 +16,7 @@ const PHRASE =
 function account(): LiquidWalletAccount {
   const network = lwk.Network.testnet()
   const signer = new lwk.Signer(new lwk.Mnemonic(PHRASE), network)
-  const wollet = new lwk.Wollet(network, signer.wpkhSlip77Descriptor())
+  const wollet = new lwk.Wollet(network, signer.wpkhSlip77Descriptor(0))
 
   return { implementation: { lwk, wollet } } as unknown as LiquidWalletAccount
 }

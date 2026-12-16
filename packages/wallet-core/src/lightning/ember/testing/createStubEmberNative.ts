@@ -4,11 +4,11 @@ import type {
   EmberError_Tags,
   EmberNodeLike,
   NodeAttachment,
-} from '@repo/liquid-native'
+} from '@repo/wallet-native'
 
 import type { EmberNative } from '../emberTypes'
 
-// The native enums in their generated order (`liquid_native.ts`), without loading the binary.
+// The native enums in their generated order (`lightning.ts`), without loading the binary.
 enum ChannelSide {
   Local,
   Remote,

@@ -3,12 +3,12 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { hexToBytes } from '@noble/hashes/utils.js'
 import type { Unblind } from '@repo/tx-manifest'
 
-import type { LiquidNative } from '../../../../../ports'
+import type { WalletNative } from '../../../../../ports'
 
 const MASTER_BLINDING_KEY = /slip77\((?<key>[0-9a-f]{64})\)/
 
 export function walletUnblinder(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   descriptor: string,
   scriptPubKeyHex: string,
 ): Unblind {

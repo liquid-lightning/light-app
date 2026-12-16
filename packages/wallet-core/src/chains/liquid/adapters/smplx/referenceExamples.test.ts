@@ -14,7 +14,7 @@ import {
   txOutAt,
 } from '@repo/tx-manifest'
 
-import { loadLiquidNativeHost } from '../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../testing/walletNativeHost'
 import { addressReader } from '../lwk/wallet/readAddress'
 import { walletUnblinder } from '../lwk/wallet/walletUnblinder'
 import { assembleReviewedTransaction } from './assembleReviewedTransaction'
@@ -25,7 +25,7 @@ import {
 } from './compileProgramWithSmplx'
 import { SMPLX_COMPILER_VERSIONS } from './compilerVersion'
 
-const native = await loadLiquidNativeHost()
+const native = await loadWalletNativeHost()
 
 const NETWORK = 'liquidtestnet'
 const POLICY_ASSET = '144c654344aa716d6f3abcc1ca90e5641e4e2a7f633bc09fe3baf64585819a49'
@@ -35,7 +35,7 @@ const SIGNER = new native.SmplxSigner(MNEMONIC, NETWORK)
 const KEY = SIGNER.schnorrPublicKey().slice(-64)
 const WALLET_SCRIPT = SIGNER.scriptPubkeyHex()
 const DESCRIPTOR = new native.Signer(new native.Mnemonic(MNEMONIC), native.Network.testnet())
-  .wpkhSlip77Descriptor()
+  .wpkhSlip77Descriptor(0)
   .toString()
 const WALLET_BLINDING_KEY = hmac(
   sha256,

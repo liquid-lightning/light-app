@@ -1,6 +1,6 @@
 import type { KeySourceId } from '../../../../../accounts/account-registry/model/identifiers'
 import type { KeyManagerState } from '../../../../../key-manager/types'
-import type { LiquidNative } from '../../../../../ports'
+import type { WalletNative } from '../../../../../ports'
 import type { LiquidChainRecord } from '../../../chains/LiquidChainRecord'
 import { createLwkMnemonicFromSeedMaterial } from '../createLwkMnemonic'
 import { createLwkNetwork } from '../createLwkNetwork'
@@ -14,7 +14,7 @@ export type AccountMnemonicRequest = {
 }
 
 export async function withAccountMnemonic<T>(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   request: AccountMnemonicRequest,
   withMnemonic: (mnemonic: string) => Promise<T> | T,
 ): Promise<T> {

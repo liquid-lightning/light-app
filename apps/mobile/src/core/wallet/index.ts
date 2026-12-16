@@ -1,7 +1,7 @@
 // Installs the native WebCrypto the vault uses before the core captures it.
 import '@/core/crypto/install'
-import * as liquidNative from '@repo/liquid-native'
 import { createWalletCore, type SecureKeyStore } from '@repo/wallet-core'
+import * as walletNative from '@repo/wallet-native'
 import * as SecureStore from 'expo-secure-store'
 import { createMMKV } from 'react-native-mmkv'
 
@@ -42,6 +42,6 @@ export const walletCore = createWalletCore({
   kv: createMMKV({ id: 'wallet-core' }),
   lightning: lightningSetup,
   logger: logger.child({ module: 'wallet-core' }),
-  lwk: liquidNative,
+  lwk: walletNative,
   secureKeys,
 })

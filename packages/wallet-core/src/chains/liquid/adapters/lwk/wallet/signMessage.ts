@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, concatBytes, utf8ToBytes } from '@noble/hashes/utils.js'
-import type { DerivationPathLike, WolletLike } from '@repo/liquid-native'
+import type { DerivationPathLike, WolletLike } from '@repo/wallet-native'
 
 import { base64ToBytes } from '../../../../../shared/base64'
 import {

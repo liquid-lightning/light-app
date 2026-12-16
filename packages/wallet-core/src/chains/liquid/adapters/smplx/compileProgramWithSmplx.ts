@@ -1,15 +1,15 @@
-import type { SmplxProgram } from '@repo/liquid-native'
 import type { ReviewDependencies } from '@repo/tx-manifest'
+import type { SmplxProgram } from '@repo/wallet-native'
 
-import type { LiquidNative } from '../../../../ports'
+import type { WalletNative } from '../../../../ports'
 
 type CompileProgram = ReviewDependencies['compiler']['compile']
 type ProgramAbiOf = ReviewDependencies['compiler']['abi']
 type ScriptHashOf = ReviewDependencies['compiler']['scriptHashOf']
 
-type SmplxFailures = Pick<LiquidNative, 'SmplxError'>
+type SmplxFailures = Pick<WalletNative, 'SmplxError'>
 
-type SmplxPrograms = Pick<LiquidNative, 'SmplxError' | 'SmplxProgram'>
+type SmplxPrograms = Pick<WalletNative, 'SmplxError' | 'SmplxProgram'>
 
 type ProgramConstruction = {
   argumentsJson: string
@@ -45,7 +45,7 @@ export function createSmplxScriptHasher(smplx: SmplxPrograms, network: string): 
 }
 
 export function createSmplxProgramAbi(
-  smplx: Pick<LiquidNative, 'SmplxError' | 'smplxProgramAbi'>,
+  smplx: Pick<WalletNative, 'SmplxError' | 'smplxProgramAbi'>,
 ): ProgramAbiOf {
   return async source => {
     let reported: string

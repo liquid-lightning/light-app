@@ -1,6 +1,6 @@
-import type { EmberError, EmberError_Tags } from '@repo/liquid-native'
+import type { EmberError, EmberError_Tags } from '@repo/wallet-native'
 
-import type { LiquidNative } from '../../ports'
+import type { WalletNative } from '../../ports'
 import { LightningError, type LightningErrorCode } from '../errors'
 
 type EmberErrorTag = `${EmberError_Tags}`
@@ -28,7 +28,7 @@ const EMBER_ERROR_CODES: Record<EmberErrorTag, LightningErrorCode> = {
   Unavailable: 'unavailable',
 }
 
-export type EmberErrors = Pick<LiquidNative, 'EmberError'>
+export type EmberErrors = Pick<WalletNative, 'EmberError'>
 
 /** The `EmberError` `error` is, or null for any other value. */
 export function emberErrorOf({ EmberError }: EmberErrors, error: unknown): EmberError | null {

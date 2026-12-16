@@ -1,9 +1,9 @@
-[submodule "packages/liquid-native/vendor/lwk"]
-	path = packages/liquid-native/vendor/lwk
+[submodule "packages/wallet-native/vendor/lwk"]
+	path = packages/wallet-native/vendor/lwk
 	url = https://github.com/Blockstream/lwk.git
-[submodule "packages/liquid-native/vendor/smplx"]
-	path = packages/liquid-native/vendor/smplx
+[submodule "packages/wallet-native/vendor/smplx"]
+	path = packages/wallet-native/vendor/smplx
 	url = https://github.com/BlockstreamResearch/smplx.git
-[submodule "packages/liquid-native/vendor/ember-client"]
-	path = packages/liquid-native/vendor/ember-client
+[submodule "packages/wallet-native/vendor/ember-client"]
+	path = packages/wallet-native/vendor/ember-client
 	url = https://github.com/liquid-lightning/ember-client.git

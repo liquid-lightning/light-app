@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { TransactionLike } from '@repo/liquid-native'
+import type { TransactionLike } from '@repo/wallet-native'
 
-import { loadLiquidNativeHost } from '../../../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../../../testing/walletNativeHost'
 import { WALLET_RPC_ERROR_REASONS } from '../../../../../../wallet-rpc/errors'
 import { LIQUID_MAINNET_CHAIN_ID, LIQUID_TESTNET_CHAIN_ID } from '../../../../domain/LiquidChain'
 import { loadHostFixtures } from '../../testing/hostFixtures'
@@ -18,7 +18,7 @@ async function rejection(pending: Promise<unknown>): Promise<unknown> {
   throw new Error('Expected the call to fail.')
 }
 
-const host = await loadLiquidNativeHost()
+const host = await loadWalletNativeHost()
 const fixtures = await loadHostFixtures()
 
 type Recorded = { calls: string[] }

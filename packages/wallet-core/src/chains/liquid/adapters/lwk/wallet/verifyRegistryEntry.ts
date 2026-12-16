@@ -2,7 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { utf8ToBytes } from '@noble/hashes/utils.js'
 import { z } from 'zod'
 
-import type { LiquidNative } from '../../../../../ports'
+import type { WalletNative } from '../../../../../ports'
 
 export type AssetMetadata = {
   decimals: number
@@ -29,7 +29,7 @@ const registryEntrySchema = z.object({
 })
 
 export function verifyRegistryEntry(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   rawAssetId: string,
   entry: unknown,
 ): AssetMetadata | undefined {

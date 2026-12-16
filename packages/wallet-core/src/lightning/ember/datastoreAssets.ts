@@ -1,4 +1,4 @@
-import type { EmberNodeLike, NotedAssetKind } from '@repo/liquid-native'
+import type { EmberNodeLike, NotedAssetKind } from '@repo/wallet-native'
 
 import { WRAPPED_NATIVE_ASSET } from './wrappedAssetInvoice'
 

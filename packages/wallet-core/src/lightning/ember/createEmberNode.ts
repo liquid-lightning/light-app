@@ -10,7 +10,7 @@ import type {
   NodePhase,
   OutputStatus,
   PaymentStatus,
-} from '@repo/liquid-native'
+} from '@repo/wallet-native'
 
 import { bytesToBase64 } from '../../shared/base64'
 import type {

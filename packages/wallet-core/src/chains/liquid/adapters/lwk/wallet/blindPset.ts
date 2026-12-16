@@ -1,11 +1,11 @@
-import type { PsetLike, WolletLike } from '@repo/liquid-native'
+import type { PsetLike, WolletLike } from '@repo/wallet-native'
 
-import type { LiquidNative } from '../../../../../ports'
+import type { WalletNative } from '../../../../../ports'
 import { invalidPset, PsetMaps } from './PsetMaps'
 import { WalletCoins } from './WalletCoins'
 
 export async function blindPset(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   wollet: WolletLike,
   coins: WalletCoins,
   pset: PsetLike,

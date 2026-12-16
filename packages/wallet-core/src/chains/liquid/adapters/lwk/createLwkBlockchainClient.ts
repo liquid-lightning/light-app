@@ -1,6 +1,6 @@
-import type { EsploraClientLike, NetworkLike, WaterfallsClientLike } from '@repo/liquid-native'
+import type { EsploraClientLike, NetworkLike, WaterfallsClientLike } from '@repo/wallet-native'
 
-import type { LiquidNative, Logger } from '../../../../ports'
+import type { WalletNative, Logger } from '../../../../ports'
 import type { LiquidChainRecord } from '../../chains/LiquidChainRecord'
 
 const DEFAULT_ESPLORA_CONCURRENCY = 2
@@ -15,7 +15,7 @@ interface ClientBuilder<Builder, Client> {
 }
 
 export function createLwkBlockchainClient(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   chain: LiquidChainRecord,
   network: NetworkLike,
   logger: Logger,

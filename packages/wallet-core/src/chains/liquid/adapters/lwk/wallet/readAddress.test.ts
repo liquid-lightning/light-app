@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
-import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
 import { addressReader } from './readAddress'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 
 const MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'

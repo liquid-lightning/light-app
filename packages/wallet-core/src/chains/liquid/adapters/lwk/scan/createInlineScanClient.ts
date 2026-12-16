@@ -1,4 +1,4 @@
-import type { UpdateLike } from '@repo/liquid-native'
+import type { UpdateLike } from '@repo/wallet-native'
 
 import type {
   LiquidActivityEntry,

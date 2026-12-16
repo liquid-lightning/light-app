@@ -1,4 +1,4 @@
-import type { LiquidNative } from '../../../../ports'
+import type { WalletNative } from '../../../../ports'
 import type { LiquidContractTools } from '../../application/methods/processConfidentialTransaction'
 import { assembleReviewedTransaction } from './assembleReviewedTransaction'
 import {
@@ -12,7 +12,7 @@ import { SMPLX_COMPILER_VERSIONS } from './compilerVersion'
 const SIZING_BLINDING_KEY = '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798'
 
 export type SmplxModule = Pick<
-  LiquidNative,
+  WalletNative,
   | 'SmplxError'
   | 'SmplxProgram'
   | 'SmplxSigner'

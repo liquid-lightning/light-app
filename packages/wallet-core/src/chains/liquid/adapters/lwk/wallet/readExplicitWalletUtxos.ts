@@ -1,4 +1,4 @@
-import type { Chain, WolletLike } from '@repo/liquid-native'
+import type { Chain, WolletLike } from '@repo/wallet-native'
 
 import type { LiquidUtxoSnapshot } from '../../../application/backends/LiquidWalletBackend'
 import { walletTxOut } from './walletTxOut'

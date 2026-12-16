@@ -1,4 +1,4 @@
-import type * as LiquidNativeModule from '@repo/liquid-native'
+import type * as WalletNativeModule from '@repo/wallet-native'
 
 export type { Logger } from '@repo/logger'
 
@@ -43,11 +43,11 @@ export interface Http {
 }
 
 /**
- * The `@repo/liquid-native` module (LWK + Simplex UniFFI bindings). Type-only: its runtime entry
+ * The `@repo/wallet-native` module (LWK + Simplex UniFFI bindings). Type-only: its runtime entry
  * loads React Native, so the value is injected (the RN module in the app, the N-API host bindings
- * from `packages/liquid-native/test/generated` in tests).
+ * from `packages/wallet-native/test/generated` in tests).
  */
-export type LiquidNative = typeof LiquidNativeModule
+export type WalletNative = typeof WalletNativeModule
 
 export type WalletEventName =
   | 'accountsChanged'

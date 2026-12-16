@@ -1,4 +1,4 @@
-import type { EmberEndpoint, NodeAttachment } from '@repo/liquid-native'
+import type { EmberEndpoint, NodeAttachment } from '@repo/wallet-native'
 
 import type { ChainId, ChainRecord } from '../../chains/ChainRecord'
 import type { Clock } from '../../ports'

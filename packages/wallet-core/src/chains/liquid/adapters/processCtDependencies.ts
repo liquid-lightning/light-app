@@ -1,6 +1,6 @@
 import { createEsploraTxOutReader } from '@repo/tx-manifest'
 
-import type { Http, LiquidNative } from '../../../ports'
+import type { Http, WalletNative } from '../../../ports'
 import { resolveDappAccount } from '../application/dappAccountScope'
 import { liquidFeeRateReader } from '../application/feeSpeeds'
 import type { LiquidProcessCtDependencies } from '../application/methods/processConfidentialTransaction'
@@ -18,7 +18,7 @@ export function processCtDependencies({
   sentTransactions,
 }: {
   http: Http
-  lwk: LiquidNative
+  lwk: WalletNative
   sentTransactions: SentTransactions
 }): LiquidProcessCtDependencies {
   return {

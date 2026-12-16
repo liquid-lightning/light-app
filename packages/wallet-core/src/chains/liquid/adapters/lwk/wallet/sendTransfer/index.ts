@@ -1,4 +1,4 @@
-import type { AddressLike, PsetLike } from '@repo/liquid-native'
+import type { AddressLike, PsetLike } from '@repo/wallet-native'
 
 import {
   WALLET_RPC_ERROR_REASONS,

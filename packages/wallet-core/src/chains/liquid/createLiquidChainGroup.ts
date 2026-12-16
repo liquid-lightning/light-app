@@ -1,7 +1,7 @@
 import { toCaip10AccountId } from '@repo/wallet-rpc'
 
 import type { SendTransferStage } from '../../accounts/types'
-import type { Clock, CryptoPort, Http, LiquidNative, Logger } from '../../ports'
+import type { Clock, CryptoPort, Http, WalletNative, Logger } from '../../ports'
 import { createKeyedSerialQueue } from '../../shared/keyedSerialQueue'
 import {
   WALLET_RPC_ERROR_REASONS,
@@ -31,7 +31,7 @@ export type LiquidChainGroupDependencies = {
   crypto: CryptoPort
   http: Http
   logger: Logger
-  lwk: LiquidNative
+  lwk: WalletNative
   /** Shared with the services that list and release held transactions. */
   sentTransactions: SentTransactions
 }

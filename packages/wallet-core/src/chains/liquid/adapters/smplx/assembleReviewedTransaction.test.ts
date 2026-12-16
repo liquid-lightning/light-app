@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { type ManifestReview, Refusal, computed, fromDapp } from '@repo/tx-manifest'
 
-import type { LiquidNative } from '../../../../ports'
+import type { WalletNative } from '../../../../ports'
 import { type AssemblingBuilder, assembleReviewedTransaction } from './assembleReviewedTransaction'
 
 const PROGRAM_SCRIPT = `5120${'11'.repeat(32)}`
@@ -256,10 +256,10 @@ function substitute(recorded: Recorded, reports: Partial<typeof ISSUED> = {}): S
 }
 
 // The substitutes throw plain errors, never the native module's.
-const NO_NATIVE_ERRORS = { instanceOf: () => false } as unknown as LiquidNative['SmplxError']
+const NO_NATIVE_ERRORS = { instanceOf: () => false } as unknown as WalletNative['SmplxError']
 
 type SmplxModule = {
-  SmplxError: LiquidNative['SmplxError']
+  SmplxError: WalletNative['SmplxError']
   SmplxTransactionBuilder: new () => AssemblingBuilder
 }
 

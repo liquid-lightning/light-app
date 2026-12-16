@@ -1,6 +1,6 @@
-import type { NetworkLike } from '@repo/liquid-native'
+import type { NetworkLike } from '@repo/wallet-native'
 
-import type { LiquidNative } from '../../../../ports'
+import type { WalletNative } from '../../../../ports'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcInvalidParamsError,
@@ -9,7 +9,7 @@ import { LIQUID_NETWORK_KINDS, type LiquidChainRecord } from '../../chains/Liqui
 
 export type LwkNetwork = NetworkLike
 
-export function createLwkNetwork(lwk: LiquidNative, chain: LiquidChainRecord): LwkNetwork {
+export function createLwkNetwork(lwk: WalletNative, chain: LiquidChainRecord): LwkNetwork {
   const { network, policyAsset } = chain.settings
 
   switch (network) {

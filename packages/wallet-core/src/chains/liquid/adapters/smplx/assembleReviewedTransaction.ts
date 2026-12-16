@@ -1,12 +1,12 @@
-import type { SmplxTransactionBuilder } from '@repo/liquid-native'
 import {
   type ManifestReview,
   Refusal,
   type TransactionDraft,
   type TypedWitness,
 } from '@repo/tx-manifest'
+import type { SmplxTransactionBuilder } from '@repo/wallet-native'
 
-import type { LiquidNative } from '../../../../ports'
+import type { WalletNative } from '../../../../ports'
 import { smplxFailure } from './compileProgramWithSmplx'
 
 export type AssemblingBuilder = Pick<
@@ -29,7 +29,7 @@ export async function assembleReviewedTransaction<Builder extends AssemblingBuil
   input: {
     blindingPublicKeyHex: string
     signingDerivationPath: string
-    smplx: Pick<LiquidNative, 'SmplxError'> & { SmplxTransactionBuilder: new () => Builder }
+    smplx: Pick<WalletNative, 'SmplxError'> & { SmplxTransactionBuilder: new () => Builder }
   },
   finish: (builder: Builder) => Promise<Finished>,
 ): Promise<Finished> {

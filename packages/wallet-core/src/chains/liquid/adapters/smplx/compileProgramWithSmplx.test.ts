@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { LiquidNative } from '../../../../ports'
-import { loadLiquidNativeHost } from '../../../../testing/liquidNativeHost'
+import type { WalletNative } from '../../../../ports'
 import { rejectionOf } from '../../../../testing/rejection'
+import { loadWalletNativeHost } from '../../../../testing/walletNativeHost'
 import {
   createSmplxProgramAbi,
   createSmplxProgramCompiler,
   createSmplxScriptHasher,
 } from './compileProgramWithSmplx'
 
-const smplx = await loadLiquidNativeHost()
+const smplx = await loadWalletNativeHost()
 
 const PROBE_SOURCE = 'fn main() { assert!(jet::eq_32(witness::A, witness::B)); }'
 const SCRIPT = `5120${'11'.repeat(32)}`
@@ -24,7 +24,7 @@ type Construction = [
   includeDebugSymbols?: boolean | null,
 ]
 
-type SmplxPrograms = Pick<LiquidNative, 'SmplxError' | 'SmplxProgram'>
+type SmplxPrograms = Pick<WalletNative, 'SmplxError' | 'SmplxProgram'>
 
 function recording(
   answers: {

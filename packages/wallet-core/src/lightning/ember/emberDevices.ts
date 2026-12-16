@@ -1,4 +1,4 @@
-import type { DeviceIdentity } from '@repo/liquid-native'
+import type { DeviceIdentity } from '@repo/wallet-native'
 import { z } from 'zod'
 
 import type { AccountGroupId } from '../../accounts/account-registry/model/identifiers'

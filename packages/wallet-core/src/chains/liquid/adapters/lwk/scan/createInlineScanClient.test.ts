@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
-import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
 import type { LiquidChainRecord } from '../../../chains/LiquidChainRecord'
 import { LIQUID_TESTNET_CHAIN_ID } from '../../../domain/LiquidChain'
 import { createInlineScanClient } from './createInlineScanClient'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 
 const silent = {
   debug() {},
@@ -33,7 +33,7 @@ const descriptor = new lwk.Signer(
   lwk.Mnemonic.fromEntropy(new Uint8Array(16).fill(0x5a)),
   lwk.Network.testnet(),
 )
-  .wpkhSlip77Descriptor()
+  .wpkhSlip77Descriptor(0)
   .toString()
 
 function client() {
@@ -59,7 +59,7 @@ describe('activity of a wallet the client has not scanned', () => {
   })
 })
 
-describe.if(process.env.LIQUID_NATIVE_NETWORK_TESTS === '1')('a testnet scan', () => {
+describe.if(process.env.WALLET_NATIVE_NETWORK_TESTS === '1')('a testnet scan', () => {
   test('reads the balances and pages the activity of the scanned wallet', async () => {
     const scanner = client()
     const { assets, utxos } = await scanner.scanAndRead({ chain: testnet, descriptor })

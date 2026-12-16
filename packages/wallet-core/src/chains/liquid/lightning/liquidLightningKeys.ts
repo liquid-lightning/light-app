@@ -1,7 +1,7 @@
 import type { AccountGroupId } from '../../../accounts/account-registry/model/identifiers'
 import type { AccountSecretAccess, NodeDerivation } from '../../../lightning/contract'
 import { LightningError } from '../../../lightning/errors'
-import type { LiquidNative } from '../../../ports'
+import type { WalletNative } from '../../../ports'
 import { withAccountMnemonic } from '../adapters/lwk/wallet/withAccountMnemonic'
 import type { ResolveLiquidWalletAccountInput } from '../application/backends/LiquidWalletBackend'
 import type { LiquidChainRecord } from '../chains/LiquidChainRecord'
@@ -12,7 +12,7 @@ import type { LiquidAccounts } from '../services/accounts'
  * whatever the signer's network is, so the phrase is the same on every chain.
  */
 export function deriveLightningNodeMnemonic(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   accountMnemonic: string,
   { index, words }: NodeDerivation,
 ): string {
@@ -41,7 +41,7 @@ export function createLiquidLightningAccountSecret({
   lwk,
 }: {
   accounts: Pick<LiquidAccounts, 'inputOf'>
-  lwk: LiquidNative
+  lwk: WalletNative
 }): (accountGroupId: AccountGroupId, chain: LiquidChainRecord) => AccountSecretAccess {
   return (accountGroupId, chain) => async run =>
     withAccountMnemonic(lwk, lightningAccountInput(accounts, accountGroupId, chain), run)

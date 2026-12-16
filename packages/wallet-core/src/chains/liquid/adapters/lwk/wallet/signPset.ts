@@ -1,6 +1,6 @@
-import type { PsetLike, WolletLike } from '@repo/liquid-native'
+import type { PsetLike, WolletLike } from '@repo/wallet-native'
 
-import type { LiquidNative, Logger } from '../../../../../ports'
+import type { WalletNative, Logger } from '../../../../../ports'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcResourceUnavailableError,
@@ -37,7 +37,7 @@ export async function blindAndInspectPset(
 }
 
 async function inspectPset(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   wollet: WolletLike,
   coins: WalletCoins,
   pset: PsetLike,
@@ -214,7 +214,7 @@ export async function signPset(
 }
 
 async function markOwnership(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   wollet: WolletLike,
   psetBase64: string,
 ): Promise<PsetMaps> {

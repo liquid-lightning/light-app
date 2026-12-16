@@ -3,7 +3,7 @@ import {
   type LightningScope,
   type LightningWalletSide,
 } from '../../../lightning/contract'
-import type { LiquidNative } from '../../../ports'
+import type { WalletNative } from '../../../ports'
 import { WalletRpcError } from '../../../wallet-rpc/errors'
 import { TransactionRefusedError } from '../adapters/lwk/wallet/sentTransactions'
 import type { TransactionLabels } from '../application/transactionLabels'
@@ -18,7 +18,7 @@ export type LiquidLightningWalletDependencies = {
   chainGroup: Pick<LiquidChainGroup, 'accountRuntime'>
   keyedSend: LiquidKeyedSend
   labels: TransactionLabels
-  lwk: LiquidNative
+  lwk: WalletNative
 }
 
 /**

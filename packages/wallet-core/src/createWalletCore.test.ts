@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { NetworkLike, TransactionLike, UpdateLike, WolletLike } from '@repo/liquid-native'
 import type { Logger } from '@repo/logger'
+import type { NetworkLike, TransactionLike, UpdateLike, WolletLike } from '@repo/wallet-native'
 import { LIQUID_REGTEST_CHAIN_ID } from '@repo/wallet-rpc'
 
 import { pendingTransfersStorageKey } from './accounts/pending-transfers/pendingTransfersStore'
@@ -14,8 +14,7 @@ import {
 import { createWalletCore } from './createWalletCore'
 import { STUB_ENDPOINT_DATA } from './lightning/ember/testing/createStubEmberNative'
 import { createFakeLightning } from './lightning/testing/createFakeLightning'
-import type { LiquidNative, WalletEventName } from './ports'
-import { loadLiquidNativeHost } from './testing/liquidNativeHost'
+import type { WalletNative, WalletEventName } from './ports'
 import {
   bunCryptoPort,
   createManualClock,
@@ -23,10 +22,11 @@ import {
   createMemorySecureKeyStore,
 } from './testing/memoryPorts'
 import { rejectionOf } from './testing/rejection'
+import { loadWalletNativeHost } from './testing/walletNativeHost'
 import { SECURE_VAULT_STORAGE_PREFIX } from './vault/records'
 import { WALLET_RPC_ERROR_CODES, WALLET_RPC_ERROR_REASONS } from './wallet-rpc/errors'
 
-/** The parts of `packages/liquid-native/test/fixtures.ts` this scenario uses. */
+/** The parts of `packages/wallet-native/test/fixtures.ts` this scenario uses. */
 type ScenarioFixtures = {
   ABANDON: string
   ABANDON_SLIP77: string
@@ -41,10 +41,10 @@ type ScenarioFixtures = {
   fundedRegtestWallet(): { funding: TransactionLike; network: NetworkLike; wollet: WolletLike }
 }
 
-const host = await loadLiquidNativeHost()
+const host = await loadWalletNativeHost()
 // Loaded at runtime like the host bindings: the fixtures import the gitignored generated module.
 const fixtures = (await import(
-  new URL('../../liquid-native/test/fixtures.ts', import.meta.url).href
+  new URL('../../wallet-native/test/fixtures.ts', import.meta.url).href
 )) as ScenarioFixtures
 
 const silent: Logger = {
@@ -118,7 +118,7 @@ function offlineRegtestLwk() {
       broadcastFailures.push(error)
     },
     funded,
-    lwk: { ...host, EsploraClientBuilder: OfflineEsploraClientBuilder } as unknown as LiquidNative,
+    lwk: { ...host, EsploraClientBuilder: OfflineEsploraClientBuilder } as unknown as WalletNative,
     mostConcurrentScansOfOneWallet: () => mostConcurrentScansOfOneWallet,
   }
 }
@@ -150,7 +150,7 @@ async function selectRegtest(core: ReturnType<typeof createWalletCore>) {
   return core.chains.setSelected({ chainId })
 }
 
-function setup(lwk: LiquidNative) {
+function setup(lwk: WalletNative) {
   const kv = createMemoryKeyValueStore()
   const secureKeys = createMemorySecureKeyStore()
   const clock = createManualClock()
@@ -453,7 +453,7 @@ describe('Lightning composed through createWalletCore', () => {
   }, 30_000)
 })
 
-describe.if(process.env.LIQUID_NATIVE_NETWORK_TESTS === '1')('a testnet wallet', () => {
+describe.if(process.env.WALLET_NATIVE_NETWORK_TESTS === '1')('a testnet wallet', () => {
   test('reads the abandon wallet’s assets and activity through Waterfalls', async () => {
     const { core } = setup(host)
 

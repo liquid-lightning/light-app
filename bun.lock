@@ -30,9 +30,9 @@
         "@react-native-masked-view/masked-view": "^0.3.2",
         "@react-native/js-polyfills": "^0.88.2",
         "@reown/walletkit": "^1.7.0",
-        "@repo/liquid-native": "workspace:*",
         "@repo/logger": "workspace:*",
         "@repo/wallet-core": "workspace:*",
+        "@repo/wallet-native": "workspace:*",
         "@repo/wallet-rpc": "workspace:*",
         "@repo/walletconnect-transport": "workspace:*",
         "@rn-primitives/collapsible": "^1.5.2",
@@ -152,22 +152,6 @@
         "unplugin-typegpu": "^0.12.9",
       },
     },
-    "packages/liquid-native": {
-      "name": "@repo/liquid-native",
-      "version": "0.0.0",
-      "dependencies": {
-        "@ubjs/core": "^0.31.0-8",
-      },
-      "devDependencies": {
-        "@types/bun": "^1.4.5",
-        "@ubjs/node": "0.31.0-8",
-        "@ubjs/react-native": "^0.31.0-8",
-        "uniffi-bindgen-react-native": "0.31.0-8",
-      },
-      "peerDependencies": {
-        "@ubjs/react-native": "^0.31.0-8",
-      },
-    },
     "packages/logger": {
       "name": "@repo/logger",
       "version": "0.0.0",
@@ -195,9 +179,9 @@
       "dependencies": {
         "@noble/curves": "^2.4.0",
         "@noble/hashes": "^2.4.0",
-        "@repo/liquid-native": "workspace:*",
         "@repo/logger": "workspace:*",
         "@repo/tx-manifest": "workspace:*",
+        "@repo/wallet-native": "workspace:*",
         "@repo/wallet-rpc": "workspace:*",
         "@scure/bip32": "^2.0.1",
         "@scure/bip39": "^2.0.1",
@@ -206,6 +190,22 @@
       },
       "devDependencies": {
         "@types/bun": "^1.4.5",
+      },
+    },
+    "packages/wallet-native": {
+      "name": "@repo/wallet-native",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ubjs/core": "^0.31.0-8",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.5",
+        "@ubjs/node": "0.31.0-8",
+        "@ubjs/react-native": "^0.31.0-8",
+        "uniffi-bindgen-react-native": "0.31.0-8",
+      },
+      "peerDependencies": {
+        "@ubjs/react-native": "^0.31.0-8",
       },
     },
     "packages/wallet-rpc": {
@@ -980,8 +980,6 @@
 
     "@reown/walletkit": ["@reown/walletkit@1.7.0", "", { "dependencies": { "@walletconnect/core": "2.26.1", "@walletconnect/jsonrpc-provider": "1.0.14", "@walletconnect/jsonrpc-utils": "1.0.8", "@walletconnect/logger": "3.0.2", "@walletconnect/pay": "1.1.2", "@walletconnect/sign-client": "2.26.1", "@walletconnect/types": "2.26.1", "@walletconnect/utils": "2.26.1" } }, "sha512-rUNRKFaufjyrXH5WwablMKOaAa40FHj5AO1Gop1O5AnvR6agcmSFd2kRzt8Il/Uwo/tiz0KuVxgf1cPXvkz4pw=="],
 
-    "@repo/liquid-native": ["@repo/liquid-native@workspace:packages/liquid-native"],
-
     "@repo/logger": ["@repo/logger@workspace:packages/logger"],
 
     "@repo/mobile": ["@repo/mobile@workspace:apps/mobile"],
@@ -991,6 +989,8 @@
     "@repo/tx-manifest": ["@repo/tx-manifest@workspace:packages/tx-manifest"],
 
     "@repo/wallet-core": ["@repo/wallet-core@workspace:packages/wallet-core"],
+
+    "@repo/wallet-native": ["@repo/wallet-native@workspace:packages/wallet-native"],
 
     "@repo/wallet-rpc": ["@repo/wallet-rpc@workspace:packages/wallet-rpc"],
 

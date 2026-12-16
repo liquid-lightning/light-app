@@ -1,7 +1,7 @@
 import type { ChainGroupLightning, LightningProviderClient } from '../../../lightning/contract'
 import { createEmberClient } from '../../../lightning/ember/createEmberClient'
 import type { EmberEndpointData } from '../../../lightning/ember/emberTypes'
-import type { Clock, LiquidNative } from '../../../ports'
+import type { Clock, WalletNative } from '../../../ports'
 import type { SecureVaultStorage } from '../../../vault/types'
 import type { ChainId } from '../../ChainRecord'
 import type { TransactionLabels } from '../application/transactionLabels'
@@ -35,7 +35,7 @@ export type LiquidChainGroupLightningDependencies = LightningSetup & {
   /** The wallet's keyed send, shared with `LiquidWallet.sendTransfer`. */
   keyedSend: LiquidKeyedSend
   labels: TransactionLabels
-  lwk: LiquidNative
+  lwk: WalletNative
   /** The vault the ember client keeps its device identities in. */
   storage: () => SecureVaultStorage
 }

@@ -14,9 +14,9 @@
   "dependencies": {
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
-    "@repo/liquid-native": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/tx-manifest": "workspace:*",
+    "@repo/wallet-native": "workspace:*",
     "@repo/wallet-rpc": "workspace:*",
     "@scure/bip32": "^2.0.1",
     "@scure/bip39": "^2.0.1",

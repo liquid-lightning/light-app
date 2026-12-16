@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 
 import type { SendTransferInput } from '../../../accounts/types'
 import type { LightningScope } from '../../../lightning/contract'
-import { loadLiquidNativeHost } from '../../../testing/liquidNativeHost'
 import { rejectionOf } from '../../../testing/rejection'
+import { loadWalletNativeHost } from '../../../testing/walletNativeHost'
 import type { LiquidSignedTransfer } from '../application/backends/LiquidWalletBackend'
 import type { TransactionNote } from '../application/signedHold'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
@@ -11,7 +11,7 @@ import type { LiquidChainGroup } from '../contract'
 import { createLiquidKeyedSend } from '../services/wallet'
 import { createLiquidLightningWallet } from './liquidLightningWallet'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 const [, testnet] = createBuiltInLiquidChains()
 const PHRASE =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -35,7 +35,7 @@ function setup(
   const notes: Record<string, TransactionNote> = {}
   const testnetWollet = new lwk.Wollet(
     lwk.Network.testnet(),
-    new lwk.Signer(new lwk.Mnemonic(PHRASE), lwk.Network.testnet()).wpkhSlip77Descriptor(),
+    new lwk.Signer(new lwk.Mnemonic(PHRASE), lwk.Network.testnet()).wpkhSlip77Descriptor(0),
   )
   const chainGroup = {
     accountRuntime: {

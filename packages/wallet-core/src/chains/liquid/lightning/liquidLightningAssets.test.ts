@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import { loadLiquidNativeHost } from '../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../testing/walletNativeHost'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
 import { liquidLightningAssetIds, liquidNativeRawAssetId } from './liquidLightningAssets'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 const [mainnet, testnet] = createBuiltInLiquidChains()
 const ISSUED = 'ab'.repeat(32)
 

@@ -10,12 +10,12 @@ import { generateMnemonic } from '@scure/bip39'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
 
 import type { ChainRecord } from '../../chains/ChainRecord'
-import { loadLiquidNativeHost } from '../../testing/liquidNativeHost'
 import {
   bunCryptoPort,
   createMemoryKeyValueStore,
   createMemorySecureKeyStore,
 } from '../../testing/memoryPorts'
+import { loadWalletNativeHost } from '../../testing/walletNativeHost'
 import { createSecureVault } from '../../vault/createSecureVault'
 import type { LightningScope } from '../contract'
 import { createEmberClient } from './createEmberClient'
@@ -64,7 +64,7 @@ describe('ember e2e', () => {
   test.skipIf(process.env.LIGHTNING_E2E !== '1')(
     'enables a node, reaches running on liquid-regtest, creates an invoice and decodes it',
     async () => {
-      const native = await loadLiquidNativeHost()
+      const native = await loadWalletNativeHost()
       const accountMnemonic = generateMnemonic(wordlist)
       const clock = { now: () => Date.now() }
       const vault = createSecureVault({

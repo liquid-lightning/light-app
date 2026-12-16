@@ -5,7 +5,7 @@ import type {
   TransactionLike,
   WolletDescriptorLike,
   WolletLike,
-} from '@repo/liquid-native'
+} from '@repo/wallet-native'
 
 export type FundedWallet = {
   descriptor: WolletDescriptorLike
@@ -23,8 +23,8 @@ export type PsetOutputDraft = {
   blinderIndex?: number
 }
 
-/** The offline fixtures of `packages/liquid-native/test/fixtures.ts` this slice's tests use. */
-export type LiquidNativeHostFixtures = {
+/** The offline fixtures of `packages/wallet-native/test/fixtures.ts` this slice's tests use. */
+export type WalletNativeHostFixtures = {
   ABANDON: string
   ABANDON_SLIP77: string
   FUNDING_TX_HEX: string
@@ -41,12 +41,12 @@ export type LiquidNativeHostFixtures = {
 }
 
 /**
- * Loads the liquid-native host fixtures (an abandon wallet funded on regtest without a server,
- * a PSET encoder). Like `loadLiquidNativeHost`, loaded at runtime because they import the
+ * Loads the wallet-native host fixtures (an abandon wallet funded on regtest without a server,
+ * a PSET encoder). Like `loadWalletNativeHost`, loaded at runtime because they import the
  * gitignored generated bindings. Tests only.
  */
-export async function loadHostFixtures(): Promise<LiquidNativeHostFixtures> {
-  const url = new URL('../../../../../../../liquid-native/test/fixtures.ts', import.meta.url)
+export async function loadHostFixtures(): Promise<WalletNativeHostFixtures> {
+  const url = new URL('../../../../../../../wallet-native/test/fixtures.ts', import.meta.url)
 
-  return (await import(url.href)) as LiquidNativeHostFixtures
+  return (await import(url.href)) as WalletNativeHostFixtures
 }

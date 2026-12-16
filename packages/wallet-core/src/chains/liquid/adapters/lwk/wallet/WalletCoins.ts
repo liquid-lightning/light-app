@@ -1,6 +1,6 @@
-import type { TxOutSecretsLike, WolletLike } from '@repo/liquid-native'
+import type { TxOutSecretsLike, WolletLike } from '@repo/wallet-native'
 
-import type { LiquidNative } from '../../../../../ports'
+import type { WalletNative } from '../../../../../ports'
 import type { LiquidUtxoSnapshot } from '../../../application/backends/LiquidWalletBackend'
 import { readOwnedWalletUtxos } from './readOwnedWalletUtxos'
 
@@ -23,7 +23,7 @@ export class WalletCoins {
     return this.byOutpoint.get(outpoint)
   }
 
-  static secretsOf(lwk: LiquidNative, coin: LiquidUtxoSnapshot): TxOutSecretsLike {
+  static secretsOf(lwk: WalletNative, coin: LiquidUtxoSnapshot): TxOutSecretsLike {
     const asset = coin.rawAssetId
     const value = BigInt(coin.amountSats)
     const blinding = coin.blindingSecrets

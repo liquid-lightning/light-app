@@ -1,4 +1,4 @@
-import type { WolletLike } from '@repo/liquid-native'
+import type { WolletLike } from '@repo/wallet-native'
 
 import type { LiquidUtxoSnapshot } from '../../../application/backends/LiquidWalletBackend'
 import { readExplicitWalletUtxos } from './readExplicitWalletUtxos'

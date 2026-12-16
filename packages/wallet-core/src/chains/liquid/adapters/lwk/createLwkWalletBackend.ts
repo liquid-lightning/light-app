@@ -1,4 +1,4 @@
-import type { LiquidNative, Logger } from '../../../../ports'
+import type { WalletNative, Logger } from '../../../../ports'
 import type { LiquidWalletBackend } from '../../application/backends/LiquidWalletBackend'
 import type { LiquidScanClient } from './scan/createInlineScanClient'
 import { getWalletActivityForAsset } from './wallet/getActivity'
@@ -34,7 +34,7 @@ import { scanAccount } from './wallet/syncAccount'
 export type LwkWalletBackendDependencies = {
   liquidAccountRegistry: LiquidAccountRegistry
   logger: Logger
-  lwk: LiquidNative
+  lwk: WalletNative
   scanClient: LiquidScanClient
   /** Shared with the services that list and release held transactions. */
   sentTransactions: SentTransactions

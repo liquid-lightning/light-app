@@ -1,6 +1,6 @@
-import type { NetworkLike, UpdateLike, WolletLike } from '@repo/liquid-native'
+import type { NetworkLike, UpdateLike, WolletLike } from '@repo/wallet-native'
 
-import type { Clock, Http, LiquidNative, Logger } from '../../../../../ports'
+import type { Clock, Http, WalletNative, Logger } from '../../../../../ports'
 import type {
   LiquidActivityPage,
   LiquidAssetBalance,
@@ -34,7 +34,7 @@ export type LiquidScanCoreDependencies = {
   clock: Clock
   http: Http
   logger: Logger
-  lwk: LiquidNative
+  lwk: WalletNative
 }
 
 export type LiquidScanCore = {

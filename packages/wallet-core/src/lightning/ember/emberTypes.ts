@@ -1,9 +1,9 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
-import type { DeviceIdentity, EmberEndpoint } from '@repo/liquid-native'
+import type { DeviceIdentity, EmberEndpoint } from '@repo/wallet-native'
 import { z } from 'zod'
 
-import type { LiquidNative } from '../../ports'
+import type { WalletNative } from '../../ports'
 import { LightningError } from '../errors'
 
 export const EMBER_PROVIDER = 'ember'
@@ -20,7 +20,7 @@ const GRPC_URL = /^https?:\/\/(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?
 
 /** The native calls, errors and enums the ember adapters use. */
 export type EmberNative = Pick<
-  LiquidNative,
+  WalletNative,
   | 'ChannelSide'
   | 'ChannelState'
   | 'CloseCause'

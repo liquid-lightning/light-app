@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
 
-import { loadLiquidNativeHost } from '../../../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
 import { verifyRegistryEntry } from './verifyRegistryEntry'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 
 const USDT = 'ce091c998b83c78bb71a632313ba3760f1763d9cfcffae02258ffa9865a37bd2'
 

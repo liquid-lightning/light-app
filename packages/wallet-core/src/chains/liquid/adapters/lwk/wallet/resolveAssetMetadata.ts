@@ -1,6 +1,6 @@
-import type { NetworkLike } from '@repo/liquid-native'
+import type { NetworkLike } from '@repo/wallet-native'
 
-import type { Http, LiquidNative, Logger } from '../../../../../ports'
+import type { Http, WalletNative, Logger } from '../../../../../ports'
 import { fetchWithTimeout } from '../../../../../shared/fetchWithTimeout'
 import { type AssetMetadata, verifyRegistryEntry } from './verifyRegistryEntry'
 
@@ -11,7 +11,7 @@ const REGISTRY_TIMEOUT_MS = 10_000
 export type AssetMetadataResolverDependencies = {
   http: Http
   logger: Logger
-  lwk: LiquidNative
+  lwk: WalletNative
 }
 
 export type AssetMetadataResolver = {

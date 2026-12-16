@@ -1,6 +1,6 @@
-import type { MnemonicLike } from '@repo/liquid-native'
+import type { MnemonicLike } from '@repo/wallet-native'
 
-import type { LiquidNative } from '../../../../ports'
+import type { WalletNative } from '../../../../ports'
 import { base64ToBytes } from '../../../../shared/base64'
 import {
   WALLET_RPC_ERROR_REASONS,
@@ -8,7 +8,7 @@ import {
 } from '../../../../wallet-rpc/errors'
 
 export function createLwkMnemonicFromSeedMaterial(
-  lwk: LiquidNative,
+  lwk: WalletNative,
   seedMaterial: string,
 ): MnemonicLike {
   const normalizedSeedMaterial = seedMaterial.trim()

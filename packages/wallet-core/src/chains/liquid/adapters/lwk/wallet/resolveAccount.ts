@@ -1,5 +1,5 @@
 import type { AccountModelState } from '../../../../../accounts/account-registry/model/account-model'
-import type { LiquidNative, Logger } from '../../../../../ports'
+import type { WalletNative, Logger } from '../../../../../ports'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcResourceUnavailableError,
@@ -26,7 +26,7 @@ export type LiquidAccountRegistry = {
 export type ResolveLwkAccountDependencies = {
   liquidAccountRegistry: LiquidAccountRegistry
   logger: Logger
-  lwk: LiquidNative
+  lwk: WalletNative
 }
 
 export async function createLwkLiquidAccount(
@@ -47,7 +47,7 @@ export async function createLwkLiquidAccount(
       accountGroupIndex === 0
         ? masterSigner
         : new lwk.Signer(masterSigner.deriveBip85Mnemonic(accountGroupIndex, 12), network)
-    const descriptor = signer.wpkhSlip77Descriptor()
+    const descriptor = signer.wpkhSlip77Descriptor(0)
     const wollet = new lwk.Wollet(network, descriptor)
     const dwid = wollet.dwid()
     const rawPolicyAssetId = network.policyAsset()

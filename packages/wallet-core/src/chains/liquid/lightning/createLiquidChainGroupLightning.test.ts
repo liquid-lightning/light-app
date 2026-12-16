@@ -2,15 +2,15 @@ import { describe, expect, test } from 'bun:test'
 
 import type { DecodedBolt11, LightningScope } from '../../../lightning/contract'
 import { STUB_ENDPOINT_DATA } from '../../../lightning/ember/testing/createStubEmberNative'
-import { loadLiquidNativeHost } from '../../../testing/liquidNativeHost'
 import { createManualClock } from '../../../testing/memoryPorts'
 import { rejectionOf } from '../../../testing/rejection'
+import { loadWalletNativeHost } from '../../../testing/walletNativeHost'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
 import type { LiquidChainGroup } from '../contract'
 import { createLiquidKeyedSend } from '../services/wallet'
 import { createLiquidChainGroupLightning } from './createLiquidChainGroupLightning'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 const [mainnet, testnet] = createBuiltInLiquidChains()
 const SCOPE: LightningScope = { accountGroupId: 'account-group:1', chainId: testnet!.id }
 const HASH = 'ab'.repeat(32)

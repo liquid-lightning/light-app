@@ -1,7 +1,7 @@
-import type { NetworkLike } from '@repo/liquid-native'
 import type { ReadAddress } from '@repo/tx-manifest'
+import type { NetworkLike } from '@repo/wallet-native'
 
-import type { LiquidNative } from '../../../../../ports'
+import type { WalletNative } from '../../../../../ports'
 
 const BLECH32 = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
 
@@ -11,7 +11,7 @@ const BLINDING_KEY_BYTES = 33
 
 const CONFIDENTIAL_PREFIXES = ['lq1', 'tlq1', 'el1']
 
-export function addressReader(lwk: LiquidNative, network: NetworkLike): ReadAddress {
+export function addressReader(lwk: WalletNative, network: NetworkLike): ReadAddress {
   return text => {
     const address = new lwk.Address(text)
 

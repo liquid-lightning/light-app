@@ -39,11 +39,11 @@ export default defineConfig({
     ".expo/",
     ".expo-shared/",
     "**/*.d.ts",
-    "packages/liquid-native/vendor/",
-    "packages/liquid-native/rust/target/",
-    "packages/liquid-native/src/generated/",
-    "packages/liquid-native/src/index.tsx",
-    "packages/liquid-native/test/generated/",
+    "packages/wallet-native/vendor/",
+    "packages/wallet-native/rust/target/",
+    "packages/wallet-native/src/generated/",
+    "packages/wallet-native/src/index.tsx",
+    "packages/wallet-native/test/generated/",
   ],
   overrides: [
     {

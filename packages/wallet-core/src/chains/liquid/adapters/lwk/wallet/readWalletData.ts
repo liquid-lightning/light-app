@@ -1,4 +1,4 @@
-import type { WalletTxOutLike, WolletLike } from '@repo/liquid-native'
+import type { WalletTxOutLike, WolletLike } from '@repo/wallet-native'
 
 import type { LiquidActivityEntry } from '../../../application/backends/LiquidWalletBackend'
 

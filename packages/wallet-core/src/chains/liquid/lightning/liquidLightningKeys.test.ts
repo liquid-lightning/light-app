@@ -12,7 +12,7 @@ import type { AccountGroupId } from '../../../accounts/account-registry/model/id
 import { addImportedSeedToKeyManagerState } from '../../../key-manager/state/import-seed'
 import { createLocalRootKeyManagerState } from '../../../key-manager/state/local-root'
 import { SERVICE_NODE_DERIVATION } from '../../../lightning/contract'
-import { loadLiquidNativeHost } from '../../../testing/liquidNativeHost'
+import { loadWalletNativeHost } from '../../../testing/walletNativeHost'
 import type { SecureChainStore } from '../../chain-store/secureChainStore'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
 import type { LiquidChainGroup } from '../contract'
@@ -22,7 +22,7 @@ import {
   deriveLightningNodeMnemonic,
 } from './liquidLightningKeys'
 
-const lwk = await loadLiquidNativeHost()
+const lwk = await loadWalletNativeHost()
 const [, testnet] = createBuiltInLiquidChains()
 
 const ROOT =

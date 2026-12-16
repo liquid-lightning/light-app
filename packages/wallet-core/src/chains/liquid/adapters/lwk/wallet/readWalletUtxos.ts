@@ -1,4 +1,4 @@
-import type { TxOutSecretsLike, WolletLike } from '@repo/liquid-native'
+import type { TxOutSecretsLike, WolletLike } from '@repo/wallet-native'
 
 import type {
   LiquidBlindingSecrets,

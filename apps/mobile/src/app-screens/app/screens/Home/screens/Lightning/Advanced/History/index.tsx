@@ -1,13 +1,15 @@
-import type { LightningNodeTransaction } from '@repo/wallet-core'
+import type { LightningNodeHistoryEntry } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { BottomSheet, type BottomSheetRef, Chip, ListGroup, Separator } from 'heroui-native'
-import { Fragment, useMemo, useRef, useState } from 'react'
+import { router, useLocalSearchParams } from 'expo-router'
+import { BottomSheet, Chip, ListGroup, Separator } from 'heroui-native'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useSignedMsat } from '@/app-screens/app/screens/Home/hooks/use-signed-msat'
 import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { shortId } from '@/helpers/formatters'
@@ -20,16 +22,11 @@ import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 import { NodeTransactionSheetContent } from './components/NodeTransactionSheetContent'
-import { useSignedMsat } from './hooks/use-signed-msat'
-import {
-  type NodeTransactionSummary,
-  summarizeNodeTransaction,
-  trackLightningOutputs,
-} from './node-transaction-summary'
 
-type Entry = { transaction: LightningNodeTransaction; summary: NodeTransactionSummary }
-
-/** The node's on-chain transactions, both of its wallets merged (light-app Transactions tab). */
+/**
+ * The node's on-chain transactions, both of its wallets merged (light-app
+ * Transactions tab). `txid` opens that transaction's details.
+ */
 export default function History() {
   const { t } = useTranslation()
 
@@ -44,40 +41,24 @@ function HistoryView() {
   const { t } = useTranslation()
   const { scope } = useLightningRouteChain()
   const history = useQuery(lightningQueries.nodeHistory(scope))
-  // The Lightning wallet's own outputs say which inputs and outputs are the node's.
-  const utxos = useQuery(lightningQueries.utxos(scope))
   // The tip counts confirmations.
   const node = useQuery(lightningQueries.node(scope))
   const { native, providerAssets } = useLightningAssets(scope)
-  const sheetRef = useRef<BottomSheetRef>(null)
-  const [selected, setSelected] = useState<Entry | null>(null)
+  const { txid } = useLocalSearchParams<'/lightning/[chainId]/advanced/history'>()
 
   // Rows name their assets from the node's list.
   const nativeAssetId = providerAssets.data ? native?.assetId : undefined
-  const entries = useMemo(() => {
-    if (!history.data || !utxos.data || nativeAssetId === undefined) return undefined
+  const entries = nativeAssetId === undefined ? undefined : history.data
+  // The open transaction is the URL's, so a link from the feed opens it too.
+  const selected = entries?.find(entry => entry.transaction.txid === txid)
 
-    const tracked = trackLightningOutputs(utxos.data)
-
-    return history.data.map(transaction => ({
-      transaction,
-      summary: summarizeNodeTransaction(transaction, tracked, nativeAssetId),
-    }))
-  }, [history.data, utxos.data, nativeAssetId])
-
-  const refresh = () =>
-    Promise.all([history.refetch(), utxos.refetch(), node.refetch(), providerAssets.refetch()])
-
-  const open = (entry: Entry) => {
-    setSelected(entry)
-    void sheetRef.current?.present()
-  }
+  const refresh = () => Promise.all([history.refetch(), node.refetch(), providerAssets.refetch()])
 
   return (
     <>
       <UiPage isKeyboardAware onRefresh={refresh}>
         {(() => {
-          if (!entries && (history.isError || utxos.isError || providerAssets.isError)) {
+          if (!entries && (history.isError || providerAssets.isError)) {
             return (
               <UiEmptyError
                 title={t("Couldn't load the node's transactions")}
@@ -100,34 +81,47 @@ function HistoryView() {
               {entries.map((entry, index) => (
                 <Fragment key={entry.transaction.txid}>
                   {index > 0 && <Separator />}
-                  <TransactionRow entry={entry} onPress={() => open(entry)} />
+                  <TransactionRow
+                    entry={entry}
+                    onPress={() => router.setParams({ txid: entry.transaction.txid })}
+                  />
                 </Fragment>
               ))}
             </ListGroup>
           )
         })()}
       </UiPage>
-      <BottomSheet ref={sheetRef}>
-        {selected && nativeAssetId !== undefined && (
+      {/* Mounted per transaction, presenting as it mounts; dismissing it drops the param. */}
+      {selected && nativeAssetId !== undefined && (
+        <BottomSheet
+          key={selected.transaction.txid}
+          initialDetentIndex={0}
+          onDidDismiss={() => router.setParams({ txid: undefined })}
+        >
           <NodeTransactionSheetContent
-            transaction={selected.transaction}
-            summary={selected.summary}
+            entry={selected}
             nativeAssetId={nativeAssetId}
             tip={node.data?.blockHeight ?? null}
           />
-        )}
-      </BottomSheet>
+        </BottomSheet>
+      )}
     </>
   )
 }
 
-function TransactionRow({ entry, onPress }: { entry: Entry; onPress: () => void }) {
+function TransactionRow({
+  entry,
+  onPress,
+}: {
+  entry: LightningNodeHistoryEntry
+  onPress: () => void
+}) {
   const { t } = useTranslation()
   const { scope } = useLightningRouteChain()
   const { assetOf } = useLightningAssets(scope)
   const signed = useSignedMsat()
   const dates = useActivityDates()
-  const { transaction, summary } = entry
+  const { transaction, lines } = entry
   const isConfirmed = transaction.blockHeight !== null
 
   const when = (() => {
@@ -151,13 +145,13 @@ function TransactionRow({ entry, onPress }: { entry: Entry; onPress: () => void 
       </ListGroup.ItemContent>
       <ListGroup.ItemSuffix>
         <View className='items-end gap-0.5'>
-          {summary.lines.map(line => (
+          {lines.map(line => (
             <UiText
               key={line.assetId}
               variant='body-medium'
               className={cn(
                 line.transfer && 'text-muted',
-                !line.transfer && line.msat >= 0n && 'text-success',
+                !line.transfer && !line.amount.startsWith('-') && 'text-success',
               )}
             >
               {signed(line, assetOf(line.assetId))}

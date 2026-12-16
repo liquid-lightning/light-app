@@ -19,7 +19,7 @@ import {
 import { emitter } from '@/core'
 import UiButtonPending from '@/ui/UiButton/pending'
 
-/** Adds an account from another wallet's 12-word recovery phrase. */
+/** Adds an account from another wallet's 12- or 24-word recovery phrase. */
 export function ImportAccountForm() {
   const { t } = useTranslation()
   const importAccount = useMutation(walletMutations.importAccount())

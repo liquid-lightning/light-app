@@ -1,6 +1,7 @@
 import type {
   ActivityEntry,
   AssetId,
+  LightningActivityItem,
   MergedActivityItem,
   PendingTransfer,
   WalletScope,
@@ -11,7 +12,11 @@ import { lightningQueries } from '@/api/modules/lightning'
 import { walletQueries } from '@/api/modules/wallet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 
-/** One row of the feed: a wallet transaction or a Lightning payment or paid invoice. */
+/**
+ * One row of the feed: a wallet transaction (with the node's side when it moved
+ * money to or from the node), or a Lightning payment, paid invoice, live BOLT12
+ * payment or node transaction.
+ */
 export type FeedItem = MergedActivityItem
 
 // A transfer sent from this app, shown as the entry the scan will report.
@@ -24,10 +29,34 @@ function toPendingEntry(transfer: PendingTransfer): ActivityEntry {
   }
 }
 
-const isPending = (item: FeedItem) =>
-  item.source === 'wallet'
-    ? item.entry.timestamp === null
-    : item.item.kind === 'payment' && item.item.detail.status === 'pending'
+function isPending(item: FeedItem) {
+  if (item.source === 'wallet') return item.entry.timestamp === null
+
+  switch (item.item.kind) {
+    case 'payment':
+      return item.item.detail.status === 'pending'
+    case 'bolt12-payment':
+      return true
+    case 'invoice':
+      return false
+    case 'node-transaction':
+      return item.item.activity.transaction.blockHeight === null
+  }
+}
+
+/** Whether a Lightning item moved `assetId`. */
+function isOfAsset(item: LightningActivityItem, assetId: AssetId) {
+  switch (item.kind) {
+    case 'payment':
+      return item.detail.assetId === assetId
+    case 'bolt12-payment':
+      return item.payment.assetId === assetId
+    case 'invoice':
+      return item.invoice.assetId === assetId
+    case 'node-transaction':
+      return item.activity.assetId === assetId
+  }
+}
 
 /**
  * The activity of one asset (`assetId`) of an account on a network. `pending`
@@ -58,16 +87,10 @@ export function useActivityFeed(scope: WalletScope, assetId: AssetId) {
 
   const items: FeedItem[] = showsLightning
     ? (merged.data?.pages.flatMap(page =>
-        page.items.filter(
-          item =>
-            item.source === 'wallet' ||
-            (item.item.kind === 'payment'
-              ? item.item.detail.assetId
-              : item.item.invoice.assetId) === assetId,
-        ),
+        page.items.filter(item => item.source === 'wallet' || isOfAsset(item.item, assetId)),
       ) ?? [])
     : (walletHistory.data?.pages.flatMap(page =>
-        page.items.map((entry): FeedItem => ({ source: 'wallet', entry })),
+        page.items.map((entry): FeedItem => ({ source: 'wallet', entry, node: null })),
       ) ?? [])
 
   const scannedTxids = new Set(
@@ -75,7 +98,11 @@ export function useActivityFeed(scope: WalletScope, assetId: AssetId) {
   )
   const unscannedTransfers = (pendingTransfers.data ?? [])
     .filter(transfer => transfer.assetId === assetId && !scannedTxids.has(transfer.txid))
-    .map((transfer): FeedItem => ({ source: 'wallet', entry: toPendingEntry(transfer) }))
+    .map((transfer): FeedItem => ({
+      source: 'wallet',
+      entry: toPendingEntry(transfer),
+      node: null,
+    }))
 
   return {
     /** The feed's source, which its loading and failure follow. */
@@ -85,6 +112,16 @@ export function useActivityFeed(scope: WalletScope, assetId: AssetId) {
       lightning.isEnabled && mergedFailed
         ? { error: merged.error, retry: () => void merged.refetch() }
         : null,
+    /**
+     * Reads the feed and the transfers still in flight again, and the Lightning
+     * side too while the wallet's activity stands in for it.
+     */
+    refresh: () =>
+      Promise.all([
+        history.refetch(),
+        pendingTransfers.refetch(),
+        lightning.isEnabled && !showsLightning && merged.refetch(),
+      ]),
     isFetchingNextPage: history.isFetchingNextPage,
     fetchNextPage: () => {
       if (history.hasNextPage && !history.isFetchingNextPage) void history.fetchNextPage()

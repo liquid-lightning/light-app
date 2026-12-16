@@ -63,6 +63,8 @@ type Landed = { read: SourceRead<'lightning'>; staleAfter: number }
 
 const keyOf = ({ accountGroupId, chainId }: WalletScope) => `${accountGroupId}::${chainId}`
 
+const PPM = 1_000_000n
+
 /**
  * The node's amounts per asset: the native asset first and always, as light-app's pager
  * (`MainTab.kt:296`), then every other asset in the provider's order. Each counts everything the
@@ -90,6 +92,11 @@ function positionsOf(
   return rows.map(({ assetId, ...amounts }) => {
     const msat = BigInt(amounts.inChannels) + BigInt(amounts.moving) + BigInt(amounts.onNode)
     const provided = providerAssets.find(asset => asset.assetId === assetId)
+    // light-app prices an asset only in the native asset (`MainTab.kt:340`).
+    const rate =
+      assetId !== nativeAssetId && provided?.price?.fromAssetId === nativeAssetId
+        ? provided.price.ratePpm
+        : null
 
     return {
       asset: provided
@@ -109,6 +116,8 @@ function positionsOf(
         hasChannel: channels.open.some(
           channel => channel.assetId === assetId && isLiveChannel(channel),
         ),
+        price:
+          rate === null ? null : { ratePpm: rate, worth: ((msat * BigInt(rate)) / PPM).toString() },
         source: 'lightning',
       },
     }

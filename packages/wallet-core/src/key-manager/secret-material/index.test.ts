@@ -11,10 +11,14 @@ describe('a recovery phrase', () => {
     ).toBe(true)
   })
 
-  test('is rejected with 24 words, even when the checksum holds', () => {
-    const twentyFour = `${'abandon '.repeat(23)}art`
+  test('is valid with 24 words when the checksum holds', () => {
+    expect(keyManagerSecretMaterial.isValidMnemonic(`${'abandon '.repeat(23)}art`)).toBe(true)
+    expect(keyManagerSecretMaterial.isValidMnemonic(`${'abandon '.repeat(23)}abandon`)).toBe(false)
+  })
 
-    expect(keyManagerSecretMaterial.isValidMnemonic(twentyFour)).toBe(false)
+  test('is rejected with another word count, even when the checksum holds', () => {
+    // 18 words: a valid BIP-39 phrase, but neither 12 nor 24.
+    expect(keyManagerSecretMaterial.isValidMnemonic(`${'abandon '.repeat(17)}agent`)).toBe(false)
   })
 
   test('is normalized and split regardless of spacing and case', () => {

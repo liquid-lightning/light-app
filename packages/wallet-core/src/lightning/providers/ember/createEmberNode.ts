@@ -497,6 +497,9 @@ function createEmberNode(
         }
       }),
 
+    emergencyRecoverData: () =>
+      call(async () => bytesToHex((await node.getEmergencyRecoverData()).filedata)),
+
     emergencyReserve: () =>
       call(async () => {
         const reserve = await node.minEmergencyMsat()
@@ -735,7 +738,6 @@ function createEmberNode(
           providerAssetId: assetIdOf(notedAssetOf(noted, payment.paymentHash, nativeAsset.id)),
           sent: msat(payment.amountSentMsat),
           status: paymentStatusOf(payment.status),
-          swap: null,
         }))
       }),
 
@@ -796,6 +798,8 @@ function createEmberNode(
 
     sendAsset: ({ address, amount, providerAssetId }) =>
       call(async () => ({ txid: await node.sendAsset(address, providerAssetId, BigInt(amount)) })),
+
+    staticBackup: () => call(async () => (await node.staticBackup()).map(bytesToHex)),
 
     swapService: () =>
       call(async () => {

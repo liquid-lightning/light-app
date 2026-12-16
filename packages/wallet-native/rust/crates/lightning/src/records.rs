@@ -976,9 +976,15 @@ impl TryFrom<pb::ListpaysPays> for Payment {
             created_at: p.created_at,
             completed_at: p.completed_at,
             label: p.label,
+            // xpay does not persist the invoice description the way `pay`
+            // does, so listpays often has none: read it from the BOLT11, as
+            // light-app does. A BOLT12's description is not in the record.
+            description: p
+                .description
+                .filter(|d| !d.is_empty())
+                .or_else(|| p.bolt11.as_deref().and_then(bolt11_description)),
             bolt11: p.bolt11,
             bolt12: p.bolt12,
-            description: p.description,
             amount_msat: msat_of(p.amount_msat),
             amount_sent_msat: required_msat("amount_sent_msat", p.amount_sent_msat)?,
             preimage: p.preimage.as_deref().map(hexs),
@@ -987,6 +993,38 @@ impl TryFrom<pb::ListpaysPays> for Payment {
             updated_index: p.updated_index,
         })
     }
+}
+
+/// The direct (not hashed) description tag of a BOLT11, when it has a
+/// non-empty one. Read from the data part alone, whatever the network prefix:
+/// `Bolt11Invoice`'s parser rejects the Liquid ones (`lnex`, `lntex`, `lnert`).
+/// The node paid it, so the signature is not checked again.
+fn bolt11_description(bolt11: &str) -> Option<String> {
+    use bech32::Fe32IterExt;
+    use bech32::primitives::decode::CheckedHrpstring;
+    use lightning_invoice::Bolt11Bech32;
+
+    /// The timestamp, then the tagged fields, then 65 signature bytes.
+    const TIMESTAMP_LEN: usize = 7;
+    const SIGNATURE_LEN: usize = 104;
+    /// The `d` tag.
+    const DESCRIPTION_TAG: u8 = 13;
+
+    let parsed = CheckedHrpstring::new::<Bolt11Bech32>(bolt11).ok()?;
+    let data: Vec<_> = parsed.fe32_iter::<&mut dyn Iterator<Item = u8>>().collect();
+    let mut fields = data.get(TIMESTAMP_LEN..data.len().checked_sub(SIGNATURE_LEN)?)?;
+
+    // Each field: a 5-bit tag, a 10-bit length in 5-bit values, the value.
+    while let [tag, high, low, rest @ ..] = fields {
+        let len = usize::from(high.to_u8()) * 32 + usize::from(low.to_u8());
+        let value = rest.get(..len)?;
+        if tag.to_u8() == DESCRIPTION_TAG {
+            let bytes: Vec<u8> = value.iter().copied().fes_to_bytes().collect();
+            return String::from_utf8(bytes).ok().filter(|d| !d.is_empty());
+        }
+        fields = &rest[len..];
+    }
+    None
 }
 
 /// The asset a datastore note records for one payment hash.
@@ -1504,6 +1542,115 @@ mod tests {
         let payment = Payment::try_from(pay).unwrap();
         assert_eq!(payment.bolt12.as_deref(), Some("lni1"));
         assert_eq!(payment.bolt11, None);
+    }
+
+    /// BOLT11 spec test vector: "1 cup coffee", 250,000 sat.
+    const COFFEE_BOLT11: &str = "lnbc2500u1pvjluezsp5zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygspp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqypqdq5xysxxatsyp3k7enxv4jsxqzpu9qrsgquk0rl77nj30yxdy8j9vdx85fkpmdla2087ne0xh8nhedh8w27kyke0lp53ut353s06fv3qfegext0eh0ymjpf39tuven09sam30g4vgpfna3rh";
+
+    fn paid(description: Option<&str>, bolt11: Option<&str>) -> Payment {
+        Payment::try_from(pb::ListpaysPays {
+            description: description.map(Into::into),
+            bolt11: bolt11.map(Into::into),
+            amount_sent_msat: Some(amount(1)),
+            ..Default::default()
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn reads_a_payments_description_from_its_bolt11_when_cln_has_none() {
+        let description = |d, b| paid(d, b).description;
+        assert_eq!(
+            description(None, Some(COFFEE_BOLT11)).as_deref(),
+            Some("1 cup coffee")
+        );
+        assert_eq!(
+            description(Some(""), Some(COFFEE_BOLT11)).as_deref(),
+            Some("1 cup coffee")
+        );
+        assert_eq!(
+            description(Some("tea"), Some(COFFEE_BOLT11)).as_deref(),
+            Some("tea")
+        );
+        assert_eq!(description(None, Some("lnbc1garbage")), None);
+        assert_eq!(description(None, None), None);
+    }
+
+    /// A BOLT11 signed for `hrp` (any network prefix), built as a node would.
+    fn signed_invoice(hrp: &str, description: &str) -> String {
+        use bech32::primitives::decode::CheckedHrpstring;
+        use bech32::{ByteIterExt, Fe32, Fe32IterExt, Hrp};
+        use bitcoin_hashes::{Hash, sha256};
+        use lightning_invoice::{Bolt11Bech32, Currency, InvoiceBuilder, PaymentSecret};
+        use secp256k1::{Message, Secp256k1, SecretKey};
+
+        let secp = Secp256k1::new();
+        let key = SecretKey::from_slice(&[0x11; 32]).unwrap();
+        // The data part as for any network; the prefix is ours.
+        let invoice = InvoiceBuilder::new(Currency::Regtest)
+            .description(description.into())
+            .payment_hash(sha256::Hash::hash(b"preimage"))
+            .payment_secret(PaymentSecret([7; 32]))
+            .duration_since_epoch(std::time::Duration::from_secs(1_700_000_000))
+            .min_final_cltv_expiry_delta(144)
+            .amount_milli_satoshis(1_000_000)
+            .build_signed(|hash| secp.sign_ecdsa_recoverable(hash, &key))
+            .unwrap();
+        // Its data part without the signature, made anew for our prefix.
+        let encoded = invoice.to_string();
+        let parsed = CheckedHrpstring::new::<Bolt11Bech32>(&encoded).unwrap();
+        let mut data: Vec<Fe32> = parsed.fe32_iter::<&mut dyn Iterator<Item = u8>>().collect();
+        data.truncate(data.len() - 104);
+        // BOLT11 signs the prefix bytes and the data padded to whole bytes.
+        let mut padded = data.clone();
+        let overhang = (padded.len() * 5) % 8;
+        if overhang > 0 {
+            padded.push(Fe32::Q);
+            if overhang < 3 {
+                padded.push(Fe32::Q);
+            }
+        }
+        let mut preimage = hrp.as_bytes().to_vec();
+        preimage.extend(padded.into_iter().fes_to_bytes());
+        let digest = sha256::Hash::hash(&preimage).to_byte_array();
+        let (recovery, compact) = secp
+            .sign_ecdsa_recoverable(&Message::from_digest(digest), &key)
+            .serialize_compact();
+        let signature = compact
+            .into_iter()
+            .chain([recovery.to_i32() as u8])
+            .bytes_to_fes();
+        data.into_iter()
+            .chain(signature)
+            .with_checksum::<Bolt11Bech32>(&Hrp::parse(hrp).unwrap())
+            .chars()
+            .collect()
+    }
+
+    #[test]
+    fn reads_the_description_of_a_liquid_bolt11() {
+        // Signed as a node signs: with a Bitcoin prefix the full parser takes it.
+        assert!(
+            signed_invoice("lnbcrt10u", "1 cup coffee")
+                .parse::<lightning_invoice::Bolt11Invoice>()
+                .is_ok()
+        );
+        for hrp in ["lnex10u", "lntex10u", "lnert10u"] {
+            let invoice = signed_invoice(hrp, "1 cup coffee");
+            assert!(
+                invoice.parse::<lightning_invoice::Bolt11Invoice>().is_err(),
+                "{hrp}: the Bitcoin-only parser must not be what reads it",
+            );
+            assert_eq!(
+                paid(None, Some(&invoice)).description.as_deref(),
+                Some("1 cup coffee"),
+                "{hrp}",
+            );
+        }
+        assert_eq!(
+            paid(None, Some(&signed_invoice("lnex10u", ""))).description,
+            None
+        );
     }
 
     #[test]

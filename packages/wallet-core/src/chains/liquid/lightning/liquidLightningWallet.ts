@@ -8,7 +8,10 @@ import { familyFeeOf } from '../../../wallet/familyFee'
 import type { KeyedSend } from '../../../wallet/keyedSend'
 import { TransactionRefusedError } from '../../../wallet/sentTransactions'
 import type { TransactionLabels } from '../../../wallet/transactionLabels'
-import type { ResolveLiquidWalletAccountInput } from '../application/backends/LiquidWalletBackend'
+import type {
+  LiquidActivityPage,
+  ResolveLiquidWalletAccountInput,
+} from '../application/backends/LiquidWalletBackend'
 import { LIQUID_FAMILY } from '../chains/LiquidChainRecord'
 import type { LiquidAccountRuntime, LiquidTransferInput } from '../contract'
 import { parseLiquidAssetId } from '../domain/validation'
@@ -78,6 +81,21 @@ export function createLiquidLightningWallet({
 
     async label(chain, txid, action) {
       await labels.record(chain.id, txid, { action, origin: LIGHTNING_LABEL_ORIGIN })
+    },
+
+    // The activity pages are read from the scanned wallet in memory.
+    async knownTxids(scope) {
+      const txids = new Set<string>()
+      let cursor: string | null = null
+
+      do {
+        const page: LiquidActivityPage = await runtime.getActivity(inputOf(scope), null, cursor)
+
+        for (const item of page.items) txids.add(item.txid)
+        cursor = page.nextCursor
+      } while (cursor !== null)
+
+      return txids
     },
 
     async receiveAddress(scope) {

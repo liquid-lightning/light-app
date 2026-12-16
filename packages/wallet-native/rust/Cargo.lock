@@ -1986,6 +1986,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
+name = "lightning-invoice"
+version = "0.33.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c480b209a41ac686d529edbe9c314049b0399def28d612526c95d7a1305e7b51"
+dependencies = [
+ "bech32",
+ "bitcoin",
+ "lightning-types",
+]
+
+[[package]]
+name = "lightning-types"
+version = "0.2.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7da19491efc72d10a13d5b8fd9c0cc6de7814742675adcb9996fa13f40a3b5ca"
+dependencies = [
+ "bitcoin",
+]
+
+[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4081,9 +4101,13 @@ dependencies = [
 name = "wallet_native_lightning"
 version = "0.0.0"
 dependencies = [
+ "bech32",
  "bip39 3.0.0",
+ "bitcoin_hashes 0.14.101",
  "ember-client",
  "hex",
+ "lightning-invoice",
+ "secp256k1",
  "thiserror 2.0.21",
  "tonic",
  "uniffi",

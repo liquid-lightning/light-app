@@ -11,7 +11,7 @@ import type { MsatDisplayAsset } from './use-msat-format'
 /** An asset Lightning amounts are shown and typed in. */
 export type LightningDisplayAsset = Pick<
   LightningAsset,
-  'assetId' | 'symbol' | 'name' | 'precision' | 'isNative' | 'price'
+  'assetId' | 'symbol' | 'name' | 'precision' | 'isNative'
 >
 
 // light-app names an asset the provider does not list by its id's start.
@@ -43,7 +43,6 @@ export function useLightningAssets(scope: LightningScope, isEnabled = true) {
         name: nativeHolding.name,
         precision: nativeHolding.decimals,
         isNative: true,
-        price: providedNative?.price ?? null,
       }
     : providedNative
   const issued = (providerAssets.data ?? []).filter(

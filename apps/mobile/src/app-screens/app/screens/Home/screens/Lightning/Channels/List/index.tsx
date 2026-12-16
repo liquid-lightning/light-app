@@ -24,6 +24,7 @@ import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 import { ChannelStateChip } from '../components/ChannelStateChip'
+import { LiquidityBar } from './components/LiquidityBar'
 
 /** The node's channels with their liquidity (light-app `ChannelsTab.kt`), and "+ Open". */
 export default function ChannelList() {
@@ -156,9 +157,6 @@ function LiquiditySummary({ channels, native, find }: SummaryProps) {
     issued.set(channel.assetId, [...(issued.get(channel.assetId) ?? []), channel])
   }
 
-  const outboundShare =
-    outbound + inbound > 0n ? Number((outbound * 100n) / (outbound + inbound)) : 0
-
   return (
     <Card>
       <Card.Body className='gap-3'>
@@ -176,14 +174,7 @@ function LiquiditySummary({ channels, native, find }: SummaryProps) {
             <UiText variant='title-large'>{format(inbound.toString(), native)}</UiText>
           </View>
         </View>
-        <View
-          className='bg-default h-2 flex-row overflow-hidden rounded-full'
-          accessibilityRole='progressbar'
-          accessibilityLabel={t('Outbound share')}
-          accessibilityValue={{ min: 0, max: 100, now: outboundShare }}
-        >
-          <View className='bg-accent h-full' style={{ width: `${outboundShare}%` }} />
-        </View>
+        <LiquidityBar ours={outbound} theirs={inbound} />
         <UiText variant='caption2' className='text-muted'>
           {t('Total capacity {{amount}} across {{count}} channel', {
             amount: format(capacity.toString(), native),
@@ -221,6 +212,7 @@ function ChannelRow({
   const { t } = useTranslation()
   const { chain } = useLightningRouteChain()
   const { format } = useMsatFormat()
+  const theirs = theirSideOf(channel)
 
   return (
     <Link
@@ -242,9 +234,16 @@ function ChannelRow({
             <ListGroup.ItemDescription numberOfLines={1}>
               {t('Ours {{ours}} · Theirs {{theirs}}', {
                 ours: format(channel.ours, asset),
-                theirs: format(theirSideOf(channel), asset),
+                theirs: format(theirs, asset),
               })}
             </ListGroup.ItemDescription>
+          )}
+          {theirs !== null && (
+            <LiquidityBar
+              ours={BigInt(channel.ours)}
+              theirs={BigInt(theirs)}
+              className='mt-1 h-1.5'
+            />
           )}
         </ListGroup.ItemContent>
         <ListGroup.ItemSuffix>

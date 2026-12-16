@@ -210,7 +210,6 @@ export type LightningPaymentDetail = {
   bolt11: string | null
   /** The BOLT12 invoice paid, for a payment of an offer or a BOLT12 invoice. */
   bolt12: string | null
-  swap: { fromAssetId: AssetId; spent: Msat | null } | null
   /**
    * This phone's pay call for it is still running (light-app's "Routing…"). False once the call
    * answered, while the node may still report it `pending` (in flight), and for a payment started
@@ -257,19 +256,57 @@ export type LightningInvoice = {
   preimage: string | null
 }
 
-export type LightningActivityItem =
-  | { kind: 'payment'; at: number; detail: LightningPaymentDetail }
-  /** Paid invoices only. */
-  | { kind: 'invoice'; at: number; invoice: LightningInvoice }
+/**
+ * A BOLT12 payment this phone started that the node does not list yet (light-app's live payment
+ * row): `routing` while its pay call runs, `unknown` once the call failed with an unknown outcome
+ * (until the node lists it final or `clearUnresolvedPayment` clears it). Native asset. `amount`:
+ * the request's or the one entered. `description`: the offer's.
+ */
+export type LightningBolt12Payment = {
+  request: string
+  status: 'routing' | 'unknown'
+  assetId: AssetId
+  amount: Msat | null
+  description: string | null
+  createdAt: number
+}
 
 /**
- * Which wallet entries `lightning.activity` merges with the Lightning items. `walletEntries`:
- * `lightning` (default) only the wallet's top-ups and withdrawals; `all` every wallet transaction,
- * so the page is the account's whole activity on the chain. `assetId`: the wallet entries of
- * this asset only (null or absent: every asset); the Lightning items are every asset's either way.
+ * A node on-chain transaction as light-app's Home lists it (`MainTab.kt:160-176`): one asset and
+ * its signed msat `amount` — the issued asset the asset wallet moved, else the Lightning wallet's
+ * net (its outputs less its inputs, fee included), else the asset wallet's native net.
+ * `fee-top-up`: native funds from the Lightning wallet to the asset wallet's fee balance
+ * (light-app's "Fee balance top-up"); `amount` is what reached it.
+ */
+export type LightningNodeActivity = {
+  transaction: LightningNodeTransaction
+  kind: 'move' | 'fee-top-up'
+  assetId: AssetId
+  amount: string
+}
+
+/**
+ * `at`: Unix ms. A node transaction's is the asset wallet's time, else estimated from its block
+ * depth when first read (as light-app does) and kept from then on; an unconfirmed one counts as
+ * pending.
+ */
+export type LightningActivityItem =
+  | { kind: 'payment'; at: number; detail: LightningPaymentDetail }
+  | { kind: 'bolt12-payment'; at: number; payment: LightningBolt12Payment }
+  /** Paid invoices only. */
+  | { kind: 'invoice'; at: number; invoice: LightningInvoice }
+  /**
+   * Node on-chain transactions of both wallets the account's wallet does not also hold; one that
+   * moved nothing in any asset is left out, as in light-app.
+   */
+  | { kind: 'node-transaction'; at: number; activity: LightningNodeActivity }
+
+/**
+ * `lightning.activity` merges every wallet transaction with the Lightning items. `assetId`: the
+ * wallet entries of this asset only (null or absent: every asset); the Lightning items are every
+ * asset's either way.
  */
 export type LightningActivityOptions = {
-  walletEntries?: 'all' | 'lightning'
   assetId?: AssetId | null
 }
 
@@ -407,6 +444,28 @@ export type LightningNodeTransaction = {
     fee: Msat
     outputs: { assetId: AssetId; amount: string; address: string }[]
   } | null
+}
+
+/** One amount of a node transaction: signed msat; `transfer`: moved between the node's own wallets. */
+export type NodeTransactionLine = { assetId: AssetId; amount: string; transfer: boolean }
+
+/** An input or output of the Lightning wallet the node tracks, with the output it is. */
+export type TrackedIo = { index: number; utxo: LightningUtxo }
+
+/**
+ * A node transaction and what it did, by light-app's rules (`TransactionsTab.kt:200-260`).
+ * `kind`: `move` (the lines are net amounts), `fee-top-up` (native funds from the Lightning wallet
+ * to the asset wallet's fee balance: light-app's "Fee balance top-up"), `regroup` (nothing net:
+ * the lines show what moved). `fee`: the Lightning wallet's when it funded the transaction, plus
+ * the asset wallet's. `inputs` / `outputs`: the Lightning wallet's own.
+ */
+export type LightningNodeHistoryEntry = {
+  transaction: LightningNodeTransaction
+  kind: 'move' | 'fee-top-up' | 'regroup'
+  lines: NodeTransactionLine[]
+  fee: Msat
+  inputs: TrackedIo[]
+  outputs: TrackedIo[]
 }
 
 /** A dry run of routing a payment. `source` null: this node. */
@@ -603,9 +662,8 @@ export type ProviderInvoice = {
   preimage: string | null
 } & ({ bolt11: string; bolt12: null } | { bolt11: null; bolt12: string })
 
-export type ProviderPayment = Omit<LightningPaymentDetail, 'assetId' | 'swap' | 'routing'> & {
+export type ProviderPayment = Omit<LightningPaymentDetail, 'assetId' | 'routing'> & {
   providerAssetId: string
-  swap: { fromProviderAssetId: string; spent: Msat | null } | null
 }
 
 export type ProviderCreateInvoiceInput = {
@@ -748,6 +806,10 @@ export interface LightningNode {
   }): Promise<{ txid: string; channelId: string }>
   closeChannel(channelId: string): Promise<CloseChannelResult>
   closedChannels(): Promise<ProviderClosedChannel[]>
+  /** The node's static channel backups, one hex entry per channel. */
+  staticBackup(): Promise<string[]>
+  /** The node's emergency-recover file, hex. */
+  emergencyRecoverData(): Promise<string>
   /** The node's gossip alias; null when unknown. */
   nodeAlias(nodeId: string): Promise<string | null>
   routes(input: RouteCheckInput): Promise<RouteCheck>

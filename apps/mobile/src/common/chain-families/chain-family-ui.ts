@@ -12,15 +12,22 @@ import type { ComponentType, ReactNode } from 'react'
 /** A wallet method as a dapp request or a connected dapp names it. */
 export type DappMethodCopy = { label: string; description: string }
 
-/** One way Receive shows a family's address: a tab when there is more than one. */
-export type ReceiveAddressView = {
+/**
+ * One way Receive shows a family's address: a tab when there is more than one. Known before the
+ * address is, so the page's placeholder has the tabs the page gets.
+ */
+export type ReceiveAddressView<F extends ChainFamily> = {
   value: string
   label: string
-  content: ReactNode
+  /** The view's panel for the account's address. */
+  render: (address: ReceiveAddress<F>) => ReactNode
 }
 
 /** A family's address views, the default first. */
-export type ReceiveAddressViews = readonly [ReceiveAddressView, ...ReceiveAddressView[]]
+export type ReceiveAddressViews<F extends ChainFamily> = readonly [
+  ReceiveAddressView<F>,
+  ...ReceiveAddressView<F>[],
+]
 
 /**
  * What the app shows of one chain family: every product screen renders a family through this,
@@ -31,7 +38,7 @@ export type ChainFamilyUi<F extends ChainFamily> = {
   /** The family's name: a brand, the same in every language. */
   name: string
   /** Receive: the address kinds of the family, the default first. */
-  receiveAddressViews: (address: ReceiveAddress<F>, t: TFunction) => ReceiveAddressViews
+  receiveAddressViews: (t: TFunction) => ReceiveAddressViews<F>
   /** What a transfer's recipient means for the sender (Liquid: an explicit address warns). */
   RecipientDetails: ComponentType<{ details: ChainFamilyModels[F]['recipientDetails'] }>
   /** A fee speed's line: how long it takes to confirm. */

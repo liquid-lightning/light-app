@@ -17,7 +17,7 @@ import {
 
 const RECORD: LightningNodeRecord = {
   accountGroupId: 'account-group:1',
-  backup: { at: 5, emergencyRecover: null, staticBackup: 'STATIC-BACKUP' },
+  backup: { at: 5, emergencyRecover: null, staticBackup: ['STATIC-BACKUP'] },
   chainId: 'bip122:regtest',
   custody: 'service',
   derivation: { index: 0, scheme: 'bip85', words: 24 },

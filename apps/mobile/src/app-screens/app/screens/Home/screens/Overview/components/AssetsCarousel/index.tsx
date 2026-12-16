@@ -9,9 +9,10 @@ import { AssetSlide } from './components/AssetSlide'
 import { ErrorSlide } from './components/ErrorSlide'
 import { PlaceholderSlide } from './components/PlaceholderSlide'
 
-// A slide's height: the token card, and once a slide shows where its money is, that breakdown.
+// A slide's height: the token card, and once a slide shows where its money is, that breakdown,
+// with room for an issued asset's price line whether or not the slide has one.
 const SLIDE_HEIGHT = 140
-const SLIDE_WITH_BREAKDOWN_HEIGHT = 236
+const SLIDE_WITH_BREAKDOWN_HEIGHT = 276
 // A horizontal swipe takes over only past this, so the page still scrolls vertically.
 const SWIPE_OFFSET_X = 10
 

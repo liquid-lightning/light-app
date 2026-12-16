@@ -51,7 +51,7 @@ export default function ImportPhrase() {
     <OnboardingPage
       title={t('Import wallet')}
       description={t(
-        'Enter or paste the 12-word recovery phrase. The phrase never leaves this device.',
+        'Enter or paste the 12- or 24-word recovery phrase. The phrase never leaves this device.',
       )}
       footer={
         <>

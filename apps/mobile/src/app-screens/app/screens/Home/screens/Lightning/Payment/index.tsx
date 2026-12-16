@@ -115,7 +115,6 @@ function PaymentView({ payment, refetch }: ViewProps) {
   const dates = useActivityDates()
 
   const asset = assets.find(payment.assetId)
-  const swapAsset = payment.swap ? assets.find(payment.swap.fromAssetId) : undefined
   const isPending = payment.status === 'pending'
   const description = payment.description?.trim()
   const invoice = payment.bolt11 ?? payment.bolt12
@@ -170,15 +169,6 @@ function PaymentView({ payment, refetch }: ViewProps) {
           label={t('Fee')}
           value={asset ? format(payment.fee, asset, { full: true }) : UNKNOWN_AMOUNT}
         />
-        {payment.swap && (
-          <>
-            <DetailRow label={t('Paid with')} value={swapAsset?.symbol ?? '—'} />
-            <DetailRow
-              label={t('Spent')}
-              value={swapAsset ? format(payment.swap.spent, swapAsset) : UNKNOWN_AMOUNT}
-            />
-          </>
-        )}
         <DetailRow label={t('Created')} value={dates.date(payment.createdAt)} />
         {payment.completedAt !== null && (
           <DetailRow label={t('Completed')} value={dates.date(payment.completedAt)} />

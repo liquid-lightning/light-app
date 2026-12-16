@@ -21,7 +21,12 @@ export type LightningNodeRecord = {
   providerNodeId: string
   /** The Lightning node id, once the node was seen running. */
   lnNodeId: string | null
-  backup: { staticBackup: string; emergencyRecover: string | null; at: number } | null
+  /**
+   * The node's channel backups as last read (T12), stored encrypted with the record: CLN's static
+   * channel backups (hex, one per channel) and its emergency-recover file (hex; null when the
+   * node did not give it). `at`: Unix ms.
+   */
+  backup: { staticBackup: string[]; emergencyRecover: string | null; at: number } | null
   enabledAt: number
 }
 
@@ -33,7 +38,11 @@ export type LightningNodesState = {
 const nodeRecordSchema = z.object({
   accountGroupId: accountGroupIdSchema,
   backup: z
-    .object({ at: z.number(), emergencyRecover: z.string().nullable(), staticBackup: z.string() })
+    .object({
+      at: z.number(),
+      emergencyRecover: z.string().nullable(),
+      staticBackup: z.array(z.string()),
+    })
     .nullable(),
   chainId: z.string(),
   custody: z.enum(['service', 'self']),

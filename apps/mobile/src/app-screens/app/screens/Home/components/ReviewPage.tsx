@@ -1,7 +1,7 @@
 import type { ChainRecord } from '@repo/wallet-core'
 import { type Href, router, Stack, useNavigation, usePreventRemove } from 'expo-router'
 import { Alert, Button } from 'heroui-native'
-import { type PropsWithChildren, type ReactNode, useRef } from 'react'
+import { type PropsWithChildren, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -36,12 +36,8 @@ type Props = PropsWithChildren<{
    * no Back, no edits (the children disable their inputs), no leaving but Done.
    */
   outcomeUnknown: boolean
-  /** The lock's description when the source's retry rule differs from "check Activity, then try again". */
-  unknownDescription?: string
   /** Why the last confirm failed; null when it did not. Replaced by the lock's copy once the outcome is unknown. */
   failure: string | null
-  /** An action shown under `failure` that gets past it (e.g. paying again after checking Activity). */
-  failureAction?: ReactNode
   /** Back to the move's form, with its draft. */
   onBack: () => void
 }>
@@ -64,9 +60,7 @@ export function ReviewPage({
   isConfirmDisabled = false,
   isPending,
   outcomeUnknown,
-  unknownDescription,
   failure,
-  failureAction,
   onBack,
   children,
 }: Props) {
@@ -148,21 +142,13 @@ export function ReviewPage({
               <Alert.Content>
                 <Alert.Title>{t('This may have been sent')}</Alert.Title>
                 <Alert.Description>
-                  {unknownDescription ??
-                    t('Check your activity to see whether it went through before you try again.')}
+                  {t('Check your activity to see whether it went through before you try again.')}
                 </Alert.Description>
               </Alert.Content>
             </Alert>
           )
         }
-        if (failure !== null) {
-          return (
-            <>
-              <MutationErrorAlert message={failure} />
-              {failureAction}
-            </>
-          )
-        }
+        if (failure !== null) return <MutationErrorAlert message={failure} />
 
         return null
       })()}

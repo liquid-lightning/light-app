@@ -42,7 +42,7 @@ export default function AddAccount() {
             <SkeletonGroup.Item className='h-6 w-14 rounded-full' />
           </View>
           <UiSkeleton.Field />
-          <UiSkeleton.Button />
+          <UiSkeleton.Button size='lg' />
         </UiSkeleton>
       </UiPage>
     )

@@ -12,6 +12,7 @@ import {
 } from '../testing/memoryPorts'
 import { rejectionOf } from '../testing/rejection'
 import { createSecureVault } from '../vault/createSecureVault'
+import type { MergedActivityPage } from './activityMerge'
 import type {
   LightningScope,
   PayableRequest,
@@ -581,6 +582,165 @@ describe('pay', () => {
     expect(changes(emitted)).toBe(before + 2)
   })
 
+  test('a payment keeps the description it was started with once the node lists it without one', async () => {
+    const { node, service } = await setupRunning()
+
+    await service.pay(SCOPE, {
+      fromAssetId: null,
+      idempotencyKey: 'a',
+      request: {
+        amount: '1000',
+        description: 'coffee',
+        expiresAt: null,
+        kind: 'bolt11',
+        payee: '02payee',
+        paymentHash: HASH,
+        request: `lnfake1${HASH}`,
+      },
+    })
+
+    expect(node().payments[0]?.description).toBeNull()
+    expect((await service.payment(SCOPE, HASH)).description).toBe('coffee')
+
+    const [item] = (await service.activity(SCOPE, null)).items
+
+    expect(
+      item?.source === 'lightning' && item.item.kind === 'payment' && item.item.detail.description,
+    ).toBe('coffee')
+  })
+
+  test('a BOLT12 payment is listed live with the offer’s description until the node lists it', async () => {
+    const { emitted, fake, service } = await setupRunning()
+    const settle = fake.deferred<PaymentResult>()
+    const started = fake.deferred<void>()
+    const lightningItems = async () =>
+      (await service.activity(SCOPE, null)).items.flatMap(entry =>
+        entry.source === 'lightning' ? [entry.item] : [],
+      )
+
+    fake.nextPay({ kind: 'hold', settle, started })
+
+    const before = changes(emitted)
+    const paying = service.pay(SCOPE, {
+      amount: '5000',
+      fromAssetId: null,
+      idempotencyKey: 'a',
+      request: bolt12('lno1shop', null),
+    })
+
+    await started.promise
+    expect(changes(emitted)).toBe(before + 1)
+    expect(await lightningItems()).toEqual([
+      {
+        at: expect.any(Number),
+        kind: 'bolt12-payment',
+        payment: {
+          amount: '5000',
+          assetId: FAKE_NATIVE_ASSET_ID,
+          createdAt: expect.any(Number),
+          description: 'fake offer',
+          request: 'lno1shop',
+          status: 'routing',
+        },
+      },
+    ])
+
+    // The node answers; its list now has the payment of the invoice it fetched, no description.
+    fake.nodeOf(MNEMONIC)!.payments.push({
+      amount: '5000',
+      bolt11: null,
+      bolt12: 'lni1fetched',
+      completedAt: 2_000,
+      createdAt: 2_000,
+      description: null,
+      destination: null,
+      fee: '1',
+      parts: 1,
+      paymentHash: 'cc'.repeat(32),
+      preimage: 'ff'.repeat(32),
+      providerAssetId: FAKE_PROVIDER_NATIVE,
+      sent: null,
+      status: 'complete',
+    })
+    settle.resolve({
+      fee: '1',
+      paymentHash: 'cc'.repeat(32),
+      preimage: 'ff'.repeat(32),
+      status: 'complete',
+    })
+    await paying
+
+    expect(await lightningItems()).toEqual([
+      expect.objectContaining({
+        detail: expect.objectContaining({
+          bolt12: 'lni1fetched',
+          description: 'fake offer',
+          paymentHash: 'cc'.repeat(32),
+        }),
+        kind: 'payment',
+      }),
+    ])
+  })
+
+  test('a BOLT12 payment of unknown outcome stays listed until the node lists its invoice paid', async () => {
+    const { fake, node, service } = await setupRunning()
+    const live = async () =>
+      (await service.activity(SCOPE, null)).items.flatMap(entry =>
+        entry.source === 'lightning' && entry.item.kind === 'bolt12-payment'
+          ? [entry.item.payment.status]
+          : [],
+      )
+
+    fake.nextPay({ error: new LightningError('transport', 'Connection reset.'), kind: 'reject' })
+    await rejectionOf(
+      service.pay(SCOPE, {
+        fromAssetId: null,
+        idempotencyKey: 'a',
+        request: bolt12('lni1shop-7000', '7000'),
+      }),
+    )
+    expect(await live()).toEqual(['unknown'])
+
+    // The node lists the BOLT12 invoice it paid as is: its row stands for the payment.
+    node().payments.push({
+      amount: '7000',
+      bolt11: null,
+      bolt12: 'lni1shop-7000',
+      completedAt: 2_000,
+      createdAt: 2_000,
+      description: null,
+      destination: null,
+      fee: '1',
+      parts: 1,
+      paymentHash: 'dd'.repeat(32),
+      preimage: 'ff'.repeat(32),
+      providerAssetId: FAKE_PROVIDER_NATIVE,
+      sent: null,
+      status: 'complete',
+    })
+    expect(await live()).toEqual([])
+    expect((await service.payment(SCOPE, 'dd'.repeat(32))).description).toBe('fake offer')
+  })
+
+  test('a BOLT12 payment refused by the node is no longer listed live', async () => {
+    const { fake, service } = await setupRunning()
+
+    fake.nextPay({ error: new LightningError('invalid-request', 'Expired.'), kind: 'reject' })
+    await rejectionOf(
+      service.pay(SCOPE, {
+        fromAssetId: null,
+        idempotencyKey: 'a',
+        request: bolt12('lno1shop', '7000'),
+      }),
+    )
+
+    expect(
+      (await service.activity(SCOPE, null)).items.some(
+        entry => entry.source === 'lightning' && entry.item.kind === 'bolt12-payment',
+      ),
+    ).toBe(false)
+  })
+
   test('a payment is routing while this phone’s pay call runs, then pending until the node says', async () => {
     const { fake, service } = await setupRunning()
     const settle = fake.deferred<PaymentResult>()
@@ -750,15 +910,8 @@ describe('pay', () => {
         await Promise.all(
           [HASH, '02'.repeat(32), '03'.repeat(32)].map(hash => service.payment(SCOPE, hash)),
         )
-      ).map(({ assetId, swap }) => ({ assetId, swap })),
-    ).toEqual([
-      { assetId: FAKE_ISSUED_ASSET_ID, swap: null },
-      { assetId: FAKE_ISSUED_ASSET_ID, swap: null },
-      {
-        assetId: FAKE_ISSUED_ASSET_ID,
-        swap: { fromAssetId: FAKE_NATIVE_ASSET_ID, spent: '1000' },
-      },
-    ])
+      ).map(({ assetId }) => assetId),
+    ).toEqual([FAKE_ISSUED_ASSET_ID, FAKE_ISSUED_ASSET_ID, FAKE_ISSUED_ASSET_ID])
     expect(node().payments).toHaveLength(3)
   })
 
@@ -773,10 +926,6 @@ describe('pay', () => {
       }),
     ).toMatchObject({ status: 'complete' })
     expect(fake.calls).toContain('pay:asset')
-    expect((await service.payment(SCOPE, HASH)).swap).toEqual({
-      fromAssetId: FAKE_ISSUED_ASSET_ID,
-      spent: '1000',
-    })
 
     const rejections = await Promise.all([
       rejectionOf(
@@ -973,7 +1122,6 @@ describe('pay', () => {
       providerAssetId: FAKE_PROVIDER_NATIVE,
       sent: null,
       status: 'complete',
-      swap: null,
     })
     expect((await service.pay(SCOPE, { ...invoice, idempotencyKey: 'd' })).status).toBe('complete')
 
@@ -1407,6 +1555,26 @@ describe('withdraw', () => {
 })
 
 describe('channels', () => {
+  test('the node record keeps the channel backups once the node runs and after a channel closes', async () => {
+    const { fake, node, records, service } = await setupRunning()
+
+    expect((await records.current(SCOPE))?.backup).toEqual({
+      at: expect.any(Number),
+      emergencyRecover: 'emergency-0',
+      staticBackup: [],
+    })
+
+    node().channels = [channel({ id: 'c1' })]
+    fake.failNext('emergencyRecoverData', new LightningError('provider', 'Not supported.'))
+
+    expect(await service.advanced.closeChannel(SCOPE, 'c1')).toMatchObject({ closeType: 'mutual' })
+    expect((await records.current(SCOPE))?.backup).toEqual({
+      at: expect.any(Number),
+      emergencyRecover: null,
+      staticBackup: ['scb-c1'],
+    })
+  })
+
   test('opens a native channel with the swap service, connecting first', async () => {
     const { emitted, fake, node, service } = await setupRunning()
 
@@ -1613,12 +1781,73 @@ describe('advanced', () => {
 
     const history = await service.advanced.nodeHistory(SCOPE)
 
-    expect(history.map(transaction => transaction.txid)).toEqual(['t3', 't2', 't1'])
-    expect(history[2]).toMatchObject({
+    expect(history.map(entry => entry.transaction.txid)).toEqual(['t3', 't2', 't1'])
+    expect(history[2]?.transaction).toMatchObject({
       assets: { amounts: [{ amount: '-1000', assetId: FAKE_NATIVE_ASSET_ID }] },
       lightning: { outputs: [{ amount: SATS(1) }] },
       time: 5_000,
     })
+  })
+
+  test('a move from the Lightning wallet to the asset wallet reads as a fee top-up', async () => {
+    const { node, service } = await setupRunning()
+
+    node().utxos = [
+      {
+        address: null,
+        amount: SATS(10),
+        blockHeight: 80,
+        confirmations: null,
+        providerAssetId: FAKE_PROVIDER_NATIVE,
+        reserved: false,
+        status: 'spent',
+        txid: 'funding',
+        vout: 0,
+        wallet: 'lightning',
+      },
+      {
+        address: null,
+        amount: SATS(6),
+        blockHeight: 90,
+        confirmations: null,
+        providerAssetId: FAKE_PROVIDER_NATIVE,
+        reserved: false,
+        status: 'confirmed',
+        txid: 'top-up',
+        vout: 1,
+        wallet: 'lightning',
+      },
+    ]
+    node().transactions = [
+      {
+        blockHeight: 90,
+        inputs: [{ index: 0, txid: 'funding' }],
+        outputs: [
+          { amount: SATS(3), index: 0, isFee: false },
+          { amount: SATS(6), index: 1, isFee: false },
+          { amount: SATS(1), index: 2, isFee: true },
+        ],
+        txid: 'top-up',
+      },
+    ]
+    node().assetTransactions = [
+      {
+        amounts: [{ amount: SATS(3), providerAssetId: FAKE_PROVIDER_NATIVE }],
+        blockHeight: 90,
+        fee: '0',
+        outputs: [],
+        time: null,
+        txid: 'top-up',
+      },
+    ]
+
+    expect(await service.advanced.nodeHistory(SCOPE)).toEqual([
+      expect.objectContaining({
+        fee: SATS(1),
+        kind: 'fee-top-up',
+        lines: [{ amount: SATS(3), assetId: FAKE_NATIVE_ASSET_ID, transfer: true }],
+      }),
+    ])
   })
 
   test('the fee balance shows its asset-channel minimum; a top-up moves node funds to the asset wallet once per key', async () => {
@@ -1727,26 +1956,222 @@ describe('faucet', () => {
 })
 
 describe('activity', () => {
-  test('merges the wallet’s top-ups and withdrawals, not its other transactions', async () => {
-    const { fake, service } = await setupRunning()
-    const { txid } = await service.topUp(SCOPE, {
+  test('carries the node’s on-chain transactions as light-app’s Home, dated by depth', async () => {
+    const { clock, node, service } = await setupRunning()
+
+    node().utxos = [
+      {
+        address: null,
+        amount: SATS(2),
+        blockHeight: 90,
+        confirmations: null,
+        providerAssetId: FAKE_PROVIDER_NATIVE,
+        reserved: false,
+        status: 'confirmed',
+        txid: 'received',
+        vout: 0,
+        wallet: 'lightning',
+      },
+    ]
+    node().transactions = [
+      {
+        blockHeight: 90,
+        inputs: [],
+        outputs: [{ amount: SATS(2), index: 0, isFee: false }],
+        txid: 'received',
+      },
+      // Spends the received output: the fee is part of what left, as on light-app's Home.
+      {
+        blockHeight: 92,
+        inputs: [{ index: 0, txid: 'received' }],
+        outputs: [{ amount: SATS(1), index: 0, isFee: true }],
+        txid: 'spent',
+      },
+      { blockHeight: 95, inputs: [], outputs: [], txid: 'nothing' },
+    ]
+
+    const items = (await service.activity(SCOPE, null)).items.flatMap(entry =>
+      entry.source === 'lightning' && entry.item.kind === 'node-transaction' ? [entry.item] : [],
+    )
+    const activity = (txid: string, amount: string) =>
+      expect.objectContaining({
+        amount,
+        assetId: FAKE_NATIVE_ASSET_ID,
+        kind: 'move',
+        transaction: expect.objectContaining({ txid }),
+      })
+
+    // The fake node's tip is block 100: eight and ten one-minute blocks ago.
+    expect(items).toEqual([
+      {
+        activity: activity('spent', `-${SATS(2)}`),
+        at: clock.now() - 8 * 60_000,
+        kind: 'node-transaction',
+      },
+      {
+        activity: activity('received', SATS(2)),
+        at: clock.now() - 10 * 60_000,
+        kind: 'node-transaction',
+      },
+    ])
+  })
+
+  test('node transactions keep their time across pages while blocks and time pass', async () => {
+    const { clock, fake, node, service } = await setupRunning()
+    const start = clock.now()
+    const at = (minutesAgo: number) => (start - minutesAgo * 60_000) / 1000
+
+    fake.walletPage.size = 1
+    fake.walletActivity.push(
+      { changes: [], fee: '1', timestamp: at(3), txid: 'w1' },
+      { changes: [], fee: '1', timestamp: at(7), txid: 'w2' },
+      { changes: [], fee: '1', timestamp: at(12), txid: 'w3' },
+    )
+    node().transactions = [95, 90].map(blockHeight => ({
+      blockHeight,
+      inputs: [],
+      outputs: [],
+      txid: `n${blockHeight}`,
+    }))
+    node().assetTransactions = [95, 90].map(blockHeight => ({
+      amounts: [{ amount: SATS(1), providerAssetId: FAKE_PROVIDER_NATIVE }],
+      blockHeight,
+      fee: '0',
+      outputs: [],
+      time: null,
+      txid: `n${blockHeight}`,
+    }))
+
+    const ids = (page: MergedActivityPage) =>
+      page.items.map(item =>
+        item.source === 'wallet'
+          ? item.entry.txid
+          : item.item.kind === 'node-transaction'
+            ? item.item.activity.transaction.txid
+            : item.item.kind,
+      )
+    const first = await service.activity(SCOPE, null)
+
+    clock.advance(6 * 60_000)
+    node().blockHeight += 2
+
+    const second = await service.activity(SCOPE, first.nextCursor)
+
+    // Ten blocks in no time: a fresh estimate would date n95 before the mark it set.
+    node().blockHeight += 10
+
+    const third = await service.activity(SCOPE, second.nextCursor)
+
+    expect([...ids(first), ...ids(second), ...ids(third)]).toEqual(['w1', 'n95', 'w2', 'n90', 'w3'])
+  })
+
+  test('a wallet send to the node shows once, on the wallet’s entry, across a page boundary', async () => {
+    const { clock, fake, node, service } = await setupRunning()
+    const at = (minutesAgo: number) => (clock.now() - minutesAgo * 60_000) / 1000
+
+    fake.walletPage.size = 1
+    fake.walletActivity.push(
+      { changes: [], fee: '1', timestamp: at(3), txid: 'other' },
+      { changes: [], fee: '1', timestamp: at(20), txid: 'sent' },
+    )
+    node().utxos = [
+      {
+        address: null,
+        amount: SATS(3),
+        blockHeight: 99,
+        confirmations: null,
+        providerAssetId: FAKE_PROVIDER_NATIVE,
+        reserved: false,
+        status: 'confirmed',
+        txid: 'sent',
+        vout: 0,
+        wallet: 'lightning',
+      },
+    ]
+    // One block deep: the node dates it a minute ago, well before the wallet's page reaches it.
+    node().transactions = [
+      {
+        blockHeight: 99,
+        inputs: [],
+        outputs: [{ amount: SATS(3), index: 0, isFee: false }],
+        txid: 'sent',
+      },
+    ]
+
+    const first = await service.activity(SCOPE, null)
+    const second = await service.activity(SCOPE, first.nextCursor)
+
+    expect(first.items).toEqual([expect.objectContaining({ node: null, source: 'wallet' })])
+    expect(second.items).toEqual([
+      {
+        entry: expect.objectContaining({ txid: 'sent' }),
+        node: expect.objectContaining({ amount: SATS(3), kind: 'move' }),
+        source: 'wallet',
+      },
+    ])
+  })
+
+  test('a top-up and a withdrawal show once, as the wallet’s entry with the node’s side', async () => {
+    const { fake, node, service } = await setupRunning()
+    const { txid: topUp } = await service.topUp(SCOPE, {
       amount: SATS(1),
-      idempotencyKey: 't',
       assetId: FAKE_NATIVE_ASSET_ID,
+      idempotencyKey: 't',
+    })
+    const { txid: withdrawal } = await service.withdraw(SCOPE, {
+      amount: SATS(4),
+      assetId: FAKE_NATIVE_ASSET_ID,
+      idempotencyKey: 'w',
+    })
+    const utxo = (txid: string, amount: string, status: 'confirmed' | 'spent') => ({
+      address: null,
+      amount,
+      blockHeight: 90,
+      confirmations: null,
+      providerAssetId: FAKE_PROVIDER_NATIVE,
+      reserved: false,
+      status,
+      txid,
+      vout: 0,
+      wallet: 'lightning' as const,
     })
 
+    node().utxos = [utxo(topUp, SATS(5), 'spent')]
+    node().transactions = [
+      {
+        blockHeight: 90,
+        inputs: [],
+        outputs: [{ amount: SATS(5), index: 0, isFee: false }],
+        txid: topUp,
+      },
+      {
+        blockHeight: 99,
+        inputs: [{ index: 0, txid: topUp }],
+        outputs: [
+          { amount: SATS(4), index: 0, isFee: false },
+          { amount: SATS(1), index: 1, isFee: true },
+        ],
+        txid: withdrawal,
+      },
+    ]
+    // The wallet dates them far from the node's estimate: they still pair up.
     fake.walletActivity.push(
-      { changes: [], fee: '1', timestamp: 3, txid },
-      { changes: [], fee: '1', timestamp: 2, txid: 'unrelated' },
+      { changes: [], fee: '1', timestamp: 5, txid: withdrawal },
+      { changes: [], fee: '1', timestamp: 4, txid: topUp },
     )
-    await service.pay(SCOPE, { fromAssetId: null, idempotencyKey: 'p', request: bolt11(HASH) })
 
     const page = await service.activity(SCOPE, null)
 
     expect(
-      page.items.map(entry => (entry.source === 'wallet' ? entry.entry.txid : entry.source)),
-    ).toEqual([txid, 'lightning'])
-    expect(page.nextCursor).toBeNull()
+      page.items.map(item =>
+        item.source === 'wallet'
+          ? [item.entry.txid, item.node?.amount]
+          : [item.source, item.item.kind],
+      ),
+    ).toEqual([
+      [withdrawal, `-${SATS(5)}`],
+      [topUp, SATS(5)],
+    ])
   })
 
   test('with every wallet entry, of all assets or one asset, the Lightning items stay', async () => {
@@ -1761,7 +2186,7 @@ describe('activity', () => {
     await service.pay(SCOPE, { fromAssetId: null, idempotencyKey: 'p', request: bolt11(HASH) })
 
     const txids = async (assetId?: string) =>
-      (await service.activity(SCOPE, null, { assetId, walletEntries: 'all' })).items.map(entry =>
+      (await service.activity(SCOPE, null, { assetId })).items.map(entry =>
         entry.source === 'wallet' ? entry.entry.txid : entry.source,
       )
 

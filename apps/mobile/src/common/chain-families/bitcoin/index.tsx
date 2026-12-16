@@ -13,11 +13,11 @@ const name = 'Bitcoin'
 export const bitcoinUi: ChainFamilyUi<'bitcoin'> = {
   name,
   // The account's one receive address (BIP84, native SegWit).
-  receiveAddressViews: (address, t) => [
+  receiveAddressViews: t => [
     {
       value: 'address',
       label: t('On-chain'),
-      content: (
+      render: address => (
         <AddressPanel
           label={t('{{family}} address', { family: name })}
           infoLabel={t('What this address is for')}

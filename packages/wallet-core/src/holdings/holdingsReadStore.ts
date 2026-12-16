@@ -88,6 +88,7 @@ const lightningReadSchema: z.ZodType<PersistedLightningRead> = z.object({
         }),
         custody: z.enum(['service', 'self']),
         hasChannel: z.boolean(),
+        price: z.object({ ratePpm: z.string(), worth: msat }).nullable(),
         source: z.literal('lightning'),
       }),
     }),

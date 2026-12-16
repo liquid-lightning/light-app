@@ -60,6 +60,7 @@ function AssetActivity({ scopedChain, assetId }: { scopedChain: ScopedChain; ass
         scopedChain={scopedChain}
         assetId={assetId}
         emptyDescription={t('Transactions with this asset show here.')}
+        onRefresh={held.refetch}
         leadingPending={shownHeld.map(transaction => ({
           key: `held-${transaction.txid}`,
           element: (

@@ -15,11 +15,11 @@ import { liquidNetworkKindLabels } from './network-kind-labels'
 export const liquidUi: ChainFamilyUi<'liquid'> = {
   name: 'Liquid',
   // Confidential (the default) and explicit.
-  receiveAddressViews: (address, t) => [
+  receiveAddressViews: t => [
     {
       value: 'confidential',
       label: t('Confidential'),
-      content: (
+      render: address => (
         <AddressPanel
           label={t('Confidential address')}
           infoLabel={t('What confidential address is for')}
@@ -33,7 +33,7 @@ export const liquidUi: ChainFamilyUi<'liquid'> = {
     {
       value: 'explicit',
       label: t('Explicit'),
-      content: (
+      render: address => (
         <AddressPanel
           label={t('Explicit address')}
           infoLabel={t('What explicit address is for')}

@@ -3,8 +3,10 @@ import { wordlist } from '@scure/bip39/wordlists/english.js'
 
 import type { CryptoPort } from '../../ports'
 
+/** A created phrase: 12 words. */
 export const MNEMONIC_STRENGTH_BITS = 128
-export const MNEMONIC_WORD_COUNT = 12
+/** What import and restore take, as light-app's restore (`OnboardingFlow.kt:282`). */
+export const MNEMONIC_WORD_COUNTS = [12, 24] as const
 
 /** A new 12-word English BIP-39 phrase from `CryptoPort.getRandomValues` entropy. */
 function generateMnemonicPhrase(crypto: Pick<CryptoPort, 'getRandomValues'>): string {
@@ -24,9 +26,12 @@ function splitMnemonicWords(mnemonic: string): string[] {
   return normalized.length === 0 ? [] : normalized.split(' ')
 }
 
+/** A 12- or 24-word English BIP-39 phrase with a valid checksum. */
 function isValidMnemonic(mnemonic: string): boolean {
+  const count = splitMnemonicWords(mnemonic).length
+
   return (
-    splitMnemonicWords(mnemonic).length === MNEMONIC_WORD_COUNT &&
+    MNEMONIC_WORD_COUNTS.some(allowed => allowed === count) &&
     validateMnemonic(normalizeMnemonic(mnemonic), wordlist)
   )
 }
@@ -36,4 +41,6 @@ export const keyManagerSecretMaterial = {
   isValidMnemonic,
   normalizeMnemonic,
   splitMnemonicWords,
+  /** The word counts `isValidMnemonic` takes. */
+  wordCounts: MNEMONIC_WORD_COUNTS,
 }

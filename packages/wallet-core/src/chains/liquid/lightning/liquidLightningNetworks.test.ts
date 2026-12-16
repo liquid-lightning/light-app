@@ -9,11 +9,13 @@ const [mainnet, testnet] = createBuiltInLiquidChains()
 describe('the Lightning network of a Liquid chain', () => {
   test('a built-in network runs on its own network', () => {
     expect(liquidLightningNetwork(mainnet!)).toEqual({
+      blockIntervalSecs: 60,
       expectedNetwork: 'liquid',
       invoicePrefix: 'lnex',
       isTestNetwork: false,
     })
     expect(liquidLightningNetwork(testnet!)).toEqual({
+      blockIntervalSecs: 60,
       expectedNetwork: 'liquid-testnet',
       invoicePrefix: 'lntex',
       isTestNetwork: true,
@@ -29,6 +31,7 @@ describe('the Lightning network of a Liquid chain', () => {
     })
 
     expect(liquidLightningNetwork(chain)).toEqual({
+      blockIntervalSecs: 60,
       expectedNetwork: 'liquid-regtest',
       invoicePrefix: 'lnert',
       isTestNetwork: true,

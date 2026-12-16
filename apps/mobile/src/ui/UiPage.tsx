@@ -4,18 +4,17 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
 import { cn, useAppPaddings } from '@/theme/utils'
 
-type Props = PropsWithChildren<
+type ScrollingProps = PropsWithChildren<
   Omit<ScrollViewProps, 'children'> & {
+    isCentered?: false
     /** Keeps the focused field and the footer above the keyboard; for pages with fields. */
     isKeyboardAware?: boolean
-    /** The page's actions, right after the content. */
+    /** The page's actions, right after the content; none when null or false. */
     footer?: ReactNode
     /** Places the footer, such as pinning it to the bottom of a growing page. */
     footerClassName?: string
     /** Lays out the content, such as its gap; `gap-6` unless set. */
     className?: string
-    /** Centres the content in the page, for a page that is one state: empty, failed. */
-    isCentered?: boolean
     /**
      * Pull to refresh reads the page's data again; only a pull spins, not
      * background reads. A page that tracks its own refresh passes `refreshControl`.
@@ -24,26 +23,58 @@ type Props = PropsWithChildren<
   }
 >
 
+type CenteredProps = PropsWithChildren<{
+  /** Centres the content in the page, for a page that is one state: empty, failed. */
+  isCentered: true
+  /** Lays out the content, such as its gap; `gap-6` unless set. */
+  className?: string
+}>
+
+type Props = ScrollingProps | CenteredProps
+
 /**
- * A scrolling page inset by the app's paddings: the content, then the footer.
- * The system insets the content by the header, the safe area and the tab bar,
- * outside the content: content stretched to the screen's height would overflow
- * it by those insets, so the footer follows the content rather than the
- * screen's bottom.
+ * A page inset by the app's paddings: a scrolling one, the content then the
+ * footer, or one state centred in the screen (`isCentered`).
  */
-export function UiPage({
+export function UiPage(props: Props) {
+  if (props.isCentered) return <CenteredPage {...props} />
+
+  return <ScrollingPage {...props} />
+}
+
+/**
+ * The system insets a scrolling page by the header, the safe area and the tab
+ * bar, outside the content: content stretched to the screen's height would
+ * overflow it by those insets and scroll. So a centred state does not scroll,
+ * and a scrolling page's footer follows the content rather than the screen's
+ * bottom.
+ */
+function CenteredPage({ className, children }: CenteredProps) {
+  const appPaddings = useAppPaddings()
+
+  return (
+    <View
+      className={cn('bg-background flex-1 justify-center gap-6', className)}
+      style={{ paddingLeft: appPaddings.left, paddingRight: appPaddings.right }}
+    >
+      {children}
+    </View>
+  )
+}
+
+function ScrollingPage({
   isKeyboardAware = false,
   footer,
   footerClassName,
   className,
-  isCentered = false,
   onRefresh,
   contentContainerStyle,
   children,
   ...rest
-}: Props) {
+}: ScrollingProps) {
   const appPaddings = useAppPaddings()
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const hasFooter = footer !== undefined && footer !== null && footer !== false
 
   const refresh = () => {
     if (!onRefresh) return
@@ -59,7 +90,6 @@ export function UiPage({
     style: { flex: 1 },
     contentContainerStyle: [
       {
-        flexGrow: isCentered ? 1 : undefined,
         paddingTop: 16,
         paddingBottom: 16,
         paddingLeft: appPaddings.left,
@@ -73,9 +103,9 @@ export function UiPage({
   }
 
   const content = (
-    <View className={cn('gap-6', isCentered && 'grow justify-center', className)}>
+    <View className={cn('gap-6', className)}>
       {children}
-      {footer !== undefined && <View className={cn('gap-3', footerClassName)}>{footer}</View>}
+      {hasFooter && <View className={cn('gap-3', footerClassName)}>{footer}</View>}
     </View>
   )
 

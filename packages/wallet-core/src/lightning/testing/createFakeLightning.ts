@@ -53,6 +53,8 @@ type FakeNodeState = {
   phase: ProviderPhase
   lnNodeId: string
   network: string
+  /** The node's chain tip (`info`). */
+  blockHeight: number
   funds: NodeFunds
   channels: ProviderChannel[]
   invoices: ProviderInvoice[]
@@ -187,6 +189,8 @@ export function createFakeLightning({
   const walletSends = new Map<string, FakeWalletSend>()
   const walletLabels = new Map<string, { origin: string; action: string }>()
   const walletActivity: ActivityEntry[] = []
+  /** How many wallet entries a page of its activity holds. */
+  const walletPage = { size: Number.POSITIVE_INFINITY }
   let nextNode = 1
   let nextTxid = 1
   let nextAddress = 1
@@ -230,6 +234,7 @@ export function createFakeLightning({
       funds: { feeBalance: '0', outputs: [] },
       aliases: {},
       assetTransactions: [],
+      blockHeight: 100,
       closedChannels: [],
       emergencyReserve: null,
       faucets: {},
@@ -393,7 +398,7 @@ export function createFakeLightning({
           activeChannels: node.channels.filter(channel => channel.state === 'normal').length,
           addresses: [],
           alias: null,
-          blockHeight: 100,
+          blockHeight: node.blockHeight,
           color: '000000',
           connectString: node.lnNodeId,
           feesCollected: '0',
@@ -526,7 +531,6 @@ export function createFakeLightning({
           payable.bolt11 === null
             ? String(node.payments.length + 1).padStart(64, 'c')
             : (hashOf(payable.bolt11) ?? payable.bolt11)
-        const from = input.kind === 'asset' ? input.fromProviderAssetId : null
 
         if (behaviour.kind === 'reject') throw behaviour.error
         if (behaviour.kind === 'hold') {
@@ -552,10 +556,6 @@ export function createFakeLightning({
           providerAssetId: payable.providerAssetId,
           sent: null,
           status: complete ? 'complete' : 'failed',
-          swap:
-            from !== null && from !== payable.providerAssetId
-              ? { fromProviderAssetId: from, spent: payable.amount }
-              : null,
         })
 
         // ember: xpay answers only a success; a routing failure is a gRPC `Unknown`.
@@ -661,6 +661,16 @@ export function createFakeLightning({
       },
       async closedChannels() {
         return running('closedChannels').closedChannels
+      },
+      async staticBackup() {
+        const node = running('staticBackup')
+
+        return node.channels.map(channel => `scb-${channel.id}`)
+      },
+      async emergencyRecoverData() {
+        const node = running('emergencyRecoverData')
+
+        return `emergency-${node.channels.length}`
       },
       async nodeAlias(nodeId) {
         return running('nodeAlias').aliases[nodeId] ?? null
@@ -786,18 +796,21 @@ export function createFakeLightning({
       call('wallet:label')
       walletLabels.set(txid, { action, origin: LIGHTNING_LABEL_ORIGIN })
     },
-    async activityPage(_scope, _cursor, assetId) {
-      return {
-        items: walletActivity
-          .filter(
-            entry => assetId === null || entry.changes.some(change => change.assetId === assetId),
-          )
-          .map(entry => {
-            const label = walletLabels.get(entry.txid)
+    knownTxids: async () => new Set(walletActivity.map(entry => entry.txid)),
+    async activityPage(_scope, cursor, assetId) {
+      const offset = cursor === null ? 0 : Number(cursor)
+      const matching = walletActivity.filter(
+        entry => assetId === null || entry.changes.some(change => change.assetId === assetId),
+      )
+      const end = offset + walletPage.size
 
-            return label ? { ...entry, label } : entry
-          }),
-        nextCursor: null,
+      return {
+        items: matching.slice(offset, end).map(entry => {
+          const label = walletLabels.get(entry.txid)
+
+          return label ? { ...entry, label } : entry
+        }),
+        nextCursor: end < matching.length ? String(end) : null,
       }
     },
   }
@@ -825,7 +838,12 @@ export function createFakeLightning({
           toWallet: providerAssetId =>
             providerAssetId === FAKE_PROVIDER_NATIVE ? FAKE_NATIVE_ASSET_ID : providerAssetId,
         }),
-        network: () => ({ expectedNetwork: network, invoicePrefix, isTestNetwork }),
+        network: () => ({
+          blockIntervalSecs: 60,
+          expectedNetwork: network,
+          invoicePrefix,
+          isTestNetwork,
+        }),
         sendInput: {
           readAddress: async (_scope, text) =>
             text.startsWith('addr') ? { address: text, status: 'valid' } : { status: 'invalid' },
@@ -847,6 +865,8 @@ export function createFakeLightning({
     walletLabels: (txid: string) => walletLabels.get(txid),
     /** Wallet transactions its activity lists, newest first; labels apply. */
     walletActivity,
+    /** Pages of the wallet's activity hold `size` entries (default: one page). */
+    walletPage,
     /** Holds the next call named `name` at its start; `open` lets it run on. */
     hold(name: string): { open: () => void } {
       const gate = deferred<void>()

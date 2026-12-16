@@ -39,6 +39,11 @@ ember-client = { path = "../vendor/ember-client" }
 # Same version as ember-client's.
 tonic = { version = "0.14", default-features = false }
 x509-parser = { version = "0.18" }
+# Read the description tag of a BOLT11 when `listpays` stores none (xpay does
+# not persist it), as light-app does. bech32 splits the invoice whatever its
+# network prefix: lightning-invoice's own parser knows Bitcoin's prefixes only.
+bech32 = { version = "0.11" }
+lightning-invoice = { version = "0.33" }
 zeroize = { version = "1.8" }
 # The Bitcoin wallet engine. Signing stays out of it (caller-owned keys, the
 # direction of bdk_wallet 4), so none of its key features are enabled.

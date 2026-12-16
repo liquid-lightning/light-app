@@ -10,8 +10,7 @@ import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-
 import { useAppPaddings } from '@/theme/utils'
 
 import { HoldingsPlaceholder } from './components/HoldingsPlaceholder'
-import { LightningResult } from './components/LightningResult'
-import { LightningReview, type PaidRequest } from './components/LightningReview'
+import { LightningReview } from './components/LightningReview'
 import { type InspectedTransfer, type SendDraft, SendForm } from './components/SendForm'
 import { type SentTransfer, SendResult } from './components/SendResult'
 import { type ReviewedTransfer, SendReview } from './components/SendReview'
@@ -21,7 +20,6 @@ type Step =
   | { name: 'review'; reviewed: ReviewedTransfer }
   | { name: 'result'; sent: SentTransfer }
   | { name: 'lightning-review'; request: PayableRequest; lightningChain: ScopedChain }
-  | { name: 'lightning-result'; paid: PaidRequest; lightningChain: ScopedChain }
 
 /**
  * Sends a holding of the account, on any family's selected network: the form,
@@ -108,15 +106,8 @@ function SendFlow({ assets, requestedAssetId }: FlowProps) {
         request={step.request}
         lightningChain={step.lightningChain}
         onBack={() => setStep({ name: 'form' })}
-        onPaid={paid =>
-          setStep({ name: 'lightning-result', paid, lightningChain: step.lightningChain })
-        }
       />
     )
-  }
-
-  if (step.name === 'lightning-result') {
-    return <LightningResult paid={step.paid} lightningChain={step.lightningChain} />
   }
 
   return (

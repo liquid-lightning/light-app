@@ -66,7 +66,7 @@ function LightningSkeleton() {
   return (
     <UiSkeleton label={t('Loading')}>
       <SkeletonGroup.Item className='h-64 w-full rounded-3xl' />
-      <UiSkeleton.Button />
+      <UiSkeleton.Button size='lg' />
     </UiSkeleton>
   )
 }

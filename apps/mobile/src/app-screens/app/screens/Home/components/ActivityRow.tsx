@@ -20,9 +20,10 @@ type Props = {
 } & (
   | { /** Opens the row's details in place, such as a sheet. */ onPress: () => void; href?: never }
   | { /** The row's page. */ href: Href; onPress?: never }
+  | { /** Nothing to open, such as a payment still routing. */ onPress?: never; href?: never }
 )
 
-/** One transaction in an activity list; pressing it opens its details or its page. */
+/** One transaction in an activity list; pressing it opens its details or its page, when it has one. */
 export function ActivityRow({
   icon,
   title,
@@ -33,8 +34,8 @@ export function ActivityRow({
   onPress,
   href,
 }: Props) {
-  const row = (
-    <UiListGroupPressableItem onPress={onPress}>
+  const parts = (
+    <>
       <ListGroup.ItemPrefix>
         <UiLucideIcon as={icon} size={20} className='text-muted' />
       </ListGroup.ItemPrefix>
@@ -59,8 +60,12 @@ export function ActivityRow({
           )}
         </ListGroup.ItemSuffix>
       )}
-    </UiListGroupPressableItem>
+    </>
   )
+
+  if (href === undefined && onPress === undefined) return <ListGroup.Item>{parts}</ListGroup.Item>
+
+  const row = <UiListGroupPressableItem onPress={onPress}>{parts}</UiListGroupPressableItem>
 
   if (href === undefined) return row
 

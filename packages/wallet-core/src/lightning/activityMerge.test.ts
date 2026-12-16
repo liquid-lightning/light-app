@@ -33,7 +33,6 @@ const payment = (
     routing: false,
     sent: null,
     status,
-    swap: null,
   },
   kind: 'payment',
 })
@@ -47,16 +46,21 @@ const PAGES: Record<string, ActivityPage> = {
   second: { items: [wallet('w60', 60), wallet('w40', 40)], nextCursor: null },
 }
 
-const all = () => true
-
 const ids = (items: MergedActivityItem[]) =>
-  items.map(item =>
-    item.source === 'wallet'
-      ? item.entry.txid
-      : item.item.kind === 'payment'
-        ? item.item.detail.paymentHash
-        : 'invoice',
-  )
+  items.map(item => {
+    if (item.source === 'wallet') return item.entry.txid
+
+    switch (item.item.kind) {
+      case 'payment':
+        return item.item.detail.paymentHash
+      case 'bolt12-payment':
+        return item.item.payment.request
+      case 'invoice':
+        return 'invoice'
+      case 'node-transaction':
+        return item.item.activity.transaction.txid
+    }
+  })
 
 test('pending first, then by time; a Lightning item waits until the wallet pages reach its time', async () => {
   const lightning = [
@@ -71,7 +75,7 @@ test('pending first, then by time; a Lightning item waits until the wallet pages
     cursor: null,
     lightning,
     loadWalletPage,
-    showsWalletEntry: all,
+    walletTxids: new Set(),
   })
 
   expect(ids(first.items)).toEqual(['w-pending', 'l-pending', 'w100', 'l90', 'w80'])
@@ -81,7 +85,7 @@ test('pending first, then by time; a Lightning item waits until the wallet pages
     cursor: first.nextCursor,
     lightning,
     loadWalletPage,
-    showsWalletEntry: all,
+    walletTxids: new Set(),
   })
 
   // The wallet has no next page: every remaining Lightning item follows.
@@ -101,7 +105,7 @@ test('a Lightning list read anew between pages neither skips nor repeats older i
     cursor: null,
     lightning: before,
     loadWalletPage,
-    showsWalletEntry: all,
+    walletTxids: new Set(),
   })
 
   expect(ids(first.items)).toEqual(['w-pending', 'l-pending', 'w100', 'l90', 'l85', 'w80'])
@@ -119,32 +123,87 @@ test('a Lightning list read anew between pages neither skips nor repeats older i
     cursor: first.nextCursor,
     lightning: after,
     loadWalletPage,
-    showsWalletEntry: all,
+    walletTxids: new Set(),
   })
 
   expect(ids(second.items)).toEqual(['w60', 'l50', 'w40'])
 })
 
-test('wallet entries not shown still bound the page in time', async () => {
-  const lightning = [payment('l90', 90_000), payment('l10', 10_000)]
+test('a node transaction of a wallet move shows only on the wallet’s entry, on whichever page', async () => {
+  const move = {
+    activity: {
+      amount: '1000',
+      assetId: 'aa',
+      kind: 'move',
+      transaction: { assets: null, blockHeight: 5, lightning: null, time: null, txid: 'w60' },
+    },
+    at: 95_000,
+    kind: 'node-transaction',
+  } satisfies LightningActivityItem
   const loadWalletPage = async (cursor: string | null) => PAGES[cursor ?? 'first']!
-  const showsWalletEntry = (entry: ActivityEntry) => entry.txid === 'w40'
-
   const first = await mergeActivityPage({
     cursor: null,
-    lightning,
+    lightning: [move],
     loadWalletPage,
-    showsWalletEntry,
+    walletTxids: new Set(['w60']),
   })
   const second = await mergeActivityPage({
     cursor: first.nextCursor,
-    lightning,
+    lightning: [move],
     loadWalletPage,
-    showsWalletEntry,
+    walletTxids: new Set(['w60']),
   })
 
-  expect(ids(first.items)).toEqual(['l90'])
-  expect(ids(second.items)).toEqual(['w40', 'l10'])
+  expect(ids(first.items)).toEqual(['w-pending', 'w100', 'w80'])
+  expect(ids(second.items)).toEqual(['w60', 'w40'])
+  expect(second.items[0]).toMatchObject({ node: move.activity, source: 'wallet' })
+})
+
+test('a BOLT12 payment not listed yet and an unconfirmed node transaction count as pending', async () => {
+  const transaction = (txid: string, blockHeight: number | null, at: number) =>
+    ({
+      activity: {
+        amount: '1000',
+        assetId: 'aa',
+        kind: 'move',
+        transaction: { assets: null, blockHeight, lightning: null, time: null, txid },
+      },
+      at,
+      kind: 'node-transaction',
+    }) satisfies LightningActivityItem
+  const lightning: LightningActivityItem[] = [
+    payment('l90', 90_000),
+    transaction('t-confirmed', 5, 95_000),
+    transaction('t-unconfirmed', null, 1),
+    {
+      at: 2,
+      kind: 'bolt12-payment',
+      payment: {
+        amount: '1000',
+        assetId: 'aa',
+        createdAt: 2,
+        description: 'coffee',
+        request: 'lno1offer',
+        status: 'routing',
+      },
+    },
+  ]
+  const first = await mergeActivityPage({
+    cursor: null,
+    lightning,
+    loadWalletPage: async (cursor: string | null) => PAGES[cursor ?? 'first']!,
+    walletTxids: new Set(),
+  })
+
+  expect(ids(first.items)).toEqual([
+    'w-pending',
+    'lno1offer',
+    't-unconfirmed',
+    'w100',
+    't-confirmed',
+    'l90',
+    'w80',
+  ])
 })
 
 test('a wallet page of pending items only lets no confirmed Lightning item through yet', async () => {
@@ -159,13 +218,13 @@ test('a wallet page of pending items only lets no confirmed Lightning item throu
     cursor: null,
     lightning,
     loadWalletPage,
-    showsWalletEntry: all,
+    walletTxids: new Set(),
   })
   const second = await mergeActivityPage({
     cursor: first.nextCursor,
     lightning,
     loadWalletPage,
-    showsWalletEntry: all,
+    walletTxids: new Set(),
   })
 
   expect(ids(first.items)).toEqual(['w-pending'])

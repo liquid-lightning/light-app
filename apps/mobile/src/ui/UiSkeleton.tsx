@@ -27,7 +27,7 @@ function SkeletonRoot({ label, className, children }: LoadingProps) {
 }
 
 type RowProps = {
-  /** A leading icon or avatar (`ListGroup.ItemPrefix`). */
+  /** A leading icon (20 px) or avatar (`UiAvatarInitial size='sm'`), as `ListGroup.ItemPrefix` holds it. */
   prefix?: 'icon' | 'avatar'
   /** A second line under the title (`ListGroup.ItemDescription`). */
   hasDescription?: boolean
@@ -64,7 +64,7 @@ function SkeletonRow({ prefix, hasDescription = false, suffixLines = 1 }: RowPro
   return (
     <View className='flex-row items-center gap-3 p-4'>
       {prefix === 'icon' && <SkeletonGroup.Item className='size-5 rounded-md' />}
-      {prefix === 'avatar' && <SkeletonGroup.Item className='size-8 rounded-full' />}
+      {prefix === 'avatar' && <SkeletonGroup.Item className='size-10 rounded-full' />}
       <View className='flex-1'>
         <SkeletonLine className='w-1/2' />
         {hasDescription && <SkeletonLine className='w-1/3' isSmall />}
@@ -110,19 +110,29 @@ function SkeletonParagraph({ lines }: { lines: number }) {
   )
 }
 
-/** A form field still reading: its label over its input. Inside `UiSkeleton`. */
+/** A form field still reading: its label over its input, spaced as `TextField`. Inside `UiSkeleton`. */
 function SkeletonField() {
   return (
-    <View className='gap-2'>
-      <SkeletonLine className='w-24' isSmall />
+    <View className='gap-1.5'>
+      <SkeletonLine className='w-24' />
       <SkeletonGroup.Item className='h-12 rounded-2xl' />
     </View>
   )
 }
 
-/** A full-width button still reading. Inside `UiSkeleton`. */
-function SkeletonButton({ className }: { className?: string }) {
-  return <SkeletonGroup.Item className={cn('h-12 rounded-full', className)} />
+type ButtonProps = {
+  /** The `Button` size it stands in for; `md` unless set. */
+  size?: 'md' | 'lg'
+  className?: string
+}
+
+/** A full-width button still reading, as tall as the button. Inside `UiSkeleton`. */
+function SkeletonButton({ size = 'md', className }: ButtonProps) {
+  return (
+    <SkeletonGroup.Item
+      className={cn('rounded-full', size === 'md' && 'h-12', size === 'lg' && 'h-14', className)}
+    />
+  )
 }
 
 export const UiSkeleton = Object.assign(SkeletonRoot, {

@@ -1,7 +1,7 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
 import type { ChainId } from '../chains/ChainRecord'
 import type { ChainFamily } from '../chains/families'
-import type { LightningBalances, LightningCustody } from '../lightning/contract'
+import type { LightningBalances, LightningCustody, Msat } from '../lightning/contract'
 import type { AssetId, PortfolioAsset } from '../wallet/types'
 
 /**
@@ -39,6 +39,13 @@ export type HoldingPosition =
       custody: LightningCustody
       /** The node has a live channel in the asset. */
       hasChannel: boolean
+      /**
+       * An issued asset priced in the native asset by the provider (`LightningAsset.price`), as
+       * light-app's asset card: `ratePpm` msat of the native asset per 1,000,000 msat of the
+       * asset; `worth` what the position is worth in native msat (≈, rounded down). Null
+       * otherwise.
+       */
+      price: { ratePpm: string; worth: Msat } | null
     }
 
 /** One asset of the account on one chain, wherever its money is. */

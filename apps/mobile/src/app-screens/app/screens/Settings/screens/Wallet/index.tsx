@@ -46,7 +46,7 @@ export default function WalletPage() {
         <UiSkeleton label={t('Loading the accounts')} className='gap-4'>
           <UiSkeleton.Paragraph lines={2} />
           <View className='gap-3 pt-4'>
-            <UiSkeleton.Button />
+            <UiSkeleton.Button size='lg' />
             <View className='gap-6'>
               <UiListGroupSectionSkeleton rows={1} prefix='icon' />
               <UiListGroupSectionSkeleton rows={1} prefix='icon' />

@@ -35,7 +35,7 @@ export type AccountsService = {
   rename: (input: RenameAccountInput) => Promise<AccountsState>
   /** Adds the next account group of the given wallet and selects it. */
   createAccount: (input: CreateAccountInput) => Promise<AccountsState>
-  /** Adds a wallet for a valid 12-word phrase (stored normalized) and selects it. */
+  /** Adds a wallet for a valid 12- or 24-word phrase (stored normalized) and selects it. */
   importAccount: (input: ImportAccountInput) => Promise<AccountsState>
   removeAccount: (input: RemoveAccountInput) => Promise<AccountsState>
   /** Removes the wallet, its account groups and its secret. */
@@ -135,7 +135,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
     async importAccount({ mnemonic, name }: ImportAccountInput): Promise<AccountsState> {
       if (!keyManagerSecretMaterial.isValidMnemonic(mnemonic)) {
-        throw new Error('Enter a valid 12-word recovery phrase.')
+        throw new Error('Enter a valid 12- or 24-word recovery phrase.')
       }
 
       const seedMaterial = keyManagerSecretMaterial.normalizeMnemonic(mnemonic)

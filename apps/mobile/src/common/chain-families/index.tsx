@@ -4,7 +4,6 @@ import type {
   ChainRecord,
   FamilyDetails,
   PortfolioAsset,
-  ReceiveAddress,
 } from '@repo/wallet-core'
 import type { TFunction } from 'i18next'
 
@@ -55,9 +54,12 @@ export function networkKindLabel(chain: ChainRecord, t: TFunction) {
   return familyUi(chain.family).networkKindLabel(chain, t)
 }
 
-/** Receive: the address kinds of the address's family, the default first. */
-export function receiveAddressViews(address: ReceiveAddress, t: TFunction): ReceiveAddressViews {
-  return familyUi(address.family).receiveAddressViews(address, t)
+/** Receive: the address kinds of `family`, the default first; known before its address is. */
+export function receiveAddressViews(
+  family: ChainFamily,
+  t: TFunction,
+): ReceiveAddressViews<ChainFamily> {
+  return familyUi(family).receiveAddressViews(t)
 }
 
 /** What a recipient means for the sender, as its family tells it. */

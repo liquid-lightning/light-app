@@ -1,10 +1,11 @@
-import { type LightningNodeTransaction } from '@repo/wallet-core'
+import type { LightningNodeHistoryEntry, TrackedIo } from '@repo/wallet-core'
 import { BottomSheet, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useSignedMsat } from '@/app-screens/app/screens/Home/hooks/use-signed-msat'
 import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { explorerTxUrl } from '@/common/chain-families'
 import { CopyCard } from '@/common/CopyCard'
@@ -13,24 +14,21 @@ import { ExplorerButton } from '@/common/ExplorerButton'
 import { shortId } from '@/helpers/formatters'
 import { UiText } from '@/ui/UiText'
 
-import { useSignedMsat } from '../hooks/use-signed-msat'
-import type { NodeTransactionSummary, TrackedIo } from '../node-transaction-summary'
-
 type Props = {
-  transaction: LightningNodeTransaction
-  summary: NodeTransactionSummary
+  entry: LightningNodeHistoryEntry
   nativeAssetId: string
   /** The node's block height; null while unknown. */
   tip: number | null
 }
 
 /** A node transaction's details (light-app's expanded transaction card). */
-export function NodeTransactionSheetContent({ transaction, summary, nativeAssetId, tip }: Props) {
+export function NodeTransactionSheetContent({ entry, nativeAssetId, tip }: Props) {
   const { t } = useTranslation()
   const { chain, scope } = useLightningRouteChain()
   const { assetOf } = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const signed = useSignedMsat()
+  const { transaction } = entry
   const nativeAsset = assetOf(nativeAssetId)
   const explorerUrl = explorerTxUrl(chain, transaction.txid)
   const assetWalletOutputs = transaction.assets?.outputs ?? []
@@ -60,7 +58,7 @@ export function NodeTransactionSheetContent({ transaction, summary, nativeAssetI
       </BottomSheet.Header>
       <BottomSheet.Body className='gap-4'>
         <View className='items-center gap-1'>
-          {summary.lines.map(line => (
+          {entry.lines.map(line => (
             <UiText key={line.assetId} variant='headline-small' numberOfLines={1}>
               {signed(line, assetOf(line.assetId))}
             </UiText>
@@ -69,11 +67,8 @@ export function NodeTransactionSheetContent({ transaction, summary, nativeAssetI
 
         <ListGroup>
           <DetailRow label={t('Confirmations')} value={confirmations} />
-          {summary.fee > 0n && (
-            <DetailRow
-              label={t('Fee')}
-              value={format(summary.fee.toString(), nativeAsset, { full: true })}
-            />
+          {BigInt(entry.fee) > 0n && (
+            <DetailRow label={t('Fee')} value={format(entry.fee, nativeAsset, { full: true })} />
           )}
         </ListGroup>
 
@@ -88,7 +83,7 @@ export function NodeTransactionSheetContent({ transaction, summary, nativeAssetI
                   key={`${output.address}:${output.assetId}:${index}`}
                   label={output.address || '—'}
                   value={signed(
-                    { msat: BigInt(output.amount), transfer: false },
+                    { amount: output.amount, transfer: false },
                     assetOf(output.assetId),
                   )}
                 />
@@ -100,23 +95,23 @@ export function NodeTransactionSheetContent({ transaction, summary, nativeAssetI
         <UiText variant='body-small' className='text-muted'>
           {t('Only inputs and outputs tracked by your node are shown below.')}
         </UiText>
-        {summary.inputs.length > 0 && (
+        {entry.inputs.length > 0 && (
           <View className='gap-2'>
             <UiText variant='overline2' className='text-muted'>
               {t('Inputs')}
             </UiText>
-            <ListGroup>{ioRows(summary.inputs)}</ListGroup>
+            <ListGroup>{ioRows(entry.inputs)}</ListGroup>
           </View>
         )}
-        {summary.outputs.length > 0 && (
+        {entry.outputs.length > 0 && (
           <View className='gap-2'>
             <UiText variant='overline2' className='text-muted'>
               {t('Outputs')}
             </UiText>
-            <ListGroup>{ioRows(summary.outputs)}</ListGroup>
+            <ListGroup>{ioRows(entry.outputs)}</ListGroup>
           </View>
         )}
-        {!summary.inputs.length && !summary.outputs.length && (
+        {!entry.inputs.length && !entry.outputs.length && (
           <UiText variant='body-small' className='text-muted'>
             {t('No tracked inputs or outputs in this transaction.')}
           </UiText>

@@ -13,6 +13,11 @@ const DIGIT_ROWS: string[][] = [
   ['7', '8', '9'],
 ]
 
+// Every key takes a third of its row. A flex item never shrinks below its own
+// padding, so a key keeping the button's inline padding would outgrow the
+// unpadded slot left of zero and push the last row off the columns.
+const KEY_CLASS_NAME = 'h-[75] flex-1 rounded-xl px-0'
+
 type Props = ViewProps & {
   value: string
   onValueChange: (value: string) => void
@@ -47,7 +52,7 @@ export default function UiNumPad({
           variant='ghost'
           accessibilityLabel={deleteLabel}
           onPress={() => onValueChange(value.slice(0, -1))}
-          className='h-[75] flex-1 rounded-xl'
+          className={KEY_CLASS_NAME}
         >
           <UiLucideIcon as={Trash2Icon} size={20} className='text-foreground' />
         </Button>
@@ -58,7 +63,7 @@ export default function UiNumPad({
 
 function DigitKey({ digit, onPress }: { digit: string; onPress: () => void }) {
   return (
-    <Button variant='ghost' onPress={onPress} className='h-[75] flex-1 rounded-xl'>
+    <Button variant='ghost' onPress={onPress} className={KEY_CLASS_NAME}>
       <UiText variant='title-large'>{digit}</UiText>
     </Button>
   )

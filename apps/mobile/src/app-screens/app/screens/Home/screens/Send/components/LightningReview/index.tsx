@@ -3,10 +3,8 @@ import {
   isLightningError,
   isLightningOutcomeUnknown,
   type AssetId,
-  type Msat,
   type PayableRequest,
   type PayInput,
-  type PaymentResult,
   type PayOptions,
 } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -25,20 +23,15 @@ import {
   SkeletonGroup,
   TextField,
 } from 'heroui-native'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
-import {
-  clearUnresolvedPayment,
-  lightningMutations,
-  lightningQueries,
-} from '@/api/modules/lightning'
+import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
 import type { ScopedChain } from '@/api/modules/wallet'
-import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
@@ -49,6 +42,7 @@ import {
 } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+import { emitter } from '@/core'
 import UiAccordionSection from '@/ui/UiAccordion/section'
 import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
@@ -56,25 +50,15 @@ import { UiText } from '@/ui/UiText'
 import { PaySummary, type PayWith, QUOTED_TIER } from './components/PaySummary'
 import { RequestPreview } from './components/RequestPreview'
 
-/** A payment the node answered: what it paid, and how it ended. */
-export type PaidRequest = {
-  result: PaymentResult
-  /** What the request asked for, in `asset`; null when the node did not say. */
-  amount: Msat | null
-  asset: LightningDisplayAsset
-}
-
 type Props = {
   request: PayableRequest
   /** The network the request is paid on, with the account: its family's Lightning read it. */
   lightningChain: ScopedChain
   onBack: () => void
-  /** A BOLT12 payment's answer; a request with a payment hash opens its tracker instead. */
-  onPaid: (paid: PaidRequest) => void
 }
 
 /** A Lightning request from the Send field: its decoded preview, how to pay it, and Pay. */
-export function LightningReview({ request, lightningChain, onBack, onPaid }: Props) {
+export function LightningReview({ request, lightningChain, onBack }: Props) {
   const { t } = useTranslation()
   const assets = useLightningAssets(lightningChain.scope)
   const { native } = assets
@@ -90,7 +74,6 @@ export function LightningReview({ request, lightningChain, onBack, onPaid }: Pro
         issued={assets.issued}
         find={assets.find}
         onBack={onBack}
-        onPaid={onPaid}
       />
     )
   }
@@ -180,7 +163,6 @@ function PayForm({
   issued,
   find,
   onBack,
-  onPaid,
 }: FormProps) {
   const { t } = useTranslation()
   const { chain, scope } = lightningChain
@@ -299,10 +281,7 @@ function PayForm({
       ...(isNativePayment && Object.keys(options).length > 0 && { options }),
     }
   })()
-  // Paying again after a blocked BOLT12 payment is a new move: the earlier key keeps rejecting.
-  const [payAttempt, setPayAttempt] = useState(0)
-  const idempotencyKey = useIdempotencyKey({ ...payInput, payAttempt })
-  const [isPayAgainOpen, setIsPayAgainOpen] = useState(false)
+  const idempotencyKey = useIdempotencyKey(payInput)
 
   // An asset invoice is priced whatever the choice (Automatic shows the swap
   // fallback); a native request only when an issued asset pays it.
@@ -320,60 +299,39 @@ function PayForm({
     (quote.data?.fromAssetId === payWith.asset.assetId &&
       quote.data.tiers.some(tier => tier.name === QUOTED_TIER))
 
-  const isPending = isSubmitting || pay.isPending
-  // Only a BOLT12 payment can end here unknown (a request with a payment hash
-  // answers `pending`): the review locks, since a new one would pay twice.
-  const outcomeUnknown = isLightningOutcomeUnknown(pay.error)
-  const isLocked = isPending || outcomeUnknown
+  const isLocked = isSubmitting || pay.isPending
 
-  // The core refuses a new payment of a BOLT12 request while an earlier one's outcome is unknown;
-  // an offer's never resolves on its own, so the user may pay again once they checked Activity.
-  const isBlockedByEarlierPayment =
-    request.kind === 'bolt12' && isLightningError(pay.error, 'invalid-state')
+  // The review is gone by the time the call answers, so a refusal shows as a
+  // toast. An unknown outcome is no refusal: the payment's row follows it.
+  const reportRefusal = (error: unknown) => {
+    if (isLightningOutcomeUnknown(error)) return
 
-  const payAgain = () => {
-    if (request.kind !== 'bolt12') return
+    // The core refuses a new payment of a BOLT12 request while an earlier one's outcome is
+    // unknown; the earlier one's Activity row can clear it.
+    const message =
+      request.kind === 'bolt12' && isLightningError(error, 'invalid-state')
+        ? t(
+            'An earlier payment of this request may have gone through. Check Activity: you can pay again only after you confirm.',
+          )
+        : errorMessage.ofError(error, t("Couldn't send the payment. Try again."))
 
-    clearUnresolvedPayment(scope, request.request)
-    pay.reset()
-    setPayAttempt(attempt => attempt + 1)
-    setIsPayAgainOpen(false)
+    void emitter.emit('error', { message })
   }
 
-  const failure = (() => {
-    if (!pay.error) return null
-    if (isBlockedByEarlierPayment) {
-      return t(
-        'An earlier payment of this request may have gone through. Check Activity: you can pay again only after you confirm.',
-      )
-    }
-
-    return errorMessage.ofError(pay.error, t("Couldn't send the payment. Try again."))
-  })()
-
   const confirm = (exit: (href: Href) => void) =>
-    void handleSubmit(async () => {
-      const input = { ...payInput, idempotencyKey }
-
+    void handleSubmit(() => {
       // light-app pays in the background and tracks the payment: a request with a
-      // payment hash opens its tracker at once, while the module follows the call.
-      if (request.kind !== 'bolt12') {
-        pay.mutate(input)
-        exit({
-          pathname: '/lightning/[chainId]/payment/[paymentHash]',
-          params: { chainId: chain.id, paymentHash: request.paymentHash },
-        })
-
-        return
-      }
-
-      try {
-        const result = await pay.mutateAsync(input)
-
-        onPaid({ result, amount: payInput.amount ?? request.amount, asset: requestAsset })
-      } catch {
-        // The mutation's error state shows the failure.
-      }
+      // payment hash opens its tracker at once, a BOLT12 one the asset's activity,
+      // where its live row follows the call.
+      void pay.mutateAsync({ ...payInput, idempotencyKey }).catch(reportRefusal)
+      exit(
+        request.kind === 'bolt12'
+          ? { pathname: '/activity', params: { assetId: native.assetId } }
+          : {
+              pathname: '/lightning/[chainId]/payment/[paymentHash]',
+              params: { chainId: chain.id, paymentHash: request.paymentHash },
+            },
+      )
     })()
 
   return (
@@ -388,33 +346,10 @@ function PayForm({
       pendingLabel={t('Paying…')}
       onConfirm={confirm}
       isConfirmDisabled={!isValid || !canPay}
-      isPending={isPending}
-      outcomeUnknown={outcomeUnknown}
-      unknownDescription={t(
-        'It may have gone through. Check Activity before you pay this request again.',
-      )}
-      failure={failure}
-      failureAction={
-        isBlockedByEarlierPayment && (
-          <>
-            <Button variant='secondary' onPress={() => setIsPayAgainOpen(true)}>
-              {t('Pay again anyway')}
-            </Button>
-            {/* The earlier payment of a BOLT12 request may have gone through. */}
-            <DangerConfirmDialog
-              isOpen={isPayAgainOpen}
-              onOpenChange={setIsPayAgainOpen}
-              title={t('Pay again?')}
-              description={t(
-                'The earlier payment of this request may have gone through, and paying again may pay it twice. Check Activity first.',
-              )}
-              cancelLabel={t('Back')}
-              confirmLabel={t('Pay again')}
-              onConfirm={payAgain}
-            />
-          </>
-        )
-      }
+      isPending={isLocked}
+      // The review leaves as the payment starts: its outcome and refusals show elsewhere.
+      outcomeUnknown={false}
+      failure={null}
       onBack={onBack}
     >
       <RequestPreview request={request} requestAsset={requestAsset} />

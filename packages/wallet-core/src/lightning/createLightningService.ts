@@ -11,6 +11,7 @@ import type {
   TransferReview,
 } from '../wallet/types'
 import { mergeActivityPage, type MergedActivityPage, sortLightningActivity } from './activityMerge'
+import { createBolt12Payments } from './bolt12Payments'
 import type {
   LightningAddressCheck,
   LightningAssetIds,
@@ -24,7 +25,6 @@ import {
   type FaucetClaimResult,
   type FeeBalanceTopUpInput,
   type InspectWithdrawInput,
-  LIGHTNING_LABEL_ORIGIN,
   type LightningActivityItem,
   type LightningActivityOptions,
   type LightningAsset,
@@ -35,6 +35,7 @@ import {
   type LightningFeeBalance,
   type LightningInvoice,
   type LightningNode,
+  type LightningNodeHistoryEntry,
   type LightningNodeInfo,
   type LightningNodeTransaction,
   type LightningPaymentDetail,
@@ -70,12 +71,12 @@ import {
 import { isLightningError, LightningError } from './errors'
 import { createKeyedMoves } from './keyedMoves'
 import { readMsat } from './msat'
+import { historyEntryOf, nodeActivityOf, readNodeHistory } from './nodeHistory'
 import type { LightningNodeRecord, LightningNodeRecords } from './nodeRecords'
 import { createNodeSessions } from './nodeSessions'
 import { readPaymentInput } from './paymentInput'
 import { createPendingPayments, type PendingPayment } from './pendingPayments'
 import { assetReadiness, combinedReadiness } from './readiness'
-import { createUnresolvedRequests } from './unresolvedRequests'
 
 /** `WalletCore.lightning`. Every operation needs an unlocked wallet. */
 export type LightningService = {
@@ -108,16 +109,18 @@ export type LightningService = {
   /**
    * Pays `request` with `fromAssetId` (null = Automatic). A key repeats its first payment. An
    * unknown outcome is `pending` (never `failed`); `payment` and `activity` resolve it from the
-   * node. A BOLT12 request has no payment hash before it is paid: an unknown outcome rejects
+   * node. A BOLT12 request has no payment hash before it is paid: `activity` lists it as a
+   * `bolt12-payment` from the start until the node lists it, and an unknown outcome rejects
    * instead (`isLightningOutcomeUnknown`), the key keeps rejecting so it never pays twice, and a
    * new key for the same request rejects with `invalid-state` until the node lists a final
-   * payment of the request or `clearUnresolvedPayment` clears it. Emits `lightningChanged` once
-   * the payment resolves (complete, failed or pending).
+   * payment of the request or `clearUnresolvedPayment` clears it. Emits `lightningChanged` when
+   * the call starts and once the payment resolves (complete, failed or pending).
    */
   pay: (scope: LightningScope, input: PayInput) => Promise<PaymentResult>
   /**
    * Lets a new key pay the BOLT12 `request` again after a payment of it whose outcome is unknown
-   * (the user checked the node's activity). The old key keeps rejecting.
+   * (the user checked the node's activity), and drops that payment's `bolt12-payment` row. The
+   * old key keeps rejecting.
    */
   clearUnresolvedPayment: (scope: LightningScope, request: string) => void
   payment: (scope: LightningScope, paymentHash: string) => Promise<LightningPaymentDetail>
@@ -153,9 +156,9 @@ export type LightningService = {
     input: OpenChannelInput,
   ) => Promise<{ txid: string; channelId: string }>
   /**
-   * Lightning activity (payments, pending first, and paid invoices) merged with the wallet's
-   * top-ups and withdrawals (or every wallet transaction, per `options`), a page at a time;
-   * `cursor` is the previous page's `nextCursor`, read with the same `options`.
+   * Lightning activity (payments and BOLT12 payments not listed yet, pending first; paid
+   * invoices; the node's on-chain transactions) merged with every wallet transaction, a page at a
+   * time; `cursor` is the previous page's `nextCursor`, read with the same `options`.
    */
   activity: (
     scope: LightningScope,
@@ -175,8 +178,11 @@ export type LightningService = {
     /** Sends node funds to any address, with the rules of `withdraw`. Emits `lightningChanged`. */
     nodeSend: (scope: LightningScope, input: NodeSendInput) => Promise<OnChainMoveResult>
     utxos: (scope: LightningScope) => Promise<LightningUtxo[]>
-    /** The node's on-chain transactions, both wallets merged by txid, unconfirmed then newest first. */
-    nodeHistory: (scope: LightningScope) => Promise<LightningNodeTransaction[]>
+    /**
+     * The node's on-chain transactions, both wallets merged by txid, unconfirmed then newest
+     * first, each with what it did.
+     */
+    nodeHistory: (scope: LightningScope) => Promise<LightningNodeHistoryEntry[]>
     routeCheck: (scope: LightningScope, input: RouteCheckInput) => Promise<RouteCheck>
     feeBalance: (scope: LightningScope) => Promise<LightningFeeBalance>
     /**
@@ -238,6 +244,7 @@ type ChainLightning = {
     sendMayHaveBroadcast: (error: unknown) => boolean
     receiveAddress: () => Promise<string>
     label: (txid: string, action: LightningWalletAction) => Promise<void>
+    knownTxids: () => Promise<ReadonlySet<string>>
     activityPage: (cursor: string | null, assetId: AssetId | null) => Promise<ActivityPage>
   }
 }
@@ -270,6 +277,7 @@ function chainLightningOf<F extends ChainFamily>(
       activityPage: (cursor, assetId) => wallet.activityPage(scope, cursor, assetId),
       inspectSend: input => wallet.inspectSend(scope, input),
       label: (txid, action) => wallet.label(chain, txid, action),
+      knownTxids: () => wallet.knownTxids(scope),
       receiveAddress: () => wallet.receiveAddress(scope),
       send: input => wallet.send(scope, input),
       sendMayHaveBroadcast: wallet.sendMayHaveBroadcast,
@@ -303,7 +311,7 @@ export function createLightningService({
   const log = logger.child({ module: 'lightning' })
   const sessions = createNodeSessions()
   const pending = createPendingPayments()
-  const unresolved = createUnresolvedRequests()
+  const bolt12 = createBolt12Payments()
   const moves = createKeyedMoves()
   const serial = createKeyedSerialQueue()
 
@@ -387,6 +395,30 @@ export function createLightningService({
       await context.wallet.label(txid, action)
     } catch (error) {
       log.warn('Labelling a Lightning wallet transaction failed', { action, error, txid })
+    }
+  }
+
+  /**
+   * Keeps the node's channel backups in its record (T12): after the node first runs (enable,
+   * recover, re-create) and after a channel opens or closes. Best effort: what called it stands
+   * without them and the previous backup stays; without the emergency-recover file the static
+   * backups are kept alone.
+   */
+  const storeBackup = async (scope: LightningScope, node: LightningNode): Promise<void> => {
+    try {
+      const staticBackup = await node.staticBackup()
+      const emergencyRecover = await node.emergencyRecoverData().catch((error: unknown) => {
+        log.warn('Reading the node emergency-recover data failed', { error })
+
+        return null
+      })
+
+      await records.update(scope, current => ({
+        ...current,
+        backup: { at: clock.now(), emergencyRecover, staticBackup },
+      }))
+    } catch (error) {
+      log.warn('Keeping the node channel backup failed', { error })
     }
   }
 
@@ -547,6 +579,8 @@ export function createLightningService({
         await records.update(scope, current => ({ ...current, lnNodeId: info.id }))
       }
 
+      if (record.backup === null) await storeBackup(scope, node)
+
       const [funds, channels] = await Promise.all([node.funds(), node.channels()])
       const ids = context.assetIds()
       const assets = perAsset(funds, channels).map(row => ({
@@ -618,16 +652,40 @@ export function createLightningService({
     }
   }
 
+  /**
+   * The node's payment, with the description it was started with on this phone when the node
+   * stores none (xpay does not; a BOLT12's is the offer's).
+   */
   const paymentOf = (
     scope: LightningScope,
     ids: LightningAssetIds,
-    { providerAssetId, swap, ...payment }: ProviderPayment,
+    { providerAssetId, ...payment }: ProviderPayment,
   ): LightningPaymentDetail => ({
     ...payment,
     assetId: ids.toWallet(providerAssetId),
-    routing: payment.status === 'pending' && pending.routing(scope, payment.paymentHash),
-    swap: swap && { fromAssetId: ids.toWallet(swap.fromProviderAssetId), spent: swap.spent },
+    description:
+      payment.description ??
+      pending.descriptionOf(scope, payment.paymentHash) ??
+      bolt12.descriptionOf(scope, payment),
+    routing:
+      payment.status === 'pending' &&
+      (pending.routing(scope, payment.paymentHash) ||
+        (payment.bolt12 !== null && bolt12.isRouting(scope, payment.bolt12))),
   })
+
+  /** The node's on-chain history. */
+  const loadNodeHistory = async (node: LightningNode, ids: LightningAssetIds) => {
+    const [transactions, assetTransactions, utxos] = await Promise.all([
+      node.transactions(),
+      node.assetTransactions(),
+      node.utxos(),
+    ])
+
+    return readNodeHistory(ids, { assetTransactions, transactions, utxos })
+  }
+
+  /** Per scope and txid: the time first estimated for a node transaction the asset wallet does not date. */
+  const estimatedAt = new Map<string, number>()
 
   /** A fresh node address receiving `assetId`. */
   const nodeAddressFor = (
@@ -687,11 +745,19 @@ export function createLightningService({
     }
   }
 
-  /** Payments (pending first) and paid invoices, newest first. */
+  /**
+   * Payments and BOLT12 payments not listed yet (pending first), paid invoices, and the node's
+   * on-chain transactions, newest first.
+   */
   const lightningActivity = (scope: LightningScope): Promise<LightningActivityItem[]> =>
     withNode(scope, async (node, context) => {
       const ids = context.assetIds()
-      const [payments, invoices] = await Promise.all([node.payments(), node.invoices()])
+      const [payments, invoices, history, info] = await Promise.all([
+        node.payments(),
+        node.invoices(),
+        loadNodeHistory(node, ids),
+        node.info(),
+      ])
 
       reconcile(
         scope,
@@ -700,6 +766,26 @@ export function createLightningService({
       )
 
       const reported = new Set(payments.map(payment => payment.paymentHash))
+      const reportedBolt12 = new Set(payments.flatMap(payment => payment.bolt12 ?? []))
+      const now = clock.now()
+      const blockMs = context.network.blockIntervalSecs * 1000
+      // As light-app dates a transaction the asset wallet does not: back from now by its depth.
+      // Kept from the first read, so pages and polls see one time.
+      const atOf = ({ blockHeight, time, txid }: LightningNodeTransaction): number => {
+        if (time !== null) return time
+
+        const key = `${scope.accountGroupId}::${scope.chainId}::${txid}`
+        const known = estimatedAt.get(key)
+
+        if (known !== undefined) return known
+
+        const at =
+          blockHeight === null ? now : now - Math.max(0, info.blockHeight - blockHeight) * blockMs
+
+        estimatedAt.set(key, at)
+
+        return at
+      }
       const items: LightningActivityItem[] = [
         ...payments.map(payment => {
           const detail = paymentOf(scope, ids, payment)
@@ -714,6 +800,15 @@ export function createLightningService({
             detail: startedPaymentOf(started),
             kind: 'payment' as const,
           })),
+        // A BOLT12 invoice paid as is: the node's row stands for it once listed.
+        ...bolt12
+          .live(scope)
+          .filter(payment => !reportedBolt12.has(payment.request))
+          .map(({ createdAt, ...payment }) => ({
+            at: createdAt,
+            kind: 'bolt12-payment' as const,
+            payment: { ...payment, assetId: ids.native, createdAt },
+          })),
         ...invoices
           .filter(invoice => invoice.status === 'paid')
           .map(invoice => ({
@@ -721,6 +816,13 @@ export function createLightningService({
             invoice: invoiceOf(ids, invoice),
             kind: 'invoice' as const,
           })),
+        ...history.transactions.flatMap(transaction => {
+          const activity = nodeActivityOf(transaction, history, ids.native)
+
+          return activity
+            ? [{ activity, at: atOf(transaction), kind: 'node-transaction' as const }]
+            : []
+        }),
       ]
 
       return sortLightningActivity(items)
@@ -736,7 +838,6 @@ export function createLightningService({
     preimage: null,
     sent: null,
     status: 'pending',
-    swap: null,
   })
 
   /**
@@ -770,10 +871,10 @@ export function createLightningService({
 
     // The node lists a BOLT12 invoice as paid as is; an offer's payment lists the invoice it
     // fetched, so only clearing resolves an offer.
-    for (const request of unresolved.list(scope)) {
-      if (reportedOutcome(payments.filter(payment => payment.bolt12 === request))) {
-        unresolved.delete(scope, request)
-      }
+    for (const request of bolt12.unresolved(scope)) {
+      const outcome = reportedOutcome(payments.filter(payment => payment.bolt12 === request))
+
+      if (outcome) bolt12.resolve(scope, request, outcome.paymentHash)
     }
   }
 
@@ -1014,11 +1115,11 @@ export function createLightningService({
         // request string a new key while a payment of it may have gone out.
         const result = await keyedMove(scope, idempotencyKey, handOver =>
           withMovingNode(scope, async node => {
-            if (unresolved.has(scope, request.request)) {
+            if (bolt12.isUnresolved(scope, request.request)) {
               // The node may list it by now.
               reconcile(scope, await node.payments(), [])
 
-              if (unresolved.has(scope, request.request)) {
+              if (bolt12.isUnresolved(scope, request.request)) {
                 throw new LightningError(
                   'invalid-state',
                   'A payment of this request may have gone out; its outcome is unknown.',
@@ -1026,10 +1127,25 @@ export function createLightningService({
               }
             }
 
+            // Listed live, as light-app's payments in flight, until the node lists it.
+            const live = bolt12.start(scope, {
+              amount: request.amount ?? amount ?? null,
+              createdAt: clock.now(),
+              description: request.description,
+              request: request.request,
+            })
+
+            changed(scope)
+
             try {
-              return await handOver(() => node.pay(providerInput))
+              const paid = await handOver(() => node.pay(providerInput))
+
+              live.answered(paid.paymentHash)
+
+              return paid
             } catch (error) {
-              if (isProviderOutcomeUnknown(error)) unresolved.add(scope, request.request)
+              if (isProviderOutcomeUnknown(error)) live.unknown()
+              else live.failed()
 
               throw error
             }
@@ -1114,7 +1230,7 @@ export function createLightningService({
       return result
     },
 
-    clearUnresolvedPayment: (scope, request) => unresolved.delete(scope, request),
+    clearUnresolvedPayment: (scope, request) => bolt12.clear(scope, request),
 
     payment: (scope, paymentHash) =>
       withNode(scope, async (node, context) => {
@@ -1255,12 +1371,13 @@ export function createLightningService({
           )
 
           changed(scope)
+          await storeBackup(scope, node)
 
           return opened
         }),
       ),
 
-    async activity(scope, cursor, { assetId = null, walletEntries = 'lightning' } = {}) {
+    async activity(scope, cursor, { assetId = null } = {}) {
       const lightning = await lightningActivity(scope)
       const context = await requireContext(scope)
 
@@ -1268,10 +1385,7 @@ export function createLightningService({
         cursor,
         lightning,
         loadWalletPage: walletCursor => context.wallet.activityPage(walletCursor, assetId),
-        showsWalletEntry:
-          walletEntries === 'all'
-            ? () => true
-            : entry => entry.label?.origin === LIGHTNING_LABEL_ORIGIN,
+        walletTxids: await context.wallet.knownTxids(),
       })
     },
 
@@ -1306,6 +1420,7 @@ export function createLightningService({
             const closed = await node.closeChannel(channelId)
 
             changed(scope)
+            await storeBackup(scope, node)
 
             return closed
           }),
@@ -1342,50 +1457,11 @@ export function createLightningService({
       nodeHistory: scope =>
         withNode(scope, async (node, context) => {
           const ids = context.assetIds()
-          const [lightning, assets] = await Promise.all([
-            node.transactions(),
-            node.assetTransactions(),
-          ])
-          const byTxid = new Map<string, LightningNodeTransaction>()
+          const history = await loadNodeHistory(node, ids)
 
-          for (const { blockHeight, inputs, outputs, txid } of lightning) {
-            byTxid.set(txid, {
-              assets: null,
-              blockHeight,
-              lightning: { inputs, outputs },
-              time: null,
-              txid,
-            })
-          }
-
-          for (const { amounts, blockHeight, fee, outputs, time, txid } of assets) {
-            const known = byTxid.get(txid)
-
-            byTxid.set(txid, {
-              assets: {
-                amounts: amounts.map(({ amount, providerAssetId }) => ({
-                  amount,
-                  assetId: ids.toWallet(providerAssetId),
-                })),
-                fee,
-                outputs: outputs.map(({ address, amount, providerAssetId }) => ({
-                  address,
-                  amount,
-                  assetId: ids.toWallet(providerAssetId),
-                })),
-              },
-              blockHeight: known?.blockHeight ?? blockHeight,
-              lightning: known?.lightning ?? null,
-              time,
-              txid,
-            })
-          }
-
-          // Unconfirmed first, then the newest block first.
-          const heightOf = (transaction: LightningNodeTransaction) =>
-            transaction.blockHeight ?? Number.POSITIVE_INFINITY
-
-          return [...byTxid.values()].sort((a, b) => heightOf(b) - heightOf(a))
+          return history.transactions.map(transaction =>
+            historyEntryOf(transaction, history, ids.native),
+          )
         }),
 
       async routeCheck(scope, input) {
@@ -1473,7 +1549,10 @@ export function createLightningService({
     async purgeAccount(accountGroupId) {
       sessions.dropAccount(accountGroupId)
       pending.removeAccount(accountGroupId)
-      unresolved.removeAccount(accountGroupId)
+      bolt12.removeAccount(accountGroupId)
+      for (const key of [...estimatedAt.keys()]) {
+        if (key.startsWith(`${accountGroupId}::`)) estimatedAt.delete(key)
+      }
       moves.removeAccount(accountGroupId)
       await Promise.all([
         records.removeAccount(accountGroupId),

@@ -37,6 +37,7 @@ export function PlaceholderSlide({ hasBreakdown }: Props) {
             <View className='gap-1'>
               <SkeletonGroup.Item className='h-4 rounded-md' />
               <SkeletonGroup.Item className='h-4 rounded-md' />
+              <SkeletonGroup.Item className='h-4 rounded-md' />
               <SkeletonGroup.Item className='h-4 w-2/3 rounded-md' />
             </View>
           )}

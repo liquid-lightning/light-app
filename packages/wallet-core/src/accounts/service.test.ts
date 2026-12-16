@@ -77,7 +77,7 @@ describe('the accounts service', () => {
       .importAccount({ mnemonic: 'abandon abandon' })
       .catch((reason: unknown) => reason)
 
-    expect(error).toHaveProperty('message', 'Enter a valid 12-word recovery phrase.')
+    expect(error).toHaveProperty('message', 'Enter a valid 12- or 24-word recovery phrase.')
   })
 
   test('reveals the phrase of a wallet', async () => {

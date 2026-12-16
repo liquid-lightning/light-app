@@ -1,11 +1,12 @@
 import type { ActivityEntry, AssetId } from '@repo/wallet-core'
 import { FlashList } from '@shopify/flash-list'
+import { useMutation } from '@tanstack/react-query'
 import { Alert, BottomSheet, type BottomSheetRef, Button, Spinner } from 'heroui-native'
 import { type ReactElement, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
+import { RefreshControl, View } from 'react-native'
 
-import type { ScopedChain } from '@/api/modules/wallet'
+import { type ScopedChain, useWalletSelection, walletMutations } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
@@ -36,6 +37,8 @@ type Props = {
   emptyDescription: string
   /** Rows the screen owns, listed first under "Pending". */
   leadingPending?: { key: string; element: ReactElement }[]
+  /** Reads the screen's own rows again on a pull, beside the feed. */
+  onRefresh?: () => Promise<unknown>
 }
 
 /**
@@ -50,6 +53,7 @@ export function ActivityList({
   assetId,
   emptyDescription,
   leadingPending = [],
+  onRefresh,
 }: Props) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
@@ -60,6 +64,17 @@ export function ActivityList({
 
   const sheetRef = useRef<BottomSheetRef>(null)
   const [selectedEntry, setSelectedEntry] = useState<ActivityEntry | null>(null)
+  const selection = useWalletSelection()
+  const refreshHoldings = useMutation(walletMutations.refreshHoldings())
+  // Only a pull spins, not background reads.
+  const [isRefreshing, setIsRefreshing] = useState(false)
+
+  // A pull syncs the wallet as Home's does, then reads the feed again.
+  const refresh = () => {
+    refreshHoldings.mutate(selection)
+    setIsRefreshing(true)
+    void Promise.all([feed.refresh(), onRefresh?.()]).finally(() => setIsRefreshing(false))
+  }
 
   const openEntry = (entry: ActivityEntry) => {
     setSelectedEntry(entry)
@@ -186,6 +201,12 @@ export function ActivityList({
         ListEmptyComponent={emptyState}
         ListFooterComponent={footer}
         onEndReached={feed.fetchNextPage}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing || refreshHoldings.isPending}
+            onRefresh={refresh}
+          />
+        }
         contentInsetAdjustmentBehavior='automatic'
         contentContainerStyle={{
           paddingHorizontal: appPaddings.left,

@@ -1,10 +1,15 @@
 import { z } from 'zod'
 
 import type { ActivityEntry, ActivityPage } from '../wallet/types'
-import type { LightningActivityItem } from './contract'
+import type { LightningActivityItem, LightningNodeActivity } from './contract'
 
+/**
+ * One transaction is one item: a wallet transaction that is also the node's (a top-up, a
+ * withdrawal, any send between them) is the wallet's entry with the node's side as `node`, never
+ * a node item too.
+ */
 export type MergedActivityItem =
-  | { source: 'wallet'; entry: ActivityEntry }
+  | { source: 'wallet'; entry: ActivityEntry; node: LightningNodeActivity | null }
   | { source: 'lightning'; item: LightningActivityItem }
 
 export type MergedActivityPage = { items: MergedActivityItem[]; nextCursor: string | null }
@@ -14,10 +19,13 @@ export type MergeActivityPageInput = {
   cursor: string | null
   /** The wallet's activity page at its own cursor. */
   loadWalletPage: (walletCursor: string | null) => Promise<ActivityPage>
-  /** Which wallet entries the merged page shows; the others still bound the page in time. */
-  showsWalletEntry: (entry: ActivityEntry) => boolean
   /** The whole Lightning activity, as `lightning.activity` returns it (read anew per page). */
   lightning: readonly LightningActivityItem[]
+  /**
+   * Every transaction of the wallet, every asset's: a node transaction among them only ever
+   * shows on the wallet's entry, whichever page that lands on.
+   */
+  walletTxids: ReadonlySet<string>
 }
 
 /** Where the Lightning side of the previous pages stopped: its last item's time and id. */
@@ -38,14 +46,30 @@ function readCursor(cursor: string | null): {
 }
 
 function isPendingLightning(item: LightningActivityItem): boolean {
-  return item.kind === 'payment' && item.detail.status === 'pending'
+  switch (item.kind) {
+    case 'payment':
+      return item.detail.status === 'pending'
+    case 'bolt12-payment':
+      return true
+    case 'invoice':
+      return false
+    case 'node-transaction':
+      return item.activity.transaction.blockHeight === null
+  }
 }
 
 /** Stable across refetches: a payment and an invoice may share a payment hash. */
 function idOf(item: LightningActivityItem): string {
-  return item.kind === 'payment'
-    ? `payment:${item.detail.paymentHash}`
-    : `invoice:${item.invoice.paymentHash}`
+  switch (item.kind) {
+    case 'payment':
+      return `payment:${item.detail.paymentHash}`
+    case 'bolt12-payment':
+      return `bolt12:${item.payment.createdAt}:${item.payment.request}`
+    case 'invoice':
+      return `invoice:${item.invoice.paymentHash}`
+    case 'node-transaction':
+      return `transaction:${item.activity.transaction.txid}`
+  }
 }
 
 /** Newest first; equal times by id, so the order is total. */
@@ -55,7 +79,7 @@ function compareTimed(a: LightningMark, b: LightningMark): number {
 
 const markOf = (item: LightningActivityItem): LightningMark => ({ at: item.at, id: idOf(item) })
 
-/** Pending payments first, then newest first (equal times by id). */
+/** Pending items first (payments, BOLT12 payments, unconfirmed transactions), then newest first. */
 export function sortLightningActivity(
   items: readonly LightningActivityItem[],
 ): LightningActivityItem[] {
@@ -83,18 +107,33 @@ export async function mergeActivityPage({
   cursor,
   lightning,
   loadWalletPage,
-  showsWalletEntry,
+  walletTxids,
 }: MergeActivityPageInput): Promise<MergedActivityPage> {
   const { lightningAfter, walletCursor } = readCursor(cursor)
   const page = await loadWalletPage(walletCursor)
-  const sorted = sortLightningActivity(lightning)
+  const nodeByTxid = new Map(
+    lightning.flatMap(item =>
+      item.kind === 'node-transaction'
+        ? [[item.activity.transaction.txid, item.activity] as const]
+        : [],
+    ),
+  )
+  const sorted = sortLightningActivity(
+    lightning.filter(
+      item => item.kind !== 'node-transaction' || !walletTxids.has(item.activity.transaction.txid),
+    ),
+  )
+  const walletItem = (entry: ActivityEntry): MergedActivityItem => ({
+    entry,
+    node: nodeByTxid.get(entry.txid) ?? null,
+    source: 'wallet',
+  })
   const pendingLightning = cursor === null ? sorted.filter(isPendingLightning) : []
-  // The whole wallet page bounds it in time, shown entries or not.
+  // The wallet page bounds it in time.
   const oldestWalletAt = Math.min(
     ...page.items.flatMap(entry => (entry.timestamp === null ? [] : [entry.timestamp * 1000])),
   )
-  const shown = page.items.filter(showsWalletEntry)
-  const confirmedWallet = shown.filter(entry => entry.timestamp !== null)
+  const confirmedWallet = page.items.filter(entry => entry.timestamp !== null)
   const confirmedLightning = sorted.filter(
     item =>
       !isPendingLightning(item) &&
@@ -102,9 +141,7 @@ export async function mergeActivityPage({
       (page.nextCursor === null || item.at >= oldestWalletAt),
   )
   const items: MergedActivityItem[] = [
-    ...shown
-      .filter(entry => entry.timestamp === null)
-      .map(entry => ({ entry, source: 'wallet' as const })),
+    ...page.items.filter(entry => entry.timestamp === null).map(walletItem),
     ...pendingLightning.map(item => ({ item, source: 'lightning' as const })),
   ]
   let walletIndex = 0
@@ -115,7 +152,7 @@ export async function mergeActivityPage({
     const item = confirmedLightning[lightningIndex]
 
     if (entry && (!item || entry.timestamp! * 1000 >= item.at)) {
-      items.push({ entry, source: 'wallet' })
+      items.push(walletItem(entry))
       walletIndex += 1
     } else if (item) {
       items.push({ item, source: 'lightning' })

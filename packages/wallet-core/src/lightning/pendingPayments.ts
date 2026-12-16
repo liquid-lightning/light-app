@@ -56,6 +56,11 @@ export type PendingPayments = {
   ) => Promise<PaymentResult>
   /** The scope's payments in flight or of unknown outcome, newest first. */
   pending: (scope: LightningScope) => PendingPayment[]
+  /**
+   * The description a payment of `paymentHash` started on the scope was made with, final ones
+   * too: the node's list may not carry it.
+   */
+  descriptionOf: (scope: LightningScope, paymentHash: string) => string | null
   /** Whether a pay call of `paymentHash` started on the scope is still running. */
   routing: (scope: LightningScope, paymentHash: string) => boolean
   /** The node reported `paymentHash` final on the scope: `result` becomes its outcome. */
@@ -152,6 +157,20 @@ export function createPendingPayments(): PendingPayments {
           routing: !answered,
         }))
         .sort((a, b) => b.createdAt - a.createdAt)
+    },
+
+    descriptionOf(scope, paymentHash) {
+      for (const entry of entries.values()) {
+        if (
+          entry.paymentHash === paymentHash &&
+          entry.description !== null &&
+          isSameScope(entry.scope, scope)
+        ) {
+          return entry.description
+        }
+      }
+
+      return null
     },
 
     routing(scope, paymentHash) {

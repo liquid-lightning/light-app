@@ -17,6 +17,8 @@ export type LightningNetwork = {
   /** The network's BOLT11 prefix (`lnbc` on Bitcoin mainnet). */
   invoicePrefix: string
   isTestNetwork: boolean
+  /** The chain's target block interval: dates a node transaction by its depth. */
+  blockIntervalSecs: number
 }
 
 /** A chain's assets as the provider names them and as the wallet does (CAIP-19), both ways. */
@@ -59,6 +61,8 @@ export type LightningWalletSide<F extends ChainFamily> = {
   receiveAddress: (scope: FamilyScope<F>) => Promise<string>
   /** Labels a wallet transaction on `chain` `{ origin: LIGHTNING_LABEL_ORIGIN, action }`. */
   label: (chain: ChainRecordOf<F>, txid: string, action: LightningWalletAction) => Promise<void>
+  /** Every txid of the scope's wallet activity, every asset's. */
+  knownTxids: (scope: FamilyScope<F>) => Promise<ReadonlySet<string>>
   /** A page of the scope's wallet activity with labels: `assetId`'s, or every asset's (null). */
   activityPage: (
     scope: FamilyScope<F>,

@@ -31,6 +31,7 @@ describe('the Liquid family’s Lightning adapter', () => {
     const lightning = compose()
 
     expect(lightning.network(testnet!)).toEqual({
+      blockIntervalSecs: 60,
       expectedNetwork: 'liquid-testnet',
       invoicePrefix: 'lntex',
       isTestNetwork: true,

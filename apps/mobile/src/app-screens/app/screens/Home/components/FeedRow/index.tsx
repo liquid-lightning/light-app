@@ -18,23 +18,35 @@ type Props = {
 export function feedItemKey(item: FeedItem) {
   if (item.source === 'wallet') return `entry-${item.entry.txid}`
 
-  return item.item.kind === 'payment'
-    ? `payment-${item.item.detail.paymentHash}`
-    : `invoice-${item.item.invoice.paymentHash}`
+  const { item: lightning } = item
+
+  switch (lightning.kind) {
+    case 'payment':
+      return `payment-${lightning.detail.paymentHash}`
+    case 'bolt12-payment':
+      return `bolt12-${lightning.payment.createdAt}-${lightning.payment.request}`
+    case 'invoice':
+      return `invoice-${lightning.invoice.paymentHash}`
+    case 'node-transaction':
+      return `node-${lightning.activity.transaction.txid}`
+  }
 }
 
 /**
- * One row of an asset's activity feed: a Lightning payment or invoice, or a wallet transaction
+ * One row of an asset's activity feed: a Lightning item, or a wallet transaction
  * told from the asset's side.
  */
 export function FeedRow({ item, scope, assetId, onOpenEntry }: Props) {
-  if (item.source === 'lightning') return <LightningRow item={item.item} scope={scope} />
+  if (item.source === 'lightning') {
+    return <LightningRow item={item.item} scope={scope} />
+  }
 
   const { entry } = item
 
   return (
     <AssetEntryRow
       entry={entry}
+      node={item.node}
       scope={scope}
       assetId={assetId}
       onPress={() => onOpenEntry(entry)}

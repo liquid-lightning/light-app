@@ -240,8 +240,7 @@ export const lightningQueries = {
     infiniteQueryOptions({
       queryKey: lightningKeys.activityFeed(scope, assetId),
       initialPageParam: null as string | null,
-      queryFn: ({ pageParam }) =>
-        walletCore.lightning.activity(scope, pageParam, { walletEntries: 'all', assetId }),
+      queryFn: ({ pageParam }) => walletCore.lightning.activity(scope, pageParam, { assetId }),
       getNextPageParam: lastPage => lastPage.nextCursor,
       refetchInterval: LIGHTNING_POLL_MS,
       refetchOnWindowFocus: true,

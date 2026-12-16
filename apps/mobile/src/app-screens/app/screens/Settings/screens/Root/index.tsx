@@ -47,7 +47,7 @@ export default function SettingsScreen() {
   }
 
   return (
-    <UiPage contentInsetAdjustmentBehavior='never' showsVerticalScrollIndicator={false}>
+    <UiPage showsVerticalScrollIndicator={false}>
       <Animated.View entering={FadeInUp.duration(500).springify()}>
         <UiText variant='title-large' className='text-foreground' role='heading'>
           {t('Settings')}

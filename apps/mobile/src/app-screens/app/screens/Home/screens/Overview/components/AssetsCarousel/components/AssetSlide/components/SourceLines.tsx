@@ -1,12 +1,15 @@
 import type { Holding, HoldingSource } from '@repo/wallet-core'
+import { useQuery } from '@tanstack/react-query'
 import { SkeletonGroup } from 'heroui-native'
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { LightningCustodyLabel } from '@/app-screens/app/components/LightningCustodyLabel'
 import { type HoldingPositionOf, positionOf } from '@/app-screens/app/screens/Home/holdings'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { priceAtRate } from '@/app-screens/app/screens/Home/msat-units'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/components/AssetSlide/hooks/use-format-amount'
 import { UiText } from '@/ui/UiText'
 
@@ -79,14 +82,28 @@ function OnchainLines({ holding, position, state }: LinesProps<'onchain'>) {
   )
 }
 
-/** What the node holds of the asset, what it can send and receive, and who holds the keys. */
+/**
+ * What the node holds of the asset, apart as light-app's two cards
+ * (`MainTab.kt:319-338`): our side of its channels and its confirmed on-chain
+ * funds; then what it can send and receive, an issued asset's worth in the
+ * native asset when the provider prices it (`MainTab.kt:345-372`), and who
+ * holds the keys.
+ */
 function LightningLines({ holding, position, state }: LinesProps<'lightning'>) {
   const { t } = useTranslation()
   const { format } = useMsatFormat()
+  const native = useQuery({
+    ...walletQueries.holdings(useWalletSelection()),
+    select: holdings =>
+      holdings.assets?.find(
+        candidate => candidate.chainId === holding.chainId && candidate.isNative,
+      ),
+  }).data
 
   if (state === 'loading') {
     return (
       <SkeletonGroup className='gap-1' accessibilityLabel={t('Loading your Lightning balances')}>
+        <SkeletonGroup.Item className='h-4 rounded-md' />
         <SkeletonGroup.Item className='h-4 rounded-md' />
         <SkeletonGroup.Item className='h-4 w-2/3 rounded-md' />
       </SkeletonGroup>
@@ -103,24 +120,51 @@ function LightningLines({ holding, position, state }: LinesProps<'lightning'>) {
 
   if (!position) return null
 
-  const { amounts, custody } = position
+  const { amounts, custody, price } = position
   const asset = { isNative: holding.isNative, precision: holding.decimals, symbol: holding.symbol }
-  // Everything the node holds of the asset, to the msat.
-  const totalMsat = (
-    BigInt(amounts.inChannels) +
-    BigInt(amounts.moving) +
-    BigInt(amounts.onNode)
-  ).toString()
+  // What the node holds beyond these two lines (moving, or on-chain and unconfirmed), so the
+  // lines add up to the slide's total.
+  const confirming =
+    BigInt(amounts.moving) + BigInt(amounts.onNode) - BigInt(amounts.onNodeConfirmed)
+  const nativeAsset = native && {
+    isNative: true,
+    precision: native.decimals,
+    symbol: native.symbol,
+  }
 
   return (
     <>
-      <AmountLine label={t('Lightning')} value={format(totalMsat, asset)} />
+      <AmountLine label={t('In channels')} value={format(amounts.inChannels, asset)} />
+      <AmountLine
+        label={t('Node on-chain, confirmed')}
+        value={
+          confirming === 0n
+            ? format(amounts.onNodeConfirmed, asset)
+            : t('{{amount}} · {{confirming}} confirming', {
+                amount: format(amounts.onNodeConfirmed, asset),
+                confirming: format(confirming.toString(), asset),
+              })
+        }
+      />
       <UiText variant='body-small' className='text-muted' numberOfLines={1}>
         {t('Can send {{send}} · Can receive {{receive}}', {
           send: format(amounts.canSend, asset),
           receive: format(amounts.canReceive, asset),
         })}
       </UiText>
+      {/* A reference value: a swap adds the provider's margin and fees on top. */}
+      {price && nativeAsset && (
+        <UiText variant='body-small' className='text-muted' numberOfLines={1}>
+          {t('≈ {{worth}} · 1 {{symbol}} = {{price}}', {
+            worth: format(price.worth, nativeAsset),
+            symbol: holding.symbol,
+            price: format(priceAtRate(asset, price.ratePpm), nativeAsset, {
+              full: true,
+              hideable: false,
+            }),
+          })}
+        </UiText>
+      )}
       <LightningCustodyLabel custody={custody} />
     </>
   )

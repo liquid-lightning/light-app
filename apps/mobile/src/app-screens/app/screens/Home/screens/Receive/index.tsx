@@ -57,6 +57,10 @@ function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; asset
     select: holdings => holdings.assets?.find(candidate => candidate.assetId === assetId),
   }).data
   const isLightningOn = useLightning(scope).isEnabled
+  const views = receiveAddressViews(chain.family, t)
+  const [defaultView] = views
+  // One address and no Lightning: nothing to pick between.
+  const hasTabs = views.length > 1 || isLightningOn
   // Held, though not by the wallet itself once it has read the network.
   const isLightningOnly =
     holding !== undefined &&
@@ -70,8 +74,8 @@ function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; asset
       <UiPage scrollEnabled={false}>
         <UiSkeleton label={t('Loading the receive address')}>
           <SkeletonGroup.Item className='h-5 w-1/2 rounded-md' />
-          {/* Tabs show only with Lightning on or several addresses; Lightning is known already. */}
-          {isLightningOn && <SkeletonGroup.Item className='h-10 rounded-full' />}
+          {/* The address views and Lightning are known already, so the tabs are too. */}
+          {hasTabs && <SkeletonGroup.Item className='h-10 rounded-full' />}
           <View className='gap-4'>
             <SkeletonGroup.Item className='my-2.5 h-5 w-40 rounded-md' />
             <SkeletonGroup.Item
@@ -111,11 +115,7 @@ function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; asset
       </UiText>
 
       {(() => {
-        const views = receiveAddressViews(data, t)
-        const [defaultView] = views
-
-        // One address and no Lightning: nothing to pick between.
-        if (views.length === 1 && !isLightningOn) return defaultView.content
+        if (!hasTabs) return defaultView.render(data)
 
         const knownTab = [LIGHTNING_TAB, ...views.map(view => view.value)].find(
           value => value === pickedTab,
@@ -145,7 +145,7 @@ function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; asset
             </Tabs.List>
             {views.map(view => (
               <Tabs.Content key={view.value} value={view.value}>
-                {view.content}
+                {view.render(data)}
               </Tabs.Content>
             ))}
             {isLightningOn && (

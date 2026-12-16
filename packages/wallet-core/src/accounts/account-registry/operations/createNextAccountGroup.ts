@@ -16,6 +16,11 @@ export type CreateNextAccountGroupResult = {
   accountModel: AccountModelState
 }
 
+/** The name an account group gets when none is given: its number, counted from 1. */
+export function defaultAccountGroupName(groupIndex: number): string {
+  return `Account ${groupIndex + 1}`
+}
+
 export function createNextAccountGroup(
   input: CreateNextAccountGroupInput,
 ): CreateNextAccountGroupResult {
@@ -39,7 +44,7 @@ export function createNextAccountGroup(
     groupIndex: nextGroupIndex,
     id: createAccountGroupId(input.crypto),
     kind: 'multichain',
-    name: input.name ?? `Account ${nextGroupIndex + 1}`,
+    name: input.name ?? defaultAccountGroupName(nextGroupIndex),
     updatedAt: now,
     walletId: wallet.id,
   }

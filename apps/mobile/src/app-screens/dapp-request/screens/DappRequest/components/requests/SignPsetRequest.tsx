@@ -134,7 +134,10 @@ export function SignPsetRequest({ id, request, data }: Props) {
       )}
 
       <ConfirmationDetails
-        summary={`${t('{{count}} input', { count: inputs.length })} · ${t('{{count}} output', { count: outputs.length })}`}
+        summary={t('{{inputs}} · {{outputs}}', {
+          inputs: t('{{count}} input', { count: inputs.length }),
+          outputs: t('{{count}} output', { count: outputs.length }),
+        })}
       >
         <DetailsGroup
           title={t('Inputs')}

@@ -1,4 +1,4 @@
-import type { ActivityEntry } from '@repo/wallet-core'
+import type { ActivityEntry, AssetId, WalletScope } from '@repo/wallet-core'
 import { Chip } from 'heroui-native'
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
@@ -10,20 +10,20 @@ import { shortId } from '@/helpers/formatters'
 
 type Props = {
   entry: ActivityEntry
+  scope: WalletScope
   /** The asset the list is about. */
-  rawAssetId: string
+  assetId: AssetId
   onPress: () => void
 }
 
 /** A transaction seen from one asset: whether it sent or received that asset, and when. */
-export function AssetEntryRow({ entry, rawAssetId, onPress }: Props) {
+export function AssetEntryRow({ entry, scope, assetId, onPress }: Props) {
   const { t } = useTranslation()
-  const amounts = useActivityAmounts()
+  const amounts = useActivityAmounts(scope)
   const dates = useActivityDates()
 
-  const amountSats =
-    entry.changes.find(change => change.rawAssetId === rawAssetId)?.amountSats ?? '0'
-  const isSent = amountSats.startsWith('-')
+  const amount = entry.changes.find(change => change.assetId === assetId)?.amount ?? '0'
+  const isSent = amount.startsWith('-')
   // The first six and last four characters, as the extension shortens a txid.
   const txid = shortId(entry.txid, 6, 4)
 
@@ -39,7 +39,7 @@ export function AssetEntryRow({ entry, rawAssetId, onPress }: Props) {
         )
       }
       description={isSent ? t('To: {{txid}}', { txid }) : t('From: {{txid}}', { txid })}
-      amount={amounts.formatAmount(amountSats, rawAssetId, true)}
+      amount={amounts.formatAmount(amount, assetId, true)}
       amountCaption={entry.timestamp === null ? undefined : dates.time(entry.timestamp * 1000)}
       onPress={onPress}
     />

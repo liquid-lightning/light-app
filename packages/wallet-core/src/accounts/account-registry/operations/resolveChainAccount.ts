@@ -1,5 +1,6 @@
+import type { ChainFamily } from '../../../chains/families'
 import type { AccountModelState } from '../model/account-model'
-import type { ChainAccountMetadata, ChainAccountTypeId, ChainGroupId } from '../model/account-type'
+import type { ChainAccountMetadata, ChainAccountTypeId } from '../model/account-type'
 import type { ChainAccountRecord } from '../model/chain-account'
 import type { AccountGroupId, AccountIdentifier, ChainId } from '../model/identifiers'
 import { getSelectedAccountGroup } from './getSelectedAccountGroup'
@@ -9,7 +10,7 @@ export type ResolveChainAccountInput = {
   accountIdentifier?: AccountIdentifier
   accountModel: AccountModelState
   accountTypeId?: ChainAccountTypeId
-  chainGroupId?: ChainGroupId
+  family?: ChainFamily
   chainId: ChainId
 }
 
@@ -18,7 +19,7 @@ export function resolveChainAccount<TMetadata extends ChainAccountMetadata = Cha
   accountIdentifier,
   accountModel,
   accountTypeId,
-  chainGroupId,
+  family,
   chainId,
 }: ResolveChainAccountInput): ChainAccountRecord<TMetadata> | null {
   const accountGroup = accountGroupId
@@ -36,7 +37,7 @@ export function resolveChainAccount<TMetadata extends ChainAccountMetadata = Cha
     if (chainAccount.chainId !== chainId) continue
     if (accountIdentifier && chainAccount.accountIdentifier !== accountIdentifier) continue
     if (accountTypeId && chainAccount.accountTypeId !== accountTypeId) continue
-    if (chainGroupId && chainAccount.chainGroupId !== chainGroupId) continue
+    if (family && chainAccount.family !== family) continue
 
     return chainAccount as ChainAccountRecord<TMetadata>
   }

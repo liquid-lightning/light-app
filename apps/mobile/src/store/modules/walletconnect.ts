@@ -1,6 +1,6 @@
 import { WalletKit } from '@reown/walletkit'
 import { captureTraceOrigin } from '@repo/logger'
-import { LIQUID_NAMESPACE } from '@repo/wallet-rpc'
+import { BIP122_NAMESPACE } from '@repo/wallet-rpc'
 import {
   createWalletConnectTransport,
   type WalletConnectTransport,
@@ -131,7 +131,7 @@ async function init(projectId: string, walletUrl: string) {
       walletKit,
       dapps: walletCore.dapps,
       // Each dapp-serving chain family's CAIP-2 namespace is listed here as families are added.
-      namespaces: [LIQUID_NAMESPACE],
+      namespaces: [BIP122_NAMESPACE],
       isUnlocked: () => walletCore.session.getStatus().isUnlocked,
       logger: log,
       clock: Date,
@@ -211,8 +211,18 @@ function pair(uri: string) {
   setPairing({ state: 'failed', uri, error: new Error(`WalletConnect is ${status}`) })
 }
 
+/**
+ * Forgets a finished pairing before the pairing screen opens again: a paired
+ * one keeps the screen closed (the root layout's guard), so the screen leaves
+ * once a pairing succeeds. A pairing still running stays.
+ */
+function forgetPairing() {
+  if (useWalletConnectStore.getState().pairing.state === 'paired') setPairing({ state: 'idle' })
+}
+
 export const walletConnectStore = {
   useStore: useWalletConnectStore,
   start,
   pair,
+  forgetPairing,
 }

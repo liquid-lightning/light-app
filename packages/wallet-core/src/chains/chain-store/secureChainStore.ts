@@ -1,11 +1,13 @@
 import type { Clock } from '../../ports'
 import type { SecureJsonStore } from '../../vault/json-store/SecureJsonStore'
 import type { SecureVaultStorage } from '../../vault/types'
-import type { ChainGroupId, ChainId, ChainRecord } from '../ChainRecord'
+import type { ChainId, ChainRecord } from '../ChainRecord'
+import type { ChainFamily } from '../families'
 import {
   createEmptyChainStoreState,
   parseChainStoreState,
   type ChainStoreState,
+  type StoredChainRecord,
 } from './ChainStoreState'
 
 /** The vault item holding the chain store: pass it to `createSecureJsonStore` with the storage. */
@@ -15,7 +17,7 @@ export const CHAIN_STORE_RECORD = {
 } as const
 
 /**
- * Custom chain records and the selected chain per group, in the vault. Every method takes an
+ * Custom chain records and the selected chain per family, in the vault. Every method takes an
  * optional explicit storage (used while a session is being created); otherwise the json store's
  * default (the unlocked vault) applies.
  */
@@ -23,7 +25,7 @@ export type SecureChainStore = {
   getUnlockedChainRecord: (
     chainId: ChainId,
     storage?: SecureVaultStorage,
-  ) => Promise<ChainRecord | null>
+  ) => Promise<StoredChainRecord | null>
   getUnlockedChainStoreState: (storage?: SecureVaultStorage) => Promise<ChainStoreState>
   removeUnlockedChainRecord: (
     chainId: ChainId,
@@ -34,7 +36,7 @@ export type SecureChainStore = {
     storage?: SecureVaultStorage,
   ) => Promise<ChainStoreState>
   setUnlockedSelectedChainId: (
-    chainGroupId: ChainGroupId,
+    family: ChainFamily,
     chainId: ChainId,
     storage?: SecureVaultStorage,
   ) => Promise<ChainStoreState>
@@ -83,11 +85,11 @@ export function createSecureChainStore({
       ),
     setUnlockedChainRecord: (chain, storage) =>
       update(state => ({ ...state, chains: { ...state.chains, [chain.id]: chain } }), storage),
-    setUnlockedSelectedChainId: (chainGroupId, chainId, storage) =>
+    setUnlockedSelectedChainId: (family, chainId, storage) =>
       update(
         state => ({
           ...state,
-          selectedChainIds: { ...state.selectedChainIds, [chainGroupId]: chainId },
+          selectedChainIds: { ...state.selectedChainIds, [family]: chainId },
         }),
         storage,
       ),

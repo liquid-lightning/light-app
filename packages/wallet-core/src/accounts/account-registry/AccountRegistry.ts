@@ -1,3 +1,4 @@
+import type { ChainFamily } from '../../chains/families'
 import type { Clock } from '../../ports'
 import {
   createAccountTypeRegistry,
@@ -153,7 +154,7 @@ export class AccountRegistry {
     accountIdentifier?: AccountIdentifier
     accountModel: AccountModelState
     accountTypeId?: ChainAccountTypeId
-    chainGroupId?: string
+    family?: ChainFamily
     chainId: ChainId
   }) {
     return resolveChainAccount(input)

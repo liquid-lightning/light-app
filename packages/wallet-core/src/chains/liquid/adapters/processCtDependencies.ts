@@ -4,12 +4,12 @@ import type { Http, WalletNative } from '../../../ports'
 import { resolveDappAccount } from '../application/dappAccountScope'
 import { liquidFeeRateReader } from '../application/feeSpeeds'
 import type { LiquidProcessCtDependencies } from '../application/methods/processConfidentialTransaction'
+import { withWalletMnemonic } from './lwk/createLwkMnemonic'
 import { createLwkNetwork } from './lwk/createLwkNetwork'
 import { addressReader } from './lwk/wallet/readAddress'
-import type { SentTransactions } from './lwk/wallet/sentTransactions'
+import type { LiquidSentTransactions } from './lwk/wallet/sentTransactions'
 import { walletKeyOf } from './lwk/wallet/walletKey'
 import { walletUnblinder } from './lwk/wallet/walletUnblinder'
-import { withAccountMnemonic } from './lwk/wallet/withAccountMnemonic'
 import { smplxContractTools } from './smplx/smplxContractTools'
 
 export function processCtDependencies({
@@ -19,7 +19,7 @@ export function processCtDependencies({
 }: {
   http: Http
   lwk: WalletNative
-  sentTransactions: SentTransactions
+  sentTransactions: LiquidSentTransactions
 }): LiquidProcessCtDependencies {
   return {
     broadcastTransaction: (account, txHex, note) =>
@@ -34,6 +34,6 @@ export function processCtDependencies({
     unblinder: async (account, scriptPubKeyHex) =>
       walletUnblinder(lwk, account.descriptor, scriptPubKeyHex),
     walletKeyOf,
-    withMnemonic: (request, use) => withAccountMnemonic(lwk, request, use),
+    withWalletMnemonic,
   }
 }

@@ -19,46 +19,44 @@ const silent: Logger = {
 function engineScanning(outcomes: ('fail' | 'ok')[]) {
   const clock = createManualClock()
   let scans = 0
-  const engine = createPortfolioSyncEngine(
-    async () => ({
-      key: 'account',
-      scan: async () => {
-        const outcome = outcomes[scans] ?? 'ok'
+  const engine = createPortfolioSyncEngine({ clock, logger: silent })
+  const target = {
+    key: 'account',
+    scan: async () => {
+      const outcome = outcomes[scans] ?? 'ok'
 
-        scans += 1
+      scans += 1
 
-        if (outcome === 'fail') throw new Error('not listening yet')
+      if (outcome === 'fail') throw new Error('not listening yet')
 
-        return DATA
-      },
-    }),
-    { clock, logger: silent },
-  )
+      return DATA
+    },
+  }
 
-  return { clock, engine, scans: () => scans }
+  return { clock, engine, scans: () => scans, target }
 }
 
 describe('a portfolio sync', () => {
   test('that failed is tried again a few seconds later, not a minute later', async () => {
-    const { clock, engine, scans } = engineScanning(['fail', 'ok'])
+    const { clock, engine, scans, target } = engineScanning(['fail', 'ok'])
 
-    await engine.refresh()
-    expect((await engine.getSnapshot()).error).toBe('not listening yet')
+    await engine.refresh(target)
+    expect((await engine.getSnapshot(target)).error).toBe('not listening yet')
 
     clock.advance(6_000)
-    await engine.getSnapshot()
-    await engine.getSnapshot()
+    await engine.getSnapshot(target)
+    await engine.getSnapshot(target)
 
     expect(scans()).toBe(2)
-    expect((await engine.getSnapshot()).error).toBeNull()
+    expect((await engine.getSnapshot(target)).error).toBeNull()
   })
 
   test('that succeeded waits a minute before the next', async () => {
-    const { clock, engine, scans } = engineScanning(['ok'])
+    const { clock, engine, scans, target } = engineScanning(['ok'])
 
-    await engine.refresh()
+    await engine.refresh(target)
     clock.advance(30_000)
-    await engine.getSnapshot()
+    await engine.getSnapshot(target)
 
     expect(scans()).toBe(1)
   })

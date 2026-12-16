@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
 import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
+import { TransactionRefusedError } from '../../../../../wallet/sentTransactions'
 import { createLwkBlockchainClient } from '../createLwkBlockchainClient'
 import { loadHostFixtures } from '../testing/hostFixtures'
-import { SentTransactions, TransactionRefusedError } from './sentTransactions'
+import { createLiquidSentTransactions } from './sentTransactions'
 
 async function rejection(pending: Promise<unknown>): Promise<unknown> {
   try {
@@ -33,11 +34,11 @@ let answer: Response = new Response('', { status: 404 })
 let broadcastAnswer: () => string = () => TXID
 
 const labelled: [string, unknown][] = []
-const sentTransactions = new SentTransactions({
+const sentTransactions = createLiquidSentTransactions({
   clock: { now: () => Date.now() },
   http: { fetch: (async () => answer.clone()) as unknown as typeof fetch },
   logger: silent,
-  recordLabel: async (txid, note) => {
+  recordLabel: async (_chainId, txid, note) => {
     labelled.push([txid, note])
   },
 })
@@ -130,7 +131,7 @@ describe('a broadcast the network refuses', () => {
       broadcastAnswer = () => TXID
     }
 
-    await sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.account)
     expect(wallet.applied).toEqual([])
   })
 
@@ -183,7 +184,7 @@ describe('a broadcast the network refuses', () => {
       broadcastAnswer = () => TXID
     }
 
-    await sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.account)
     expect(wallet.applied).toEqual(['babe'])
 
     // Sent again, it is still held once.
@@ -195,7 +196,7 @@ describe('a broadcast the network refuses', () => {
       broadcastAnswer = () => TXID
     }
 
-    await sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.account)
     expect(wallet.applied).toEqual(['babe', 'babe'])
   })
 
@@ -220,13 +221,13 @@ describe('a transaction the wallet sent', () => {
 
     expect(await sentTransactions.broadcast(wallet.account, 'beef')).toBe(TXID)
 
-    await sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.account)
     expect(wallet.applied).toEqual(['beef'])
 
     wallet.seen.push(TXID)
-    await sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.account)
     wallet.seen.pop()
-    await sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.account)
     expect(wallet.applied).toEqual(['beef'])
   })
 
@@ -238,11 +239,11 @@ describe('a transaction the wallet sent', () => {
       holding: [],
       origin: 'https://dapp.example',
     })
-    await sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.account)
     expect(wallet.applied).toEqual(['cafe'])
 
     wallet.seen.push('id of cafe')
-    await sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.account)
     expect(wallet.applied).toEqual(['cafe'])
   })
 
@@ -251,7 +252,7 @@ describe('a transaction the wallet sent', () => {
     const { chain } = wallet.account as { chain: never }
     const signedFor = {
       action: 'Pay',
-      holding: [{ amountSats: '1000', rawAssetId: 'lbtc' }],
+      holding: [{ amount: '1000', assetId: 'bip122:regtest/elip144:lbtc' }],
       origin: 'https://dapp.example',
     }
 
@@ -310,7 +311,7 @@ describe.if(process.env.WALLET_NATIVE_NETWORK_TESTS === '1')('a testnet broadcas
 describe('held transactions', () => {
   test('stop counting against scans once the hold expires', async () => {
     let now = 0
-    const held = new SentTransactions({
+    const held = createLiquidSentTransactions({
       clock: { now: () => now },
       http: { fetch: (async () => new Response('', { status: 404 })) as unknown as typeof fetch },
       logger: silent,
@@ -321,7 +322,7 @@ describe('held transactions', () => {
     await held.broadcast(wallet.account, 'beef')
     now = 10 * 60_000
 
-    await held.applyTo(wallet.account)
+    held.applyTo(wallet.account)
     expect(wallet.applied).toEqual([])
   })
 })

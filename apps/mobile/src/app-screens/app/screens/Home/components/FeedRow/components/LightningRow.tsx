@@ -1,17 +1,16 @@
-import type { LightningActivityItem } from '@repo/wallet-core'
-import { router } from 'expo-router'
+import type { LightningActivityItem, LightningScope } from '@repo/wallet-core'
 import { HourglassIcon, ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-import { useWalletSelection } from '@/api/modules/wallet'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
-import { PaymentStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatus'
+import { PaymentStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatusChips'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 
 type Props = {
   item: LightningActivityItem
+  scope: LightningScope
 }
 
 /**
@@ -19,9 +18,8 @@ type Props = {
  * (`InvoicesTab.kt:240-310`, `MainTab.kt:120-140`): the description when it
  * has one, a payment in flight as "Payment pending". Pressing it opens its page.
  */
-export function LightningRow({ item }: Props) {
+export function LightningRow({ item, scope }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const dates = useActivityDates()
@@ -30,7 +28,7 @@ export function LightningRow({ item }: Props) {
 
   if (item.kind === 'invoice') {
     const { invoice } = item
-    const asset = assets.find(invoice.rawAssetId)
+    const asset = assets.find(invoice.assetId)
     const received = invoice.received ?? invoice.amount
 
     return (
@@ -43,18 +41,16 @@ export function LightningRow({ item }: Props) {
             ? format(received, asset, { hideable: false, sign: 'in' })
             : undefined
         }
-        onPress={() =>
-          router.push({
-            pathname: '/lightning/invoice/[paymentHash]',
-            params: { paymentHash: invoice.paymentHash },
-          })
-        }
+        href={{
+          pathname: '/lightning/[chainId]/invoice/[paymentHash]',
+          params: { chainId: scope.chainId, paymentHash: invoice.paymentHash },
+        }}
       />
     )
   }
 
   const { detail } = item
-  const asset = assets.find(detail.rawAssetId)
+  const asset = assets.find(detail.assetId)
   const isPending = detail.status === 'pending'
   const description = detail.description?.trim()
 
@@ -70,12 +66,10 @@ export function LightningRow({ item }: Props) {
       }
       // A completed payment is the usual case and goes unmarked, as wallet rows do.
       badge={detail.status !== 'complete' && <PaymentStatusChip status={detail.status} />}
-      onPress={() =>
-        router.push({
-          pathname: '/lightning/payment/[paymentHash]',
-          params: { paymentHash: detail.paymentHash },
-        })
-      }
+      href={{
+        pathname: '/lightning/[chainId]/payment/[paymentHash]',
+        params: { chainId: scope.chainId, paymentHash: detail.paymentHash },
+      }}
     />
   )
 }

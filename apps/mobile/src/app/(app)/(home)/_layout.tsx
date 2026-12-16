@@ -27,8 +27,8 @@ export default function HomeLayout() {
       <Stack.Screen name='activity' options={{ title: t('Activity') }} />
       <Stack.Screen name='receive' options={{ title: t('Receive') }} />
       <Stack.Screen name='send' options={{ title: t('Send') }} />
-      {/* The Lightning branch has a stack of its own, which draws the headers. */}
-      <Stack.Screen name='lightning' options={{ headerShown: false }} />
+      {/* Each chain's Lightning branch has a stack of its own, which draws the headers. */}
+      <Stack.Screen name='lightning/[chainId]' options={{ headerShown: false }} />
     </Stack>
   )
 }

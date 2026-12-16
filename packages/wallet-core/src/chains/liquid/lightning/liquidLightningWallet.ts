@@ -1,24 +1,40 @@
-import {
-  LIGHTNING_LABEL_ORIGIN,
-  type LightningScope,
-  type LightningWalletSide,
-} from '../../../lightning/contract'
+import type { FamilyScope } from '../../../chains/ChainFamilyModule'
+import type { LightningWalletSide, LightningWalletTransfer } from '../../../lightning/chainAdapter'
+import { LIGHTNING_LABEL_ORIGIN } from '../../../lightning/contract'
+import { LightningError } from '../../../lightning/errors'
 import type { WalletNative } from '../../../ports'
 import { WalletRpcError } from '../../../wallet-rpc/errors'
-import { TransactionRefusedError } from '../adapters/lwk/wallet/sentTransactions'
-import type { TransactionLabels } from '../application/transactionLabels'
-import { parseLiquidChainRecord } from '../chains/LiquidChainRecord'
-import type { LiquidChainGroup } from '../contract'
+import { familyFeeOf } from '../../../wallet/familyFee'
+import type { KeyedSend } from '../../../wallet/keyedSend'
+import { TransactionRefusedError } from '../../../wallet/sentTransactions'
+import type { TransactionLabels } from '../../../wallet/transactionLabels'
+import type { ResolveLiquidWalletAccountInput } from '../application/backends/LiquidWalletBackend'
+import { LIQUID_FAMILY } from '../chains/LiquidChainRecord'
+import type { LiquidAccountRuntime, LiquidTransferInput } from '../contract'
+import { parseLiquidAssetId } from '../domain/validation'
 import type { LiquidAccounts } from '../services/accounts'
-import type { LiquidKeyedSend } from '../services/wallet'
-import { lightningAccountInput } from './liquidLightningKeys'
+import { toActivityPage, toLiquidTransferFee, toTransferReview } from '../services/walletModels'
 
 export type LiquidLightningWalletDependencies = {
   accounts: Pick<LiquidAccounts, 'inputOf'>
-  chainGroup: Pick<LiquidChainGroup, 'accountRuntime'>
-  keyedSend: LiquidKeyedSend
+  keyedSend: KeyedSend
   labels: TransactionLabels
   lwk: WalletNative
+  runtime: LiquidAccountRuntime
+}
+
+/** The scope's wallet input; rejects an unknown account group with `invalid-request`. */
+export function lightningAccountInput(
+  accounts: Pick<LiquidAccounts, 'inputOf'>,
+  { accountGroupId, chain }: FamilyScope<typeof LIQUID_FAMILY>,
+): ResolveLiquidWalletAccountInput {
+  const input = accounts.inputOf(accountGroupId, chain)
+
+  if (!input) {
+    throw new LightningError('invalid-request', `Unknown account group: ${accountGroupId}`)
+  }
+
+  return input
 }
 
 /**
@@ -28,52 +44,64 @@ export type LiquidLightningWalletDependencies = {
  */
 export function createLiquidLightningWallet({
   accounts,
-  chainGroup: { accountRuntime },
   keyedSend,
   labels,
   lwk,
-}: LiquidLightningWalletDependencies): LightningWalletSide {
-  const inputOf = (scope: LightningScope, chain: unknown) =>
-    lightningAccountInput(accounts, scope.accountGroupId, parseLiquidChainRecord(chain))
+  runtime,
+}: LiquidLightningWalletDependencies): LightningWalletSide<typeof LIQUID_FAMILY> {
+  const inputOf = (scope: FamilyScope<typeof LIQUID_FAMILY>) =>
+    lightningAccountInput(accounts, scope)
+  const transferOf = (
+    scope: FamilyScope<typeof LIQUID_FAMILY>,
+    { assetId, ...transfer }: LightningWalletTransfer,
+  ): LiquidTransferInput => ({
+    ...transfer,
+    rawAssetId: parseLiquidAssetId(assetId, scope.chain.id).rawAssetId,
+  })
 
   return {
-    async activityPage(scope, chain, cursor, rawAssetId) {
-      const [page, labelsByTxid] = await Promise.all([
-        accountRuntime.getActivity(inputOf(scope, chain), rawAssetId, cursor),
-        labels.read(),
-      ])
-
-      return {
-        ...page,
-        items: page.items.map(item =>
-          labelsByTxid[item.txid] === undefined
-            ? item
-            : { ...item, label: labelsByTxid[item.txid] },
+    activityPage: async (scope, cursor, assetId) =>
+      labels.labelPage(
+        scope.chain.id,
+        toActivityPage(
+          scope.chain.id,
+          await runtime.getActivity(
+            inputOf(scope),
+            assetId === null ? null : parseLiquidAssetId(assetId, scope.chain.id).rawAssetId,
+            cursor,
+          ),
         ),
-      }
+      ),
+
+    inspectSend: async (scope, input) =>
+      toTransferReview(await runtime.inspectTransfer(inputOf(scope), transferOf(scope, input))),
+
+    async label(chain, txid, action) {
+      await labels.record(chain.id, txid, { action, origin: LIGHTNING_LABEL_ORIGIN })
     },
 
-    inspectSend: async (scope, chain, input) =>
-      accountRuntime.inspectTransfer(inputOf(scope, chain), input),
-
-    async label(txid, action) {
-      await labels.record(txid, { action, origin: LIGHTNING_LABEL_ORIGIN })
-    },
-
-    async receiveAddress(scope, chain) {
-      const { address } = await accountRuntime.getReceiveAddress(inputOf(scope, chain))
+    async receiveAddress(scope) {
+      const { address } = await runtime.getReceiveAddress(inputOf(scope))
 
       return new lwk.Address(address).toUnconfidential().toString()
     },
 
-    send: (scope, chain, transfer) =>
-      keyedSend({
-        account: async () => inputOf(scope, chain),
-        scope: JSON.stringify(['lightning', scope.accountGroupId, scope.chainId]),
-        transfer,
-      }),
+    send: (scope, { fee, idempotencyKey, ...transfer }) => {
+      const liquidFee = familyFeeOf(LIQUID_FAMILY, fee)
+      const priced = {
+        ...transferOf(scope, transfer),
+        ...(liquidFee === undefined ? {} : { fee: toLiquidTransferFee(liquidFee) }),
+      }
 
-    // Signed, then failed at broadcast without the network refusing it (`LiquidWallet.sendTransfer`).
+      return keyedSend({
+        idempotencyKey,
+        rebroadcast: async signed => runtime.rebroadcastTransfer(inputOf(scope), signed.hex),
+        scope: JSON.stringify(['lightning', scope.accountGroupId, scope.chain.id]),
+        send: async onSigned => runtime.sendTransfer(inputOf(scope), priced, onSigned),
+      })
+    },
+
+    // Signed, then failed at broadcast without the network refusing it (`KeyedSend`).
     sendMayHaveBroadcast: error =>
       error instanceof WalletRpcError &&
       error.data.stage === 'broadcast' &&

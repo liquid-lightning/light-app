@@ -6,24 +6,11 @@ export const LIQUID_NATIVE_ASSET = {
   symbol: 'L-BTC',
 } as const
 
+/** The asset registry's view of a Liquid asset: `verified` when the registry lists it. */
 export type LiquidAssetMetadata = {
   isNative: boolean
   issuerDomain: string | null
   verified: boolean
-}
-
-/** Narrows `PortfolioAsset.metadata`, which a Liquid chain fills with `LiquidAssetMetadata`. */
-export function isLiquidAssetMetadata(value: unknown): value is LiquidAssetMetadata {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'isNative' in value &&
-    typeof value.isNative === 'boolean' &&
-    'verified' in value &&
-    typeof value.verified === 'boolean' &&
-    'issuerDomain' in value &&
-    (value.issuerDomain === null || typeof value.issuerDomain === 'string')
-  )
 }
 
 export type LiquidAssetId = `${LiquidChainId}/elip144:${string}`

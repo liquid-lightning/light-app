@@ -1,6 +1,9 @@
 import {
   type ConfirmationRequest,
-  LIQUID_DEFAULT_TARGET_BLOCKS,
+  DEFAULT_FEE_SPEED,
+  type FeeSpeed,
+  type FeeSpeedChoice,
+  LIQUID_FAMILY,
   type ProcessCtConfirmationData,
 } from '@repo/wallet-core'
 import { useState } from 'react'
@@ -17,6 +20,7 @@ import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappReq
 import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
+import { FamilyFeeDetails } from '@/common/chain-families'
 import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
 import { UiText } from '@/ui/UiText'
 
@@ -38,11 +42,10 @@ export function ProcessCtRequest({ id, request, data }: Props) {
   const { isBusy } = useConfirmationEntry()
   const assetOf = useKnownAsset(data.assets)
   const notes = usePsetNotes()
-  const [targetBlocks, setTargetBlocks] = useState<number>(LIQUID_DEFAULT_TARGET_BLOCKS)
+  const [chosen, setChosen] = useState<FeeSpeed>(DEFAULT_FEE_SPEED)
 
   const speed =
-    data.speeds.find(candidate => candidate.targetBlocks === targetBlocks) ??
-    data.speeds[data.speeds.length - 1]
+    data.speeds.find(candidate => candidate.speed === chosen) ?? data.speeds[data.speeds.length - 1]
   const { shown } = speed
   const amountOf = (sats: { value: string }, asset: { value: string }) =>
     assetOf(asset.value).amountWithLabel(sats.value)
@@ -142,7 +145,7 @@ export function ProcessCtRequest({ id, request, data }: Props) {
       network={data.network}
       title={readable(shown.action.value)}
       statement={
-        shown.summary === undefined ? undefined : (
+        shown.summary !== undefined && (
           <View className='gap-1'>
             {/* The dapp's own words, shown as given. */}
             <UiText variant='body-medium' className='text-muted'>
@@ -156,17 +159,28 @@ export function ProcessCtRequest({ id, request, data }: Props) {
       }
       signer={t('Signing with {{account}}', { account: shown.account.value })}
       confirmLabel={data.broadcast ? t('Sign and send') : t('Sign')}
-      onConfirm={() => respond({ targetBlocks: speed.targetBlocks })}
+      onConfirm={() => respond({ speed: speed.speed } satisfies FeeSpeedChoice)}
     >
       <AssetBalanceChanges changes={changes} />
       <FeeSpeedPicker
-        value={speed.targetBlocks}
-        quotes={data.speeds.map(candidate => ({
-          feeSats: candidate.shown.feeSats.value,
-          targetBlocks: candidate.targetBlocks,
+        value={speed.speed}
+        options={data.speeds.map(candidate => ({
+          fee: candidate.shown.feeSats.value,
+          speed: candidate.speed,
+          wait: (
+            <FamilyFeeDetails
+              fee={{
+                family: LIQUID_FAMILY,
+                details: {
+                  feeRateSatPerKvb: candidate.feeRateSatPerKvb,
+                  targetBlocks: candidate.targetBlocks,
+                },
+              }}
+            />
+          ),
         }))}
         isDisabled={isBusy}
-        onChange={setTargetBlocks}
+        onChange={setChosen}
       />
 
       {shown.issuances.map(issuance => (
@@ -196,7 +210,10 @@ export function ProcessCtRequest({ id, request, data }: Props) {
       )}
 
       <ConfirmationDetails
-        summary={`${t('{{count}} input', { count: shown.inputs.length })} · ${t('{{count}} output', { count: shown.outputs.length })}`}
+        summary={t('{{inputs}} · {{outputs}}', {
+          inputs: t('{{count}} input', { count: shown.inputs.length }),
+          outputs: t('{{count}} output', { count: shown.outputs.length }),
+        })}
       >
         <DetailsGroup title={t('Inputs')} rows={shown.inputs.map(flowRow)} />
         <DetailsGroup title={t('Outputs')} rows={shown.outputs.map(flowRow)} />

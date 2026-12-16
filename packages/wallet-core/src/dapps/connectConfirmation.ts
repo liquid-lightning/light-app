@@ -1,4 +1,5 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
+import type { ChainFamily } from '../chains/families'
 import { hasKind } from '../shared/guards'
 import type { DappRequester } from './contract'
 
@@ -11,13 +12,13 @@ export type DappConnectAccount = {
   name: string
 }
 
-/** A method of a chain group's registry; `read` = may run without asking. */
+/** A method of a family's registry; `read` = may run without asking. */
 export type DappMethod = { id: string; read: boolean }
 
-/** A chain the dapp asks for, with the methods it asked for that its chain group serves. */
+/** A chain the dapp asks for, with the methods it asked for that its family serves. */
 export type DappConnectChain = {
   chainId: string
-  chainGroupId: string
+  family: ChainFamily
   name: string
   methods: DappMethod[]
 }

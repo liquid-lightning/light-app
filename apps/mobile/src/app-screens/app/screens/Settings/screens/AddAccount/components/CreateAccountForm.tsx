@@ -10,7 +10,7 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { walletMutations } from '@/api/modules/wallet'
-import { MAX_ACCOUNT_NAME_LENGTH } from '@/app-screens/app/components/account-name'
+import { MAX_ACCOUNT_NAME_LENGTH } from '@/app-screens/app/account-name'
 import { emitter } from '@/core'
 import UiButtonPending from '@/ui/UiButton/pending'
 
@@ -80,12 +80,7 @@ export function CreateAccountForm({ walletId }: Props) {
         )}
       />
 
-      <UiButtonPending
-        size='lg'
-        isPending={isPending}
-        isDisabled={isPending}
-        onPress={() => void onSubmit()}
-      >
+      <UiButtonPending size='lg' isPending={isPending} onPress={() => void onSubmit()}>
         {t('Create account')}
       </UiButtonPending>
     </View>

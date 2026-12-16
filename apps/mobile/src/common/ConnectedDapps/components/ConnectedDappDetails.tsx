@@ -2,7 +2,6 @@ import { type AccountGroupRecord, type ConnectedDappView } from '@repo/wallet-co
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { type Href, Redirect, router, Stack } from 'expo-router'
 import {
-  Button,
   Chip,
   ControlField,
   Description,
@@ -14,18 +13,21 @@ import {
 import { EyeIcon, PenLineIcon } from 'lucide-react-native'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
 import { dappHost, dappName, DappVerification } from '@/common/DappRequesterIdentity'
-import { GroupedList } from '@/common/GroupedList'
-import { GroupedListSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 import { emitter } from '@/core'
-import { useAppPaddings } from '@/theme/utils'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
-import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import UiButtonPending from '@/ui/UiButton/pending'
+import UiControlFieldListItem from '@/ui/UiControlField/list-item'
+import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupSection from '@/ui/UiListGroup/section'
+import UiListGroupSectionSkeleton from '@/ui/UiListGroup/section-skeleton'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 import { useDisconnectDapp } from '../hooks/use-disconnect-dapp'
@@ -47,43 +49,38 @@ export function ConnectedDappDetails({
   listHref,
 }: ConnectedDappDetailsProps) {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const accounts = useQuery(walletQueries.accounts())
   const dappSessions = useQuery(walletQueries.dappSessions())
 
   if ((!accounts.data && accounts.isPending) || (!dappSessions.data && dappSessions.isPending)) {
     return (
-      <GroupedListPageSkeleton accessibilityLabel={t('Loading connected dapps')}>
-        <View className='mb-8 items-center gap-2'>
-          <SkeletonGroup.Item className='mb-2 size-16 rounded-full' />
-          <SkeletonGroup.Item className='h-7 w-40 rounded-md' />
-          <SkeletonGroup.Item className='h-3 w-48 rounded-md' />
-          <SkeletonGroup.Item className='h-3 w-32 rounded-md' />
-        </View>
-        <GroupedListSkeleton rows={3} leading='icon' hasDescription />
-        <SkeletonGroup.Item className='h-10 w-full rounded-full' />
-      </GroupedListPageSkeleton>
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t('Loading connected dapps')}>
+          <View className='mb-2 items-center gap-2'>
+            <SkeletonGroup.Item className='mb-2 size-16 rounded-full' />
+            <SkeletonGroup.Item className='h-7 w-40 rounded-md' />
+            <SkeletonGroup.Item className='h-3 w-48 rounded-md' />
+            <SkeletonGroup.Item className='h-3 w-32 rounded-md' />
+          </View>
+          <UiListGroupSectionSkeleton rows={3} prefix='icon' hasDescription />
+          <UiSkeleton.Button />
+        </UiSkeleton>
+      </UiPage>
     )
   }
 
   if (!accounts.data || !dappSessions.data) {
     return (
-      <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
-        <UiEmpty>
-          <UiEmptyHeader>
-            <UiEmptyTitle>{t('Couldn’t load connected dapps')}</UiEmptyTitle>
-            <UiEmptyDescription>{t('Try again in a moment.')}</UiEmptyDescription>
-          </UiEmptyHeader>
-          <Button
-            onPress={() => {
-              void accounts.refetch()
-              void dappSessions.refetch()
-            }}
-          >
-            {t('Try again')}
-          </Button>
-        </UiEmpty>
-      </View>
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't load connected dapps")}
+          description={t('Try again in a moment.')}
+          onRetry={() => {
+            void accounts.refetch()
+            void dappSessions.refetch()
+          }}
+        />
+      </UiPage>
     )
   }
 
@@ -111,7 +108,6 @@ type ContentProps = {
 
 function ConnectedDappItemContent({ group, dapps, sessionId, listHref }: ContentProps) {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const { disconnect, disconnectingId, disconnectedId } = useDisconnectDapp(group.id)
   const presentation = useWalletMethodPresentation()
 
@@ -127,27 +123,24 @@ function ConnectedDappItemContent({ group, dapps, sessionId, listHref }: Content
   }
 
   const isDisconnecting = disconnectingId === dapp.sessionId
-  const chainGroups = groupByChainGroup(dapp)
+  const familyPolicies = groupByFamily(dapp)
   const name = dappName(dapp.requester, t)
   const host = dappHost(dapp.requester)
+  const origin =
+    host === undefined ? group.name : t('{{host}} · {{account}}', { host, account: group.name })
 
   return (
     <>
       <Stack.Screen options={{ title: name }} />
 
-      <ScrollView
-        className='bg-background flex-1'
-        contentInsetAdjustmentBehavior='automatic'
-        contentContainerClassName='py-4'
-        contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
-      >
-        <View className='mb-8 items-center gap-1'>
+      <UiPage>
+        <View className='mb-2 items-center gap-1'>
           <UiAvatarInitial size='lg' name={name} className='mb-2' />
           <UiText variant='title-large' className='text-foreground text-center' numberOfLines={1}>
             {name}
           </UiText>
           <UiText variant='caption2' className='text-muted text-center' numberOfLines={1}>
-            {host === undefined ? group.name : `${host} · ${group.name}`}
+            {origin}
           </UiText>
           <UiText variant='caption2' className='text-muted text-center' numberOfLines={1}>
             {dapp.chains.map(chain => chain.name).join(', ')}
@@ -155,34 +148,37 @@ function ConnectedDappItemContent({ group, dapps, sessionId, listHref }: Content
           <DappVerification requester={dapp.requester} className='text-center' />
         </View>
 
-        {chainGroups.map(chainGroup => (
-          <View key={chainGroup.chainGroupId}>
-            {chainGroups.length > 1 && (
-              <UiText variant='title-medium' role='heading' className='mb-2'>
-                {presentation.chainGroupName(chainGroup.chainGroupId) ??
-                  chainGroup.chains.map(chain => chain.name).join(', ')}
+        {familyPolicies.map(policy => (
+          <View key={policy.family} className='gap-2'>
+            {familyPolicies.length > 1 && (
+              <UiText variant='title-medium' role='heading'>
+                {presentation.familyName(policy.family) ??
+                  policy.chains.map(chain => chain.name).join(', ')}
               </UiText>
             )}
-            <MethodPolicy dapp={dapp} chainGroup={chainGroup} />
+            <View className='gap-6'>
+              <MethodPolicy dapp={dapp} policy={policy} />
+            </View>
           </View>
         ))}
 
-        <Button
+        <UiButtonPending
           variant='danger'
           accessibilityLabel={t('Disconnect {{host}}', { host: host ?? name })}
-          isDisabled={isDisconnecting}
+          isPending={isDisconnecting}
+          pendingLabel={t('Disconnecting…')}
           onPress={() => disconnect(dapp.sessionId, () => router.back())}
         >
-          {isDisconnecting ? t('Disconnecting…') : t('Disconnect')}
-        </Button>
-      </ScrollView>
+          {t('Disconnect')}
+        </UiButtonPending>
+      </UiPage>
     </>
   )
 }
 
-/** The dapp's chains of one chain group and the methods served on any of them. */
-type ChainGroupPolicy = {
-  chainGroupId: string
+/** The dapp's chains of one family and the methods served on any of them. */
+type FamilyPolicy = {
+  family: string
   chains: ConnectedDappView['chains']
   reads: string[]
   writes: string[]
@@ -191,48 +187,42 @@ type ChainGroupPolicy = {
 const servesMethod = (chain: ConnectedDappView['chains'][number], method: string) =>
   chain.methods.some(served => served.id === method)
 
-function groupByChainGroup(dapp: ConnectedDappView): ChainGroupPolicy[] {
-  const chainGroups = new Map<string, ChainGroupPolicy>()
+function groupByFamily(dapp: ConnectedDappView): FamilyPolicy[] {
+  const familyPolicies = new Map<string, FamilyPolicy>()
 
   for (const chain of dapp.chains) {
-    const chainGroup = chainGroups.get(chain.chainGroupId) ?? {
-      chainGroupId: chain.chainGroupId,
+    const policy = familyPolicies.get(chain.family) ?? {
+      family: chain.family,
       chains: [],
       reads: [],
       writes: [],
     }
-    chainGroup.chains.push(chain)
+    policy.chains.push(chain)
     for (const method of chain.methods) {
-      if (chainGroup.reads.includes(method.id) || chainGroup.writes.includes(method.id)) continue
-      ;(method.read ? chainGroup.reads : chainGroup.writes).push(method.id)
+      if (policy.reads.includes(method.id) || policy.writes.includes(method.id)) continue
+      ;(method.read ? policy.reads : policy.writes).push(method.id)
     }
-    chainGroups.set(chain.chainGroupId, chainGroup)
+    familyPolicies.set(chain.family, policy)
   }
 
-  return [...chainGroups.values()]
+  return [...familyPolicies.values()]
 }
 
-function MethodPolicy({
-  dapp,
-  chainGroup,
-}: {
-  dapp: ConnectedDappView
-  chainGroup: ChainGroupPolicy
-}) {
+function MethodPolicy({ dapp, policy }: { dapp: ConnectedDappView; policy: FamilyPolicy }) {
   const { t } = useTranslation()
   const setPolicy = useMutation(walletMutations.setDappSessionPolicy())
 
   const presentation = useWalletMethodPresentation()
 
-  const { chainGroupId, reads, writes } = chainGroup
-  // A change sends this chain group's whole policy, so one at a time per chain group.
+  const { family, reads, writes } = policy
+  // A change sends this family's whole policy, so one at a time per family.
   const isSetting = setPolicy.isPending
 
-  // One choice per chain group: the method is allowed, or not, on every chain of
+  // One choice per family: the method is allowed, or not, on every chain of
   // it that serves it. Chains of other groups are left out and keep their policy.
   const setAllowed = (method: string, allowed: boolean) => {
     const preApproved = Object.fromEntries(
-      chainGroup.chains.map(chain => {
+      policy.chains.map(chain => {
         if (!servesMethod(chain, method)) return [chain.chainId, chain.preApproved]
         const others = chain.preApproved.filter(id => id !== method)
 
@@ -253,25 +243,24 @@ function MethodPolicy({
   return (
     <>
       {reads.length > 0 && (
-        <GroupedList
+        <UiListGroupSection
           title={t('Allowed without approval')}
           description={t(
             'The dapp reads these without opening a confirmation. Switch one off to approve each request.',
           )}
         >
           {reads.map((method, index) => {
-            const isAllowed = chainGroup.chains
+            const isAllowed = policy.chains
               .filter(chain => servesMethod(chain, method))
               .every(chain => chain.preApproved.includes(method))
             // A method the app has no copy for shows its id, untranslated.
-            const copy = presentation.method(chainGroupId, method)
+            const copy = presentation.method(family, method)
             const label = copy?.label ?? method
 
             return (
               <Fragment key={method}>
                 {index > 0 && <Separator />}
-                <ControlField
-                  className='p-4'
+                <UiControlFieldListItem
                   accessibilityLabel={t('Allow {{method}} without approval', { method: label })}
                   isSelected={isAllowed}
                   isDisabled={isSetting}
@@ -285,22 +274,22 @@ function MethodPolicy({
                     )}
                   </View>
                   <ControlField.Indicator />
-                </ControlField>
+                </UiControlFieldListItem>
               </Fragment>
             )
           })}
-        </GroupedList>
+        </UiListGroupSection>
       )}
 
       {writes.length > 0 && (
-        <GroupedList
+        <UiListGroupSection
           title={t('Needs approval')}
           description={t(
             'Every request opens a confirmation. These can never be allowed in advance.',
           )}
         >
           {writes.map((method, index) => {
-            const copy = presentation.method(chainGroupId, method)
+            const copy = presentation.method(family, method)
 
             return (
               <Fragment key={method}>
@@ -322,7 +311,7 @@ function MethodPolicy({
               </Fragment>
             )
           })}
-        </GroupedList>
+        </UiListGroupSection>
       )}
     </>
   )

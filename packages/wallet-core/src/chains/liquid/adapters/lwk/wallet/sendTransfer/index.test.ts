@@ -6,7 +6,7 @@ import { loadWalletNativeHost } from '../../../../../../testing/walletNativeHost
 import { WALLET_RPC_ERROR_REASONS } from '../../../../../../wallet-rpc/errors'
 import { LIQUID_MAINNET_CHAIN_ID, LIQUID_TESTNET_CHAIN_ID } from '../../../../domain/LiquidChain'
 import { loadHostFixtures } from '../../testing/hostFixtures'
-import { SentTransactions } from '../sentTransactions'
+import { createLiquidSentTransactions, type LiquidSentTransactions } from '../sentTransactions'
 import { inspectTransfer, parseAddress, quoteTransfer, sendTransfer } from './index'
 
 async function rejection(pending: Promise<unknown>): Promise<unknown> {
@@ -121,7 +121,7 @@ const fakeLwk = {
   },
 }
 
-const sent = { broadcast: async () => 'sent' } as unknown as SentTransactions
+const sent = { broadcast: async () => 'sent' } as unknown as LiquidSentTransactions
 
 const account = {
   accountIdentifier: 'acct',
@@ -145,7 +145,7 @@ const TOKEN = 'b'.repeat(64)
 async function send(
   overrides: Record<string, unknown> = {},
   rawAssetId = POLICY,
-  fee?: { feeRateSatsPerKvb: number; feeSats: string },
+  fee?: { feeRateSatPerKvb: number; feeSats: string },
 ) {
   recorded.calls = []
 
@@ -210,7 +210,7 @@ describe('the fee shown is the fee paid', () => {
         POLICY,
         250,
       ),
-    ).toEqual({ amount: '5000', feeRateSatsPerKvb: 250, feeSats: '31' })
+    ).toEqual({ amount: '5000', feeRateSatPerKvb: 250, feeSats: '31' })
     expect(recorded.calls).toEqual(['rate:250', 'lbtc:5000'])
   })
 
@@ -226,15 +226,15 @@ describe('the fee shown is the fee paid', () => {
   })
 
   test('a send at the reviewed fee goes through', async () => {
-    expect(
-      await send({}, POLICY, { feeRateSatsPerKvb: 250, feeSats: FEE_SATS.toString() }),
-    ).toEqual({ txid: 'sent' })
+    expect(await send({}, POLICY, { feeRateSatPerKvb: 250, feeSats: FEE_SATS.toString() })).toEqual(
+      { txid: 'sent' },
+    )
     expect(recorded.calls).toEqual(['rate:250', 'lbtc:5000'])
   })
 
   test('a send whose fee moved since the review is refused', async () => {
     expect(
-      await rejection(send({}, POLICY, { feeRateSatsPerKvb: 250, feeSats: '30' })),
+      await rejection(send({}, POLICY, { feeRateSatPerKvb: 250, feeSats: '30' })),
     ).toHaveProperty(
       'message',
       expect.stringContaining('The network fee changed. Please review the transfer again.'),
@@ -360,7 +360,7 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
   }
 
   const sentTransactions = () =>
-    new SentTransactions({
+    createLiquidSentTransactions({
       clock: { now: () => Date.now() },
       http: { fetch: (async () => new Response('', { status: 404 })) as unknown as typeof fetch },
       logger: silent,
@@ -399,13 +399,13 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
     const held = sentTransactions()
 
     const { txid } = await sendTransfer(held, funded, params, fixtures.REGTEST_POLICY_ASSET, {
-      feeRateSatsPerKvb: 100,
+      feeRateSatPerKvb: 100,
       feeSats: quote.feeSats,
     })
 
     expect(broadcasts.map(tx => tx.txid().toString())).toEqual([txid])
 
-    await held.applyTo(funded)
+    held.applyTo(funded)
     // Paid to itself: only the fee leaves the wallet.
     expect(wallet.wollet.balance().get(fixtures.REGTEST_POLICY_ASSET)).toBe(
       balance - BigInt(quote.feeSats),

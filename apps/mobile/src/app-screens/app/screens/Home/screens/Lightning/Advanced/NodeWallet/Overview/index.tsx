@@ -3,18 +3,14 @@ import { Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useLightningBalances } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
 import { MsatAmount } from '@/app-screens/app/screens/Home/screens/Lightning/Advanced/components/MsatAmount'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
-import {
-  RegionFailed,
-  RegionLoading,
-  SkeletonButton,
-  SkeletonList,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 /** The node's own on-chain wallets, one asset at a time: what it holds, receive and send. */
@@ -30,12 +26,12 @@ export default function NodeWallet() {
 
 function NodeWalletView() {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const balances = useLightningBalances(scope, true)
   const { rows, native } = balances
 
   return (
-    <PageFrame onRefresh={balances.refetch}>
+    <UiPage isKeyboardAware onRefresh={balances.refetch}>
       {native && (
         <UiText variant='body-medium' className='text-muted'>
           {t(
@@ -48,7 +44,7 @@ function NodeWalletView() {
         if (!rows) {
           if (balances.isError) {
             return (
-              <RegionFailed
+              <UiEmptyError
                 title={t("Couldn't load the node wallet")}
                 description={t('Something went wrong while reading the node. Try again.')}
                 onRetry={() => void balances.refetch()}
@@ -57,24 +53,30 @@ function NodeWalletView() {
           }
 
           return (
-            <RegionLoading label={t('Loading the node wallet')}>
+            <UiSkeleton label={t('Loading the node wallet')}>
               {/* The native asset and one issued asset, each with its two actions. */}
               {[0, 1].map(index => (
                 <View key={index} className='gap-3'>
-                  <SkeletonList rows={1} hasPrefix hasDescription />
+                  <UiSkeleton.List rows={1} prefix='avatar' hasDescription />
                   <View className='flex-row gap-3'>
-                    <SkeletonButton className='flex-1' />
-                    <SkeletonButton className='flex-1' />
+                    <UiSkeleton.Button className='flex-1' />
+                    <UiSkeleton.Button className='flex-1' />
                   </View>
                 </View>
               ))}
-            </RegionLoading>
+            </UiSkeleton>
           )
+        }
+
+        const walletLabel = (isNative: boolean) => {
+          if (isNative) return t('Lightning wallet')
+
+          return t('Asset wallet')
         }
 
         // The native asset first, then the assets in the provider's order.
         return rows.map(({ asset, onNode }) => (
-          <View key={asset.rawAssetId} className='gap-3'>
+          <View key={asset.assetId} className='gap-3'>
             <ListGroup>
               <ListGroup.Item>
                 <ListGroup.ItemPrefix>
@@ -83,7 +85,7 @@ function NodeWalletView() {
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle numberOfLines={1}>{asset.symbol}</ListGroup.ItemTitle>
                   <ListGroup.ItemDescription numberOfLines={1}>
-                    {asset.isNative ? t('Lightning wallet') : t('Asset wallet')}
+                    {walletLabel(asset.isNative)}
                   </ListGroup.ItemDescription>
                 </ListGroup.ItemContent>
                 <ListGroup.ItemSuffix>
@@ -94,8 +96,8 @@ function NodeWalletView() {
             <View className='flex-row gap-3'>
               <Link
                 href={{
-                  pathname: '/lightning/advanced/node-wallet/receive',
-                  params: { assetId: asset.rawAssetId },
+                  pathname: '/lightning/[chainId]/advanced/node-wallet/receive',
+                  params: { chainId: chain.id, assetId: asset.assetId },
                 }}
                 asChild
               >
@@ -105,8 +107,8 @@ function NodeWalletView() {
               </Link>
               <Link
                 href={{
-                  pathname: '/lightning/advanced/node-wallet/send',
-                  params: { assetId: asset.rawAssetId },
+                  pathname: '/lightning/[chainId]/advanced/node-wallet/send',
+                  params: { chainId: chain.id, assetId: asset.assetId },
                 }}
                 asChild
               >
@@ -118,6 +120,6 @@ function NodeWalletView() {
           </View>
         ))
       })()}
-    </PageFrame>
+    </UiPage>
   )
 }

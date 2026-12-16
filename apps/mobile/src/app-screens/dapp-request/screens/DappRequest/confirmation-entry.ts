@@ -1,7 +1,12 @@
+import type { ActiveConfirmation } from '@repo/wallet-core'
 import { createContext, useContext } from 'react'
 
 /** The confirmation a request body renders: its id, and whether its approval is completing. */
-export type ConfirmationEntry = { id: string; isBusy: boolean }
+export function confirmationEntryOf({ id, stage }: Pick<ActiveConfirmation, 'id' | 'stage'>) {
+  return { id, isBusy: stage === 'completing' }
+}
+
+type ConfirmationEntry = ReturnType<typeof confirmationEntryOf>
 
 export const ConfirmationEntryContext = createContext<ConfirmationEntry | null>(null)
 

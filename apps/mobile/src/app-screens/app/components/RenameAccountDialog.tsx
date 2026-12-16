@@ -10,7 +10,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { z } from 'zod'
 
 import { walletMutations } from '@/api/modules/wallet'
-import { MAX_ACCOUNT_NAME_LENGTH } from '@/app-screens/app/components/account-name'
+import { MAX_ACCOUNT_NAME_LENGTH } from '@/app-screens/app/account-name'
 import { emitter } from '@/core'
 import UiButtonPending from '@/ui/UiButton/pending'
 
@@ -116,7 +116,7 @@ function RenameAccountForm({ accountGroupId, name, onClose }: FormProps) {
         </Button>
         <UiButtonPending
           isPending={isPending}
-          isDisabled={!isValid || isPending}
+          isDisabled={!isValid}
           onPress={() => void onSubmit()}
         >
           {t('Save')}

@@ -1,4 +1,5 @@
-import type { ChainAccountMetadata, ChainAccountTypeId, ChainGroupId } from '../model/account-type'
+import type { ChainFamily } from '../../../chains/families'
+import type { ChainAccountMetadata, ChainAccountTypeId } from '../model/account-type'
 import type { DerivationLocator } from '../model/chain-account'
 import type { AccountIdentifier, ChainId } from '../model/identifiers'
 
@@ -19,7 +20,7 @@ export type AccountTypeAdapter<
   TContext extends object = object,
   TMetadata extends ChainAccountMetadata = ChainAccountMetadata,
 > = {
-  chainGroupId: ChainGroupId
+  family: ChainFamily
   id: ChainAccountTypeId
   materialize: (
     input: MaterializeAccountTypeInput<TContext>,

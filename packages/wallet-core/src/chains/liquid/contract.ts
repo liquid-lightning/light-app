@@ -1,19 +1,16 @@
-import type { ChainGroup } from '../ChainGroup'
 import type {
   LiquidActivityPage,
   LiquidAddressCheck,
   LiquidAssetBalance,
   LiquidSignedTransfer,
-  LiquidUtxoSnapshot,
   ResolveLiquidWalletAccountInput,
 } from './application/backends/LiquidWalletBackend'
-import type { LiquidWalletRpcContext } from './application/LiquidRpcContext'
+import type { SpeedQuote } from './application/feeSpeeds'
 import type { LiquidChainRecord } from './chains/LiquidChainRecord'
 import type {
   LiquidEstimateMaxSendResult,
   LiquidSendTransferResult,
   LiquidTransferFee,
-  LiquidTransferQuote,
   LiquidTransferReview,
 } from './domain/LiquidRpc'
 
@@ -23,17 +20,8 @@ export type LiquidReceiveAddress = {
   explicit: string
 }
 
-export type LiquidPortfolio = {
-  assets: LiquidAssetBalance[]
-  utxos: LiquidUtxoSnapshot[]
-}
-
-export type LiquidScanTarget = {
-  chain: LiquidChainRecord
-  descriptor: string
-}
-
-export type LiquidPopupTransferInput = {
+/** A transfer of the wallet's own screens: no `rawAssetId` is the policy asset (L-BTC). */
+export type LiquidTransferInput = {
   amount: string
   fee?: LiquidTransferFee
   rawAssetId?: string
@@ -41,19 +29,20 @@ export type LiquidPopupTransferInput = {
   sendAll?: boolean
 }
 
-export type LiquidPopupTransferReview = LiquidTransferReview & {
-  quotes: (LiquidTransferQuote & { targetBlocks: number })[]
-}
+export type LiquidQuotedTransferReview = LiquidTransferReview & { quotes: SpeedQuote[] }
 
-export type LiquidPopupEstimateMaxSendInput = {
+export type LiquidEstimateMaxSendInput = {
   rawAssetId?: string
   recipientAddress: string
 }
 
+/** A Liquid account's wallet operations, for the family's wallet and its Lightning. */
 export type LiquidAccountRuntime = {
+  /** The decimals of `rawAssetId` on `chain`: the registry's, 0 for an asset it does not list. */
+  assetDecimals: (chain: LiquidChainRecord, rawAssetId: string) => Promise<number>
   estimateMaxSend: (
     input: ResolveLiquidWalletAccountInput,
-    estimate: LiquidPopupEstimateMaxSendInput,
+    estimate: LiquidEstimateMaxSendInput,
   ) => Promise<LiquidEstimateMaxSendResult>
   getActivity: (
     input: ResolveLiquidWalletAccountInput,
@@ -63,23 +52,23 @@ export type LiquidAccountRuntime = {
   getReceiveAddress: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidReceiveAddress>
   inspectTransfer: (
     input: ResolveLiquidWalletAccountInput,
-    transfer: LiquidPopupTransferInput,
-  ) => Promise<LiquidPopupTransferReview>
+    transfer: LiquidTransferInput,
+  ) => Promise<LiquidQuotedTransferReview>
   parseAddress: (
     input: ResolveLiquidWalletAccountInput,
     value: string,
   ) => Promise<LiquidAddressCheck>
   /** The account's CAIP-10 account id as dapps know it (bip122 profile). */
   resolveDappAccountId: (input: ResolveLiquidWalletAccountInput) => Promise<string>
-  resolveScanTarget: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidScanTarget>
-  scanPortfolio: (target: LiquidScanTarget) => Promise<LiquidPortfolio>
+  /** Scans the account and reads its balance of each asset, the policy asset first. */
+  scanPortfolio: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidAssetBalance[]>
   /**
    * Builds, signs and broadcasts, handing the signed transaction to `onSigned` before
    * broadcasting it. It rejects with a `WalletRpcError` whose `data.stage` names the failed step.
    */
   sendTransfer: (
     input: ResolveLiquidWalletAccountInput,
-    transfer: LiquidPopupTransferInput,
+    transfer: LiquidTransferInput,
     onSigned: (signed: LiquidSignedTransfer) => void,
   ) => Promise<LiquidSendTransferResult>
   /** Broadcasts a transaction `sendTransfer` signed; it rejects at stage `broadcast`. */
@@ -87,8 +76,4 @@ export type LiquidAccountRuntime = {
     input: ResolveLiquidWalletAccountInput,
     hex: string,
   ) => Promise<LiquidSendTransferResult>
-}
-
-export type LiquidChainGroup = ChainGroup<LiquidWalletRpcContext, LiquidChainRecord> & {
-  accountRuntime: LiquidAccountRuntime
 }

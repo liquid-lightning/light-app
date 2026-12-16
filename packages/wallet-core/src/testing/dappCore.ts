@@ -1,8 +1,9 @@
 import { AccountRegistry } from '../accounts/account-registry/AccountRegistry'
 import type { AccountModelState } from '../accounts/account-registry/model/account-model'
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
-import type { ChainGroupDapps } from '../chains/ChainGroup'
-import type { ChainRecord } from '../chains/ChainRecord'
+import type { ChainRecord, ChainRecordOf } from '../chains/ChainRecord'
+import type { ChainFamily } from '../chains/families'
+import type { FamilyDapps } from '../chains/FamilyDapps'
 import {
   type ConfirmationTimer,
   createConfirmationQueue,
@@ -13,7 +14,7 @@ import {
 } from '../dapps/connectConfirmation'
 import type { DappNotification, DappRequestContext, DappRequester } from '../dapps/contract'
 import { createDappProvider } from '../dapps/createDappProvider'
-import { createDappChains, type DappChainGroupSource } from '../dapps/dappChains'
+import { createDappChains } from '../dapps/dappChains'
 import { createDappSessions } from '../dapps/dappSessions'
 import { createDappSessionStore } from '../dapps/dappSessionStore'
 import type { WalletEventName } from '../ports'
@@ -23,40 +24,45 @@ import type { ConfirmationRequest } from '../wallet-rpc/confirmation'
 import { WalletRpcInvalidParamsError, WalletRpcUserRejectedError } from '../wallet-rpc/errors'
 import { createManualClock } from './memoryPorts'
 
-/** The method a test chain group fails with, as a method error. Tests only. */
+/** The method a test family fails with, as a method error. Tests only. */
 export const TEST_FAILING_METHOD = 'fail'
 
-type DispatchCall = Parameters<ChainGroupDapps['dispatch']>[0]
+type DispatchCall = Parameters<FamilyDapps<ChainFamily>['dispatch']>[0]
 
-/** A chain group double serving dapps. Tests only. */
-export type TestChainGroup = DappChainGroupSource & {
+/** A chain family double serving dapps. Tests only. */
+export type TestFamily<F extends ChainFamily> = {
   calls: DispatchCall[]
-  records: ChainRecord[]
+  dapps: FamilyDapps<F>
+  id: F
+  records: ChainRecordOf<F>[]
 }
 
-/** The CAIP-10 address a test chain group gives an account group. Tests only. */
+/** The family doubles a test dApp core serves, by family; a family left out serves no dapps. */
+export type TestFamilies = { [F in ChainFamily]?: TestFamily<F> }
+
+/** The CAIP-10 address a test family gives an account group. Tests only. */
 export const testAddressOf = (accountGroupId: string): string => accountGroupId.replaceAll(':', '-')
 
 /**
- * A chain group double: its accounts are `<chain>:<account group id>`; a read the session grants
+ * A family double: its accounts are `<chain>:<account group id>`; a read the session grants
  * runs at once, anything else asks; it sends `<id>_changed` after an account change that is not a
  * lock or unlock. Tests only.
  */
-export function createTestChainGroup(input: {
-  id: string
+export function createTestFamily<F extends ChainFamily>(input: {
+  id: F
   chains: Record<string, string>
   methods: string[]
   readMethods: string[]
   notifications?: string[]
-}): TestChainGroup {
+}): TestFamily<F> {
   const calls: DispatchCall[] = []
   const changed = `${input.id}_changed`
 
   return {
     calls,
     dapps: {
-      accountsOn: async (chainId, accountGroupIds) =>
-        accountGroupIds.map(id => `${chainId}:${testAddressOf(id)}`),
+      accountsOn: async (chain, accountGroupIds) =>
+        accountGroupIds.map(id => `${chain.id}:${testAddressOf(id)}`),
       chainName: chain => `${chain.name} (${input.id})`,
       async dispatch(call) {
         calls.push(call)
@@ -73,6 +79,7 @@ export function createTestChainGroup(input: {
 
         return { method }
       },
+      methods: input.methods,
       notifications: input.notifications ?? ['accountsChanged', 'chainChanged', changed],
       notificationsAfter: (change, chainId) =>
         change.event === 'chainChanged'
@@ -81,16 +88,20 @@ export function createTestChainGroup(input: {
               { method: 'accountsChanged', params: change.accounts },
               ...(change.cause ? [] : [{ method: changed, params: {} }]),
             ],
+      readMethods: input.readMethods,
     },
     id: input.id,
-    records: Object.entries(input.chains).map(([id, name]) => ({
-      chainGroupId: input.id,
-      id,
-      name,
-      settings: {},
-    })),
-    walletRpcDispatcher: { methods: input.methods, readMethods: input.readMethods },
+    records: Object.entries(input.chains).map(([id, name]) => testChainRecord(input.id, id, name)),
   }
+}
+
+/** A chain of `family` named `name`; the doubles read no settings. Tests only. */
+export function testChainRecord<F extends ChainFamily>(
+  family: F,
+  id: string,
+  name: string,
+): ChainRecordOf<F> {
+  return { family, id, name, settings: {} as ChainRecordOf<F>['settings'] }
 }
 
 export const TEST_REQUESTER: DappRequester = {
@@ -109,11 +120,11 @@ const UNLOCK_TIMEOUT_MS = 1_000
 
 /**
  * The dApp core over an in-memory account model with two account groups, the real confirmation
- * queue and `groups` as the chain groups; `extraChains` are chains of groups that serve no dapps.
+ * queue and `groups` as the families; `extraChains` are chains of families that serve no dapps.
  * Tests only.
  */
 export function createTestDappCore(
-  groups: readonly TestChainGroup[],
+  groups: TestFamilies,
   { extraChains = [] }: { extraChains?: ChainRecord[] } = {},
 ) {
   const clock = createManualClock()
@@ -195,11 +206,14 @@ export function createTestDappCore(
   })
 
   const chains = createDappChains({
-    chainGroups: groups,
+    families: {
+      bitcoin: { dapps: groups.bitcoin?.dapps },
+      liquid: { dapps: groups.liquid?.dapps },
+    },
     listChains: async () => {
       if (!state.model) throw new Error('locked')
 
-      return [...groups.flatMap(group => group.records), ...extraChains]
+      return [...(groups.liquid?.records ?? []), ...(groups.bitcoin?.records ?? []), ...extraChains]
     },
   })
   const sessions = createDappSessionStore({

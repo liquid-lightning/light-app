@@ -1,17 +1,16 @@
-import type { ActivityEntry } from '@repo/wallet-core'
+import type { ActivityEntry, AssetId, WalletScope } from '@repo/wallet-core'
 
 import type { FeedItem } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
 
 import { AssetEntryRow } from './components/AssetEntryRow'
-import { EntryRow } from './components/EntryRow'
 import { LightningRow } from './components/LightningRow'
 
 type Props = {
   item: FeedItem
-  /** The asset the activity is told from, or every asset's (`null`). */
-  rawAssetId: string | null
-  /** Names the on-chain rail, while the feed mixes in Lightning rows. */
-  showsRail: boolean
+  /** The account and network the feed is of. */
+  scope: WalletScope
+  /** The asset the activity is told from. */
+  assetId: AssetId
   onOpenEntry: (entry: ActivityEntry) => void
 }
 
@@ -25,19 +24,20 @@ export function feedItemKey(item: FeedItem) {
 }
 
 /**
- * One row of the activity feed: a Lightning payment or invoice, or a wallet
- * transaction, told from one asset's side when the feed is that asset's.
+ * One row of an asset's activity feed: a Lightning payment or invoice, or a wallet transaction
+ * told from the asset's side.
  */
-export function FeedRow({ item, rawAssetId, showsRail, onOpenEntry }: Props) {
-  if (item.source === 'lightning') return <LightningRow item={item.item} />
+export function FeedRow({ item, scope, assetId, onOpenEntry }: Props) {
+  if (item.source === 'lightning') return <LightningRow item={item.item} scope={scope} />
 
   const { entry } = item
 
-  if (rawAssetId !== null) {
-    return (
-      <AssetEntryRow entry={entry} rawAssetId={rawAssetId} onPress={() => onOpenEntry(entry)} />
-    )
-  }
-
-  return <EntryRow entry={entry} showsRail={showsRail} onPress={() => onOpenEntry(entry)} />
+  return (
+    <AssetEntryRow
+      entry={entry}
+      scope={scope}
+      assetId={assetId}
+      onPress={() => onOpenEntry(entry)}
+    />
+  )
 }

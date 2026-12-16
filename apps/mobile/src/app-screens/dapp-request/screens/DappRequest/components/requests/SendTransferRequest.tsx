@@ -1,6 +1,9 @@
 import {
   type ConfirmationRequest,
-  LIQUID_DEFAULT_TARGET_BLOCKS,
+  DEFAULT_FEE_SPEED,
+  type FeeSpeed,
+  type FeeSpeedChoice,
+  LIQUID_FAMILY,
   type SendTransferConfirmationData,
 } from '@repo/wallet-core'
 import { useState } from 'react'
@@ -15,6 +18,7 @@ import {
 } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
+import { FamilyFeeDetails } from '@/common/chain-families'
 import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
 import { TransferRecipient } from '@/common/TransferRecipient'
 
@@ -28,11 +32,10 @@ export function SendTransferRequest({ id, request, data }: Props) {
   const respond = useRespond(id)
   const { isBusy } = useConfirmationEntry()
   const assetOf = useKnownAsset(data.assets)
-  const [targetBlocks, setTargetBlocks] = useState<number>(LIQUID_DEFAULT_TARGET_BLOCKS)
+  const [speed, setSpeed] = useState<FeeSpeed>(DEFAULT_FEE_SPEED)
 
   const { quotes, recipientAddress, recipientConfidential } = data.review
-  const quote =
-    quotes.find(candidate => candidate.targetBlocks === targetBlocks) ?? quotes[quotes.length - 1]
+  const quote = quotes.find(candidate => candidate.speed === speed) ?? quotes[quotes.length - 1]
   const asset = assetOf(data.assetId)
   const feeAsset = assetOf(data.feeAssetId)
   const amount = BigInt(quote.amount)
@@ -60,15 +63,35 @@ export function SendTransferRequest({ id, request, data }: Props) {
       }
       signer={t('Signing with {{account}}', { account: data.account })}
       confirmLabel={t('Send')}
-      onConfirm={() => respond({ targetBlocks: quote.targetBlocks })}
+      onConfirm={() => respond({ speed: quote.speed } satisfies FeeSpeedChoice)}
     >
       <AssetBalanceChanges changes={changes} />
-      <TransferRecipient address={recipientAddress} isConfidential={recipientConfidential} />
+      <TransferRecipient
+        recipient={{
+          address: recipientAddress,
+          family: LIQUID_FAMILY,
+          details: { confidential: recipientConfidential },
+        }}
+      />
       <FeeSpeedPicker
-        value={quote.targetBlocks}
-        quotes={quotes}
+        value={quote.speed}
+        options={quotes.map(candidate => ({
+          fee: candidate.feeSats,
+          speed: candidate.speed,
+          wait: (
+            <FamilyFeeDetails
+              fee={{
+                family: LIQUID_FAMILY,
+                details: {
+                  feeRateSatPerKvb: candidate.feeRateSatPerKvb,
+                  targetBlocks: candidate.targetBlocks,
+                },
+              }}
+            />
+          ),
+        }))}
         isDisabled={isBusy}
-        onChange={setTargetBlocks}
+        onChange={setSpeed}
       />
       <ConfirmationDetails>
         <AssetsSection assets={[asset, feeAsset]} />

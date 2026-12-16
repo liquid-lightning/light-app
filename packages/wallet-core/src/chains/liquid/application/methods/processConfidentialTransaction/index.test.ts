@@ -97,7 +97,7 @@ type Journal = {
   }[]
   finalizedHex: string
   freed: string[]
-  mnemonicRequests: { accountGroupIndex?: number; keySourceId?: string }[]
+  mnemonicRequests: { keySourceId?: string }[]
   mnemonicHeldAfter: boolean
   steps: string[]
   taken: string[]
@@ -227,7 +227,7 @@ const toolsOf = (module: ReturnType<typeof smplxSubstitute>) =>
 
 const account = (overrides: Partial<LiquidWalletAccount> = {}) =>
   ({
-    accountGroupIndex: 3,
+    accountGroupIndex: 0,
     accountIdentifier: 'liquid:testnet:dwid',
     chain: { id: 'liquid:testnet' },
     chainId: 'liquid:testnet',
@@ -303,17 +303,14 @@ function dependencies(
     readAddress: async () => () => ({ scriptPubKeyHex: WALLET_SCRIPT }),
     unblinder: async () => () => undefined,
     walletKeyOf: () => PUBKEY,
-    withMnemonic: (async (
-      request: { accountGroupIndex?: number; keySourceId?: string },
+    withWalletMnemonic: (async (
+      request: { keySourceId?: string },
       use: (mnemonic: string) => unknown,
     ) => {
       log.steps.push('mnemonic')
-      log.mnemonicRequests.push({
-        ...(request.accountGroupIndex === undefined
-          ? {}
-          : { accountGroupIndex: request.accountGroupIndex }),
-        ...(request.keySourceId === undefined ? {} : { keySourceId: request.keySourceId }),
-      })
+      log.mnemonicRequests.push(
+        request.keySourceId === undefined ? {} : { keySourceId: request.keySourceId },
+      )
 
       let held: string | undefined = 'abandon abandon about'
       const answer = await use(held)
@@ -322,7 +319,7 @@ function dependencies(
       log.mnemonicHeldAfter = held !== undefined
 
       return answer
-    }) as unknown as LiquidProcessCtDependencies['withMnemonic'],
+    }) as unknown as LiquidProcessCtDependencies['withWalletMnemonic'],
     ...overrides,
   }
 }
@@ -380,16 +377,16 @@ async function run(
 async function failing(
   request: unknown,
   options: Parameters<typeof run>[1] = {},
-): Promise<{ data: unknown; log: Journal; message: string }> {
+): Promise<{ code: unknown; data: unknown; log: Journal; message: string }> {
   const log = journal()
   const method = createProcessLiquidConfidentialTransaction(dependencies(log, options.dependencies))
 
   try {
     await invoke(method, request, context(log, options.context))
   } catch (error) {
-    const thrown = error as { data?: unknown; message: string }
+    const thrown = error as { code?: unknown; data?: unknown; message: string }
 
-    return { data: thrown.data, log, message: thrown.message }
+    return { code: thrown.code, data: thrown.data, log, message: thrown.message }
   }
 
   throw new Error('The method was expected to refuse and did not.')
@@ -493,17 +490,21 @@ describe('the order a contract action happens in', () => {
         }),
       )
 
-      return { rates, shown: shown[0] as { speeds: { targetBlocks: number }[] } }
+      return { rates, shown: shown[0] as { speeds: { speed: string; targetBlocks: number }[] } }
     }
 
     test('offers a model for every speed', async () => {
       const { shown } = await signedRate()
 
-      expect(shown.speeds.map(speed => speed.targetBlocks)).toEqual([60, 10, 1])
+      expect(shown.speeds.map(({ speed, targetBlocks }) => [speed, targetBlocks])).toEqual([
+        ['slow', 60],
+        ['normal', 10],
+        ['fast', 1],
+      ])
     })
 
     test('signs at the rate of the speed the person picked', async () => {
-      expect((await signedRate({ targetBlocks: 60 })).rates).toEqual([1000])
+      expect((await signedRate({ speed: 'slow' })).rates).toEqual([1000])
     })
 
     test('and at the fastest rate where no speed comes back', async () => {
@@ -648,6 +649,28 @@ describe('what it refuses, and how', () => {
 
     expect(log.steps).not.toContain('confirm')
   })
+
+  test('refuses an account other than the first before it reviews, asks or signs', async () => {
+    const { code, data, log } = await failing(payRequest(true), {
+      dependencies: {
+        resolveAccount: (async () =>
+          account({
+            accountGroupIndex: 1,
+          })) as unknown as LiquidProcessCtDependencies['resolveAccount'],
+      },
+    })
+
+    expect(code).toBe(4200)
+    expect(data).toMatchObject({
+      accountGroupIndex: 1,
+      method: 'processConfidentialTransaction',
+      reason: 'unsupported_account',
+    })
+    expect(log.steps).toEqual([])
+    expect(log.taken).not.toContain('signer')
+    expect(log.mnemonicRequests).toEqual([])
+    expect(log.broadcasts).toEqual([])
+  })
 })
 
 describe('what it holds, and for how long', () => {
@@ -699,26 +722,23 @@ describe('what it holds, and for how long', () => {
     expect(log.mnemonicHeldAfter).toBe(false)
   })
 
-  test('asks for the mnemonic of exactly the account and key source that were resolved', async () => {
+  test("asks for the phrase of exactly the resolved account's wallet", async () => {
     const { log } = await run(payRequest(), {
       dependencies: {
         resolveAccount: (async () =>
           account({
-            accountGroupIndex: 4,
             keySourceId: 'keysource:hardware-1' as LiquidWalletAccount['keySourceId'],
           })) as unknown as LiquidProcessCtDependencies['resolveAccount'],
       },
     })
 
-    expect(log.mnemonicRequests).toEqual([
-      { accountGroupIndex: 4, keySourceId: 'keysource:hardware-1' },
-    ])
+    expect(log.mnemonicRequests).toEqual([{ keySourceId: 'keysource:hardware-1' }])
   })
 
   test('asks against the local root when the account was resolved there', async () => {
     const { log } = await run(payRequest())
 
-    expect(log.mnemonicRequests).toEqual([{ accountGroupIndex: 3 }])
+    expect(log.mnemonicRequests).toEqual([{}])
   })
 })
 

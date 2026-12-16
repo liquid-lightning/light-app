@@ -1,23 +1,16 @@
-import { LIQUID_CHAIN_GROUP_ID, parseLiquidChainRecord } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
-import { Button, SkeletonGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { NetworkForm } from '@/app-screens/app/screens/Settings/screens/Networks/components/NetworkForm'
-import { GroupedListFieldSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
-import { logger } from '@/core/logging'
-import { useAppPaddings } from '@/theme/utils'
-import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import { FamilyNetworkForm } from '@/common/chain-families'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
-const log = logger.child({ module: 'network-settings' })
-
-/** One network's settings: edit them, or remove a custom network. */
+/** One network's settings, in its family's form: edit them, or remove a custom network. */
 export default function NetworkItem() {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const { chainId } = useLocalSearchParams<'/settings/networks/[chainId]'>()
   const chains = useQuery(walletQueries.chains())
 
@@ -26,68 +19,40 @@ export default function NetworkItem() {
   if (!data && chains.isPending) {
     // The network form: its fields, then its save.
     return (
-      <GroupedListPageSkeleton accessibilityLabel={t('Loading networks')} className='gap-6'>
-        <GroupedListFieldSkeleton />
-        <GroupedListFieldSkeleton />
-        <GroupedListFieldSkeleton />
-        <GroupedListFieldSkeleton />
-        <SkeletonGroup.Item className='h-12 w-full rounded-full' />
-      </GroupedListPageSkeleton>
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t('Loading networks')}>
+          <UiSkeleton.Field />
+          <UiSkeleton.Field />
+          <UiSkeleton.Field />
+          <UiSkeleton.Field />
+          <UiSkeleton.Button />
+        </UiSkeleton>
+      </UiPage>
     )
   }
 
   if (!data) {
     return (
-      <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
-        <UiEmpty>
-          <UiEmptyHeader>
-            <UiEmptyTitle>{t("Couldn't load networks")}</UiEmptyTitle>
-          </UiEmptyHeader>
-          <Button onPress={() => void chains.refetch()}>{t('Try again')}</Button>
-        </UiEmpty>
-      </View>
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't load networks")}
+          onRetry={() => void chains.refetch()}
+          isRetrying={chains.isFetching}
+        />
+      </UiPage>
     )
   }
 
-  // The id comes from the URL, so it may name no network, or one just removed. Liquid is the
-  // only group with settings.
-  const stored = data.chains.find(
-    candidate => candidate.id === chainId && candidate.chainGroupId === LIQUID_CHAIN_GROUP_ID,
-  )
+  // The id comes from the URL, so it may name no network, or one just removed.
+  const chain = data.chains.find(candidate => candidate.id === chainId)
 
-  if (!stored) return <Redirect href='/settings/networks' />
-
-  const chain = (() => {
-    try {
-      return parseLiquidChainRecord(stored)
-    } catch (error) {
-      log.error('A stored network does not match the Liquid chain model', error, {
-        chainId: stored.id,
-      })
-
-      return null
-    }
-  })()
+  if (!chain) return <Redirect href='/settings/networks' />
 
   return (
     <>
-      <Stack.Screen options={{ title: stored.name }} />
-      {(() => {
-        if (!chain) {
-          return (
-            <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
-              <UiEmpty>
-                <UiEmptyHeader>
-                  <UiEmptyTitle>{t("Couldn't read this network's settings.")}</UiEmptyTitle>
-                </UiEmptyHeader>
-              </UiEmpty>
-            </View>
-          )
-        }
-
-        // Keyed by id: a different network starts from its own record.
-        return <NetworkForm key={chain.id} chain={chain} />
-      })()}
+      <Stack.Screen options={{ title: chain.name }} />
+      {/* Keyed by id: a different network starts from its own record. */}
+      <FamilyNetworkForm key={chain.id} chain={chain} />
     </>
   )
 }

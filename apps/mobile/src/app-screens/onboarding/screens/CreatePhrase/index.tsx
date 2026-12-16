@@ -54,6 +54,8 @@ export default function CreatePhrase() {
     }
   }
 
+  const visibilityLabel = isVisible ? t('Hide phrase') : t('Show phrase')
+
   return (
     <OnboardingPage
       title={t('Recovery phrase')}
@@ -87,7 +89,7 @@ export default function CreatePhrase() {
 
       <View className='flex-row gap-3'>
         <Button className='flex-1' variant='secondary' onPress={toggleVisibility}>
-          {isVisible ? t('Hide phrase') : t('Show phrase')}
+          {visibilityLabel}
         </Button>
         <Button className='flex-1' variant='secondary' onPress={() => void copyPhrase()}>
           {t('Copy phrase')}

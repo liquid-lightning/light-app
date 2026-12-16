@@ -1,23 +1,12 @@
 import type { TransactionReceiptData } from '../../../shared/TransactionReceipt'
+import { explorerTxUrl } from '../../explorer'
 import { liquidChainLabel } from '../chains/LiquidChainRecord'
-import { LIQUID_NATIVE_ASSET, type LiquidAssetMetadata } from '../domain/LiquidAsset'
-import { liquidExplorerTxUrl } from '../presentation/liquidExplorerTxUrl'
+import { LIQUID_NATIVE_ASSET } from '../domain/LiquidAsset'
+import { parseLiquidAssetId } from '../domain/validation'
 import type { LiquidWalletAccount } from './backends/LiquidWalletBackend'
 import type { LiquidRpcMethodContext } from './LiquidRpcContext'
 
 export type KnownAsset = { decimals: number; ticker: string }
-
-export function accountNameOf(
-  context: Pick<LiquidRpcMethodContext, 'keyManagerState'>,
-  account: LiquidWalletAccount,
-): string {
-  const group =
-    account.accountGroupId === undefined
-      ? undefined
-      : context.keyManagerState.accountModel.accountGroups[account.accountGroupId]
-
-  return group?.name ?? `Account ${account.accountGroupIndex ?? 0}`
-}
 
 export async function readKnownAssets(
   context: Pick<LiquidRpcMethodContext, 'readPortfolioSnapshot'>,
@@ -27,9 +16,16 @@ export async function readKnownAssets(
     account.accountGroupId === undefined
       ? null
       : await context.readPortfolioSnapshot?.(account.accountGroupId, account.chainId)
-  const held = (snapshot?.data.assets ?? [])
-    .filter(({ metadata }) => (metadata as LiquidAssetMetadata).verified)
-    .map(asset => [asset.rawAssetId, { decimals: asset.decimals, ticker: asset.symbol }] as const)
+  const held = (snapshot?.data.assets ?? []).flatMap(asset =>
+    asset.family === 'liquid' && asset.details.verified
+      ? [
+          [
+            parseLiquidAssetId(asset.assetId, account.chainId).rawAssetId,
+            { decimals: asset.decimals, ticker: asset.symbol },
+          ] as const,
+        ]
+      : [],
+  )
 
   return {
     ...Object.fromEntries(held),
@@ -52,8 +48,7 @@ export async function transactionReceipt(
   return {
     assets: await readKnownAssets(context, account),
     changes,
-    explorerUrl:
-      txid === undefined ? undefined : (liquidExplorerTxUrl(context.chain, txid) ?? undefined),
+    explorerUrl: txid === undefined ? undefined : (explorerTxUrl(context.chain, txid) ?? undefined),
     fee: `${feeSats} sats`,
     network: liquidChainLabel(context.chain),
     txid,

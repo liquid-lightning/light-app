@@ -21,26 +21,35 @@ type Props = {
 export function LockoutStep({ lockDeadline, isPermanentlyLocked, onLockExpired, onReset }: Props) {
   const { t } = useTranslation()
 
+  const copy = (() => {
+    if (isPermanentlyLocked) {
+      return {
+        icon: ShieldOffIcon,
+        title: t('App Locked'),
+        description: t(
+          'Your app has been locked due to too many failed attempts. Reset the app to continue.',
+        ),
+      }
+    }
+
+    return {
+      icon: TimerIcon,
+      title: t('Too Many Attempts'),
+      description: t('Please wait before trying again'),
+    }
+  })()
+
   return (
     <>
       <View className='my-auto items-center py-6'>
-        <UiIconBadge
-          icon={isPermanentlyLocked ? ShieldOffIcon : TimerIcon}
-          tone='danger'
-          size={40}
-          className='mb-6'
-        />
+        <UiIconBadge icon={copy.icon} tone='danger' className='mb-6' />
 
         <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
-          {isPermanentlyLocked ? t('App Locked') : t('Too Many Attempts')}
+          {copy.title}
         </UiText>
 
         <UiText variant='body-medium' className='text-muted max-w-70 text-center'>
-          {isPermanentlyLocked
-            ? t(
-                'Your app has been locked due to too many failed attempts. Reset the app to continue.',
-              )
-            : t('Please wait before trying again')}
+          {copy.description}
         </UiText>
 
         {!isPermanentlyLocked && lockDeadline !== null && (
@@ -60,17 +69,22 @@ export function LockoutStep({ lockDeadline, isPermanentlyLocked, onLockExpired, 
       </View>
 
       <View className='pb-2'>
-        {isPermanentlyLocked && (
-          <Button size='lg' variant='danger' onPress={onReset}>
-            <UiLucideIcon as={RotateCcwIcon} className='text-danger-foreground' size={20} />
-            <Button.Label>{t('Reset App')}</Button.Label>
-          </Button>
-        )}
-        {!isPermanentlyLocked && (
-          <UiText variant='caption2' className='text-muted text-center'>
-            {t('You’ll be able to try again once the timer expires')}
-          </UiText>
-        )}
+        {(() => {
+          if (isPermanentlyLocked) {
+            return (
+              <Button size='lg' variant='danger' onPress={onReset}>
+                <UiLucideIcon as={RotateCcwIcon} className='text-danger-foreground' size={20} />
+                <Button.Label>{t('Reset App')}</Button.Label>
+              </Button>
+            )
+          }
+
+          return (
+            <UiText variant='caption2' className='text-muted text-center'>
+              {t("You'll be able to try again once the timer expires")}
+            </UiText>
+          )
+        })()}
       </View>
     </>
   )

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import {
-  createTestChainGroup,
+  createTestFamily,
   createTestDappCore,
   settle,
   TEST_REQUESTER,
@@ -11,25 +11,25 @@ import { rejectionOf } from '../testing/rejection'
 
 const A_CHAIN = 'bip122:aaaa'
 const B_CHAIN = 'bip122:bbbb'
-// Every notification each test chain group declares: a session holds them all.
-const A_NOTIFICATIONS = ['accountsChanged', 'chainChanged', 'group-a_changed']
-const B_NOTIFICATIONS = ['accountsChanged', 'chainChanged', 'group-b_changed']
+// Every notification each test family declares: a session holds them all.
+const A_NOTIFICATIONS = ['accountsChanged', 'chainChanged', 'liquid_changed']
+const B_NOTIFICATIONS = ['accountsChanged', 'chainChanged', 'bitcoin_changed']
 
 async function setup() {
-  const core = createTestDappCore([
-    createTestChainGroup({
+  const core = createTestDappCore({
+    liquid: createTestFamily({
       chains: { [A_CHAIN]: 'Chain A' },
-      id: 'group-a',
+      id: 'liquid',
       methods: ['getBalance', 'signPset'],
       readMethods: ['getBalance'],
     }),
-    createTestChainGroup({
+    bitcoin: createTestFamily({
       chains: { [B_CHAIN]: 'Chain B' },
-      id: 'group-b',
+      id: 'bitcoin',
       methods: ['b_read'],
       readMethods: ['b_read'],
     }),
-  ])
+  })
   const { sessionId } = await core.connect({
     [A_CHAIN]: { methods: ['getBalance', 'signPset'], notifications: ['accountsChanged'] },
     [B_CHAIN]: { methods: ['b_read'] },
@@ -50,21 +50,21 @@ test('the list shows each live session with its requester, chains, methods and p
       accountGroupIds,
       chains: [
         {
-          chainGroupId: 'group-a',
+          family: 'liquid',
           chainId: A_CHAIN,
           methods: [
             { id: 'getBalance', read: true },
             { id: 'signPset', read: false },
           ],
-          name: 'Chain A (group-a)',
+          name: 'Chain A (liquid)',
           notifications: A_NOTIFICATIONS,
           preApproved: [],
         },
         {
-          chainGroupId: 'group-b',
+          family: 'bitcoin',
           chainId: B_CHAIN,
           methods: [{ id: 'b_read', read: true }],
-          name: 'Chain B (group-b)',
+          name: 'Chain B (bitcoin)',
           notifications: B_NOTIFICATIONS,
           preApproved: [],
         },

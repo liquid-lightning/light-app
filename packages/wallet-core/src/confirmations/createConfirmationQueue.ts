@@ -179,7 +179,7 @@ export function createConfirmationQueue({
         await showOutcome(
           entry,
           { requester: entry.requester ?? undefined, title: 'The request failed.' },
-          { error: messageOf(error) },
+          failureOf(error),
         )
 
         return
@@ -295,7 +295,7 @@ export function createConfirmationQueue({
       try {
         entry.outcome.resolve({ receipt: await complete(decision.result) })
       } catch (error) {
-        entry.outcome.resolve({ error: messageOf(error) })
+        entry.outcome.resolve(failureOf(error))
         throw error
       }
 
@@ -369,8 +369,10 @@ export function createConfirmationQueue({
   }
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : 'The request failed.'
+function failureOf(error: unknown): Extract<ConfirmationOutcome, { error: string }> {
+  if (error instanceof WalletRpcError) return { error: error.message, reason: error.data.reason }
+
+  return { error: error instanceof Error ? error.message : 'The request failed.' }
 }
 
 /** `Promise.withResolvers`, which Hermes lacks. */

@@ -1,9 +1,11 @@
+import { type Href, Link } from 'expo-router'
 import { ListGroup } from 'heroui-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiText } from '@/ui/UiText'
 
 type Props = {
@@ -15,10 +17,12 @@ type Props = {
   amount?: string
   /** Under the amount. */
   amountCaption?: string
-  onPress: () => void
-}
+} & (
+  | { /** Opens the row's details in place, such as a sheet. */ onPress: () => void; href?: never }
+  | { /** The row's page. */ href: Href; onPress?: never }
+)
 
-/** One transaction in an activity list; pressing it opens its details. */
+/** One transaction in an activity list; pressing it opens its details or its page. */
 export function ActivityRow({
   icon,
   title,
@@ -27,9 +31,10 @@ export function ActivityRow({
   amount,
   amountCaption,
   onPress,
+  href,
 }: Props) {
-  return (
-    <ListGroup.Item onPress={onPress} accessibilityRole='button'>
+  const row = (
+    <UiListGroupPressableItem onPress={onPress}>
       <ListGroup.ItemPrefix>
         <UiLucideIcon as={icon} size={20} className='text-muted' />
       </ListGroup.ItemPrefix>
@@ -54,6 +59,14 @@ export function ActivityRow({
           )}
         </ListGroup.ItemSuffix>
       )}
-    </ListGroup.Item>
+    </UiListGroupPressableItem>
+  )
+
+  if (href === undefined) return row
+
+  return (
+    <Link href={href} asChild>
+      {row}
+    </Link>
   )
 }

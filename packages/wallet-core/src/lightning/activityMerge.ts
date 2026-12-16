@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { ActivityEntry, ActivityPage } from '../accounts/types'
+import type { ActivityEntry, ActivityPage } from '../wallet/types'
 import type { LightningActivityItem } from './contract'
 
 export type MergedActivityItem =

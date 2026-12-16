@@ -1,9 +1,10 @@
-import { Accordion, Alert, Chip, ListGroup } from 'heroui-native'
+import { Alert, Chip, ListGroup } from 'heroui-native'
 import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { cn } from '@/theme/utils'
+import UiAccordionSection from '@/ui/UiAccordion/section'
 import { UiText } from '@/ui/UiText'
 
 /** A titled group of a request's facts; its rows sit in one list card. */
@@ -24,12 +25,15 @@ export function ConfirmationSection({
         <UiText variant='label-medium' className='text-muted uppercase'>
           {title}
         </UiText>
-        {typeof aside === 'string' && (
-          <UiText variant='body-medium' className='text-muted'>
-            {aside}
-          </UiText>
-        )}
-        {aside !== undefined && typeof aside !== 'string' && aside}
+        {(() => {
+          if (typeof aside !== 'string') return aside
+
+          return (
+            <UiText variant='body-medium' className='text-muted'>
+              {aside}
+            </UiText>
+          )
+        })()}
       </View>
       {children !== undefined && <ListGroup>{children}</ListGroup>}
     </View>
@@ -70,22 +74,10 @@ export function ConfirmationDetails({
   const { t } = useTranslation()
 
   return (
-    <Accordion selectionMode='single' defaultValue='details'>
-      <Accordion.Item value='details'>
-        <Accordion.Trigger className='gap-2 px-1'>
-          <UiText variant='label-medium' className='text-muted flex-1 uppercase'>
-            {t('Details')}
-          </UiText>
-          {summary !== undefined && (
-            <UiText variant='body-small' className='text-muted'>
-              {summary}
-            </UiText>
-          )}
-          <Accordion.Indicator />
-        </Accordion.Trigger>
-        <Accordion.Content className='gap-3'>{children}</Accordion.Content>
-      </Accordion.Item>
-    </Accordion>
+    <UiAccordionSection defaultOpen>
+      <UiAccordionSection.Trigger variant='label' title={t('Details')} summary={summary} />
+      <UiAccordionSection.Content className='gap-3'>{children}</UiAccordionSection.Content>
+    </UiAccordionSection>
   )
 }
 

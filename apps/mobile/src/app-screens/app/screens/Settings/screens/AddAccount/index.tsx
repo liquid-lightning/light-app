@@ -1,16 +1,16 @@
+import { CHAIN_FAMILIES } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { Redirect, useLocalSearchParams } from 'expo-router'
-import { Button, Chip, SkeletonGroup, Tabs } from 'heroui-native'
-import { useState } from 'react'
+import { Redirect, router, useLocalSearchParams } from 'expo-router'
+import { Chip, SkeletonGroup, Tabs } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { listWallets, type WalletEntry } from '@/app-screens/app/screens/Settings/wallets'
-import { GroupedListFieldSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
-import { useAppPaddings } from '@/theme/utils'
-import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import { familyUi } from '@/common/chain-families'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 import { CreateAccountForm } from './components/CreateAccountForm'
@@ -25,8 +25,7 @@ type Mode = 'create' | 'import'
  */
 export default function AddAccount() {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
-  const { walletId } = useLocalSearchParams<'/settings/add-account'>()
+  const { walletId, mode } = useLocalSearchParams<'/settings/add-account'>()
   const accounts = useQuery(walletQueries.accounts())
 
   const { data } = accounts
@@ -34,32 +33,30 @@ export default function AddAccount() {
   if (!data && accounts.isPending) {
     // The tabs, the helper text, the account type, then the create form.
     return (
-      <GroupedListPageSkeleton accessibilityLabel={t('Loading the accounts')} className='gap-6'>
-        <SkeletonGroup.Item className='h-10 w-full rounded-full' />
-        <View className='gap-2'>
-          <SkeletonGroup.Item className='h-4 w-full rounded-md' />
-          <SkeletonGroup.Item className='h-4 w-1/2 rounded-md' />
-        </View>
-        <View className='flex-row items-center justify-between'>
-          <SkeletonGroup.Item className='h-4 w-28 rounded-md' />
-          <SkeletonGroup.Item className='h-6 w-14 rounded-full' />
-        </View>
-        <GroupedListFieldSkeleton />
-        <SkeletonGroup.Item className='h-12 w-full rounded-full' />
-      </GroupedListPageSkeleton>
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t('Loading the accounts')}>
+          <SkeletonGroup.Item className='h-10 w-full rounded-full' />
+          <UiSkeleton.Paragraph lines={2} />
+          <View className='flex-row items-center justify-between'>
+            <SkeletonGroup.Item className='h-4 w-28 rounded-md' />
+            <SkeletonGroup.Item className='h-6 w-14 rounded-full' />
+          </View>
+          <UiSkeleton.Field />
+          <UiSkeleton.Button />
+        </UiSkeleton>
+      </UiPage>
     )
   }
 
   if (!data) {
     return (
-      <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
-        <UiEmpty>
-          <UiEmptyHeader>
-            <UiEmptyTitle>{t("Couldn't load the accounts")}</UiEmptyTitle>
-          </UiEmptyHeader>
-          <Button onPress={() => void accounts.refetch()}>{t('Try again')}</Button>
-        </UiEmpty>
-      </View>
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't load the accounts")}
+          onRetry={() => void accounts.refetch()}
+          isRetrying={accounts.isFetching}
+        />
+      </UiPage>
     )
   }
 
@@ -73,74 +70,87 @@ export default function AddAccount() {
 
   if (!wallet) return <Redirect href='/settings' />
 
-  return <AddAccountContent wallet={wallet} hasSeveralWallets={wallets.length > 1} />
+  return (
+    <AddAccountContent
+      wallet={wallet}
+      hasSeveralWallets={wallets.length > 1}
+      mode={mode === 'import' ? 'import' : 'create'}
+    />
+  )
 }
 
 type ContentProps = {
   wallet: WalletEntry
   hasSeveralWallets: boolean
+  /** From the `mode` search param: create unless it names import. */
+  mode: Mode
 }
 
-function AddAccountContent({ wallet, hasSeveralWallets }: ContentProps) {
+function AddAccountContent({ wallet, hasSeveralWallets, mode }: ContentProps) {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
-  const [mode, setMode] = useState<Mode>('create')
 
   const createHelperText = hasSeveralWallets
     ? t('Creates the next account from the recovery phrase of Wallet {{number}}.', {
         number: wallet.number,
       })
     : t("Creates the next account from this wallet's recovery phrase.")
-  const helperText =
-    mode === 'create' ? createHelperText : t('Adds an account from a different recovery phrase.')
 
   return (
-    <View className='bg-background flex-1'>
-      <KeyboardAwareScrollView
-        bottomOffset={24}
-        keyboardShouldPersistTaps='handled'
-        // The system insets the content by the header, the safe area and the tab bar.
-        contentInsetAdjustmentBehavior='automatic'
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          gap: 24,
-          paddingTop: 16,
-          paddingBottom: 16,
-          paddingLeft: appPaddings.left,
-          paddingRight: appPaddings.right,
-        }}
+    <UiPage isKeyboardAware>
+      <Tabs
+        value={mode}
+        onValueChange={value =>
+          router.setParams({ mode: value === 'import' ? 'import' : 'create' })
+        }
+        className='gap-6'
       >
-        <Tabs
-          value={mode}
-          onValueChange={value => setMode(value === 'import' ? 'import' : 'create')}
-        >
-          <Tabs.List>
-            <Tabs.Indicator />
-            <Tabs.Trigger value='create'>
-              <Tabs.Label>{t('Create')}</Tabs.Label>
-            </Tabs.Trigger>
-            <Tabs.Trigger value='import'>
-              <Tabs.Label>{t('Import')}</Tabs.Label>
-            </Tabs.Trigger>
-          </Tabs.List>
-        </Tabs>
-
-        <UiText variant='body-medium' className='text-muted'>
-          {helperText}
-        </UiText>
-
-        <View className='flex-row items-center justify-between gap-3'>
-          <UiText variant='body-medium' className='text-foreground'>
-            {t('Account type')}
-          </UiText>
-          {/* The network's name, not translated. */}
-          <Chip size='sm'>Liquid</Chip>
-        </View>
+        <Tabs.List>
+          <Tabs.Indicator />
+          <Tabs.Trigger value='create'>
+            <Tabs.Label>{t('Create')}</Tabs.Label>
+          </Tabs.Trigger>
+          <Tabs.Trigger value='import'>
+            <Tabs.Label>{t('Import')}</Tabs.Label>
+          </Tabs.Trigger>
+        </Tabs.List>
 
         {/* Each mode owns its form, so switching starts the other one fresh. */}
-        {mode === 'create' && <CreateAccountForm walletId={wallet.walletId} />}
-        {mode === 'import' && <ImportAccountForm />}
-      </KeyboardAwareScrollView>
-    </View>
+        <Tabs.Content value='create' className='gap-6'>
+          <ModeIntro helperText={createHelperText} />
+          <CreateAccountForm walletId={wallet.walletId} />
+        </Tabs.Content>
+        <Tabs.Content value='import' className='gap-6'>
+          <ModeIntro helperText={t('Adds an account from a different recovery phrase.')} />
+          <ImportAccountForm />
+        </Tabs.Content>
+      </Tabs>
+    </UiPage>
+  )
+}
+
+/** What the mode does, and the families an account holds. */
+function ModeIntro({ helperText }: { helperText: string }) {
+  const { t } = useTranslation()
+
+  return (
+    <>
+      <UiText variant='body-medium' className='text-muted'>
+        {helperText}
+      </UiText>
+
+      <View className='flex-row items-center justify-between gap-3'>
+        <UiText variant='body-medium' className='text-foreground'>
+          {t('Account type')}
+        </UiText>
+        {/* An account holds every family; their names are brands, not translated. */}
+        <View className='flex-row flex-wrap justify-end gap-1'>
+          {CHAIN_FAMILIES.map(family => (
+            <Chip key={family} size='sm'>
+              {familyUi(family).name}
+            </Chip>
+          ))}
+        </View>
+      </View>
+    </>
   )
 }

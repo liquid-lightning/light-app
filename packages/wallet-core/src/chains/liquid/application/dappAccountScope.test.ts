@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test'
 
 import { AccountRegistry } from '../../../accounts/account-registry/AccountRegistry'
+import { buildDappAccountScope } from '../../../dapps/dappAccountScope'
 import { rejectionOf } from '../../../testing/rejection'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
 import type { LiquidWalletAccount, LiquidWalletBackend } from './backends/LiquidWalletBackend'
-import { buildLiquidDappAccountScope, resolveDappAccount } from './dappAccountScope'
+import { resolveDappAccount } from './dappAccountScope'
 
 const [CHAIN] = createBuiltInLiquidChains()
 const PORTS = { clock: { now: () => 1 }, crypto }
@@ -34,7 +35,7 @@ function setup(granted: 'both' | 'second') {
         chainId: CHAIN!.id,
       }) as LiquidWalletAccount,
   } as unknown as LiquidWalletBackend
-  const accountScope = buildLiquidDappAccountScope({
+  const accountScope = buildDappAccountScope({
     accountGroupIds: (granted === 'both' ? groups : groups.slice(1)).map(group => group.id),
     accountModel,
   })

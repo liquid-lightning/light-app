@@ -1,38 +1,38 @@
-import { type HeldTransaction, hostOf } from '@repo/wallet-core'
+import { type HeldTransaction, hostOf, type WalletScope } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
 import { Alert, Chip } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
-import {
-  SheetCopyCard,
-  SheetDetailRow,
-  TransactionSheetContent,
-} from '@/app-screens/app/screens/Home/components/DetailSheet'
+import { walletMutations } from '@/api/modules/wallet'
+import { TransactionSheetContent } from '@/app-screens/app/screens/Home/components/TransactionSheetContent'
 import { useActionLabel } from '@/app-screens/app/screens/Home/hooks/use-action-label'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
+import { CopyCard } from '@/common/CopyCard'
+import { DetailRow } from '@/common/DetailRow'
 import { emitter } from '@/core'
+import { assetReference } from '@/helpers/caip'
 import { formatDateDiff } from '@/helpers/formatters'
 import UiButtonPending from '@/ui/UiButton/pending'
 
 type Props = {
   held: HeldTransaction
+  /** The account and network the transaction is on. */
+  scope: WalletScope
   /** Called once the coins are released and the transaction is gone. */
   onReleased: () => void
 }
 
 /** A held transaction's details, with the release of its locked coins. */
-export function HeldSheetContent({ held, onReleased }: Props) {
+export function HeldSheetContent({ held, scope, onReleased }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
-  const amounts = useActivityAmounts()
+  const amounts = useActivityAmounts(scope)
   const actionLabel = useActionLabel()
   const release = useMutation(walletMutations.releaseHeldTransaction())
 
   const [holding] = held.holding
   const unlistedAssetIds = [
-    ...new Set(held.holding.map(entry => entry.rawAssetId).filter(id => !amounts.isListed(id))),
+    ...new Set(held.holding.map(entry => entry.assetId).filter(id => !amounts.isListed(id))),
   ]
 
   // The mutation cache records the failure; this sheet only tells the user.
@@ -47,38 +47,38 @@ export function HeldSheetContent({ held, onReleased }: Props) {
 
   return (
     <TransactionSheetContent
-      headline={holding ? amounts.formatAmount(holding.amountSats, holding.rawAssetId, false) : ''}
+      headline={holding ? amounts.formatAmount(holding.amount, holding.assetId, false) : ''}
       rows={
         <>
-          <SheetDetailRow label={t('Dapp')} value={hostOf(held.origin) ?? held.origin} />
-          <SheetDetailRow label={t('Action')} value={actionLabel(held.action)} />
-          <SheetDetailRow label={t('Status')}>
+          <DetailRow label={t('Dapp')} value={hostOf(held.origin) ?? held.origin} />
+          <DetailRow label={t('Action')} value={actionLabel(held.action)} />
+          <DetailRow label={t('Status')}>
             <Chip size='sm' color='warning'>
               {t('Signed, not sent')}
             </Chip>
-          </SheetDetailRow>
-          <SheetDetailRow label={t('Signed')} value={formatDateDiff(new Date(held.at))} />
+          </DetailRow>
+          <DetailRow label={t('Signed')} value={formatDateDiff(new Date(held.at))} />
           {held.holding.map(entry => (
-            <SheetDetailRow
-              key={entry.rawAssetId}
+            <DetailRow
+              key={entry.assetId}
               label={t('Locked')}
-              value={amounts.formatAmount(entry.amountSats, entry.rawAssetId, false)}
+              value={amounts.formatAmount(entry.amount, entry.assetId, false)}
             />
           ))}
         </>
       }
       copies={
         <>
-          {unlistedAssetIds.map(rawAssetId => (
-            <SheetCopyCard
-              key={rawAssetId}
+          {unlistedAssetIds.map(assetId => (
+            <CopyCard
+              key={assetId}
               label={t('Asset ID')}
-              value={rawAssetId}
+              value={assetReference(assetId)}
               copiedMessage={t('Asset ID copied')}
               note={t('No verified registry entry. The amount is in raw units.')}
             />
           ))}
-          <SheetCopyCard
+          <CopyCard
             label={t('Transaction ID')}
             value={held.txid}
             copiedMessage={t('Transaction ID copied')}
@@ -100,10 +100,10 @@ export function HeldSheetContent({ held, onReleased }: Props) {
         <UiButtonPending
           variant='outline'
           isPending={release.isPending}
-          isDisabled={release.isPending}
+          pendingLabel={t('Releasing…')}
           onPress={() => void releaseCoins()}
         >
-          {release.isPending ? t('Releasing…') : t('Release coins')}
+          {t('Release coins')}
         </UiButtonPending>
       </View>
     </TransactionSheetContent>

@@ -1,31 +1,27 @@
 import '../../global.css'
 import '@/core/crypto/install'
-import { queryOptions, useQuery } from '@tanstack/react-query'
 import { type Href, Stack } from 'expo-router'
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation'
-import * as SplashScreen from 'expo-splash-screen'
 // import '@react-native/js-polyfills'
-import { Spinner } from 'heroui-native'
 import { HeroUINativeProvider } from 'heroui-native'
-import { PropsWithChildren } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useCSSVariable, useUniwind } from 'uniwind'
 
 import { APIProvider } from '@/api/client'
+import { AppToasts } from '@/app-screens/components/AppToasts'
+import { StoresHydratedGuard } from '@/app-screens/components/StoresHydratedGuard'
 import WalletSessionGate from '@/app-screens/components/WalletSessionGate'
+import { dappRequestHost } from '@/app-screens/dapp-request/dapp-request-host'
 import { useActiveConfirmation } from '@/app-screens/dapp-request/hooks/use-active-confirmation'
-import AppInitializationErrorFallback from '@/common/AppInitializationErrorFallback'
 import { localAttention } from '@/core/attention/local-adapter'
 import { initLogging } from '@/core/logging'
 import { localAuthStore, UserActionsInLocalAuth } from '@/store/modules/local-auth'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 import { walletConnectStore } from '@/store/modules/walletconnect'
 import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
-import UiToasts from '@/ui/UiToasts'
 
 initLogging()
 
@@ -37,33 +33,9 @@ walletConnectStore.start()
 // background is announced with a notification.
 localAttention.start()
 
-// oxlint-disable-next-line typescript/no-floating-promises
-SplashScreen.preventAutoHideAsync()
-
-// Startup work against the hydrated local-auth store, once per process: the
-// cached result is never stale, never collected, and neither a failure nor a
-// remount (Strict Mode included) runs it again.
-const appInitQuery = queryOptions({
-  queryKey: ['app-init'],
-  queryFn: async () => {
-    await localAuthStore.initLocalAuth()
-    await walletSessionStore.forgetLocalAuthWithoutWallet()
-
-    return null
-  },
-  staleTime: 'static',
-  gcTime: Infinity,
-  retry: false,
-  retryOnMount: false,
-  // Local work on the device: it never waits for a connection.
-  networkMode: 'always',
-  meta: {
-    logContext: {
-      message: 'Application initialization failed',
-      fields: { step: 'local-auth-store' },
-    },
-  },
-})
+// Once per process as well: the confirmation the core puts on screen opens the
+// dapp request page over whatever shows.
+dappRequestHost.start()
 
 // Where a user who still owes a local-auth step lands. A screen whose guard
 // turns false redirects to its `redirectTo`, or else to the path of the
@@ -100,6 +72,7 @@ function AppStack() {
   const hasPendingWallet = walletSessionStore.useHasPendingWallet()
   const localAuthAction = localAuthStore.useCurrentLocalAuthAction()
   const hasActiveConfirmation = useActiveConfirmation() !== null
+  const isPaired = walletConnectStore.useStore(state => state.pairing.state === 'paired')
 
   walletSessionStore.useAutoLock()
 
@@ -160,19 +133,23 @@ function AppStack() {
             </Stack.Protected>
             <Stack.Protected guard={!needsOnboarding && !needsLocalAuth} redirectTo={allowedRoute}>
               <Stack.Screen name='(app)' />
-              {/* The WalletConnect scanner, over whichever tab opened it. */}
-              <Stack.Screen
-                name='connect-dapp'
-                options={{
-                  presentation: 'modal',
-                  headerShown: true,
-                  headerShadowVisible: false,
-                  headerTitle: ({ children }) => (
-                    <UiStackHeaderTitle>{children}</UiStackHeaderTitle>
-                  ),
-                  title: t('Connect a dapp'),
-                }}
-              />
+              {/* The WalletConnect scanner, over whichever tab opened it. A pairing
+                  that succeeds removes it, also from under the dapp's proposal; the
+                  scanner's openers forget the finished pairing first. */}
+              <Stack.Protected guard={!isPaired}>
+                <Stack.Screen
+                  name='connect-dapp'
+                  options={{
+                    presentation: 'modal',
+                    headerShown: true,
+                    headerShadowVisible: false,
+                    headerTitle: ({ children }) => (
+                      <UiStackHeaderTitle>{children}</UiStackHeaderTitle>
+                    ),
+                    title: t('Connect a dapp'),
+                  }}
+                />
+              </Stack.Protected>
               {/* The selected account's dapps, over the tabs; its stack draws the headers. */}
               <Stack.Screen name='dapps' options={{ presentation: 'modal' }} />
               {/* A dapp's request, over whatever is on screen; swiping it down rejects.
@@ -186,62 +163,7 @@ function AppStack() {
         )
       })()}
 
-      <UiToasts />
+      <AppToasts />
     </ThemeProvider>
-  )
-}
-
-function StoresHydratedGuard({ children }: PropsWithChildren) {
-  const isLocalAuthStoreHydrated = localAuthStore.useLocalAuthStore(state => state._hasHydrated)
-  const hydrationError = localAuthStore.useLocalAuthStore(state => state._hydrationError)
-  const init = useQuery({
-    ...appInitQuery,
-    // The store persists to SecureStore, so its state is the default until
-    // rehydration lands: initializing before that reads defaults, not the
-    // user's real settings. After a failed hydration it would be what turns an
-    // unreadable credential store into a fresh install.
-    enabled: isLocalAuthStoreHydrated && !hydrationError,
-  })
-
-  // The first layout of whichever branch renders, the error fallbacks
-  // included: the splash never outlives a failed start.
-  return (
-    <View style={{ flex: 1 }} onLayout={() => SplashScreen.hide()}>
-      {(() => {
-        if (hydrationError) {
-          return (
-            <AppInitializationErrorFallback
-              error={
-                hydrationError instanceof Error
-                  ? hydrationError
-                  : new Error('Store hydration failed', { cause: hydrationError })
-              }
-            />
-          )
-        }
-
-        if (init.isError) {
-          return (
-            <AppInitializationErrorFallback
-              error={
-                init.error instanceof Error
-                  ? init.error
-                  : new Error('Application initialization failed', { cause: init.error })
-              }
-            />
-          )
-        }
-
-        if (init.isPending) {
-          return (
-            <View className='bg-background flex-1 items-center justify-center'>
-              <Spinner className='text-accent h-10 w-10' />
-            </View>
-          )
-        }
-
-        return children
-      })()}
-    </View>
   )
 }

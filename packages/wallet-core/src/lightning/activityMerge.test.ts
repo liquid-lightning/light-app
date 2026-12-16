@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test'
 
-import type { ActivityEntry, ActivityPage } from '../accounts/types'
+import type { ActivityEntry, ActivityPage } from '../wallet/types'
 import { mergeActivityPage, type MergedActivityItem } from './activityMerge'
 import type { LightningActivityItem, LightningPaymentDetail } from './contract'
 
 const wallet = (txid: string, timestamp: number | null): ActivityEntry => ({
   changes: [],
-  feeSats: '0',
+  fee: '0',
   timestamp,
   txid,
 })
@@ -29,7 +29,7 @@ const payment = (
     parts: null,
     paymentHash,
     preimage: null,
-    rawAssetId: 'aa',
+    assetId: 'aa',
     routing: false,
     sent: null,
     status,

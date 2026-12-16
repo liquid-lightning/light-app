@@ -7,7 +7,7 @@ import { walletCore } from '@/core/wallet'
 import { PreparingRequest } from './components/PreparingRequest'
 import { RequestBody } from './components/RequestBody'
 import { RequestOutcome } from './components/RequestOutcome'
-import { ConfirmationEntryContext } from './confirmation-entry'
+import { ConfirmationEntryContext, confirmationEntryOf } from './confirmation-entry'
 
 /**
  * The dapp confirmation on screen, by stage: preparing, under review,
@@ -44,9 +44,7 @@ export default function DappRequestPage() {
         }
 
         return (
-          <ConfirmationEntryContext
-            value={{ id: active.id, isBusy: active.stage === 'completing' }}
-          >
+          <ConfirmationEntryContext value={confirmationEntryOf(active)}>
             {/* Keyed by entry: the next request starts with fresh choices. */}
             <RequestBody key={active.id} id={active.id} request={active.request} />
           </ConfirmationEntryContext>

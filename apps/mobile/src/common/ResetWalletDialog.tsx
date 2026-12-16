@@ -110,7 +110,7 @@ function ResetWalletForm({ onClose }: { onClose: () => void }) {
         <UiButtonPending
           variant='danger'
           isPending={isPending}
-          isDisabled={!isValid || isPending}
+          isDisabled={!isValid}
           onPress={() => void onSubmit()}
         >
           {t('Reset')}

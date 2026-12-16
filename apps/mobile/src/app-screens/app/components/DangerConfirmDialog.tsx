@@ -10,9 +10,12 @@ type Props = {
   title: string
   description: string
   confirmLabel: string
+  /** The way out; "Cancel" unless set. */
+  cancelLabel?: string
   /** Replaces the confirm label while the action runs. */
-  pendingLabel: string
-  isPending: boolean
+  pendingLabel?: string
+  /** The action runs in the dialog, which stays open meanwhile. */
+  isPending?: boolean
   onConfirm: () => void
 }
 
@@ -23,12 +26,12 @@ export function DangerConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel,
   pendingLabel,
-  isPending,
+  isPending = false,
   onConfirm,
 }: Props) {
   const { t } = useTranslation()
-  const buttonLabel = isPending ? pendingLabel : confirmLabel
 
   return (
     <Dialog isOpen={isOpen} onOpenChange={open => !isPending && onOpenChange(open)}>
@@ -43,15 +46,15 @@ export function DangerConfirmDialog({
 
             <View className='flex-row justify-end gap-3'>
               <Button variant='ghost' isDisabled={isPending} onPress={() => onOpenChange(false)}>
-                {t('Cancel')}
+                {cancelLabel ?? t('Cancel')}
               </Button>
               <UiButtonPending
                 variant='danger'
                 isPending={isPending}
-                isDisabled={isPending}
+                pendingLabel={pendingLabel}
                 onPress={onConfirm}
               >
-                {buttonLabel}
+                {confirmLabel}
               </UiButtonPending>
             </View>
           </View>

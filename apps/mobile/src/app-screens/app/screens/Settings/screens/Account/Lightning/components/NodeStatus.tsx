@@ -13,9 +13,9 @@ import { LightningStatusChip } from '@/app-screens/app/components/LightningStatu
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useLightningNodeStatus } from '@/app-screens/app/hooks/use-lightning-node-status'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
-import { GroupedList } from '@/common/GroupedList'
 import { emitter } from '@/core'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItemDanger from '@/ui/UiListGroup/pressable-item-danger'
+import UiListGroupSection from '@/ui/UiListGroup/section'
 
 type Props = {
   scope: LightningScope
@@ -54,7 +54,7 @@ export function NodeStatus({ scope }: Props) {
 
   return (
     <>
-      <GroupedList title={t('Status')}>
+      <UiListGroupSection title={t('Status')}>
         <ListGroup.Item>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle>{t('Lightning node')}</ListGroup.ItemTitle>
@@ -66,7 +66,7 @@ export function NodeStatus({ scope }: Props) {
             </ListGroup.ItemSuffix>
           )}
         </ListGroup.Item>
-      </GroupedList>
+      </UiListGroupSection>
 
       {/* Offline, or the first read failed: why, and the reconnect. */}
       {failure !== null && (
@@ -89,25 +89,15 @@ export function NodeStatus({ scope }: Props) {
       {status && <LightningNodeWait status={status} />}
 
       {isNodeFailed && (
-        <GroupedList title={t('Danger zone')}>
-          <ListGroup.Item
-            accessibilityRole='button'
-            disabled={recreate.isPending}
+        <UiListGroupSection title={t('Danger zone')}>
+          <UiListGroupPressableItemDanger
+            icon={RefreshCwIcon}
+            title={t('Delete and create a new node')}
+            description={recreate.isPending ? t('Creating a new node…') : undefined}
+            isDisabled={recreate.isPending}
             onPress={() => setIsDialogOpen(true)}
-          >
-            <ListGroup.ItemPrefix>
-              <UiLucideIcon as={RefreshCwIcon} size={20} className='text-danger' />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className='text-danger'>
-                {t('Delete and create a new node')}
-              </ListGroup.ItemTitle>
-              {recreate.isPending && (
-                <ListGroup.ItemDescription>{t('Creating a new node…')}</ListGroup.ItemDescription>
-              )}
-            </ListGroup.ItemContent>
-          </ListGroup.Item>
-        </GroupedList>
+          />
+        </UiListGroupSection>
       )}
 
       <DangerConfirmDialog

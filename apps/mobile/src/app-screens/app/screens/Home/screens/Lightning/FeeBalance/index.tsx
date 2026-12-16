@@ -10,30 +10,24 @@ import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useLightningBalances } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
 import {
   DEFAULT_NODE_FEE_RATE,
   NodeFeeRatePicker,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/NodeFeeRatePicker'
-import {
-  RegionFailed,
-  RegionLoading,
-  SkeletonButton,
-  SkeletonField,
-  SkeletonList,
-  SkeletonParagraph,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 // light-app prefills 5 000 sat (`SheetHost.kt:1503`).
@@ -54,7 +48,7 @@ export default function FeeBalance() {
 
 function FeeBalancePage() {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const balances = useLightningBalances(scope, true)
   const nativeRow = balances.rows?.find(row => row.asset.isNative)
 
@@ -62,11 +56,11 @@ function FeeBalancePage() {
     return <FeeBalanceFlow native={nativeRow.asset} available={nativeRow.onNodeConfirmed} />
 
   return (
-    <PageFrame>
+    <UiPage isKeyboardAware>
       {(() => {
         if (balances.isError) {
           return (
-            <RegionFailed
+            <UiEmptyError
               title={t("Couldn't load your Lightning balances.")}
               description={t('Something went wrong while reading the node. Try again.')}
               onRetry={() => void balances.refetch()}
@@ -75,15 +69,15 @@ function FeeBalancePage() {
         }
 
         return (
-          <RegionLoading label={t('Loading the node wallet')}>
-            <SkeletonParagraph lines={3} />
-            <SkeletonList rows={1} hasDescription suffixLines={0} />
-            <SkeletonField />
-            <SkeletonButton />
-          </RegionLoading>
+          <UiSkeleton label={t('Loading the node wallet')}>
+            <UiSkeleton.Paragraph lines={3} />
+            <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
+            <UiSkeleton.Field />
+            <UiSkeleton.Button />
+          </UiSkeleton>
         )
       })()}
-    </PageFrame>
+    </UiPage>
   )
 }
 
@@ -167,7 +161,8 @@ function TopUpFeeBalanceForm({ native, available, draft, onSubmitted }: FormProp
   })
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={<Button onPress={() => void handleSubmit(onSubmitted)()}>{t('Continue')}</Button>}
     >
       <UiText variant='body-medium' className='text-muted'>
@@ -197,7 +192,7 @@ function TopUpFeeBalanceForm({ native, available, draft, onSubmitted }: FormProp
           />
         )}
       />
-    </PageFrame>
+    </UiPage>
   )
 }
 
@@ -210,7 +205,7 @@ type ReviewProps = {
 
 function TopUpFeeBalanceReview({ native, amount, onBack, onSent }: ReviewProps) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const topUp = useMutation(lightningMutations.topUpFeeBalance(scope))
@@ -221,6 +216,7 @@ function TopUpFeeBalanceReview({ native, amount, onBack, onSent }: ReviewProps) 
 
   return (
     <ReviewPage
+      chain={chain}
       title={t('Top up {{amount}}', { amount: format(amount, native) })}
       description={t("From your node's on-chain {{symbol}} to its fee balance.", {
         symbol: native.symbol,

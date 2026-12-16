@@ -4,7 +4,6 @@ import { type PropsWithChildren, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
 import { LightningNodeWait } from '@/app-screens/app/components/LightningNodeWait'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import {
@@ -12,8 +11,9 @@ import {
   useLightningNodeStatus,
 } from '@/app-screens/app/hooks/use-lightning-node-status'
 import { useAppPaddings } from '@/theme/utils'
+import UiEmptyError from '@/ui/UiEmpty/error'
 
-import { RegionFailed } from './RegionStates'
+import { useLightningRouteChain } from './LightningGuard'
 
 type Props = PropsWithChildren<{
   title: string
@@ -47,7 +47,7 @@ type GateProps = PropsWithChildren<{ requiresTestNetwork?: boolean }>
 function NodeGate({ requiresTestNetwork = false, children }: GateProps) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const lightning = useLightning(scope)
   const node = useLightningNodeStatus(scope)
   const isRunning = node.status?.state === 'on'
@@ -77,7 +77,7 @@ function NodeGate({ requiresTestNetwork = false, children }: GateProps) {
       {(() => {
         if (node.failure !== null) {
           return (
-            <RegionFailed
+            <UiEmptyError
               title={t('Offline')}
               description={node.failure}
               onRetry={node.reconnect}

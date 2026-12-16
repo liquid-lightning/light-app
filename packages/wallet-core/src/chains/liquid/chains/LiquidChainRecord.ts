@@ -1,6 +1,6 @@
-import { z } from 'zod'
+import { type ZodType, z } from 'zod'
 
-import type { ChainRecord } from '../../ChainRecord'
+import type { ChainRecordOf } from '../../ChainRecord'
 import {
   isBuiltInLiquidChainId,
   LIQUID_MAINNET_CHAIN_ID,
@@ -8,7 +8,7 @@ import {
   type LiquidChainId,
 } from '../domain/LiquidChain'
 
-export const LIQUID_CHAIN_GROUP_ID = 'liquid'
+export const LIQUID_FAMILY = 'liquid' as const
 
 export const LIQUID_CHAIN_BACKENDS = {
   ESPLORA: 'esplora',
@@ -41,8 +41,7 @@ export type LiquidChainSettings = {
   explorerUrl?: string
 }
 
-export type LiquidChainRecord = ChainRecord<LiquidChainSettings> & {
-  chainGroupId: typeof LIQUID_CHAIN_GROUP_ID
+export type LiquidChainRecord = ChainRecordOf<typeof LIQUID_FAMILY> & {
   id: LiquidChainId
 }
 
@@ -60,22 +59,29 @@ const liquidChainBackendSchema = z.object({
   concurrency: z.number().int().min(1).optional(),
 })
 
+const liquidNetworkKindSchema = z.enum([
+  LIQUID_NETWORK_KINDS.MAINNET,
+  LIQUID_NETWORK_KINDS.TESTNET,
+  LIQUID_NETWORK_KINDS.REGTEST,
+])
+
+const liquidChainSettingsFields = {
+  policyAsset: z.string().min(1).optional(),
+  backend: liquidChainBackendSchema,
+  explorerUrl: z.string().min(1).optional(),
+}
+
+/** A Liquid network's `settings`; one that names no network kind is a regtest. */
+export const liquidChainSettingsSchema: ZodType<LiquidChainSettings> = z.object({
+  ...liquidChainSettingsFields,
+  network: liquidNetworkKindSchema.default(LIQUID_NETWORK_KINDS.REGTEST),
+})
+
 const liquidChainRecordSchema = z.object({
-  chainGroupId: z.literal(LIQUID_CHAIN_GROUP_ID),
+  family: z.literal(LIQUID_FAMILY),
   id: z.string().min(1),
   name: z.string().min(1),
-  settings: z.object({
-    network: z
-      .enum([
-        LIQUID_NETWORK_KINDS.MAINNET,
-        LIQUID_NETWORK_KINDS.TESTNET,
-        LIQUID_NETWORK_KINDS.REGTEST,
-      ])
-      .optional(),
-    policyAsset: z.string().min(1).optional(),
-    backend: liquidChainBackendSchema,
-    explorerUrl: z.string().min(1).optional(),
-  }),
+  settings: z.object({ ...liquidChainSettingsFields, network: liquidNetworkKindSchema.optional() }),
 })
 
 function resolveLiquidNetworkKind(

@@ -3,12 +3,12 @@ import { Chip } from 'heroui-native'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, View } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { dappHost, dappName, DappVerification } from '@/common/DappRequesterIdentity'
 import { useAppPaddings } from '@/theme/utils'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
 type Props = {
@@ -84,23 +84,21 @@ export function ConfirmationLayout({
           <UiText variant='headline-small' role='heading'>
             {title}
           </UiText>
-          {typeof statement === 'string' && (
-            <UiText variant='body-medium' className='text-muted'>
-              {statement}
-            </UiText>
-          )}
-          {statement !== undefined && typeof statement !== 'string' && statement}
+          {(() => {
+            if (typeof statement !== 'string') return statement
+
+            return (
+              <UiText variant='body-medium' className='text-muted'>
+                {statement}
+              </UiText>
+            )
+          })()}
         </View>
       </View>
 
-      <KeyboardAwareScrollView
-        bottomOffset={24}
-        keyboardShouldPersistTaps='handled'
-        style={{ flex: 1 }}
-        contentContainerStyle={{ gap: 16, paddingTop: 16, paddingBottom: 16, ...horizontalPadding }}
-      >
+      <UiPage isKeyboardAware contentInsetAdjustmentBehavior='never' className='gap-4'>
         {children}
-      </KeyboardAwareScrollView>
+      </UiPage>
 
       <View
         className='border-border gap-3 border-t pt-4'

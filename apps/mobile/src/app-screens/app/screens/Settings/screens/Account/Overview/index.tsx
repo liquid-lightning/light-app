@@ -1,21 +1,25 @@
 import type { AccountGroupRecord, AccountsState } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router'
-import { Button, ListGroup, Separator, SkeletonGroup } from 'heroui-native'
+import { ListGroup, Separator, SkeletonGroup } from 'heroui-native'
 import { KeyRoundIcon, PencilIcon, PlugIcon, Trash2Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
+import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
-import { GroupedList } from '@/common/GroupedList'
-import { GroupedListSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
-import { useAppPaddings } from '@/theme/utils'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
-import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+import UiListGroupPressableItemDanger from '@/ui/UiListGroup/pressable-item-danger'
+import UiListGroupSection from '@/ui/UiListGroup/section'
+import UiListGroupSectionSkeleton from '@/ui/UiListGroup/section-skeleton'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 import { LightningMenuItem } from './components/LightningMenuItem'
@@ -26,7 +30,6 @@ type OpenDialog = 'rename' | 'remove' | null
 /** One account's settings: its name, its connections and its removal. */
 export default function AccountOverview() {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const { accountGroupId } = useLocalSearchParams<'/settings/account/[accountGroupId]'>()
   const accounts = useQuery(walletQueries.accounts())
 
@@ -34,26 +37,27 @@ export default function AccountOverview() {
 
   if (!data && accounts.isPending) {
     return (
-      <GroupedListPageSkeleton accessibilityLabel={t('Loading the accounts')}>
-        <View className='mb-8 items-center gap-3'>
-          <SkeletonGroup.Item className='size-16 rounded-full' />
-          <SkeletonGroup.Item className='h-7 w-40 rounded-md' />
-        </View>
-        <GroupedListSkeleton rows={3} leading='icon' />
-      </GroupedListPageSkeleton>
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t('Loading the accounts')}>
+          <View className='mb-2 items-center gap-3'>
+            <SkeletonGroup.Item className='size-16 rounded-full' />
+            <SkeletonGroup.Item className='h-7 w-40 rounded-md' />
+          </View>
+          <UiListGroupSectionSkeleton rows={3} prefix='icon' />
+        </UiSkeleton>
+      </UiPage>
     )
   }
 
   if (!data) {
     return (
-      <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
-        <UiEmpty>
-          <UiEmptyHeader>
-            <UiEmptyTitle>{t("Couldn't load the accounts")}</UiEmptyTitle>
-          </UiEmptyHeader>
-          <Button onPress={() => void accounts.refetch()}>{t('Try again')}</Button>
-        </UiEmpty>
-      </View>
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't load the accounts")}
+          onRetry={() => void accounts.refetch()}
+          isRetrying={accounts.isFetching}
+        />
+      </UiPage>
     )
   }
 
@@ -72,8 +76,9 @@ type ContentProps = {
 
 function AccountOverviewContent({ group, accounts }: ContentProps) {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
+  // Lightning shows where a network of the account has a service.
+  const lightningOffering = useLightningChains(group.id).filter(chain => chain.isAvailable)
 
   // A recovery phrase keeps at least one account.
   const canRemoveAccount = accounts.accountGroups.some(
@@ -89,28 +94,23 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
     <>
       <Stack.Screen options={{ title: group.name }} />
 
-      <ScrollView
-        className='bg-background flex-1'
-        contentInsetAdjustmentBehavior='automatic'
-        contentContainerClassName='py-4'
-        contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
-      >
-        <View className='mb-8 items-center gap-3'>
+      <UiPage>
+        <View className='mb-2 items-center gap-3'>
           <UiAvatarInitial size='lg' name={group.name} />
           <UiText variant='title-large' className='text-foreground text-center'>
             {group.name}
           </UiText>
         </View>
 
-        <GroupedList title={t('Account')}>
-          <ListGroup.Item accessibilityRole='button' onPress={() => setOpenDialog('rename')}>
+        <UiListGroupSection title={t('Account')}>
+          <UiListGroupPressableItem onPress={() => setOpenDialog('rename')}>
             <ListGroup.ItemPrefix>
               <UiLucideIcon as={PencilIcon} size={20} className='text-accent' />
             </ListGroup.ItemPrefix>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle>{t('Edit name')}</ListGroup.ItemTitle>
             </ListGroup.ItemContent>
-          </ListGroup.Item>
+          </UiListGroupPressableItem>
           <Separator />
           <Link
             href={{
@@ -119,7 +119,7 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
             }}
             asChild
           >
-            <ListGroup.Item>
+            <UiListGroupPressableItem>
               <ListGroup.ItemPrefix>
                 <UiLucideIcon as={PlugIcon} size={20} className='text-success' />
               </ListGroup.ItemPrefix>
@@ -127,14 +127,14 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
                 <ListGroup.ItemTitle>{t('Connected dapps')}</ListGroup.ItemTitle>
               </ListGroup.ItemContent>
               <ListGroup.ItemSuffix />
-            </ListGroup.Item>
+            </UiListGroupPressableItem>
           </Link>
           <Separator />
           <Link
             href={{ pathname: '/settings/wallet/[walletId]', params: { walletId: group.walletId } }}
             asChild
           >
-            <ListGroup.Item>
+            <UiListGroupPressableItem>
               <ListGroup.ItemPrefix>
                 <UiLucideIcon as={KeyRoundIcon} size={20} className='text-warning' />
               </ListGroup.ItemPrefix>
@@ -145,27 +145,29 @@ function AccountOverviewContent({ group, accounts }: ContentProps) {
                 </ListGroup.ItemDescription>
               </ListGroup.ItemContent>
               <ListGroup.ItemSuffix />
-            </ListGroup.Item>
+            </UiListGroupPressableItem>
           </Link>
-          {/* Leads with its own separator: it shows only where Lightning is available. */}
-          <LightningMenuItem accountGroupId={group.id} />
-        </GroupedList>
+          {lightningOffering.length > 0 && (
+            <>
+              <Separator />
+              <LightningMenuItem
+                accountGroupId={group.id}
+                isOn={lightningOffering.some(chain => chain.isEnabled)}
+              />
+            </>
+          )}
+        </UiListGroupSection>
 
         {canRemoveAccount && (
-          <GroupedList title={t('Danger zone')}>
-            <ListGroup.Item accessibilityRole='button' onPress={() => setOpenDialog('remove')}>
-              <ListGroup.ItemPrefix>
-                <UiLucideIcon as={Trash2Icon} size={20} className='text-danger' />
-              </ListGroup.ItemPrefix>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className='text-danger'>
-                  {t('Remove account')}
-                </ListGroup.ItemTitle>
-              </ListGroup.ItemContent>
-            </ListGroup.Item>
-          </GroupedList>
+          <UiListGroupSection title={t('Danger zone')}>
+            <UiListGroupPressableItemDanger
+              icon={Trash2Icon}
+              title={t('Remove account')}
+              onPress={() => setOpenDialog('remove')}
+            />
+          </UiListGroupSection>
         )}
-      </ScrollView>
+      </UiPage>
 
       <RenameAccountDialog
         accountGroupId={group.id}

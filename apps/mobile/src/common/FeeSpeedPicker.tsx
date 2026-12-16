@@ -1,49 +1,60 @@
-import { LIQUID_FEE_TARGET_BLOCKS, type TransferQuote } from '@repo/wallet-core'
-import { Description, Label, Radio, RadioGroup } from 'heroui-native'
+import { FEE_SPEEDS, type FeeSpeed, type TransferQuote } from '@repo/wallet-core'
+import { Label, Radio, RadioGroup } from 'heroui-native'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { FamilyFeeDetails } from '@/common/chain-families'
 import { useFormatUnits } from '@/common/use-format-units'
 import { UiText } from '@/ui/UiText'
 
-type TargetBlocks = (typeof LIQUID_FEE_TARGET_BLOCKS)[number]
+/**
+ * A transfer quoted at one speed: `fee` in the base units of the chain's fee asset, `wait` how
+ * long it takes to confirm, as its family tells it (`FamilyFeeDetails`).
+ */
+export type FeeSpeedOption = { fee: string; speed: FeeSpeed; wait: ReactNode }
 
-// Fastest first: a speed's wait is that of the fastest speed costing no more.
-const FASTEST_FIRST = [...LIQUID_FEE_TARGET_BLOCKS].sort((left, right) => left - right)
-
-type Props = {
-  value: number
-  quotes: readonly Pick<TransferQuote, 'feeSats' | 'targetBlocks'>[]
-  isDisabled: boolean
-  onChange: (targetBlocks: number) => void
+/** The options of a wallet transfer's quotes, each wait as the quote's family tells it. */
+export function feeSpeedOptionsOf(quotes: readonly TransferQuote[]): FeeSpeedOption[] {
+  return quotes.map(quote => ({
+    fee: quote.fee,
+    speed: quote.speed,
+    wait: <FamilyFeeDetails fee={quote} />,
+  }))
 }
 
+// Fastest first: a speed's wait is that of the fastest speed costing no more.
+const FASTEST_FIRST = [...FEE_SPEEDS].reverse()
+
+type Props = {
+  value: FeeSpeed
+  options: readonly FeeSpeedOption[]
+  isDisabled: boolean
+  onChange: (speed: FeeSpeed) => void
+}
+
+const isFeeSpeed = (value: string): value is FeeSpeed =>
+  (FEE_SPEEDS as readonly string[]).includes(value)
+
 /** The fee speeds the transfer was quoted at, with the selected one's fee. */
-export function FeeSpeedPicker({ value, quotes, isDisabled, onChange }: Props) {
+export function FeeSpeedPicker({ value, options, isDisabled, onChange }: Props) {
   const { t } = useTranslation()
   const formatUnits = useFormatUnits()
 
-  const speeds = {
-    60: { name: t('Slow'), time: t('~ 1 hour') },
-    10: { name: t('Normal'), time: t('~ 10 min') },
-    1: { name: t('Fast'), time: t('~ 1 min') },
-  } satisfies Record<TargetBlocks, { name: string; time: string }>
+  const names = {
+    slow: t('Slow'),
+    normal: t('Normal'),
+    fast: t('Fast'),
+  } satisfies Record<FeeSpeed, string>
 
-  const feeAt = (targetBlocks: number) =>
-    quotes.find(quote => quote.targetBlocks === targetBlocks)?.feeSats
-  const selectedFee = feeAt(value)
+  const optionAt = (speed: FeeSpeed) => options.find(option => option.speed === speed)
+  const selectedFee = optionAt(value)?.fee
 
   // Two speeds costing the same confirm equally fast, so both show the faster wait.
-  const timeAt = (targetBlocks: TargetBlocks) => {
-    const paid = BigInt(feeAt(targetBlocks) ?? 0)
-    const fastest = FASTEST_FIRST.find(candidate => {
-      const fee = feeAt(candidate)
-
-      return fee !== undefined && BigInt(fee) <= paid
-    })
-
-    return speeds[fastest ?? targetBlocks].time
-  }
+  const waitOf = (option: FeeSpeedOption) =>
+    FASTEST_FIRST.map(optionAt).find(
+      candidate => candidate !== undefined && BigInt(candidate.fee) <= BigInt(option.fee),
+    ) ?? option
 
   return (
     <View className='gap-2'>
@@ -57,19 +68,24 @@ export function FeeSpeedPicker({ value, quotes, isDisabled, onChange }: Props) {
       </View>
       <RadioGroup
         accessibilityLabel={t('Fee speed')}
-        value={String(value)}
+        value={value}
         isDisabled={isDisabled}
-        onValueChange={next => onChange(Number(next))}
+        onValueChange={next => {
+          if (isFeeSpeed(next)) onChange(next)
+        }}
       >
-        {LIQUID_FEE_TARGET_BLOCKS.map(targetBlocks => (
-          <RadioGroup.Item key={targetBlocks} value={String(targetBlocks)}>
-            <View>
-              <Label>{speeds[targetBlocks].name}</Label>
-              <Description>{timeAt(targetBlocks)}</Description>
-            </View>
-            <Radio />
-          </RadioGroup.Item>
-        ))}
+        {FEE_SPEEDS.map(optionAt).map(
+          option =>
+            option && (
+              <RadioGroup.Item key={option.speed} value={option.speed}>
+                <View>
+                  <Label>{names[option.speed]}</Label>
+                  {waitOf(option).wait}
+                </View>
+                <Radio />
+              </RadioGroup.Item>
+            ),
+        )}
       </RadioGroup>
     </View>
   )

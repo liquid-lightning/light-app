@@ -1,13 +1,6 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
-import type {
-  ActivityPage,
-  InspectTransferInput,
-  SendTransferInput,
-  SendTransferResult,
-  TransferFee,
-  TransferReview,
-} from '../accounts/types'
-import type { ChainId, ChainRecord } from '../chains/ChainRecord'
+import type { ChainId } from '../chains/ChainRecord'
+import type { AssetId, TransferFee } from '../wallet/types'
 import type { LightningErrorCode } from './errors'
 
 // Public DTOs (`WalletCore.lightning`)
@@ -27,7 +20,7 @@ export type LightningCustody = 'service' | 'self'
 export type Readiness = 'needs-funds' | 'funds-arriving' | 'opening-channel' | 'ready' | 'closing'
 
 export type AssetReadiness = {
-  rawAssetId: string
+  assetId: AssetId
   canSend: Msat
   canReceive: Msat
   readiness: Readiness
@@ -63,14 +56,14 @@ export type LightningStatus =
     }
 
 export type LightningAsset = {
-  rawAssetId: string
+  assetId: AssetId
   /** The provider's name for the asset; opaque to the core. */
   providerAssetId: string
   symbol: string
   name: string
   precision: number
   isNative: boolean
-  price: { fromRawAssetId: string; ratePpm: string; feeBase: Msat } | null
+  price: { fromAssetId: AssetId; ratePpm: string; feeBase: Msat } | null
 }
 
 /**
@@ -82,7 +75,7 @@ export type LightningAsset = {
  */
 export type LightningBalances = {
   assets: {
-    rawAssetId: string
+    assetId: AssetId
     inChannels: Msat
     moving: Msat
     onNode: Msat
@@ -138,7 +131,7 @@ export type PaymentInput =
       kind: 'asset-invoice'
       wrapped: string
       bolt11: string
-      rawAssetId: string
+      assetId: AssetId
       amount: Msat
       paymentHash: string
     }
@@ -158,14 +151,14 @@ export type PayOptions = {
 }
 
 /**
- * `fromRawAssetId`: the asset to pay with. `null` = Automatic: an asset invoice is paid directly in
+ * `fromAssetId`: the asset to pay with. `null` = Automatic: an asset invoice is paid directly in
  * its asset, with a swap as the fallback; a BOLT11 or BOLT12 is paid in the native asset. Another
  * asset than the request's pays through a swap (a BOLT11 then needs a fixed amount; a BOLT12 pays
  * in the native asset only).
  */
 export type PayInput = {
   request: PayableRequest
-  fromRawAssetId: string | null
+  fromAssetId: AssetId | null
   /** Asset payments only: the swap pricing tier (`PaymentQuote.tiers`); absent = the provider's default. */
   tier?: string
   /** BOLT11 or BOLT12 paid in the native asset, amountless only. */
@@ -178,16 +171,16 @@ export type PayInput = {
 export type QuotePaymentInput = {
   request: PayableRequest
   /** Absent or the request's own asset: the provider's first price pair for the request's asset. */
-  fromRawAssetId?: string | null
+  fromAssetId?: AssetId | null
 }
 
 /**
  * An estimate of paying a request with another asset, from the provider's price pairs. `ratePpm`:
- * msat of `fromRawAssetId` per 1,000,000 msat of the request's asset, plus `feeBase` per swap. Per
- * tier, `fromAmount` is what the payment costs in `fromRawAssetId`, routing fees aside.
+ * msat of `fromAssetId` per 1,000,000 msat of the request's asset, plus `feeBase` per swap. Per
+ * tier, `fromAmount` is what the payment costs in `fromAssetId`, routing fees aside.
  */
 export type PaymentQuote = {
-  fromRawAssetId: string
+  fromAssetId: AssetId
   ratePpm: string
   feeBase: Msat
   tiers: { name: string; ratePpm: string; fromAmount: Msat }[]
@@ -203,7 +196,7 @@ export type LightningPaymentStatus = 'pending' | 'complete' | 'failed'
 export type LightningPaymentDetail = {
   paymentHash: string
   status: LightningPaymentStatus
-  rawAssetId: string
+  assetId: AssetId
   /** Null when the node does not report it (fee then null too). */
   amount: Msat | null
   sent: Msat | null
@@ -217,7 +210,7 @@ export type LightningPaymentDetail = {
   bolt11: string | null
   /** The BOLT12 invoice paid, for a payment of an offer or a BOLT12 invoice. */
   bolt12: string | null
-  swap: { fromRawAssetId: string; spent: Msat | null } | null
+  swap: { fromAssetId: AssetId; spent: Msat | null } | null
   /**
    * This phone's pay call for it is still running (light-app's "Routing…"). False once the call
    * answered, while the node may still report it `pending` (in flight), and for a payment started
@@ -236,7 +229,7 @@ export type InvoiceOptions = {
 }
 
 export type CreateInvoiceInput = {
-  rawAssetId: string
+  assetId: AssetId
   /** Required for an issued asset. */
   amount: Msat | null
   description: string
@@ -248,7 +241,7 @@ export type LightningInvoiceStatus = 'unpaid' | 'paid' | 'expired'
 
 export type LightningInvoice = {
   paymentHash: string
-  rawAssetId: string
+  assetId: AssetId
   amount: Msat | null
   description: string | null
   label: string
@@ -272,12 +265,12 @@ export type LightningActivityItem =
 /**
  * Which wallet entries `lightning.activity` merges with the Lightning items. `walletEntries`:
  * `lightning` (default) only the wallet's top-ups and withdrawals; `all` every wallet transaction,
- * so the page is the account's whole activity on the chain. `rawAssetId`: the wallet entries of
+ * so the page is the account's whole activity on the chain. `assetId`: the wallet entries of
  * this asset only (null or absent: every asset); the Lightning items are every asset's either way.
  */
 export type LightningActivityOptions = {
   walletEntries?: 'all' | 'lightning'
-  rawAssetId?: string | null
+  assetId?: AssetId | null
 }
 
 /**
@@ -285,7 +278,7 @@ export type LightningActivityOptions = {
  * wallet's send-all, native asset only (the fee comes out of the amount).
  */
 export type TopUpInput = {
-  rawAssetId: string
+  assetId: AssetId
   amount: Msat | AllFunds
   /** One of the review's quotes; absent = the wallet's default speed. */
   fee?: TransferFee
@@ -295,7 +288,7 @@ export type TopUpInput = {
 /** Everything the node can send of the asset, instead of an amount. */
 export type AllFunds = { all: true }
 
-export type InspectWithdrawInput = { rawAssetId: string; amount: Msat | AllFunds }
+export type InspectWithdrawInput = { assetId: AssetId; amount: Msat | AllFunds }
 
 export type WithdrawInput = InspectWithdrawInput & {
   /** Native asset only. */
@@ -310,7 +303,7 @@ export type WithdrawInput = InspectWithdrawInput & {
  * only, the funds paying the send's fee; a withdrawal needs it above zero.
  */
 export type WithdrawReview = {
-  rawAssetId: string
+  assetId: AssetId
   available: Msat
   reserve: Msat | null
   feeBalance: Msat | null
@@ -321,7 +314,7 @@ export type NodeSendInput = WithdrawInput & { address: string }
 
 /** Always with the provider's swap service, dual-funded. */
 export type OpenChannelInput = {
-  rawAssetId: string
+  assetId: AssetId
   amount: Msat
   announce: boolean
   /** Native asset only. */
@@ -336,7 +329,7 @@ export type LightningChannel = {
   peerId: string
   peerAlias: string | null
   peerConnected: boolean
-  rawAssetId: string
+  assetId: AssetId
   state: LightningChannelState
   /** The provider's own state name, for details. */
   providerState: string
@@ -386,7 +379,7 @@ export type LightningUtxo = {
   wallet: 'lightning' | 'assets'
   txid: string
   vout: number
-  rawAssetId: string
+  assetId: AssetId
   amount: Msat
   address: string | null
   status: UtxoStatus
@@ -410,9 +403,9 @@ export type LightningNodeTransaction = {
     outputs: { index: number; amount: Msat; isFee: boolean }[]
   } | null
   assets: {
-    amounts: { rawAssetId: string; amount: string }[]
+    amounts: { assetId: AssetId; amount: string }[]
     fee: Msat
-    outputs: { rawAssetId: string; amount: string; address: string }[]
+    outputs: { assetId: AssetId; amount: string; address: string }[]
   } | null
 }
 
@@ -474,17 +467,22 @@ export type OnChainMoveResult = { txid: string }
 
 // Provider-side data
 
-/** How the node secret comes from the account secret. */
+/** How the node secret comes from the wallet's phrase. */
 export type NodeDerivation = { scheme: 'bip85'; index: number; words: 12 | 24 }
 
 /**
- * The service-held node's secret: `bip85(account, 0, 24)`, path `m/83696968'/39'/0'/24'/0'`.
- * Account seeds are 12-word children (`…/12'/N'`), so a node secret never equals one.
+ * The service-held node's secret of account N: `bip85(walletPhrase, 24 words, N)`, path
+ * `m/83696968'/39'/0'/24'/N'`.
  */
-export const SERVICE_NODE_DERIVATION: NodeDerivation = { index: 0, scheme: 'bip85', words: 24 }
+export function serviceNodeDerivation(accountIndex: number): NodeDerivation {
+  return { index: accountIndex, scheme: 'bip85', words: 24 }
+}
 
-/** Hands the account's mnemonic to `run` and forgets it; the core owns the account secret. */
-export type AccountSecretAccess = <T>(run: (accountMnemonic: string) => Promise<T>) => Promise<T>
+/** An account's secret: its wallet's phrase and its index in that wallet. */
+export type AccountSecret = { accountIndex: number; walletMnemonic: string }
+
+/** Hands the account's secret to `run` and forgets it; the core owns the wallet's phrase. */
+export type AccountSecretAccess = <T>(run: (secret: AccountSecret) => Promise<T>) => Promise<T>
 
 export type ProviderPhase = 'starting' | 'running' | 'stopped' | 'failed' | 'deleting' | 'unknown'
 
@@ -508,7 +506,7 @@ export type NodeFunds = {
   feeBalance: Msat
 }
 
-export type ProviderChannel = Omit<LightningChannel, 'rawAssetId' | 'peerAlias'> & {
+export type ProviderChannel = Omit<LightningChannel, 'assetId' | 'peerAlias'> & {
   providerAssetId: string
 }
 
@@ -534,7 +532,7 @@ export type LightningNodeInfo = {
   connectString: string
 }
 
-export type ProviderUtxo = Omit<LightningUtxo, 'rawAssetId'> & { providerAssetId: string }
+export type ProviderUtxo = Omit<LightningUtxo, 'assetId'> & { providerAssetId: string }
 
 /** A transaction of the node's Lightning wallet. Unconfirmed: `blockHeight` null. */
 export type ProviderNodeTransaction = {
@@ -555,7 +553,7 @@ export type ProviderAssetTransaction = {
   outputs: { providerAssetId: string; amount: string; address: string }[]
 }
 
-export type ProviderQuote = Omit<PaymentQuote, 'fromRawAssetId'> & { fromProviderAssetId: string }
+export type ProviderQuote = Omit<PaymentQuote, 'fromAssetId'> & { fromProviderAssetId: string }
 
 /**
  * What an asset payment or a swap quote is for: an asset invoice as the payer scanned it, or a
@@ -605,7 +603,7 @@ export type ProviderInvoice = {
   preimage: string | null
 } & ({ bolt11: string; bolt12: null } | { bolt11: null; bolt12: string })
 
-export type ProviderPayment = Omit<LightningPaymentDetail, 'rawAssetId' | 'swap' | 'routing'> & {
+export type ProviderPayment = Omit<LightningPaymentDetail, 'assetId' | 'swap' | 'routing'> & {
   providerAssetId: string
   swap: { fromProviderAssetId: string; spent: Msat | null } | null
 }
@@ -633,27 +631,61 @@ export type ProviderPayInput =
       tier?: string
     }
 
+/**
+ * How the provider names a chain's native asset (the chain's adapter says). `matches`: whether an
+ * id the provider reports names it; some provider builds report it by another id than `id`.
+ */
+export type ProviderNativeAsset = { id: string; matches: (providerAssetId: string) => boolean }
+
+/**
+ * An asset invoice: a BOLT11 for the payment hash, wrapped with the asset (a provider asset id) and
+ * the amount BOLT11 cannot carry. `amountMsat` is exact.
+ */
+export type ProviderAssetInvoice = {
+  bolt11: string
+  paymentHash: string
+  asset: string
+  amountMsat: Msat
+}
+
 // Ports
 
-/** The provider's client: owns its transport, authentication and stored credentials. */
+/**
+ * The provider's client, one for every chain family: owns its transport, authentication and
+ * stored credentials, and knows which chains (CAIP-2 ids) it serves.
+ */
 export interface LightningProviderClient {
   readonly provider: string
   readonly custody: LightningCustody
-  /** How the client derives the node secret from the account secret. */
-  readonly derivation: NodeDerivation
-  /** Finds the scope's node, or registers one only when the provider has none. */
+  /** Whether the provider runs nodes for the chain. */
+  serves(chainId: ChainId): boolean
+  /**
+   * Finds the scope's node, or registers one only when the provider has none. `derivation`: how
+   * the node's secret came from the account's secret.
+   */
   attach(
     scope: LightningScope,
-    chain: ChainRecord,
-  ): Promise<{ providerNodeId: string; created: boolean }>
+  ): Promise<{ providerNodeId: string; created: boolean; derivation: NodeDerivation }>
   /** For a node the provider reports as failed: delete it and register a new one, same key. */
-  recreate(scope: LightningScope, chain: ChainRecord): Promise<{ providerNodeId: string }>
-  /** A live node; rejects with `not-enabled` when the scope was never attached. */
-  connect(scope: LightningScope, chain: ChainRecord): Promise<LightningNode>
+  recreate(scope: LightningScope): Promise<{ providerNodeId: string }>
+  /**
+   * A live node naming the chain's native asset `native`; rejects with `not-enabled` when the scope
+   * was never attached.
+   */
+  connect(scope: LightningScope, native: ProviderNativeAsset): Promise<LightningNode>
   /** Passive: the stored phase; never wakes the node. */
-  summary(scope: LightningScope, chain: ChainRecord): Promise<{ phase: ProviderPhase }>
+  summary(scope: LightningScope): Promise<{ phase: ProviderPhase }>
   /** Drops what the client stored for the account's nodes. */
   forgetAccount(accountGroupId: AccountGroupId): Promise<void>
+  /**
+   * Reads a pasted asset invoice in the provider's format, its native asset named `native.id`.
+   * `null` when the text is no asset invoice at all; otherwise the invoice or why it is not valid.
+   * The BOLT11 inside is not checked here.
+   */
+  readAssetInvoice(
+    text: string,
+    native: ProviderNativeAsset,
+  ): { invoice: ProviderAssetInvoice } | { invalid: PaymentInputInvalidReason } | null
 }
 
 /** A live connection to one node. Rejects with a `LightningError` whose code the core reads. */
@@ -724,82 +756,8 @@ export interface LightningNode {
   close(): void
 }
 
-/** The network a chain's Lightning runs on. */
-export type LightningNetwork = {
-  /** The network the node must report (`LightningNodeInfo.network`). */
-  expectedNetwork: string
-  isTestNetwork: boolean
-}
-
 /** The wallet transaction label origin of moves between the wallet and the node. */
 export const LIGHTNING_LABEL_ORIGIN = 'lightning'
 
 /** The wallet transaction label action of a move between the wallet and the node. */
 export type LightningWalletAction = 'top-up' | 'withdraw'
-
-/**
- * The account's own wallet on the chain, for moves between it and the node. Amounts in the
- * wallet's base units. Every method works for the scope's account, selected or not.
- */
-export type LightningWalletSide = {
-  inspectSend: (
-    scope: LightningScope,
-    chain: ChainRecord,
-    input: InspectTransferInput,
-  ) => Promise<TransferReview>
-  /**
-   * Sends with the wallet's keyed-send rules, keys per scope: a key in flight or sent returns
-   * that send.
-   */
-  send: (
-    scope: LightningScope,
-    chain: ChainRecord,
-    input: SendTransferInput,
-  ) => Promise<SendTransferResult>
-  /** Whether `send` rejecting with `error` may have broadcast its transaction. */
-  sendMayHaveBroadcast: (error: unknown) => boolean
-  /** A fresh receive address of the scope's wallet, in the form the node can pay (unconfidential). */
-  receiveAddress: (scope: LightningScope, chain: ChainRecord) => Promise<string>
-  /** Labels a wallet transaction `{ origin: LIGHTNING_LABEL_ORIGIN, action }`. */
-  label: (txid: string, action: LightningWalletAction) => Promise<void>
-  /** A page of the scope's wallet activity with labels: `rawAssetId`'s, or every asset's (null). */
-  activityPage: (
-    scope: LightningScope,
-    chain: ChainRecord,
-    cursor: string | null,
-    rawAssetId: string | null,
-  ) => Promise<ActivityPage>
-}
-
-/** The chain's names for the provider's asset ids, both ways. */
-export type LightningAssetIds = {
-  /** The chain's native asset, which BOLT11 invoices are in. */
-  nativeRawAssetId: string
-  toRaw: (providerAssetId: string) => string
-  toProvider: (rawAssetId: string) => string
-}
-
-/** What a chain group offering Lightning adds (`ChainGroup.lightning`). */
-export type ChainGroupLightning = {
-  /** Null when no provider serves the chain. */
-  network: (chain: ChainRecord) => LightningNetwork | null
-  client: LightningProviderClient
-  assetIds: (chain: ChainRecord) => LightningAssetIds
-  /**
-   * `amount` in the chain's base units, what its wallet and on-chain sends take; rejects with
-   * `invalid-request` when it is no whole number of them.
-   */
-  toBaseUnits: (amount: Msat) => string
-  wallet: LightningWalletSide
-  /**
-   * Classifies Send input for the scope's account. Addresses need no node; a Lightning request is
-   * decoded through `decode`, which rejects with `not-available` / `not-enabled` when the chain or
-   * the account has no Lightning.
-   */
-  readPaymentInput: (
-    scope: LightningScope,
-    chain: ChainRecord,
-    text: string,
-    decode: (request: string) => Promise<DecodedRequest>,
-  ) => Promise<PaymentInput>
-}

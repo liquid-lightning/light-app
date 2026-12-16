@@ -6,19 +6,17 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
-import {
-  SheetCopyCard,
-  SheetDetailRow,
-} from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { InvoiceQr } from '@/app-screens/app/screens/Home/components/InvoiceQr'
-import { InvoiceStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatus'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { InvoiceStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatusChips'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { UNKNOWN_AMOUNT, useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
-import { SkeletonList } from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import { CopyCard } from '@/common/CopyCard'
+import { DetailRow } from '@/common/DetailRow'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 /**
@@ -28,8 +26,8 @@ import { UiText } from '@/ui/UiText'
  */
 export default function LightningInvoicePage() {
   const { t } = useTranslation()
-  const { paymentHash } = useLocalSearchParams<'/lightning/invoice/[paymentHash]'>()
-  const { scope } = useWalletSelection()
+  const { paymentHash } = useLocalSearchParams<'/lightning/[chainId]/invoice/[paymentHash]'>()
+  const { scope } = useLightningRouteChain()
   const invoice = useQuery(lightningQueries.invoice(scope, paymentHash))
 
   return (
@@ -58,8 +56,8 @@ function InvoiceSkeleton() {
   return (
     <>
       <SkeletonGroup.Item className='h-8 w-40 self-center rounded-lg' />
-      <SkeletonList rows={6} />
-      <SkeletonList rows={1} hasDescription suffixLines={0} />
+      <UiSkeleton.List rows={6} />
+      <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
     </>
   )
 }
@@ -71,12 +69,12 @@ type ViewProps = {
 
 function InvoiceView({ invoice, refetch }: ViewProps) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const assets = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const dates = useActivityDates()
 
-  const asset = assets.find(invoice.rawAssetId)
+  const asset = assets.find(invoice.assetId)
   const isUnpaid = invoice.status === 'unpaid'
   const description = invoice.description?.trim()
   const expires = invoice.expiresAt === null ? null : dates.date(invoice.expiresAt)
@@ -88,7 +86,7 @@ function InvoiceView({ invoice, refetch }: ViewProps) {
   })()
 
   return (
-    <PageFrame onRefresh={refetch}>
+    <UiPage isKeyboardAware onRefresh={refetch}>
       <View className='items-center gap-1'>
         <UiText variant='headline-small' className='text-center' numberOfLines={1}>
           {headline}
@@ -103,34 +101,34 @@ function InvoiceView({ invoice, refetch }: ViewProps) {
       {isUnpaid && <InvoiceQr invoice={invoice} />}
 
       <ListGroup>
-        <SheetDetailRow label={t('Status')}>
+        <DetailRow label={t('Status')}>
           <InvoiceStatusChip status={invoice.status} />
-        </SheetDetailRow>
-        {asset && <SheetDetailRow label={t('Asset')} value={asset.symbol} />}
-        <SheetDetailRow label={t('Description')} value={description || '—'} />
-        <SheetDetailRow label={t('Label')} value={invoice.label} />
+        </DetailRow>
+        {asset && <DetailRow label={t('Asset')} value={asset.symbol} />}
+        <DetailRow label={t('Description')} value={description || '—'} />
+        <DetailRow label={t('Label')} value={invoice.label} />
         {invoice.createdAt !== null && (
-          <SheetDetailRow label={t('Created')} value={dates.date(invoice.createdAt)} />
+          <DetailRow label={t('Created')} value={dates.date(invoice.createdAt)} />
         )}
-        <SheetDetailRow label={t('Expires')} value={expires ?? '—'} />
+        <DetailRow label={t('Expires')} value={expires ?? '—'} />
         {invoice.paidAt !== null && (
-          <SheetDetailRow label={t('Paid at')} value={dates.date(invoice.paidAt)} />
+          <DetailRow label={t('Paid at')} value={dates.date(invoice.paidAt)} />
         )}
         {invoice.received !== null && (
-          <SheetDetailRow
+          <DetailRow
             label={t('Received')}
             value={asset ? format(invoice.received, asset, { full: true }) : UNKNOWN_AMOUNT}
           />
         )}
       </ListGroup>
 
-      <SheetCopyCard
+      <CopyCard
         label={t('Payment hash')}
         value={invoice.paymentHash}
         copiedMessage={t('Payment hash copied')}
       />
       {invoice.preimage !== null && (
-        <SheetCopyCard
+        <CopyCard
           label={t('Preimage')}
           value={invoice.preimage}
           copiedMessage={t('Preimage copied')}
@@ -138,12 +136,12 @@ function InvoiceView({ invoice, refetch }: ViewProps) {
       )}
       {/* The QR code's buttons pass an unpaid invoice on; afterwards it stays copyable. */}
       {!isUnpaid && (
-        <SheetCopyCard
+        <CopyCard
           label={t('Invoice')}
           value={invoice.shareText}
           copiedMessage={t('Invoice copied')}
         />
       )}
-    </PageFrame>
+    </UiPage>
   )
 }

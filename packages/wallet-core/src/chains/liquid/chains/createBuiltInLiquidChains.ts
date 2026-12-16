@@ -4,7 +4,7 @@ import {
   LIQUID_TESTNET_CHAIN_ID,
 } from '../domain/LiquidChain'
 import {
-  LIQUID_CHAIN_GROUP_ID,
+  LIQUID_FAMILY,
   LIQUID_NETWORK_KINDS,
   type LiquidChainRecord,
   type LiquidChainSettings,
@@ -35,7 +35,7 @@ const LIQUID_BUILT_IN_CHAINS = {
 
 export function createBuiltInLiquidChains(): readonly LiquidChainRecord[] {
   return Object.entries(LIQUID_BUILT_IN_CHAINS).map(([id, { name, settings }]) => ({
-    chainGroupId: LIQUID_CHAIN_GROUP_ID,
+    family: LIQUID_FAMILY,
     id,
     name,
     settings: { ...settings, backend: { ...settings.backend } },
@@ -48,7 +48,7 @@ export function createBuiltInLiquidChains(): readonly LiquidChainRecord[] {
  */
 export function createCustomLiquidChainRecord(name: string): Omit<LiquidChainRecord, 'id'> {
   return {
-    chainGroupId: LIQUID_CHAIN_GROUP_ID,
+    family: LIQUID_FAMILY,
     name,
     settings: {
       network: LIQUID_NETWORK_KINDS.REGTEST,

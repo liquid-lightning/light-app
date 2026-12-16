@@ -1,5 +1,9 @@
 import {
   type ConfirmationRequest,
+  isBitcoinGetAccountAddressesConfirmationData,
+  isBitcoinSendTransferConfirmationData,
+  isBitcoinSignMessageConfirmationData,
+  isBitcoinSignPsbtConfirmationData,
   isDappConnectConfirmationData,
   isIdentityPublicKeyConfirmationData,
   isIdentitySharedKeyConfirmationData,
@@ -11,6 +15,10 @@ import {
   isSignPsetConfirmationData,
 } from '@repo/wallet-core'
 
+import { BitcoinGetAccountAddressesRequest } from './requests/BitcoinGetAccountAddressesRequest'
+import { BitcoinSendTransferRequest } from './requests/BitcoinSendTransferRequest'
+import { BitcoinSignMessageRequest } from './requests/BitcoinSignMessageRequest'
+import { BitcoinSignPsbtRequest } from './requests/BitcoinSignPsbtRequest'
 import { DappConnectRequest } from './requests/DappConnectRequest'
 import { DefaultRequest } from './requests/DefaultRequest'
 import { IdentityPublicKeyRequest } from './requests/IdentityPublicKeyRequest'
@@ -62,6 +70,18 @@ export function RequestBody({ id, request }: Props) {
   }
   if (isIdentitySharedKeyConfirmationData(data)) {
     return <IdentitySharedKeyRequest id={id} request={request} data={data} />
+  }
+  if (isBitcoinGetAccountAddressesConfirmationData(data)) {
+    return <BitcoinGetAccountAddressesRequest id={id} request={request} data={data} />
+  }
+  if (isBitcoinSignMessageConfirmationData(data)) {
+    return <BitcoinSignMessageRequest id={id} request={request} data={data} />
+  }
+  if (isBitcoinSignPsbtConfirmationData(data)) {
+    return <BitcoinSignPsbtRequest id={id} request={request} data={data} />
+  }
+  if (isBitcoinSendTransferConfirmationData(data)) {
+    return <BitcoinSendTransferRequest id={id} request={request} data={data} />
   }
 
   return <DefaultRequest id={id} request={request} />

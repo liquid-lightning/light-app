@@ -27,7 +27,7 @@ function msatAtRate(msat: Msat, ratePpm: string): Msat {
   return ((BigInt(msat) * BigInt(ratePpm)) / RATE_PPM_SCALE).toString()
 }
 
-/** One whole unit of `asset` (1 L-BTC, 1 USDt) in the other asset of a provider rate: its price. */
+/** One whole unit of `asset` (one whole native coin, 1 USDt) in the other asset of a provider rate: its price. */
 export function priceAtRate(asset: MsatAsset, ratePpm: string): Msat {
   return msatAtRate(baseUnitsToMsat((10n ** BigInt(asset.precision)).toString()), ratePpm)
 }
@@ -35,7 +35,7 @@ export function priceAtRate(asset: MsatAsset, ratePpm: string): Msat {
 /**
  * How an amount field reads in `unit`: how many decimals it takes and how many
  * msat its last digit is worth. light-app takes whole sats and whole msat, and
- * L-BTC and issued assets down to one msat and one base unit.
+ * whole coins and issued assets down to one msat and one base unit.
  */
 export function amountInputScale(
   asset: MsatAsset,
@@ -55,7 +55,7 @@ export function amountInputScale(
 
 /**
  * `msat` as base units and decimals for the app's unit formatter, by
- * light-app's rules: sats and L-BTC stop at whole sats and issued assets at
+ * light-app's rules: sats and whole coins stop at whole sats and issued assets at
  * whole base units, truncated; `full` keeps the msat ("0.312 sats").
  */
 export function msatDisplayUnits(

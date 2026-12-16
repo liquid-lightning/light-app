@@ -3,12 +3,13 @@ import { SkeletonGroup, TagGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
-import { NodeAssetsLoader } from '../components/NodeAssetsLoader'
+import { NodeAssetsFailed, NodeAssetsLoader } from '../components/NodeAssetsLoader'
 import { FaucetPanel, FaucetPanelSkeleton } from './components/FaucetPanel'
 
 /**
@@ -20,8 +21,22 @@ export default function Faucet() {
 
   return (
     <LightningScreen title={t('Faucet')} requiresTestNetwork>
-      <NodeAssetsLoader skeleton={<FaucetSkeleton />}>
-        {assets => <FaucetView assets={assets} />}
+      <NodeAssetsLoader>
+        {({ assets, isError, refetch }) => {
+          if (assets === undefined && isError) return <NodeAssetsFailed onRetry={refetch} />
+
+          if (assets === undefined) {
+            return (
+              <UiPage scrollEnabled={false}>
+                <UiSkeleton label={t('Loading faucet…')}>
+                  <FaucetSkeleton />
+                </UiSkeleton>
+              </UiPage>
+            )
+          }
+
+          return <FaucetView assets={assets} />
+        }}
       </NodeAssetsLoader>
     </LightningScreen>
   )
@@ -43,30 +58,30 @@ function FaucetSkeleton() {
 function FaucetView({ assets }: { assets: LightningDisplayAsset[] }) {
   const assetParam = useAssetIdParam()
   // The native asset comes first, as light-app's asset cards; it is the default.
-  const asset = assets.find(candidate => candidate.rawAssetId === assetParam) ?? assets[0]
+  const asset = assets.find(candidate => candidate.assetId === assetParam) ?? assets[0]
 
   return (
-    <PageFrame>
+    <UiPage isKeyboardAware>
       {assets.length > 1 && (
         <TagGroup
           selectionMode='single'
-          selectedKeys={asset ? [asset.rawAssetId] : []}
+          selectedKeys={asset ? [asset.assetId] : []}
           onSelectionChange={keys => {
-            const next = assets.find(candidate => keys.has(candidate.rawAssetId))
+            const next = assets.find(candidate => keys.has(candidate.assetId))
 
-            if (next) router.setParams({ assetId: next.rawAssetId })
+            if (next) router.setParams({ assetId: next.assetId })
           }}
         >
           <TagGroup.List>
             {assets.map(candidate => (
-              <TagGroup.Item key={candidate.rawAssetId} id={candidate.rawAssetId}>
+              <TagGroup.Item key={candidate.assetId} id={candidate.assetId}>
                 <TagGroup.ItemLabel>{candidate.symbol}</TagGroup.ItemLabel>
               </TagGroup.Item>
             ))}
           </TagGroup.List>
         </TagGroup>
       )}
-      {asset && <FaucetPanel key={asset.rawAssetId} asset={asset} />}
-    </PageFrame>
+      {asset && <FaucetPanel key={asset.assetId} asset={asset} />}
+    </UiPage>
   )
 }

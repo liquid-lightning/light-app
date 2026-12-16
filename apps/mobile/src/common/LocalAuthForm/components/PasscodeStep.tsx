@@ -1,4 +1,4 @@
-import { FieldError, Surface } from 'heroui-native'
+import { FieldError } from 'heroui-native'
 import { LockKeyholeIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
@@ -8,10 +8,11 @@ import { View } from 'react-native'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { localAuthStore, MAX_ATTEMPTS } from '@/store/modules/local-auth'
-import { cn } from '@/theme/utils'
 import { UiIconBadge } from '@/ui/UiIconBadge'
 import UiNumPad from '@/ui/UiNumPad'
 import { UiText } from '@/ui/UiText'
+
+import { PasscodeDots } from '../PasscodeDots'
 
 const log = logger.child({ module: 'local-auth-form' })
 
@@ -90,7 +91,7 @@ export function PasscodeStep({
   return (
     <>
       <View className='mt-8 items-center'>
-        <UiIconBadge icon={LockKeyholeIcon} tone='accent' size={28} className='mb-5' />
+        <UiIconBadge icon={LockKeyholeIcon} tone='accent' size='md' className='mb-5' />
 
         <UiText variant='headline-small' className='text-foreground mb-2 text-center'>
           {title}
@@ -102,11 +103,7 @@ export function PasscodeStep({
       </View>
 
       <View className='mt-8 items-center'>
-        <Surface className='flex-row gap-5 px-8 py-5'>
-          {Array.from({ length: PASSCODE_LENGTH }).map((_, i) => (
-            <PasscodeDot key={i} filled={i < passcode.length} hasError={hasError} />
-          ))}
-        </Surface>
+        <PasscodeDots length={PASSCODE_LENGTH} entered={passcode.length} hasError={hasError} />
 
         <FieldError isInvalid={attemptsLeft < MAX_ATTEMPTS} className='mt-4'>
           {t('{{count}} attempt remaining', { count: attemptsLeft })}
@@ -116,30 +113,13 @@ export function PasscodeStep({
       <View className='mt-auto pt-8'>
         <UiNumPad
           value={passcode}
-          setValue={handleSetPasscode}
+          onValueChange={handleSetPasscode}
+          deleteLabel={t('Delete')}
           className='mb-6'
           extra={biometricKey}
         />
         {footer}
       </View>
     </>
-  )
-}
-
-type PasscodeDotProps = {
-  filled: boolean
-  hasError: boolean
-}
-
-function PasscodeDot({ filled, hasError }: PasscodeDotProps) {
-  return (
-    <View
-      className={cn(
-        'size-4 rounded-full border-2 transition-all',
-        hasError && 'border-danger bg-danger',
-        !hasError && filled && 'border-accent bg-accent',
-        !hasError && !filled && 'border-muted bg-transparent',
-      )}
-    />
   )
 }

@@ -29,8 +29,9 @@ import {
 import {
   createFakeLightning,
   FakeBroadcastFailure,
-  FAKE_ISSUED_RAW_ASSET_ID,
-  FAKE_NATIVE_RAW_ASSET_ID,
+  FAKE_ISSUED_ASSET_ID,
+  FAKE_NATIVE_ASSET_ID,
+  FAKE_PROVIDER_NATIVE,
   fakeWrapped,
 } from './testing/createFakeLightning'
 
@@ -44,16 +45,16 @@ const silent: Logger = {
 }
 
 const CHAIN: ChainRecord = {
-  chainGroupId: 'liquid',
-  id: 'liquid:regtest',
+  family: 'bitcoin',
+  id: 'bip122:regtest',
   name: 'Regtest',
-  settings: {},
+  settings: { esploraUrl: 'http://regtest.invalid', network: 'regtest' },
 }
 const UNSERVED_CHAIN: ChainRecord = {
-  chainGroupId: 'liquid',
-  id: 'liquid:mainnet',
-  name: 'Liquid',
-  settings: {},
+  family: 'bitcoin',
+  id: 'bip122:mainnet',
+  name: 'Mainnet',
+  settings: { esploraUrl: 'http://mainnet.invalid', network: 'mainnet' },
 }
 const SCOPE: LightningScope = { accountGroupId: 'account-group:1', chainId: CHAIN.id }
 const MNEMONIC = 'mnemonic(account-group:1)'
@@ -82,9 +83,7 @@ async function setup({ isTestNetwork = true }: { isTestNetwork?: boolean } = {})
   const emitted: { event: WalletEventName; payload?: WalletEventPayload }[] = []
   const clock = createManualClock()
   const { purgeAccount, service } = createLightningService({
-    chainGroups: [
-      { id: 'liquid', lightning: fake.capability({ chainIds: [CHAIN.id], isTestNetwork }) },
-    ],
+    client: fake.client({ chainIds: [CHAIN.id] }),
     clock,
     crypto: bunCryptoPort,
     events: {
@@ -93,6 +92,7 @@ async function setup({ isTestNetwork = true }: { isTestNetwork?: boolean } = {})
       },
       on: () => () => {},
     },
+    families: { bitcoin: { lightning: fake.adapter({ isTestNetwork }) } },
     listChains: async () => [CHAIN, UNSERVED_CHAIN],
     logger: silent,
     onLocked: listener => {
@@ -162,7 +162,7 @@ const channel = (
   ours: '0',
   peerConnected: true,
   peerId: '02swap',
-  providerAssetId: 'lbtc',
+  providerAssetId: FAKE_PROVIDER_NATIVE,
   providerState: 'CHANNELD_NORMAL',
   receivable: '0',
   shortChannelId: null,
@@ -304,7 +304,7 @@ describe('status', () => {
   test('a node on another network than the chain is failed: wrong-network', async () => {
     const { node, service } = await setupRunning()
 
-    node().network = 'liquid-testnet'
+    node().network = 'another-network'
 
     expect(await service.status(SCOPE, 'active')).toEqual({
       code: 'wrong-network',
@@ -328,13 +328,13 @@ describe('status', () => {
     node().funds = {
       feeBalance: '3000000',
       outputs: [
-        { amount: '5000', confirmed: true, providerAssetId: 'lbtc', reserved: false },
+        { amount: '5000', confirmed: true, providerAssetId: FAKE_PROVIDER_NATIVE, reserved: false },
         // Being spent: on the node, but not confirmed and free.
-        { amount: '2000', confirmed: true, providerAssetId: 'lbtc', reserved: true },
+        { amount: '2000', confirmed: true, providerAssetId: FAKE_PROVIDER_NATIVE, reserved: true },
         {
           amount: '7000',
           confirmed: false,
-          providerAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          providerAssetId: FAKE_ISSUED_ASSET_ID,
           reserved: false,
         },
         // Confirmed and left on the node: on the node, but not "arriving".
@@ -361,7 +361,7 @@ describe('status', () => {
           canSend: '90',
           inChannels: '100',
           moving: '40',
-          rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+          assetId: FAKE_NATIVE_ASSET_ID,
           onNode: '7000',
           onNodeConfirmed: '5000',
         },
@@ -370,7 +370,7 @@ describe('status', () => {
           canSend: '0',
           inChannels: '0',
           moving: '0',
-          rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          assetId: FAKE_ISSUED_ASSET_ID,
           onNode: '7000',
           onNodeConfirmed: '0',
         },
@@ -379,7 +379,7 @@ describe('status', () => {
           canSend: '0',
           inChannels: '0',
           moving: '0',
-          rawAssetId: SETTLED_ASSET,
+          assetId: SETTLED_ASSET,
           onNode: '9000',
           onNodeConfirmed: '9000',
         },
@@ -391,16 +391,16 @@ describe('status', () => {
         {
           canReceive: '900',
           canSend: '90',
-          rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+          assetId: FAKE_NATIVE_ASSET_ID,
           readiness: 'ready',
         },
         {
           canReceive: '0',
           canSend: '0',
-          rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          assetId: FAKE_ISSUED_ASSET_ID,
           readiness: 'funds-arriving',
         },
-        { canReceive: '0', canSend: '0', rawAssetId: SETTLED_ASSET, readiness: 'needs-funds' },
+        { canReceive: '0', canSend: '0', assetId: SETTLED_ASSET, readiness: 'needs-funds' },
       ],
       custody: 'service',
       readiness: 'ready',
@@ -431,7 +431,7 @@ describe('connections', () => {
     fake.nextPay({ kind: 'hold', settle, started })
 
     const paying = service.pay(SCOPE, {
-      fromRawAssetId: null,
+      fromAssetId: null,
       idempotencyKey: 'key-1',
       request: bolt11(HASH),
     })
@@ -452,7 +452,7 @@ describe('connections', () => {
     const withdrawing = service.withdraw(SCOPE, {
       amount: SATS(10),
       idempotencyKey: 'w-1',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     })
 
     await settle(() => fake.calls.includes('withdraw'))
@@ -472,7 +472,13 @@ describe('connections', () => {
 
     expect(fake.openConnections()).toBe(0)
     expect(await service.status(SCOPE, 'passive')).toEqual({ state: 'off' })
-    expect(await rejectionOf(fake.client().connect(SCOPE, CHAIN))).toMatchObject({
+    expect(
+      await rejectionOf(
+        fake
+          .client({ chainIds: [CHAIN.id] })
+          .connect(SCOPE, { id: FAKE_PROVIDER_NATIVE, matches: () => false }),
+      ),
+    ).toMatchObject({
       code: 'not-enabled',
     })
   })
@@ -481,7 +487,7 @@ describe('connections', () => {
 describe('pay', () => {
   test('a key pays once: a repeat returns the first outcome', async () => {
     const { fake, service } = await setupRunning()
-    const input = { fromRawAssetId: null, idempotencyKey: 'key-1', request: bolt11(HASH) }
+    const input = { fromAssetId: null, idempotencyKey: 'key-1', request: bolt11(HASH) }
 
     const [first, second] = await Promise.all([
       service.pay(SCOPE, input),
@@ -499,7 +505,7 @@ describe('pay', () => {
     fake.nextPay({ kind: 'failed' })
     expect(
       await service.pay(SCOPE, {
-        fromRawAssetId: null,
+        fromAssetId: null,
         idempotencyKey: 'key-1',
         request: bolt11('01'.repeat(32)),
       }),
@@ -512,7 +518,7 @@ describe('pay', () => {
     fake.nextPay({ error: new LightningError('transport', 'Connection reset.'), kind: 'reject' })
     expect(
       await service.pay(SCOPE, {
-        fromRawAssetId: null,
+        fromAssetId: null,
         idempotencyKey: 'key-2',
         request: bolt11(HASH),
       }),
@@ -540,7 +546,7 @@ describe('pay', () => {
     // The key's outcome was unknown: a repeat reads the node and returns the final result.
     expect(
       await service.pay(SCOPE, {
-        fromRawAssetId: null,
+        fromAssetId: null,
         idempotencyKey: 'key-2',
         request: bolt11(HASH),
       }),
@@ -565,13 +571,13 @@ describe('pay', () => {
 
     fake.nextPay({ kind: 'failed' })
     await service.pay(SCOPE, {
-      fromRawAssetId: null,
+      fromAssetId: null,
       idempotencyKey: 'a',
       request: bolt11('01'.repeat(32)),
     })
     expect(changes(emitted)).toBe(before + 1)
 
-    await service.pay(SCOPE, { fromRawAssetId: null, idempotencyKey: 'b', request: bolt11(HASH) })
+    await service.pay(SCOPE, { fromAssetId: null, idempotencyKey: 'b', request: bolt11(HASH) })
     expect(changes(emitted)).toBe(before + 2)
   })
 
@@ -583,7 +589,7 @@ describe('pay', () => {
     fake.nextPay({ kind: 'hold', settle, started })
 
     const paying = service.pay(SCOPE, {
-      fromRawAssetId: null,
+      fromAssetId: null,
       idempotencyKey: 'key-1',
       request: bolt11(HASH),
     })
@@ -603,7 +609,7 @@ describe('pay', () => {
     expect(
       (
         await service.pay(SCOPE, {
-          fromRawAssetId: null,
+          fromAssetId: null,
           idempotencyKey: 'a',
           request: bolt11(HASH),
         })
@@ -612,7 +618,7 @@ describe('pay', () => {
     expect(
       (
         await service.pay(SCOPE, {
-          fromRawAssetId: null,
+          fromAssetId: null,
           idempotencyKey: 'b',
           request: bolt11(HASH),
         })
@@ -621,7 +627,7 @@ describe('pay', () => {
     expect(
       (
         await service.pay(SCOPE, {
-          fromRawAssetId: null,
+          fromAssetId: null,
           idempotencyKey: 'c',
           request: bolt11(HASH),
         })
@@ -632,7 +638,7 @@ describe('pay', () => {
 
   test('a node not running is woken and the payment refused, leaving nothing pending', async () => {
     const { fake, node, service } = await setupRunning()
-    const input = { fromRawAssetId: null, idempotencyKey: 'key-1', request: bolt11(HASH) }
+    const input = { fromAssetId: null, idempotencyKey: 'key-1', request: bolt11(HASH) }
 
     node().phase = 'stopped'
 
@@ -650,7 +656,7 @@ describe('pay', () => {
     fake.nextPay({ error: new LightningError('unavailable', 'Waking.'), kind: 'reject' })
     expect(
       await service.pay(SCOPE, {
-        fromRawAssetId: null,
+        fromAssetId: null,
         idempotencyKey: 'a',
         request: bolt11(HASH),
       }),
@@ -660,7 +666,7 @@ describe('pay', () => {
     expect(
       (
         await service.pay(SCOPE, {
-          fromRawAssetId: null,
+          fromAssetId: null,
           idempotencyKey: 'b',
           request: bolt11(HASH),
         })
@@ -678,7 +684,7 @@ describe('pay', () => {
           await rejectionOf(
             service.pay(SCOPE, {
               amount,
-              fromRawAssetId: null,
+              fromAssetId: null,
               idempotencyKey: `key-${amount}`,
               request: bolt11(HASH, null),
             }),
@@ -694,7 +700,7 @@ describe('pay', () => {
           service.topUp(SCOPE, {
             amount: 'abc',
             idempotencyKey: '',
-            rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+            assetId: FAKE_NATIVE_ASSET_ID,
           }),
         ),
         'invalid-request',
@@ -705,7 +711,7 @@ describe('pay', () => {
 
   test('a rejection that did not pay frees the key', async () => {
     const { fake, service } = await setupRunning()
-    const input = { fromRawAssetId: null, idempotencyKey: 'key-1', request: bolt11(HASH) }
+    const input = { fromAssetId: null, idempotencyKey: 'key-1', request: bolt11(HASH) }
 
     fake.nextPay({ error: new LightningError('invalid-request', 'Expired.'), kind: 'reject' })
 
@@ -722,18 +728,18 @@ describe('pay', () => {
       bolt11: `lnfake1${paymentHash}`,
       kind: 'asset-invoice',
       paymentHash,
-      rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
-      wrapped: fakeWrapped(FAKE_ISSUED_RAW_ASSET_ID, `lnfake1${paymentHash}`),
+      assetId: FAKE_ISSUED_ASSET_ID,
+      wrapped: fakeWrapped(FAKE_ISSUED_ASSET_ID, `lnfake1${paymentHash}`),
     })
 
-    await service.pay(SCOPE, { fromRawAssetId: null, idempotencyKey: 'a', request: invoice(HASH) })
+    await service.pay(SCOPE, { fromAssetId: null, idempotencyKey: 'a', request: invoice(HASH) })
     await service.pay(SCOPE, {
-      fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+      fromAssetId: FAKE_ISSUED_ASSET_ID,
       idempotencyKey: 'b',
       request: invoice('02'.repeat(32)),
     })
     await service.pay(SCOPE, {
-      fromRawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      fromAssetId: FAKE_NATIVE_ASSET_ID,
       idempotencyKey: 'c',
       request: invoice('03'.repeat(32)),
       tier: 'fast',
@@ -744,13 +750,13 @@ describe('pay', () => {
         await Promise.all(
           [HASH, '02'.repeat(32), '03'.repeat(32)].map(hash => service.payment(SCOPE, hash)),
         )
-      ).map(({ rawAssetId, swap }) => ({ rawAssetId, swap })),
+      ).map(({ assetId, swap }) => ({ assetId, swap })),
     ).toEqual([
-      { rawAssetId: FAKE_ISSUED_RAW_ASSET_ID, swap: null },
-      { rawAssetId: FAKE_ISSUED_RAW_ASSET_ID, swap: null },
+      { assetId: FAKE_ISSUED_ASSET_ID, swap: null },
+      { assetId: FAKE_ISSUED_ASSET_ID, swap: null },
       {
-        rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
-        swap: { fromRawAssetId: FAKE_NATIVE_RAW_ASSET_ID, spent: '1000' },
+        assetId: FAKE_ISSUED_ASSET_ID,
+        swap: { fromAssetId: FAKE_NATIVE_ASSET_ID, spent: '1000' },
       },
     ])
     expect(node().payments).toHaveLength(3)
@@ -761,28 +767,28 @@ describe('pay', () => {
 
     expect(
       await service.pay(SCOPE, {
-        fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+        fromAssetId: FAKE_ISSUED_ASSET_ID,
         idempotencyKey: 'a',
         request: bolt11(HASH),
       }),
     ).toMatchObject({ status: 'complete' })
     expect(fake.calls).toContain('pay:asset')
     expect((await service.payment(SCOPE, HASH)).swap).toEqual({
-      fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+      fromAssetId: FAKE_ISSUED_ASSET_ID,
       spent: '1000',
     })
 
     const rejections = await Promise.all([
       rejectionOf(
         service.pay(SCOPE, {
-          fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          fromAssetId: FAKE_ISSUED_ASSET_ID,
           idempotencyKey: 'b',
           request: bolt11('02'.repeat(32), null),
         }),
       ),
       rejectionOf(
         service.pay(SCOPE, {
-          fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          fromAssetId: FAKE_ISSUED_ASSET_ID,
           idempotencyKey: 'c',
           options: { maxFee: '10' },
           request: bolt11('03'.repeat(32)),
@@ -790,7 +796,7 @@ describe('pay', () => {
       ),
       rejectionOf(
         service.pay(SCOPE, {
-          fromRawAssetId: null,
+          fromAssetId: null,
           idempotencyKey: 'd',
           request: bolt11('04'.repeat(32)),
           tier: 'medium',
@@ -806,14 +812,14 @@ describe('pay', () => {
 
     const missing = await rejectionOf(
       service.pay(SCOPE, {
-        fromRawAssetId: null,
+        fromAssetId: null,
         idempotencyKey: 'a',
         request: bolt11(HASH, null),
       }),
     )
     const extra = await rejectionOf(
       service.pay(SCOPE, {
-        fromRawAssetId: null,
+        fromAssetId: null,
         amount: '5',
         idempotencyKey: 'b',
         request: bolt11(HASH),
@@ -825,7 +831,7 @@ describe('pay', () => {
     expect(
       (
         await service.pay(SCOPE, {
-          fromRawAssetId: null,
+          fromAssetId: null,
           amount: '5',
           idempotencyKey: 'c',
           request: bolt11(HASH, null),
@@ -840,13 +846,11 @@ describe('pay', () => {
     const invoice = bolt12('lni1shop-7000', '7000')
 
     const rejections = await Promise.all([
-      rejectionOf(
-        service.pay(SCOPE, { fromRawAssetId: null, idempotencyKey: 'a', request: offer }),
-      ),
+      rejectionOf(service.pay(SCOPE, { fromAssetId: null, idempotencyKey: 'a', request: offer })),
       rejectionOf(
         service.pay(SCOPE, {
           amount: '5',
-          fromRawAssetId: null,
+          fromAssetId: null,
           idempotencyKey: 'b',
           request: invoice,
         }),
@@ -854,13 +858,13 @@ describe('pay', () => {
       rejectionOf(
         service.pay(SCOPE, {
           amount: '5000',
-          fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          fromAssetId: FAKE_ISSUED_ASSET_ID,
           idempotencyKey: 'c',
           request: offer,
         }),
       ),
       rejectionOf(
-        service.quotePayment(SCOPE, { fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID, request: invoice }),
+        service.quotePayment(SCOPE, { fromAssetId: FAKE_ISSUED_ASSET_ID, request: invoice }),
       ),
     ])
 
@@ -869,12 +873,12 @@ describe('pay', () => {
 
     const paidOffer = await service.pay(SCOPE, {
       amount: '5000',
-      fromRawAssetId: null,
+      fromAssetId: null,
       idempotencyKey: 'd',
       request: offer,
     })
     const paidInvoice = await service.pay(SCOPE, {
-      fromRawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      fromAssetId: FAKE_NATIVE_ASSET_ID,
       idempotencyKey: 'e',
       request: invoice,
     })
@@ -886,7 +890,7 @@ describe('pay', () => {
       amount: '5000',
       bolt11: null,
       bolt12: 'lni1fetched1',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     })
     expect(await service.payment(SCOPE, paidInvoice.paymentHash)).toMatchObject({
       amount: '7000',
@@ -899,7 +903,7 @@ describe('pay', () => {
     const { fake, service } = await setupRunning()
     const input = {
       amount: '5000',
-      fromRawAssetId: null,
+      fromAssetId: null,
       idempotencyKey: 'a',
       request: bolt12('lno1shop', null),
     }
@@ -928,13 +932,13 @@ describe('pay', () => {
     const { fake, node, service } = await setupRunning()
     const transport = () => new LightningError('transport', 'Connection reset.')
     const invoice = {
-      fromRawAssetId: null,
+      fromAssetId: null,
       idempotencyKey: 'a',
       request: bolt12('lni1shop-7000', '7000'),
     }
     const offer = {
       amount: '5000',
-      fromRawAssetId: null,
+      fromAssetId: null,
       idempotencyKey: 'b',
       request: bolt12('lno1shop', null),
     }
@@ -966,7 +970,7 @@ describe('pay', () => {
       parts: 1,
       paymentHash: 'dd'.repeat(32),
       preimage: 'ff'.repeat(32),
-      providerAssetId: 'lbtc',
+      providerAssetId: FAKE_PROVIDER_NATIVE,
       sent: null,
       status: 'complete',
       swap: null,
@@ -983,7 +987,7 @@ describe('pay', () => {
     const { node, service } = await setupRunning()
     const input = {
       amount: '5000',
-      fromRawAssetId: null,
+      fromAssetId: null,
       idempotencyKey: 'a',
       request: bolt12('lno1shop', null),
     }
@@ -1027,17 +1031,17 @@ describe('invoices', () => {
     const invoice = await service.createInvoice(SCOPE, {
       amount: null,
       description: 'coffee',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     })
 
     expect(invoice.shareText).toMatch(/^lnfake1/)
     expect(invoice.qrText).toBe(invoice.shareText.toUpperCase())
-    expect(invoice.rawAssetId).toBe(FAKE_NATIVE_RAW_ASSET_ID)
+    expect(invoice.assetId).toBe(FAKE_NATIVE_ASSET_ID)
 
     const assetInvoice = await service.createInvoice(SCOPE, {
       amount: '2000',
       description: 'token',
-      rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+      assetId: FAKE_ISSUED_ASSET_ID,
     })
 
     expect(assetInvoice.qrText).toBe(assetInvoice.shareText)
@@ -1047,7 +1051,7 @@ describe('invoices', () => {
       service.createInvoice(SCOPE, {
         amount: null,
         description: '',
-        rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+        assetId: FAKE_ISSUED_ASSET_ID,
       }),
     )
 
@@ -1070,7 +1074,7 @@ describe('invoices', () => {
       paidAt: 2_000,
       paymentHash: HASH,
       preimage: null,
-      providerAssetId: 'lbtc',
+      providerAssetId: FAKE_PROVIDER_NATIVE,
       received: '1000',
       status: 'paid',
       wrapped: null,
@@ -1107,31 +1111,29 @@ describe('quotes', () => {
       bolt11: `lnfake1${HASH}`,
       kind: 'asset-invoice',
       paymentHash: HASH,
-      rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
-      wrapped: fakeWrapped(FAKE_ISSUED_RAW_ASSET_ID, `lnfake1${HASH}`),
+      assetId: FAKE_ISSUED_ASSET_ID,
+      wrapped: fakeWrapped(FAKE_ISSUED_ASSET_ID, `lnfake1${HASH}`),
     }
 
     node().pairs = [
-      { from: 'lbtc', to: FAKE_ISSUED_RAW_ASSET_ID },
-      { from: OTHER_ASSET, to: FAKE_ISSUED_RAW_ASSET_ID },
+      { from: FAKE_PROVIDER_NATIVE, to: FAKE_ISSUED_ASSET_ID },
+      { from: OTHER_ASSET, to: FAKE_ISSUED_ASSET_ID },
     ]
 
     expect(
-      await service.quotePayment(SCOPE, { fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID, request }),
+      await service.quotePayment(SCOPE, { fromAssetId: FAKE_ISSUED_ASSET_ID, request }),
     ).toEqual({
       feeBase: '0',
-      fromRawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      fromAssetId: FAKE_NATIVE_ASSET_ID,
       ratePpm: '1000000',
       tiers: [{ fromAmount: '1000', name: 'medium', ratePpm: '1000000' }],
     })
     expect(
-      (await service.quotePayment(SCOPE, { fromRawAssetId: OTHER_ASSET, request })).fromRawAssetId,
+      (await service.quotePayment(SCOPE, { fromAssetId: OTHER_ASSET, request })).fromAssetId,
     ).toBe(OTHER_ASSET)
     expect(
       isLightningError(
-        await rejectionOf(
-          service.quotePayment(SCOPE, { fromRawAssetId: 'dd'.repeat(32), request }),
-        ),
+        await rejectionOf(service.quotePayment(SCOPE, { fromAssetId: 'dd'.repeat(32), request })),
         'not-found',
       ),
     ).toBe(true)
@@ -1139,7 +1141,7 @@ describe('quotes', () => {
       isLightningError(
         await rejectionOf(
           service.quotePayment(SCOPE, {
-            fromRawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+            fromAssetId: FAKE_ISSUED_ASSET_ID,
             request: bolt11(HASH, null),
           }),
         ),
@@ -1156,21 +1158,24 @@ describe('top-up', () => {
     expect(
       await service.inspectTopUp(SCOPE, {
         amount: SATS(5_000),
-        rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+        assetId: FAKE_NATIVE_ASSET_ID,
       }),
-    ).toMatchObject({ amount: '5000', recipientAddress: expect.stringMatching(/^node-address-/) })
+    ).toMatchObject({
+      amount: '5000',
+      recipient: { address: expect.stringMatching(/^node-address-/) },
+    })
 
     const sent = await service.topUp(SCOPE, {
       amount: SATS(7),
       idempotencyKey: 'top-up-1',
-      rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+      assetId: FAKE_ISSUED_ASSET_ID,
     })
 
     expect(fake.walletSends()).toEqual([
       expect.objectContaining({
         amount: '7',
         idempotencyKey: 'top-up-1',
-        rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+        assetId: FAKE_ISSUED_ASSET_ID,
         recipientAddress: expect.stringMatching(/^asset-address-/),
         scope: SCOPE,
         txid: sent.txid,
@@ -1182,7 +1187,7 @@ describe('top-up', () => {
 
   test('a send that may have been broadcast keeps its key, even through a lock', async () => {
     const { fake, lock, service } = await setupRunning()
-    const input = { amount: SATS(10), idempotencyKey: 'k', rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }
+    const input = { amount: SATS(10), idempotencyKey: 'k', assetId: FAKE_NATIVE_ASSET_ID }
 
     fake.failNext('wallet:send', new FakeBroadcastFailure())
 
@@ -1201,13 +1206,13 @@ describe('top-up', () => {
     const all = { all: true as const }
 
     expect(
-      await service.inspectTopUp(SCOPE, { amount: all, rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }),
+      await service.inspectTopUp(SCOPE, { amount: all, assetId: FAKE_NATIVE_ASSET_ID }),
     ).toMatchObject({ amount: '70000' })
 
     await service.topUp(SCOPE, {
       amount: all,
       idempotencyKey: 'top-up-1',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     })
 
     expect(fake.walletSends()).toEqual([expect.objectContaining({ amount: '0', sendAll: true })])
@@ -1217,7 +1222,7 @@ describe('top-up', () => {
           service.topUp(SCOPE, {
             amount: all,
             idempotencyKey: 'top-up-2',
-            rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+            assetId: FAKE_ISSUED_ASSET_ID,
           }),
         ),
         'invalid-request',
@@ -1228,7 +1233,7 @@ describe('top-up', () => {
 
   test('a key sends once; a failed send frees it; an amount below whole units sends nothing', async () => {
     const { fake, service } = await setupRunning()
-    const input = { amount: SATS(10), idempotencyKey: 'k', rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }
+    const input = { amount: SATS(10), idempotencyKey: 'k', assetId: FAKE_NATIVE_ASSET_ID }
 
     fake.failNext('wallet:send', new Error('Broadcast refused.'))
 
@@ -1261,10 +1266,10 @@ describe('withdraw', () => {
     node().funds = {
       feeBalance: SATS(500),
       outputs: [
-        output('lbtc', SATS(100)),
-        output('lbtc', SATS(20), { confirmed: false }),
-        output('lbtc', SATS(30), { reserved: true }),
-        output(FAKE_ISSUED_RAW_ASSET_ID, SATS(4)),
+        output(FAKE_PROVIDER_NATIVE, SATS(100)),
+        output(FAKE_PROVIDER_NATIVE, SATS(20), { confirmed: false }),
+        output(FAKE_PROVIDER_NATIVE, SATS(30), { reserved: true }),
+        output(FAKE_ISSUED_ASSET_ID, SATS(4)),
       ],
     }
     node().emergencyReserve = SATS(25)
@@ -1272,12 +1277,12 @@ describe('withdraw', () => {
     expect(
       await service.inspectWithdraw(SCOPE, {
         amount: { all: true },
-        rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+        assetId: FAKE_NATIVE_ASSET_ID,
       }),
     ).toEqual({
       available: SATS(100),
       feeBalance: null,
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
       reserve: null,
     })
 
@@ -1287,19 +1292,19 @@ describe('withdraw', () => {
       (
         await service.inspectWithdraw(SCOPE, {
           amount: { all: true },
-          rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+          assetId: FAKE_NATIVE_ASSET_ID,
         })
       ).reserve,
     ).toBe(SATS(25))
     expect(
       await service.inspectWithdraw(SCOPE, {
         amount: { all: true },
-        rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+        assetId: FAKE_ISSUED_ASSET_ID,
       }),
     ).toEqual({
       available: SATS(4),
       feeBalance: SATS(500),
-      rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+      assetId: FAKE_ISSUED_ASSET_ID,
       reserve: null,
     })
   })
@@ -1311,7 +1316,7 @@ describe('withdraw', () => {
       amount: { all: true },
       feeRate: 'urgent',
       idempotencyKey: 'w-1',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     })
 
     expect(node().moves).toEqual([
@@ -1328,7 +1333,7 @@ describe('withdraw', () => {
 
   test('once the node sent, a failed label leaves the withdrawal done under its key', async () => {
     const { fake, node, service } = await setupRunning()
-    const input = { amount: SATS(10), idempotencyKey: 'w-1', rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }
+    const input = { amount: SATS(10), idempotencyKey: 'w-1', assetId: FAKE_NATIVE_ASSET_ID }
 
     fake.failNext('wallet:label', new Error('The wallet is locked.'))
 
@@ -1343,10 +1348,10 @@ describe('withdraw', () => {
     const input = {
       amount: { all: true as const },
       idempotencyKey: 'w-1',
-      rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+      assetId: FAKE_ISSUED_ASSET_ID,
     }
 
-    node().funds = { feeBalance: '0', outputs: [output(FAKE_ISSUED_RAW_ASSET_ID, SATS(4))] }
+    node().funds = { feeBalance: '0', outputs: [output(FAKE_ISSUED_ASSET_ID, SATS(4))] }
     expect(
       isLightningError(await rejectionOf(service.withdraw(SCOPE, input)), 'invalid-state'),
     ).toBe(true)
@@ -1358,7 +1363,7 @@ describe('withdraw', () => {
       expect.objectContaining({
         amount: SATS(4),
         kind: 'send-asset',
-        providerAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+        providerAssetId: FAKE_ISSUED_ASSET_ID,
       }),
     ])
   })
@@ -1368,7 +1373,7 @@ describe('withdraw', () => {
     const input = {
       amount: SATS(10),
       idempotencyKey: 'w-1',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     }
 
     fake.failNext('withdraw', new LightningError('transport', 'Connection reset.'))
@@ -1386,7 +1391,7 @@ describe('withdraw', () => {
 
   test('a withdrawal refused while the node wakes moved nothing: no unknown outcome, the key is free', async () => {
     const { node, service } = await setupRunning()
-    const input = { amount: SATS(10), idempotencyKey: 'w-1', rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }
+    const input = { amount: SATS(10), idempotencyKey: 'w-1', assetId: FAKE_NATIVE_ASSET_ID }
 
     node().phase = 'stopped'
 
@@ -1411,7 +1416,7 @@ describe('channels', () => {
       feeRate: 'slow',
       idempotencyKey: 'open-1',
       minConf: 1,
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     })
 
     expect(fake.calls.indexOf('connectPeer')).toBeLessThan(fake.calls.indexOf('openChannel'))
@@ -1423,7 +1428,7 @@ describe('channels', () => {
         kind: 'open-channel',
         minConf: 1,
         peerId: '02swap',
-        providerAssetId: 'lbtc',
+        providerAssetId: FAKE_PROVIDER_NATIVE,
         txid: opened.txid,
       },
     ])
@@ -1436,7 +1441,7 @@ describe('channels', () => {
       amount: SATS(5),
       announce: true,
       idempotencyKey: 'open-1',
-      rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+      assetId: FAKE_ISSUED_ASSET_ID,
     }
 
     node().funds.feeBalance = SATS(2_999)
@@ -1456,7 +1461,7 @@ describe('channels', () => {
     node().funds.feeBalance = SATS(3_000)
     await service.openChannel(SCOPE, input)
     expect(node().moves).toEqual([
-      expect.objectContaining({ kind: 'open-channel', providerAssetId: FAKE_ISSUED_RAW_ASSET_ID }),
+      expect.objectContaining({ kind: 'open-channel', providerAssetId: FAKE_ISSUED_ASSET_ID }),
     ])
   })
 
@@ -1478,7 +1483,7 @@ describe('channels', () => {
             amount: SATS(10),
             announce: true,
             idempotencyKey: 'open-1',
-            rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+            assetId: FAKE_NATIVE_ASSET_ID,
           }),
         ),
         'not-found',
@@ -1493,7 +1498,7 @@ describe('channels', () => {
       amount: SATS(10),
       announce: true,
       idempotencyKey: 'open-1',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     }
     const opens = () => fake.calls.filter(name => name === 'openChannel').length
     const gate = fake.hold('openChannel')
@@ -1527,7 +1532,7 @@ describe('channels', () => {
       total: SATS(10),
     }
 
-    node().channels = [channel({ id: 'c1', providerAssetId: FAKE_ISSUED_RAW_ASSET_ID })]
+    node().channels = [channel({ id: 'c1', providerAssetId: FAKE_ISSUED_ASSET_ID })]
     node().closedChannels = [closed]
     node().aliases = { '02swap': 'swap service' }
 
@@ -1537,7 +1542,7 @@ describe('channels', () => {
         expect.objectContaining({
           id: 'c1',
           peerAlias: 'swap service',
-          rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+          assetId: FAKE_ISSUED_ASSET_ID,
         }),
       ],
     })
@@ -1562,10 +1567,10 @@ describe('advanced', () => {
   test('node addresses, UTXOs and history name the chain’s asset ids; history merges both wallets', async () => {
     const { node, service } = await setupRunning()
 
-    expect(await service.advanced.nodeReceiveAddress(SCOPE, FAKE_NATIVE_RAW_ASSET_ID)).toMatch(
+    expect(await service.advanced.nodeReceiveAddress(SCOPE, FAKE_NATIVE_ASSET_ID)).toMatch(
       /^node-address-/,
     )
-    expect(await service.advanced.nodeReceiveAddress(SCOPE, FAKE_ISSUED_RAW_ASSET_ID)).toMatch(
+    expect(await service.advanced.nodeReceiveAddress(SCOPE, FAKE_ISSUED_ASSET_ID)).toMatch(
       /^asset-address-/,
     )
 
@@ -1575,7 +1580,7 @@ describe('advanced', () => {
         amount: SATS(1),
         blockHeight: 90,
         confirmations: null,
-        providerAssetId: 'lbtc',
+        providerAssetId: FAKE_PROVIDER_NATIVE,
         reserved: false,
         status: 'confirmed',
         txid: 't1',
@@ -1583,7 +1588,7 @@ describe('advanced', () => {
         wallet: 'lightning',
       },
     ]
-    expect((await service.advanced.utxos(SCOPE))[0]?.rawAssetId).toBe(FAKE_NATIVE_RAW_ASSET_ID)
+    expect((await service.advanced.utxos(SCOPE))[0]?.assetId).toBe(FAKE_NATIVE_ASSET_ID)
 
     node().transactions = [
       {
@@ -1596,7 +1601,7 @@ describe('advanced', () => {
     ]
     node().assetTransactions = [
       {
-        amounts: [{ amount: '-1000', providerAssetId: 'lbtc' }],
+        amounts: [{ amount: '-1000', providerAssetId: FAKE_PROVIDER_NATIVE }],
         blockHeight: 90,
         fee: '100',
         outputs: [],
@@ -1610,7 +1615,7 @@ describe('advanced', () => {
 
     expect(history.map(transaction => transaction.txid)).toEqual(['t3', 't2', 't1'])
     expect(history[2]).toMatchObject({
-      assets: { amounts: [{ amount: '-1000', rawAssetId: FAKE_NATIVE_RAW_ASSET_ID }] },
+      assets: { amounts: [{ amount: '-1000', assetId: FAKE_NATIVE_ASSET_ID }] },
       lightning: { outputs: [{ amount: SATS(1) }] },
       time: 5_000,
     })
@@ -1648,7 +1653,7 @@ describe('advanced', () => {
       address: 'ex1q-elsewhere',
       amount: SATS(3),
       idempotencyKey: 's-1',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     })
 
     expect(node().moves).toEqual([
@@ -1662,7 +1667,7 @@ describe('advanced', () => {
             amount: SATS(3),
             feeRate: 'slow',
             idempotencyKey: 's-2',
-            rawAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+            assetId: FAKE_ISSUED_ASSET_ID,
           }),
         ),
         'invalid-request',
@@ -1677,13 +1682,13 @@ describe('faucet', () => {
 
     expect(
       isLightningError(
-        await rejectionOf(service.advanced.faucet(SCOPE, FAKE_NATIVE_RAW_ASSET_ID)),
+        await rejectionOf(service.advanced.faucet(SCOPE, FAKE_NATIVE_ASSET_ID)),
         'not-available',
       ),
     ).toBe(true)
     expect(
       isLightningError(
-        await rejectionOf(service.advanced.claimFaucet(SCOPE, FAKE_NATIVE_RAW_ASSET_ID)),
+        await rejectionOf(service.advanced.claimFaucet(SCOPE, FAKE_NATIVE_ASSET_ID)),
         'not-available',
       ),
     ).toBe(true)
@@ -1694,7 +1699,7 @@ describe('faucet', () => {
     const { node, service } = await setupRunning()
 
     node().faucets = {
-      lbtc: {
+      [FAKE_PROVIDER_NATIVE]: {
         amount: SATS(100),
         balance: null,
         enabled: true,
@@ -1704,16 +1709,16 @@ describe('faucet', () => {
       },
     }
 
-    expect(await service.advanced.claimFaucet(SCOPE, FAKE_NATIVE_RAW_ASSET_ID)).toMatchObject({
+    expect(await service.advanced.claimFaucet(SCOPE, FAKE_NATIVE_ASSET_ID)).toMatchObject({
       claim: { amount: SATS(100), nextClaimAt: 1_000_000 },
       status: 'claimed',
     })
-    expect(await service.advanced.claimFaucet(SCOPE, FAKE_NATIVE_RAW_ASSET_ID)).toEqual({
+    expect(await service.advanced.claimFaucet(SCOPE, FAKE_NATIVE_ASSET_ID)).toEqual({
       code: 'invalid-state',
       faucet: expect.objectContaining({ enabled: true, nextClaimAt: 1_000_000 }),
       status: 'refused',
     })
-    expect(await service.advanced.claimFaucet(SCOPE, FAKE_ISSUED_RAW_ASSET_ID)).toEqual({
+    expect(await service.advanced.claimFaucet(SCOPE, FAKE_ISSUED_ASSET_ID)).toEqual({
       code: 'not-found',
       faucet: expect.objectContaining({ enabled: false }),
       status: 'refused',
@@ -1727,14 +1732,14 @@ describe('activity', () => {
     const { txid } = await service.topUp(SCOPE, {
       amount: SATS(1),
       idempotencyKey: 't',
-      rawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
+      assetId: FAKE_NATIVE_ASSET_ID,
     })
 
     fake.walletActivity.push(
-      { changes: [], feeSats: '1', timestamp: 3, txid },
-      { changes: [], feeSats: '1', timestamp: 2, txid: 'unrelated' },
+      { changes: [], fee: '1', timestamp: 3, txid },
+      { changes: [], fee: '1', timestamp: 2, txid: 'unrelated' },
     )
-    await service.pay(SCOPE, { fromRawAssetId: null, idempotencyKey: 'p', request: bolt11(HASH) })
+    await service.pay(SCOPE, { fromAssetId: null, idempotencyKey: 'p', request: bolt11(HASH) })
 
     const page = await service.activity(SCOPE, null)
 
@@ -1746,20 +1751,21 @@ describe('activity', () => {
 
   test('with every wallet entry, of all assets or one asset, the Lightning items stay', async () => {
     const { fake, service } = await setupRunning()
-    const change = (rawAssetId: string) => [{ amountSats: '-1', rawAssetId }]
+    // The fake wallet names its assets by their raw ids.
+    const change = (assetId: string) => [{ amount: '-1', assetId }]
 
     fake.walletActivity.push(
-      { changes: change(FAKE_NATIVE_RAW_ASSET_ID), feeSats: '1', timestamp: 3, txid: 'native' },
-      { changes: change(FAKE_ISSUED_RAW_ASSET_ID), feeSats: '1', timestamp: 2, txid: 'issued' },
+      { changes: change(FAKE_NATIVE_ASSET_ID), fee: '1', timestamp: 3, txid: 'native' },
+      { changes: change(FAKE_ISSUED_ASSET_ID), fee: '1', timestamp: 2, txid: 'issued' },
     )
-    await service.pay(SCOPE, { fromRawAssetId: null, idempotencyKey: 'p', request: bolt11(HASH) })
+    await service.pay(SCOPE, { fromAssetId: null, idempotencyKey: 'p', request: bolt11(HASH) })
 
-    const txids = async (rawAssetId?: string) =>
-      (await service.activity(SCOPE, null, { rawAssetId, walletEntries: 'all' })).items.map(entry =>
+    const txids = async (assetId?: string) =>
+      (await service.activity(SCOPE, null, { assetId, walletEntries: 'all' })).items.map(entry =>
         entry.source === 'wallet' ? entry.entry.txid : entry.source,
       )
 
     expect(await txids()).toEqual(['native', 'issued', 'lightning'])
-    expect(await txids(FAKE_ISSUED_RAW_ASSET_ID)).toEqual(['issued', 'lightning'])
+    expect(await txids(FAKE_ISSUED_ASSET_ID)).toEqual(['issued', 'lightning'])
   })
 })

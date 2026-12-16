@@ -1,7 +1,7 @@
 import type { AccountGroupId } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'expo-router'
-import { Button, Chip, ListGroup, Separator, SkeletonGroup } from 'heroui-native'
+import { Button, Chip, ListGroup, Separator } from 'heroui-native'
 import { CircleCheckIcon, KeyRoundIcon } from 'lucide-react-native'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,12 +9,13 @@ import { View } from 'react-native'
 
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
-import { GroupedList } from '@/common/GroupedList'
-import { GroupedListRowsSkeleton } from '@/common/GroupedListSkeleton'
 import { emitter } from '@/core'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
+import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-import { UiText } from '@/ui/UiText'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+import UiListGroupSection from '@/ui/UiListGroup/section'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
 const SWITCH_ACTION = 'switch'
 
@@ -36,7 +37,7 @@ export function AccountsGroup() {
   }
 
   return (
-    <GroupedList
+    <UiListGroupSection
       title={t('Accounts')}
       action={
         <Link href='/settings/add-account' asChild>
@@ -51,22 +52,19 @@ export function AccountsGroup() {
 
         if (!data && accounts.isPending) {
           return (
-            <SkeletonGroup accessibilityLabel={t('Loading the accounts')}>
-              <GroupedListRowsSkeleton rows={2} leading='avatar' />
-            </SkeletonGroup>
+            <UiSkeleton label={t('Loading the accounts')} className='gap-0'>
+              <UiSkeleton.Rows rows={2} prefix='avatar' suffixLines={0} hasSeparators />
+            </UiSkeleton>
           )
         }
 
         if (!data) {
           return (
-            <View className='items-center gap-3 px-4 py-6'>
-              <UiText variant='body-medium' className='text-muted text-center'>
-                {t("Couldn't load the accounts")}
-              </UiText>
-              <Button variant='secondary' size='sm' onPress={() => void accounts.refetch()}>
-                {t('Try again')}
-              </Button>
-            </View>
+            <UiEmptyError
+              title={t("Couldn't load the accounts")}
+              onRetry={() => void accounts.refetch()}
+              isRetrying={accounts.isFetching}
+            />
           )
         }
 
@@ -84,7 +82,7 @@ export function AccountsGroup() {
                 }}
                 asChild
               >
-                <ListGroup.Item>
+                <UiListGroupPressableItem>
                   <ListGroup.ItemPrefix>
                     <UiLucideIcon as={KeyRoundIcon} size={20} className='text-warning' />
                   </ListGroup.ItemPrefix>
@@ -95,7 +93,7 @@ export function AccountsGroup() {
                   </ListGroup.ItemContent>
                   {wallet.isImported && <Chip size='sm'>{t('Imported')}</Chip>}
                   <ListGroup.ItemSuffix />
-                </ListGroup.Item>
+                </UiListGroupPressableItem>
               </Link>
             )}
             {wallet.accountGroups.map((group, groupIndex) => {
@@ -114,7 +112,7 @@ export function AccountsGroup() {
                     }}
                     asChild
                   >
-                    <ListGroup.Item
+                    <UiListGroupPressableItem
                       accessibilityLabel={t('Open {{name}} settings', { name: group.name })}
                       accessibilityHint={isImported ? t('Imported account') : undefined}
                       accessibilityState={{ selected: isSelected }}
@@ -135,24 +133,33 @@ export function AccountsGroup() {
                       </ListGroup.ItemContent>
                       <View className='flex-row items-center gap-2'>
                         {isImported && <Chip size='sm'>{t('Imported')}</Chip>}
-                        {isSelected && (
-                          <View accessible accessibilityLabel={t('Selected')}>
-                            <UiLucideIcon as={CircleCheckIcon} size={18} className='text-success' />
-                          </View>
-                        )}
-                        {!isSelected && (
-                          <Button
-                            variant='secondary'
-                            size='sm'
-                            isDisabled={selectAccount.isPending}
-                            onPress={() => void switchTo(group.id)}
-                          >
-                            {t('Switch')}
-                          </Button>
-                        )}
+                        {(() => {
+                          if (isSelected) {
+                            return (
+                              <View accessible accessibilityLabel={t('Selected')}>
+                                <UiLucideIcon
+                                  as={CircleCheckIcon}
+                                  size={18}
+                                  className='text-success'
+                                />
+                              </View>
+                            )
+                          }
+
+                          return (
+                            <Button
+                              variant='secondary'
+                              size='sm'
+                              isDisabled={selectAccount.isPending}
+                              onPress={() => void switchTo(group.id)}
+                            >
+                              {t('Switch')}
+                            </Button>
+                          )
+                        })()}
                       </View>
                       <ListGroup.ItemSuffix />
-                    </ListGroup.Item>
+                    </UiListGroupPressableItem>
                   </Link>
                 </Fragment>
               )
@@ -160,6 +167,6 @@ export function AccountsGroup() {
           </Fragment>
         ))
       })()}
-    </GroupedList>
+    </UiListGroupSection>
   )
 }

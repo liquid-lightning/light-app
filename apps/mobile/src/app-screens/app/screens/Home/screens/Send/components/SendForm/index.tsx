@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
+  type ChainId,
   formatUnits,
   type InspectTransferInput,
   type PayableRequest,
@@ -9,32 +10,38 @@ import {
   type TransferReview,
 } from '@repo/wallet-core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Description, FieldError, InputGroup, Label, TextField } from 'heroui-native'
-import { useMemo, useState } from 'react'
+import { Description } from 'heroui-native'
+import { useCallback, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 import { z } from 'zod'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
+import {
+  type ScopedChain,
+  useWalletSelection,
+  walletMutations,
+  walletQueries,
+} from '@/api/modules/wallet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { AmountField } from '@/app-screens/app/screens/Home/components/AmountField'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { RecipientAddressField } from '@/app-screens/app/screens/Home/components/RecipientAddressField'
-import { useRecipientAddressIssue } from '@/app-screens/app/screens/Home/hooks/use-recipient-address-issue'
+import { useReadRecipient } from '@/app-screens/app/screens/Home/hooks/use-read-recipient'
 import {
   isInsufficientFunds,
   useSendErrorMessage,
 } from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
+import { familyUi } from '@/common/chain-families'
 import { useFormatUnits } from '@/common/use-format-units'
+import { assetChainId } from '@/helpers/caip'
 import UiButtonPending from '@/ui/UiButton/pending'
-import { UiText } from '@/ui/UiText'
+import { UiPage } from '@/ui/UiPage'
 
 const valuesSchema = z.object({
-  rawAssetId: z.string(),
+  assetId: z.string(),
   recipient: z.string(),
   amount: z.string(),
 })
@@ -51,15 +58,23 @@ export type SendDraft = {
 export type InspectedTransfer = {
   draft: SendDraft
   asset: PortfolioAsset
+  /** The native asset of the asset's network: what the fee is paid in. */
+  feeAsset: PortfolioAsset
+  /** The asset's network, with the account. */
+  scopedChain: ScopedChain
   input: InspectTransferInput
   review: TransferReview
 }
 
-/** A Lightning request pasted or scanned into the recipient field. */
-export type LightningRequestInput = { draft: SendDraft; request: PayableRequest }
+/** A Lightning request pasted or scanned into the recipient field, on the asset's network. */
+export type LightningRequestInput = {
+  draft: SendDraft
+  request: PayableRequest
+  lightningChain: ScopedChain
+}
 
 type Props = {
-  /** Native first, never empty. */
+  /** Every synced network's assets, each network's native asset first; never empty. */
   assets: readonly [PortfolioAsset, ...PortfolioAsset[]]
   draft: SendDraft
   onInspected: (inspected: InspectedTransfer) => void
@@ -70,23 +85,39 @@ const isPayable = (input: PaymentInput | undefined): input is PayableRequest =>
   input?.kind === 'bolt11' || input?.kind === 'bolt12' || input?.kind === 'asset-invoice'
 
 /**
- * What to send, to whom and how much; Continue quotes it for the review. With
- * Lightning on, the recipient may also be a Lightning request, which Continue
- * takes to its own review instead.
+ * What to send, to whom and how much; Continue quotes it for the review. The
+ * asset's network names the family the recipient is read by; a pasted or
+ * scanned payment URI picks its asset and amount. With Lightning on the
+ * asset's network, the recipient may also be a Lightning request, which
+ * Continue takes to its own review instead.
  */
 export function SendForm({ assets, draft, onInspected, onLightningRequest }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { selected } = useWalletSelection()
   const queryClient = useQueryClient()
-  const isLightningOn = useLightning(scope).isEnabled
   const lightningErrors = useLightningErrorMessage()
   const formatAmount = useFormatUnits()
   const errorMessage = useSendErrorMessage()
-  const recipientIssueOf = useRecipientAddressIssue()
+  const readRecipient = useReadRecipient()
   const inspect = useMutation(walletMutations.inspectTransfer())
   const estimateMax = useMutation(walletMutations.estimateMaxSend())
   // Cleared by any edit of the amount or the asset: the amount is then the user's again.
   const [sendAll, setSendAll] = useState(draft.sendAll)
+
+  // Every asset is of a selected network: the account's on its chain.
+  const scopedChainOf = useCallback(
+    (asset: PortfolioAsset) => {
+      const chainId = assetChainId(asset.assetId)
+      const scopedChain = selected.find(({ chain }) => chain.id === chainId)
+
+      if (!scopedChain) throw new Error('Send lists the assets of the selected networks only')
+
+      return scopedChain
+    },
+    [selected],
+  )
+  const nativeAssetOf = (chainId: ChainId) =>
+    assets.find(asset => asset.isNative && assetChainId(asset.assetId) === chainId)
 
   const formSchema = useMemo(() => {
     const amountIssueOf = (amount: string, decimals: number) => {
@@ -107,6 +138,7 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
     // Why a Lightning read of the field is neither an address nor something to pay.
     const unpayableIssueOf = (
       input: Exclude<PaymentInput, PayableRequest | { kind: 'address' }>,
+      scopedChain: ScopedChain,
     ) => {
       switch (input.kind) {
         case 'wrong-network':
@@ -117,7 +149,9 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
             : t('This is an invoice request. Ask for an invoice or an offer to pay.')
         case 'invalid':
           if (input.reason === 'unrecognized') {
-            return t('Enter a valid Liquid address or Lightning invoice.')
+            return t('Enter a valid {{family}} address or Lightning invoice.', {
+              family: familyUi(scopedChain.chain.family).name,
+            })
           }
 
           return input.reason === 'bad-invoice'
@@ -126,40 +160,65 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
       }
     }
 
-    // With Lightning on, the core reads the field: an address, or a Lightning
-    // request the node decodes. The cache keeps each reading for the render.
+    // Whether the account enabled Lightning on the network, as `useLightning` reads it.
+    const isLightningOnFor = async ({ scope }: ScopedChain) => {
+      const availability = await queryClient.query(lightningQueries.availability(scope))
+
+      if (!availability.available) return false
+
+      return (await queryClient.query(lightningQueries.status(scope, 'passive'))).state !== 'off'
+    }
+
+    // The asset's family reads the field: an address or a payment URI. With
+    // Lightning on the asset's network, its node first decodes a Lightning
+    // request; what it says of anything else counts only when the family
+    // cannot read it either. The cache keeps each reading for the render.
     const recipientOf = async (
       recipient: string,
+      scopedChain: ScopedChain,
     ): Promise<{ address: string } | { request: PayableRequest } | { issue: string }> => {
-      if (!isLightningOn || recipient === '') {
-        const issue = await recipientIssueOf(recipient)
+      let lightningIssue: string | null = null
 
-        return issue === null ? { address: recipient } : { issue }
+      if (recipient !== '' && (await isLightningOnFor(scopedChain))) {
+        try {
+          const input = await queryClient.query(
+            lightningQueries.paymentInput(scopedChain.scope, recipient),
+          )
+
+          if (isPayable(input)) return { request: input }
+          if (input.kind !== 'address') lightningIssue = unpayableIssueOf(input, scopedChain)
+        } catch (error) {
+          lightningIssue = lightningErrors.ofError(
+            error,
+            t("Couldn't read the invoice. Try again."),
+          )
+        }
       }
 
-      try {
-        const input = await queryClient.query(lightningQueries.paymentInput(scope, recipient))
+      const reading = await readRecipient(scopedChain, recipient)
 
-        if (input.kind === 'address') return { address: input.address }
-        if (isPayable(input)) return { request: input }
+      if ('request' in reading) return { address: reading.request.address }
 
-        return { issue: unpayableIssueOf(input) }
-      } catch (error) {
-        return { issue: lightningErrors.ofError(error, t("Couldn't read the invoice. Try again.")) }
-      }
+      return { issue: lightningIssue ?? reading.issue }
     }
 
     return valuesSchema.transform(async (values, ctx) => {
-      const asset =
-        assets.find(candidate => candidate.rawAssetId === values.rawAssetId) ?? assets[0]
-      const recipient = await recipientOf(values.recipient)
+      const asset = assets.find(candidate => candidate.assetId === values.assetId) ?? assets[0]
+      const assetChain = scopedChainOf(asset)
+      const recipient = await recipientOf(values.recipient, assetChain)
 
       if ('issue' in recipient) {
         ctx.addIssue({ code: 'custom', path: ['recipient'], message: recipient.issue })
       }
 
       // A Lightning request carries its own amount and asset.
-      if ('request' in recipient) return { rail: 'lightning' as const, request: recipient.request }
+      if ('request' in recipient) {
+        return {
+          rail: 'lightning' as const,
+          request: recipient.request,
+          lightningChain: assetChain,
+        }
+      }
 
       const amountIssue = amountIssueOf(values.amount, asset.decimals)
 
@@ -171,7 +230,7 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
 
       return { rail: 'chain' as const, asset, amount, recipientAddress: recipient.address }
     })
-  }, [t, assets, isLightningOn, queryClient, scope, lightningErrors, recipientIssueOf])
+  }, [t, assets, scopedChainOf, queryClient, lightningErrors, readRecipient])
 
   const {
     control,
@@ -187,11 +246,14 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
     defaultValues: draft.values,
   })
 
-  const [rawAssetId, recipient] = useWatch({ control, name: ['rawAssetId', 'recipient'] })
-  const asset = assets.find(candidate => candidate.rawAssetId === rawAssetId) ?? assets[0]
+  const [assetId, recipient] = useWatch({ control, name: ['assetId', 'recipient'] })
+  const asset = assets.find(candidate => candidate.assetId === assetId) ?? assets[0]
+  const scopedChain = scopedChainOf(asset)
+  const familyName = familyUi(scopedChain.chain.family).name
+  const isLightningOn = useLightning(scopedChain.scope).isEnabled
   // The validation reads the field; this only follows that reading in the cache.
   const paymentInput = useQuery({
-    ...lightningQueries.paymentInput(scope, recipient),
+    ...lightningQueries.paymentInput(scopedChain.scope, recipient),
     enabled: false,
   })
   const isLightningRequest = isLightningOn && isPayable(paymentInput.data)
@@ -217,26 +279,74 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
     }
   }
 
+  // A pasted or scanned payment URI of the asset's network names its asset and
+  // amount. The validation reads the field, and shows a failed read; this
+  // follows its reading in the cache once the field is checked.
+  const prefillFrom = async (text: string) => {
+    await trigger('recipient')
+
+    const parsed = queryClient.getQueryData(
+      walletQueries.paymentInput(scopedChain.scope, text).queryKey,
+    )
+
+    if (parsed?.status !== 'valid') return
+
+    const { request } = parsed
+
+    if (request.assetId === undefined && request.amount === undefined) return
+    // The user edited the field since.
+    if (getValues('recipient') !== text) return
+
+    const target =
+      request.assetId === undefined
+        ? asset
+        : assets.find(candidate => candidate.assetId === request.assetId)
+
+    if (!target) return
+
+    setValue('assetId', target.assetId, { shouldDirty: true })
+    if (request.amount !== undefined) {
+      setValue('amount', formatUnits(request.amount, target.decimals), { shouldDirty: true })
+    }
+    setSendAll(false)
+    void trigger()
+  }
+
   const onSubmit = handleSubmit(async parsed => {
     if (parsed.rail === 'lightning') {
-      onLightningRequest({ draft: { values: getValues(), sendAll }, request: parsed.request })
+      onLightningRequest({
+        draft: { values: getValues(), sendAll },
+        request: parsed.request,
+        lightningChain: parsed.lightningChain,
+      })
 
       return
     }
 
     const { asset: sentAsset, amount, recipientAddress } = parsed
+    const sentChain = scopedChainOf(sentAsset)
+    const feeAsset = nativeAssetOf(sentChain.chain.id)
     const input: InspectTransferInput = {
       amount,
-      rawAssetId: sentAsset.rawAssetId,
+      assetId: sentAsset.assetId,
       recipientAddress,
       ...(sendAll && sentAsset.isNative ? { sendAll: true } : {}),
     }
 
+    if (!feeAsset) throw new Error('A synced network lists its native asset')
+
     estimateMax.reset()
     try {
-      const review = await inspect.mutateAsync(input)
+      const review = await inspect.mutateAsync({ scope: sentChain.scope, input })
 
-      onInspected({ draft: { values: getValues(), sendAll }, asset: sentAsset, input, review })
+      onInspected({
+        draft: { values: getValues(), sendAll },
+        asset: sentAsset,
+        feeAsset,
+        scopedChain: sentChain,
+        input,
+        review,
+      })
     } catch (error) {
       // The mutation's error state carries every other failure to the alert.
       showAmountShortfall('inspect', error)
@@ -247,7 +357,7 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
   // depends on the recipient, so the core works it out.
   const fillMax = async () => {
     if (!asset.isNative) {
-      setValue('amount', formatUnits(asset.amountSats, asset.decimals), {
+      setValue('amount', formatUnits(asset.amount, asset.decimals), {
         shouldDirty: true,
         shouldValidate: true,
       })
@@ -258,9 +368,16 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
 
     if (!(await trigger('recipient'))) return
 
+    const reading = await readRecipient(scopedChain, getValues('recipient'))
+
+    if ('issue' in reading) return
+
     inspect.reset()
     estimateMax.mutate(
-      { rawAssetId: asset.rawAssetId, recipientAddress: getValues('recipient') },
+      {
+        scope: scopedChain.scope,
+        input: { assetId: asset.assetId, recipientAddress: reading.request.address },
+      },
       {
         onSuccess: ({ maxAmount }) => {
           setValue('amount', formatUnits(maxAmount, asset.decimals), {
@@ -275,24 +392,27 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
   }
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <UiButtonPending
           isPending={isPending}
+          pendingLabel={t('Checking…')}
           isDisabled={!isValid || isBusy}
           onPress={() => void onSubmit()}
         >
-          {isPending ? t('Checking…') : t('Continue')}
+          {t('Continue')}
         </UiButtonPending>
       }
     >
       {!isLightningRequest && (
         <Controller
           control={control}
-          name='rawAssetId'
+          name='assetId'
           render={({ field: { value, onChange } }) => (
             <AssetPicker
               assets={assets}
+              idOf={candidate => candidate.assetId}
               value={value}
               isDisabled={isBusy}
               onChange={next => {
@@ -313,19 +433,25 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
           <RecipientAddressField
             ref={ref}
             value={value}
-            onChange={onChange}
+            onChange={text => {
+              onChange(text)
+              void prefillFrom(text)
+            }}
             onBlur={onBlur}
-            onScan={scanned =>
+            onScan={scanned => {
               setValue('recipient', scanned, {
                 shouldDirty: true,
                 shouldTouch: true,
                 shouldValidate: true,
               })
-            }
+              void prefillFrom(scanned)
+            }}
             error={error?.message}
             label={isLightningOn ? t('Recipient') : t('Recipient address')}
             placeholder={
-              isLightningOn ? t('Liquid address or Lightning invoice') : t('Liquid address')
+              isLightningOn
+                ? t('{{family}} address or Lightning invoice', { family: familyName })
+                : t('{{family}} address', { family: familyName })
             }
             isDisabled={isBusy}
           >
@@ -342,49 +468,31 @@ export function SendForm({ assets, draft, onInspected, onLightningRequest }: Pro
           control={control}
           name='amount'
           render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-            <TextField isDisabled={isBusy} isInvalid={!!error}>
-              <View className='flex-row items-center justify-between gap-2'>
-                <Label>{t('Amount')}</Label>
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  isDisabled={isBusy || (asset.isNative && recipient === '')}
-                  onPress={() => void fillMax()}
-                >
-                  <Button.Label>{estimateMax.isPending ? t('Max…') : t('Max')}</Button.Label>
-                </Button>
-              </View>
-              <InputGroup>
-                <InputGroup.Input
-                  ref={ref}
-                  value={value}
-                  // Amounts are kept with a `.`, whatever separator the keyboard offers.
-                  onChangeText={text => {
-                    onChange(text.replace(/,/gu, '.'))
-                    setSendAll(false)
-                  }}
-                  onBlur={onBlur}
-                  placeholder='0.0'
-                  keyboardType='decimal-pad'
-                />
-                <InputGroup.Suffix isDecorative>
-                  <UiText variant='body-medium' className='text-muted'>
-                    {asset.symbol}
-                  </UiText>
-                </InputGroup.Suffix>
-              </InputGroup>
-              <Description numberOfLines={1}>
-                {t('Balance: {{amount}}', {
-                  amount: formatAmount(asset.amountSats, asset.decimals),
-                })}
-              </Description>
-              <FieldError>{error?.message}</FieldError>
-            </TextField>
+            <AmountField
+              ref={ref}
+              value={value}
+              onChange={text => {
+                onChange(text)
+                setSendAll(false)
+              }}
+              onBlur={onBlur}
+              error={error?.message}
+              unit={asset.symbol}
+              hasDecimals
+              placeholder='0.0'
+              availableText={t('Balance: {{amount}}', {
+                amount: formatAmount(asset.amount, asset.decimals),
+              })}
+              onMax={() => void fillMax()}
+              isMaxPending={estimateMax.isPending}
+              isMaxDisabled={asset.isNative && recipient === ''}
+              isDisabled={isBusy}
+            />
           )}
         />
       )}
 
       {failure !== null && <MutationErrorAlert message={failure} />}
-    </PageFrame>
+    </UiPage>
   )
 }

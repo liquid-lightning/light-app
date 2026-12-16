@@ -1,36 +1,57 @@
 import { describe, expect, test } from 'bun:test'
 
+import { isLightningError } from '../../../lightning/errors'
 import { loadWalletNativeHost } from '../../../testing/walletNativeHost'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
-import { liquidLightningAssetIds, liquidNativeRawAssetId } from './liquidLightningAssets'
+import { liquidLightningAssetIds } from './liquidLightningAssets'
 
 const lwk = await loadWalletNativeHost()
 const [mainnet, testnet] = createBuiltInLiquidChains()
 const ISSUED = 'ab'.repeat(32)
 
-describe('Liquid assets as ember names them', () => {
-  test('the policy asset is `lbtc`, on each network', () => {
+function codeOf(run: () => unknown): string | null {
+  try {
+    run()
+  } catch (error) {
+    return isLightningError(error) ? error.code : 'other'
+  }
+
+  return null
+}
+
+describe('Liquid assets as the Lightning provider names them', () => {
+  test("the policy asset is `lbtc`, or its own id, and the chain's native asset", () => {
+    const ids = liquidLightningAssetIds(lwk, testnet!)
+    const mainnetIds = liquidLightningAssetIds(lwk, mainnet!)
     // `Format.kt:98-106`: testnet `144c6543…9a49`, mainnet `6f0279e9…526d`.
-    const testnetLbtc = liquidNativeRawAssetId(lwk, testnet!)
-    const mainnetLbtc = liquidNativeRawAssetId(lwk, mainnet!)
+    const testnetLbtc = ids.native.slice(`${testnet!.id}/elip144:`.length)
 
     expect(testnetLbtc).toStartWith('144c6543')
     expect(testnetLbtc).toEndWith('9a49')
-    expect(mainnetLbtc).toStartWith('6f0279e9')
-    expect(mainnetLbtc).toEndWith('526d')
-
-    const ids = liquidLightningAssetIds(testnetLbtc)
-
-    expect(ids.toProvider(testnetLbtc)).toBe('lbtc')
-    expect(ids.toRaw('lbtc')).toBe(testnetLbtc)
-    // Another network's L-BTC is an issued asset here.
-    expect(ids.toProvider(mainnetLbtc)).toBe(mainnetLbtc)
+    expect(mainnetIds.native).toEndWith('526d')
+    expect(ids.toProvider(ids.native)).toBe('lbtc')
+    expect(ids.toWallet('lbtc')).toBe(ids.native)
+    expect(ids.toWallet(testnetLbtc.toUpperCase())).toBe(ids.native)
+    expect(ids.providerNative).toMatchObject({ id: 'lbtc' })
+    expect(ids.providerNative.matches(testnetLbtc)).toBe(true)
+    expect(ids.providerNative.matches(ISSUED)).toBe(false)
   })
 
-  test('an issued asset keeps its id, lowercase on the way back', () => {
-    const ids = liquidLightningAssetIds(liquidNativeRawAssetId(lwk, testnet!))
+  test('an issued asset is its ELIP-144 id, lowercase on the way back', () => {
+    const ids = liquidLightningAssetIds(lwk, testnet!)
+    const assetId = `${testnet!.id}/elip144:${ISSUED}`
 
-    expect(ids.toProvider(ISSUED)).toBe(ISSUED)
-    expect(ids.toRaw(ISSUED.toUpperCase())).toBe(ISSUED)
+    expect(ids.toProvider(assetId)).toBe(ISSUED)
+    expect(ids.toWallet(ISSUED.toUpperCase())).toBe(assetId)
+  })
+
+  test("another chain's asset and an unknown provider id are refused", () => {
+    const ids = liquidLightningAssetIds(lwk, testnet!)
+
+    expect(codeOf(() => ids.toProvider(`${mainnet!.id}/elip144:${ISSUED}`))).toBe('invalid-request')
+    expect(codeOf(() => ids.toProvider(liquidLightningAssetIds(lwk, mainnet!).native))).toBe(
+      'invalid-request',
+    )
+    expect(codeOf(() => ids.toWallet('usdt'))).toBe('provider')
   })
 })

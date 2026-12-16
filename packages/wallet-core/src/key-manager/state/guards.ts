@@ -77,7 +77,7 @@ const chainAccountRecordSchema = z.object({
   accountIdentifier: accountIdentifierSchema,
   accountTypeId: chainAccountTypeIdSchema,
   addressIds: z.array(addressIdSchema),
-  chainGroupId: z.string().min(1),
+  family: z.string().min(1),
   chainId: chainIdSchema,
   createdAt: timestampSchema,
   derivation: derivationLocatorSchema.optional(),

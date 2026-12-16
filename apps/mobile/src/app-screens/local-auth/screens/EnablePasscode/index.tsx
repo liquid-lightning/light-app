@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { Button, LinkButton } from 'heroui-native'
+import { Button } from 'heroui-native'
 import { LockKeyholeIcon, ShieldCheckIcon, SmartphoneIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -9,6 +9,7 @@ import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { BiometricStatuses, localAuthStore } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
 import { UiIconBadge } from '@/ui/UiIconBadge'
+import UiLinkButtonMuted from '@/ui/UiLinkButton/muted'
 import { UiText } from '@/ui/UiText'
 
 import { FeatureList } from '../../components/FeatureList'
@@ -49,7 +50,7 @@ export default function EnablePasscode() {
     >
       {/* Header Section */}
       <View className='mt-12 items-center'>
-        <UiIconBadge icon={LockKeyholeIcon} tone='accent' size={40} className='mb-6' />
+        <UiIconBadge icon={LockKeyholeIcon} tone='accent' className='mb-6' />
 
         <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
           {t('Secure Your App')}
@@ -87,9 +88,9 @@ export default function EnablePasscode() {
         </Button>
 
         {canSkip && (
-          <LinkButton onPress={onSkip} className='mt-4'>
-            <LinkButton.Label className='text-muted'>{t('Cancel')}</LinkButton.Label>
-          </LinkButton>
+          <UiLinkButtonMuted onPress={onSkip} className='mt-4'>
+            {t('Cancel')}
+          </UiLinkButtonMuted>
         )}
       </View>
     </View>

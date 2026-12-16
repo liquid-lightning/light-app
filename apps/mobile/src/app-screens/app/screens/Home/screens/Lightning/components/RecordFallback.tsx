@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
-
-import { RegionFailed, RegionLoading } from './RegionStates'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
 type Props = {
   /** Null while the record loads. */
@@ -32,25 +32,25 @@ export function RecordFallback({
   const errorMessage = useLightningErrorMessage()
 
   return (
-    <PageFrame>
+    <UiPage isKeyboardAware>
       {(() => {
-        if (error === null) return <RegionLoading label={loadingLabel}>{skeleton}</RegionLoading>
+        if (error === null) return <UiSkeleton label={loadingLabel}>{skeleton}</UiSkeleton>
 
         // A record the core is still writing (a just-settled pay) turns up on a later read.
         if (isLightningError(error, 'not-found')) {
           return (
-            <RegionFailed title={failedTitle} description={notFoundDescription} onRetry={onRetry} />
+            <UiEmptyError title={failedTitle} description={notFoundDescription} onRetry={onRetry} />
           )
         }
 
         return (
-          <RegionFailed
+          <UiEmptyError
             title={failedTitle}
             description={errorMessage.ofError(error, t('Try again in a moment.'))}
             onRetry={onRetry}
           />
         )
       })()}
-    </PageFrame>
+    </UiPage>
   )
 }

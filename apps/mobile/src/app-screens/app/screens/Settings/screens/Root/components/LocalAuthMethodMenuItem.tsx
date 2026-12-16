@@ -19,7 +19,9 @@ import {
   localAuthStore,
   PasscodeStatuses,
 } from '@/store/modules/local-auth'
+import UiControlFieldListItem from '@/ui/UiControlField/list-item'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 
 export function LocalAuthMethodMenuItem() {
   const { t } = useTranslation()
@@ -82,7 +84,7 @@ export function LocalAuthMethodMenuItem() {
 
   return (
     <>
-      <ListGroup.Item accessibilityRole='button' onPress={() => sheetRef.current?.present()}>
+      <UiListGroupPressableItem onPress={() => void sheetRef.current?.present()}>
         <ListGroup.ItemPrefix>
           <UiLucideIcon as={ShieldCheckIcon} size={20} className='text-success' />
         </ListGroup.ItemPrefix>
@@ -91,7 +93,7 @@ export function LocalAuthMethodMenuItem() {
           <ListGroup.ItemDescription>{getSubtitle()}</ListGroup.ItemDescription>
         </ListGroup.ItemContent>
         <ListGroup.ItemSuffix />
-      </ListGroup.Item>
+      </UiListGroupPressableItem>
 
       <BottomSheet ref={sheetRef}>
         <BottomSheet.Content>
@@ -101,8 +103,7 @@ export function LocalAuthMethodMenuItem() {
 
           <BottomSheet.Body className='mt-6'>
             <ListGroup>
-              <ControlField
-                className='p-4'
+              <UiControlFieldListItem
                 isSelected={isPasscodeEnabled}
                 isDisabled={isOnlyPasscodeEnabled}
                 onSelectedChange={() => void handleChangePasscodeStatus()}
@@ -113,11 +114,10 @@ export function LocalAuthMethodMenuItem() {
                   <Description>{t('4-digit PIN protection')}</Description>
                 </View>
                 <ControlField.Indicator />
-              </ControlField>
+              </UiControlFieldListItem>
               <Separator />
               {/* Without an enrolled biometric there is nothing to switch on. */}
-              <ControlField
-                className='p-4'
+              <UiControlFieldListItem
                 isSelected={isBiometricsEnabled}
                 isDisabled={!isBiometricsEnrolled || isOnlyBiometricsEnabled}
                 onSelectedChange={() => void handleChangeBiometricStatus()}
@@ -128,7 +128,7 @@ export function LocalAuthMethodMenuItem() {
                   <Description>{t('Face ID or Touch ID')}</Description>
                 </View>
                 {isBiometricsEnrolled && <ControlField.Indicator />}
-              </ControlField>
+              </UiControlFieldListItem>
             </ListGroup>
           </BottomSheet.Body>
         </BottomSheet.Content>

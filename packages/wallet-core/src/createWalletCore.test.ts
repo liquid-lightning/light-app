@@ -2,17 +2,15 @@ import { describe, expect, test } from 'bun:test'
 
 import type { Logger } from '@repo/logger'
 import type { NetworkLike, TransactionLike, UpdateLike, WolletLike } from '@repo/wallet-native'
-import { LIQUID_REGTEST_CHAIN_ID } from '@repo/wallet-rpc'
+import { BITCOIN_MAINNET_CHAIN_ID, LIQUID_REGTEST_CHAIN_ID } from '@repo/wallet-rpc'
 
 import { pendingTransfersStorageKey } from './accounts/pending-transfers/pendingTransfersStore'
-import { TransactionRefusedError } from './chains/liquid/adapters/lwk/wallet/sentTransactions'
 import { createCustomLiquidChainRecord } from './chains/liquid/chains/createBuiltInLiquidChains'
 import {
   LIQUID_MAINNET_CHAIN_ID,
   LIQUID_TESTNET_CHAIN_ID,
 } from './chains/liquid/domain/LiquidChain'
-import { createWalletCore } from './createWalletCore'
-import { STUB_ENDPOINT_DATA } from './lightning/ember/testing/createStubEmberNative'
+import { createWalletCore, type WalletCore } from './createWalletCore'
 import { createFakeLightning } from './lightning/testing/createFakeLightning'
 import type { WalletNative, WalletEventName } from './ports'
 import {
@@ -25,6 +23,8 @@ import { rejectionOf } from './testing/rejection'
 import { loadWalletNativeHost } from './testing/walletNativeHost'
 import { SECURE_VAULT_STORAGE_PREFIX } from './vault/records'
 import { WALLET_RPC_ERROR_CODES, WALLET_RPC_ERROR_REASONS } from './wallet-rpc/errors'
+import { TransactionRefusedError } from './wallet/sentTransactions'
+import type { WalletScope } from './wallet/types'
 
 /** The parts of `packages/wallet-native/test/fixtures.ts` this scenario uses. */
 type ScenarioFixtures = {
@@ -118,12 +118,15 @@ function offlineRegtestLwk() {
       broadcastFailures.push(error)
     },
     funded,
-    lwk: { ...host, EsploraClientBuilder: OfflineEsploraClientBuilder } as unknown as WalletNative,
+    native: {
+      ...host,
+      EsploraClientBuilder: OfflineEsploraClientBuilder,
+    } as unknown as WalletNative,
     mostConcurrentScansOfOneWallet: () => mostConcurrentScansOfOneWallet,
   }
 }
 
-/** A regtest node's Esplora backend, which only tells its genesis block (Elements regtest). */
+/** A regtest node's Esplora backend: it tells its genesis block and knows its assets. */
 const REGTEST_BACKEND_URL = 'http://regtest.test'
 const REGTEST_GENESIS_HASH = '00902a6b70c2ca83b5d9c815d96a0e2f4202179316970d14ea1847dae5b1ca21'
 
@@ -136,21 +139,37 @@ const regtestHttp = {
       return new Response(REGTEST_GENESIS_HASH)
     }
 
+    if (url.startsWith(`${REGTEST_BACKEND_URL}/asset/`)) return Response.json({})
+
     throw new TypeError('Nothing listens there.')
   }) as typeof fetch,
 }
 
-/** Adds the regtest network as a user would, then selects it. */
-async function selectRegtest(core: ReturnType<typeof createWalletCore>) {
+/** Adds the regtest network as a user would. */
+async function addRegtest(core: WalletCore) {
   const draft = createCustomLiquidChainRecord('Regtest')
-  const { chainId } = await core.chains.addChain({
+
+  return core.chains.addChain({
     chain: { ...draft, settings: { ...draft.settings, backend: { url: REGTEST_BACKEND_URL } } },
   })
+}
+
+/** Adds the regtest network as a user would, then selects it. */
+async function selectRegtest(core: WalletCore) {
+  const { chainId } = await addRegtest(core)
 
   return core.chains.setSelected({ chainId })
 }
 
-function setup(lwk: WalletNative) {
+/** The selected account on regtest. */
+function regtestScope(core: WalletCore): WalletScope {
+  return {
+    accountGroupId: core.accounts.getState().selectedAccountGroupId,
+    chainId: LIQUID_REGTEST_CHAIN_ID,
+  }
+}
+
+function setup(native: WalletNative) {
   const kv = createMemoryKeyValueStore()
   const secureKeys = createMemorySecureKeyStore()
   const clock = createManualClock()
@@ -160,7 +179,7 @@ function setup(lwk: WalletNative) {
     http: regtestHttp,
     kv,
     logger: silent,
-    lwk,
+    native,
     secureKeys,
   })
   const events: WalletEventName[] = []
@@ -175,7 +194,7 @@ function setup(lwk: WalletNative) {
 describe('a wallet driven only through createWalletCore', () => {
   test('is created, unlocked, funded on regtest, sends offline and resets', async () => {
     const offline = offlineRegtestLwk()
-    const { clock, core, events, kv, secureKeys } = setup(offline.lwk)
+    const { clock, core, events, kv, secureKeys } = setup(offline.native)
     const policyAsset = offline.funded.network.policyAsset()
     const funded = offline.funded.wollet.balance().get(policyAsset)!
 
@@ -189,7 +208,11 @@ describe('a wallet driven only through createWalletCore', () => {
       isUnlocked: true,
     })
     expect(core.session.lock()).toMatchObject({ hasVault: true, isUnlocked: false })
-    expect(await rejectionOf(core.liquid.portfolio.getPortfolio())).toBeInstanceOf(Error)
+    expect(
+      await rejectionOf(
+        core.portfolio.get({ accountGroupId: 'account-group:1', chainId: LIQUID_REGTEST_CHAIN_ID }),
+      ),
+    ).toBeInstanceOf(Error)
     expect(await core.session.unlock()).toMatchObject({ isUnlocked: true })
 
     const { accountGroups, selectedAccountGroupId } = core.accounts.getState()
@@ -197,56 +220,61 @@ describe('a wallet driven only through createWalletCore', () => {
     expect(accountGroups).toMatchObject([{ groupIndex: 0, kind: 'multichain', name: 'Account 1' }])
     expect(selectedAccountGroupId).toBe(accountGroups[0]!.id)
 
-    expect((await selectRegtest(core)).selectedChainId).toBe(LIQUID_REGTEST_CHAIN_ID)
+    expect((await selectRegtest(core)).selected).toEqual({
+      bitcoin: BITCOIN_MAINNET_CHAIN_ID,
+      liquid: LIQUID_REGTEST_CHAIN_ID,
+    })
 
-    const portfolio = await core.liquid.portfolio.refreshPortfolio()
+    const scope = regtestScope(core)
+    const portfolio = await core.portfolio.refresh(scope)
+    const policyAssetId = `${LIQUID_REGTEST_CHAIN_ID}/elip144:${policyAsset}`
 
     expect(portfolio.error).toBeNull()
     expect(portfolio.data?.assets).toContainEqual(
       expect.objectContaining({
-        amountSats: funded.toString(),
+        amount: funded.toString(),
+        assetId: policyAssetId,
+        family: 'liquid',
         isNative: true,
-        rawAssetId: policyAsset,
       }),
     )
     expect(
-      (await core.liquid.wallet.getActivity({ cursor: null, rawAssetId: null })).items.map(
+      (await core.wallet.activity(scope, { assetId: null, cursor: null })).items.map(
         ({ txid }) => txid,
       ),
     ).toEqual([offline.funded.funding.txid().toString()])
 
     const recipientAddress = fixtures.foreignAddress(offline.funded.network).toString()
     const amount = '10000'
-    const review = await core.liquid.wallet.inspectTransfer({ amount, recipientAddress })
-    const quote = review.quotes.find(({ targetBlocks }) => targetBlocks === 1)!
+    const review = await core.wallet.inspectTransfer(scope, { amount, recipientAddress })
+    const quote = review.quotes.find(({ speed }) => speed === 'fast')!
 
-    expect(review).toMatchObject({ amount, recipientAddress, recipientConfidential: true })
-    expect(quote.amount).toBe(amount)
-
-    const transfer = {
+    expect(review).toMatchObject({
       amount,
-      fee: { feeRateSatsPerKvb: quote.feeRateSatsPerKvb, feeSats: quote.feeSats },
-      idempotencyKey: 'send-1',
-      recipientAddress,
-    }
+      assetId: policyAssetId,
+      recipient: { address: recipientAddress, details: { confidential: true }, family: 'liquid' },
+    })
+    expect(quote).toMatchObject({ amount, details: { targetBlocks: 1 }, family: 'liquid' })
+
+    const transfer = { amount, fee: quote, idempotencyKey: 'send-1', recipientAddress }
     // The app refreshes while the send scans, builds and signs the same wallet.
     const [sent, refreshed] = await Promise.all([
-      core.liquid.wallet.sendTransfer(transfer),
-      core.liquid.portfolio.refreshPortfolio(),
+      core.wallet.sendTransfer(scope, transfer),
+      core.portfolio.refresh(scope),
     ])
 
     expect(refreshed.error).toBeNull()
     expect(offline.mostConcurrentScansOfOneWallet()).toBe(1)
     // A repeated confirmation of the same transfer does not pay twice.
-    expect(await core.liquid.wallet.sendTransfer(transfer)).toEqual(sent)
+    expect(await core.wallet.sendTransfer(scope, transfer)).toEqual(sent)
     expect(offline.broadcasts).toHaveLength(1)
     expect(host.Transaction.fromString(offline.broadcasts[0]!).txid().toString()).toBe(sent.txid)
 
     const pendingKey = pendingTransfersStorageKey(selectedAccountGroupId, LIQUID_REGTEST_CHAIN_ID)
     const pending = {
-      amountSats: quote.amount,
+      amount: quote.amount,
+      assetId: policyAssetId,
       createdAt: clock.now(),
-      rawAssetId: policyAsset,
       txid: sent.txid,
     }
 
@@ -254,12 +282,12 @@ describe('a wallet driven only through createWalletCore', () => {
     expect(await core.pendingTransfers.load(pendingKey)).toEqual([pending])
 
     // The sent transaction is held over the next scan: its coins are not offered again.
-    const max = await core.liquid.wallet.estimateMaxSend({ recipientAddress })
+    const max = await core.wallet.estimateMaxSend(scope, { recipientAddress })
 
-    expect(BigInt(max.maxAmount) + BigInt(max.feeSats)).toBe(
-      funded - BigInt(amount) - BigInt(quote.feeSats),
+    expect(BigInt(max.maxAmount) + BigInt(max.fee)).toBe(
+      funded - BigInt(amount) - BigInt(quote.fee),
     )
-    expect(await core.liquid.wallet.listHeldTransactions()).toEqual([])
+    expect(await core.wallet.heldTransactions.list(scope)).toEqual([])
 
     expect(events).toEqual([
       'accountsChanged',
@@ -281,11 +309,14 @@ describe('a send from a funded regtest wallet', () => {
 
   async function funded() {
     const offline = offlineRegtestLwk()
-    const { core } = setup(offline.lwk)
+    const { core } = setup(offline.native)
 
     await core.session.create({ seedMaterial: fixtures.ABANDON, idempotencyKey: 'create-abandon' })
     await selectRegtest(core)
-    await core.liquid.portfolio.refreshPortfolio()
+
+    const scope = regtestScope(core)
+
+    await core.portfolio.refresh(scope)
 
     const recipientAddress = fixtures.foreignAddress(offline.funded.network).toString()
     const balance = offline.funded.wollet.balance().get(offline.funded.network.policyAsset())!
@@ -295,26 +326,27 @@ describe('a send from a funded regtest wallet', () => {
       core,
       offline,
       recipientAddress,
+      scope,
       transfer: { amount: AMOUNT.toString(), idempotencyKey: 'send-1', recipientAddress },
     }
   }
 
   test('whose broadcast may have reached the network keeps its coins held, and a retry sends the same transaction', async () => {
-    const { balance, core, offline, recipientAddress, transfer } = await funded()
+    const { balance, core, offline, recipientAddress, scope, transfer } = await funded()
 
     offline.failNextBroadcast(new Error('connection reset'))
 
-    expect(await rejectionOf(core.liquid.wallet.sendTransfer(transfer))).toMatchObject({
+    expect(await rejectionOf(core.wallet.sendTransfer(scope, transfer))).toMatchObject({
       code: WALLET_RPC_ERROR_CODES.RESOURCE_UNAVAILABLE,
       data: { reason: WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED, stage: 'broadcast' },
     })
 
     // Another send cannot spend its coins meanwhile: they count as spent.
-    const max = await core.liquid.wallet.estimateMaxSend({ recipientAddress })
+    const max = await core.wallet.estimateMaxSend(scope, { recipientAddress })
 
-    expect(BigInt(max.maxAmount) + BigInt(max.feeSats)).toBeLessThan(balance - AMOUNT)
+    expect(BigInt(max.maxAmount) + BigInt(max.fee)).toBeLessThan(balance - AMOUNT)
 
-    const sent = await core.liquid.wallet.sendTransfer(transfer)
+    const sent = await core.wallet.sendTransfer(scope, transfer)
 
     expect(offline.broadcasts).toHaveLength(2)
     expect(offline.broadcasts[1]).toBe(offline.broadcasts[0])
@@ -322,7 +354,7 @@ describe('a send from a funded regtest wallet', () => {
   }, 30_000)
 
   test('refused by the network forgets its transaction: a retry builds and signs anew', async () => {
-    const { core, offline, transfer } = await funded()
+    const { core, offline, scope, transfer } = await funded()
 
     offline.failNextBroadcast(
       new host.LwkError.EsploraHttp({
@@ -332,7 +364,7 @@ describe('a send from a funded regtest wallet', () => {
       }),
     )
 
-    const refused = await rejectionOf(core.liquid.wallet.sendTransfer(transfer))
+    const refused = await rejectionOf(core.wallet.sendTransfer(scope, transfer))
 
     expect(refused).toBeInstanceOf(TransactionRefusedError)
     expect(refused).toMatchObject({
@@ -340,7 +372,7 @@ describe('a send from a funded regtest wallet', () => {
     })
 
     // Its coins were not held: the wallet's one coin pays the new transaction.
-    const sent = await core.liquid.wallet.sendTransfer(transfer)
+    const sent = await core.wallet.sendTransfer(scope, transfer)
 
     expect(offline.broadcasts).toHaveLength(2)
     expect(offline.broadcasts[1]).not.toBe(offline.broadcasts[0])
@@ -348,7 +380,7 @@ describe('a send from a funded regtest wallet', () => {
   }, 30_000)
 
   test('whose transaction the node already has counts as sent', async () => {
-    const { core, offline, transfer } = await funded()
+    const { core, offline, scope, transfer } = await funded()
 
     offline.failNextBroadcast(
       new host.LwkError.EsploraHttp({
@@ -358,19 +390,19 @@ describe('a send from a funded regtest wallet', () => {
       }),
     )
 
-    const sent = await core.liquid.wallet.sendTransfer(transfer)
+    const sent = await core.wallet.sendTransfer(scope, transfer)
 
     expect(host.Transaction.fromString(offline.broadcasts[0]!).txid().toString()).toBe(sent.txid)
-    expect(await core.liquid.wallet.sendTransfer(transfer)).toEqual(sent)
+    expect(await core.wallet.sendTransfer(scope, transfer)).toEqual(sent)
     expect(offline.broadcasts).toHaveLength(1)
   }, 30_000)
 
   test('the wallet cannot pay fails at stage build, naming the missing sats', async () => {
-    const { balance, core, transfer } = await funded()
+    const { balance, core, scope, transfer } = await funded()
 
     expect(
       await rejectionOf(
-        core.liquid.wallet.sendTransfer({ ...transfer, amount: (balance + 1n).toString() }),
+        core.wallet.sendTransfer(scope, { ...transfer, amount: (balance + 1n).toString() }),
       ),
     ).toMatchObject({
       code: WALLET_RPC_ERROR_CODES.INVALID_PARAMS,
@@ -383,20 +415,42 @@ describe('a send from a funded regtest wallet', () => {
   }, 30_000)
 })
 
+describe('the wallet of a scope', () => {
+  test("is its chain's family's, on that chain whichever network the family has selected", async () => {
+    const offline = offlineRegtestLwk()
+    const { core } = setup(offline.native)
+
+    await core.session.create({ seedMaterial: fixtures.ABANDON, idempotencyKey: 'create-abandon' })
+    await addRegtest(core)
+
+    const { selected } = await core.chains.getState()
+    const scope = regtestScope(core)
+
+    expect(selected).toEqual({ bitcoin: BITCOIN_MAINNET_CHAIN_ID, liquid: LIQUID_MAINNET_CHAIN_ID })
+    expect((await core.portfolio.refresh(scope)).data?.assets).toContainEqual(
+      expect.objectContaining({ amount: expect.not.stringMatching(/^0$/u), isNative: true }),
+    )
+    expect(await core.wallet.receiveAddress(scope)).toMatchObject({
+      details: { explicitAddress: expect.any(String) },
+      family: 'liquid',
+    })
+    expect(
+      await rejectionOf(core.wallet.receiveAddress({ ...scope, chainId: 'bip122:unknown' })),
+    ).toMatchObject({ data: { reason: WALLET_RPC_ERROR_REASONS.UNSUPPORTED_CHAIN } })
+  }, 30_000)
+})
+
 describe('Lightning composed through createWalletCore', () => {
-  test('enables, wakes, invoices and pays on the Liquid group with the test provider', async () => {
+  test('enables, wakes, invoices and pays on the Liquid family with the test provider', async () => {
     const fake = createFakeLightning({ invoicePrefix: 'lntex', network: 'liquid-testnet' })
     const core = createWalletCore({
       clock: createManualClock(),
       crypto: bunCryptoPort,
       http: regtestHttp,
       kv: createMemoryKeyValueStore(),
-      lightning: {
-        client: fake.client(),
-        endpoints: { [LIQUID_TESTNET_CHAIN_ID]: STUB_ENDPOINT_DATA },
-      },
+      lightning: { client: fake.client({ chainIds: [LIQUID_TESTNET_CHAIN_ID] }), endpoints: {} },
       logger: silent,
-      lwk: host,
+      native: host,
       secureKeys: createMemorySecureKeyStore(),
     })
 
@@ -406,7 +460,7 @@ describe('Lightning composed through createWalletCore', () => {
       accountGroupId: core.accounts.getState().selectedAccountGroupId!,
       chainId: LIQUID_TESTNET_CHAIN_ID,
     }
-    const policyAsset = host.Network.testnet().policyAsset().toString()
+    const policyAsset = `${LIQUID_TESTNET_CHAIN_ID}/elip144:${host.Network.testnet().policyAsset().toString()}`
 
     expect(
       await core.lightning.availability({ ...scope, chainId: LIQUID_MAINNET_CHAIN_ID }),
@@ -432,22 +486,22 @@ describe('Lightning composed through createWalletCore', () => {
 
     const invoice = await core.lightning.createInvoice(scope, {
       amount: null,
+      assetId: policyAsset,
       description: 'coffee',
-      rawAssetId: policyAsset,
     })
 
-    expect(invoice.rawAssetId).toBe(policyAsset)
+    expect(invoice.assetId).toBe(policyAsset)
 
     const request = await core.lightning.parsePaymentInput(scope, invoice.shareText)
 
     if (request.kind !== 'bolt11') throw new Error(`Read as ${request.kind}`)
 
     expect(
-      (await core.lightning.pay(scope, { fromRawAssetId: null, idempotencyKey: 'pay-1', request }))
+      (await core.lightning.pay(scope, { fromAssetId: null, idempotencyKey: 'pay-1', request }))
         .status,
     ).toBe('complete')
     expect(await core.lightning.payment(scope, request.paymentHash)).toMatchObject({
-      rawAssetId: policyAsset,
+      assetId: policyAsset,
       status: 'complete',
     })
   }, 30_000)
@@ -458,14 +512,16 @@ describe.if(process.env.WALLET_NATIVE_NETWORK_TESTS === '1')('a testnet wallet',
     const { core } = setup(host)
 
     await core.session.create({ seedMaterial: fixtures.ABANDON, idempotencyKey: 'create-abandon' })
-    await core.chains.setSelected({ chainId: LIQUID_TESTNET_CHAIN_ID })
-
-    const portfolio = await core.liquid.portfolio.refreshPortfolio()
+    const scope = {
+      accountGroupId: core.accounts.getState().selectedAccountGroupId,
+      chainId: LIQUID_TESTNET_CHAIN_ID,
+    }
+    const portfolio = await core.portfolio.refresh(scope)
 
     expect(portfolio.error).toBeNull()
-    expect(portfolio.data?.assets.some(({ amountSats }) => BigInt(amountSats) > 0n)).toBe(true)
+    expect(portfolio.data?.assets.some(({ amount }) => BigInt(amount) > 0n)).toBe(true)
     expect(
-      (await core.liquid.wallet.getActivity({ cursor: null, rawAssetId: null })).items.length,
+      (await core.wallet.activity(scope, { assetId: null, cursor: null })).items.length,
     ).toBeGreaterThan(0)
   }, 180_000)
 })

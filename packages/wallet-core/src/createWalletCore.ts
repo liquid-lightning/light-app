@@ -5,29 +5,11 @@ import {
   type PendingTransfersStore,
 } from './accounts/pending-transfers/pendingTransfersStore'
 import { createAccountsService, type AccountsService } from './accounts/service'
+import { createBitcoinFamily } from './chains/bitcoin/createBitcoinFamily'
 import { CHAIN_STORE_RECORD, createSecureChainStore } from './chains/chain-store/secureChainStore'
-import { SentTransactions } from './chains/liquid/adapters/lwk/wallet/sentTransactions'
-import {
-  createTransactionLabels,
-  createTransactionLabelsStore,
-} from './chains/liquid/application/transactionLabels'
-import { createBuiltInLiquidChains } from './chains/liquid/chains/createBuiltInLiquidChains'
-import { createLiquidChainGroup } from './chains/liquid/createLiquidChainGroup'
-import { createLiquidChainGroupDapps } from './chains/liquid/createLiquidChainGroupDapps'
-import {
-  createLiquidChainGroupLightning,
-  type LightningSetup,
-} from './chains/liquid/lightning/createLiquidChainGroupLightning'
-import { createLiquidAccounts } from './chains/liquid/services/accounts'
-import {
-  createLiquidPortfolio,
-  type LiquidPortfolioService,
-} from './chains/liquid/services/portfolio'
-import {
-  createLiquidKeyedSend,
-  createLiquidWallet,
-  type LiquidWallet,
-} from './chains/liquid/services/wallet'
+import type { ChainFamilyRegistry } from './chains/ChainFamilyModule'
+import { CHAIN_FAMILIES } from './chains/families'
+import { createLiquidFamily } from './chains/liquid/createLiquidFamily'
 import { createChainsService, type ChainsService } from './chains/service'
 import {
   type Confirmations,
@@ -43,8 +25,16 @@ import {
   createKeyManagerStore,
   keyManagerJsonStoreOptions,
 } from './key-manager/storage/keyManagerStore'
+import { createLightningAccountSecret, deriveNodeMnemonic } from './lightning/accountSecret'
 import { createLightningService, type LightningService } from './lightning/createLightningService'
 import { createLightningNodeRecords, createLightningNodesStore } from './lightning/nodeRecords'
+import { createEmberClient } from './lightning/providers/ember/createEmberClient'
+import type { LightningSetup } from './lightning/providers/ember/emberTypes'
+import { createPortfolioService, type PortfolioService } from './portfolio/createPortfolioService'
+import {
+  createMemoryPortfolioSnapshotStore,
+  portfolioKey,
+} from './portfolio/portfolioSnapshotStore'
 import type {
   Clock,
   CryptoPort,
@@ -60,21 +50,24 @@ import { createSecureVault } from './vault/createSecureVault'
 import { createSecureJsonStore } from './vault/json-store/createSecureJsonStore'
 import { createWalletSession } from './wallet-session/createWalletSession'
 import type { WalletSession } from './wallet-session/types'
+import { createWalletService, type WalletService } from './wallet/createWalletService'
+import { createKeyedSend } from './wallet/keyedSend'
+import { createTransactionLabels } from './wallet/transactionLabels'
 
 export type CreateWalletCoreInput = {
   clock: Clock
   crypto: CryptoPort
   http: Http
   /**
-   * The ember deployment per chain id. Absent, or without an entry for a chain: the chain answers
-   * `no-service-for-chain`.
+   * The Lightning provider's deployment per CAIP-2 chain id, shared by every family. Absent, or
+   * without an entry for a chain: the chain answers `no-service-for-chain`.
    */
   lightning?: LightningSetup
   /** Unencrypted settings and the encrypted vault records (MMKV in the app). */
   kv: KeyValueStore
   logger: Logger
-  /** The `@repo/wallet-native` module. */
-  lwk: WalletNative
+  /** The `@repo/wallet-native` module: each family reaches its own crate of it. */
+  native: WalletNative
   /** Holds the vault data key (expo-secure-store in the app). */
   secureKeys: SecureKeyStore
 }
@@ -88,17 +81,17 @@ export type WalletCore = {
   session: WalletSession
   /** Account groups, wallets and recovery phrases. */
   accounts: AccountsService
-  /** Networks and the selected network. */
+  /** Networks of every family, and the selected network of each family. */
   chains: ChainsService
-  liquid: {
-    portfolio: Pick<LiquidPortfolioService, 'getPortfolio' | 'refreshIfStale' | 'refreshPortfolio'>
-    wallet: LiquidWallet
-  }
+  /** The same wallet flows on every chain family, for one (account, chain) scope at a time. */
+  wallet: WalletService
+  /** The portfolio of one (account, chain) scope, of any family. */
+  portfolio: PortfolioService
   /**
    * Transfers sent from this app and not yet in the scanned activity, per
    * `pendingTransfersStorageKey(accountGroupId, chainId)`. The app adds one after a successful
-   * `liquid.wallet.sendTransfer` (with the quote it confirmed) and removes it once the activity
-   * shows the txid. In memory: gone after process death.
+   * `wallet.sendTransfer` (with the quote it confirmed) and removes it once the activity shows
+   * the txid. In memory: gone after process death.
    */
   pendingTransfers: PendingTransfersStore
   /**
@@ -120,7 +113,7 @@ export type WalletCore = {
   /** Connected dapps, as the wallet's settings show and edit them. */
   dappSessions: DappSessions
   /**
-   * Lightning per (account, chain), on chains whose group offers it. Connections close on lock
+   * Lightning per (account, chain), on chains whose family offers it. Connections close on lock
    * and `suspend()` except during a payment; emits `lightningChanged`.
    */
   lightning: LightningService
@@ -133,7 +126,7 @@ export function createWalletCore({
   kv,
   lightning: lightningSetup,
   logger,
-  lwk,
+  native,
   secureKeys,
 }: CreateWalletCoreInput): WalletCore {
   const events = createWalletEvents()
@@ -146,24 +139,8 @@ export function createWalletCore({
     clock,
     store: createSecureJsonStore({ ...CHAIN_STORE_RECORD, storage: vault.storage }),
   })
-  const labels = createTransactionLabels(createTransactionLabelsStore(vault.storage))
-  const sentTransactions = new SentTransactions({
-    clock,
-    http,
-    logger,
-    recordLabel: labels.record,
-  })
-  const chainGroup = createLiquidChainGroup({
-    chains: createBuiltInLiquidChains(),
-    clock,
-    crypto,
-    http,
-    logger,
-    lwk,
-    sentTransactions,
-  })
-  const liquidAccounts = createLiquidAccounts({ chainGroup, chainStore, keyManager })
-  const portfolio = createLiquidPortfolio({ accounts: liquidAccounts, chainGroup, clock, logger })
+  const labels = createTransactionLabels(vault.storage)
+  const snapshots = createMemoryPortfolioSnapshotStore()
 
   const session = createWalletSession({
     clock,
@@ -175,10 +152,7 @@ export function createWalletCore({
         )
         await chainStore.getUnlockedChainStoreState(storage)
       },
-      onLock: () => {
-        keyManager.clearUnlockedState()
-        void portfolio.forgetScanTarget()
-      },
+      onLock: () => keyManager.clearUnlockedState(),
       onUnlock: async storage => {
         await keyManager.loadUnlockedState(storage)
         await chainStore.getUnlockedChainStoreState(storage)
@@ -191,12 +165,57 @@ export function createWalletCore({
   session.onUnlocked(() => events.emit('accountsChanged', { cause: 'unlock' }))
   session.onLocked(() => events.emit('accountsChanged', { cause: 'lock' }))
 
+  const keyedSend = createKeyedSend({ onLocked: session.onLocked })
+  // Built from the families' account types below; the families read it only once in use.
+  const accountRegistry = () => registry
+  const families = {
+    liquid: createLiquidFamily({
+      accountRegistry,
+      clock,
+      http,
+      keyedSend,
+      keyManager,
+      labels,
+      logger,
+      lwk: native,
+      readPortfolioSnapshot: scope => snapshots.load(portfolioKey(scope)),
+    }),
+    bitcoin: createBitcoinFamily({
+      accountRegistry,
+      clock,
+      http,
+      keyManager,
+      labels,
+      logger,
+      native,
+      onLocked: session.onLocked,
+      storage: vault.storage,
+    }),
+  } satisfies ChainFamilyRegistry
+  const familyModules = CHAIN_FAMILIES.map(family => families[family])
+  const registry = createAccountRegistry({
+    accountTypes: familyModules.map(({ accountType }) => accountType),
+    clock,
+    crypto,
+  })
+
+  const chains = createChainsService({ chainStore, events, families })
+  const listChains = async () => (await chains.getState()).chains
+  const wallet = createWalletService({ families, keyedSend, labels, listChains })
+  const portfolio = createPortfolioService({
+    clock,
+    logger,
+    resolveScan: wallet.portfolioScan,
+    store: snapshots,
+  })
+
+  session.onLocked(() => portfolio.forgetScanned())
+
   const confirmationQueue = createConfirmationQueue({
     crypto,
     isUnlocked: () => keyManager.getCachedState() !== null,
     session,
   })
-  const registry = createAccountRegistry({ clock, crypto })
   const getAccountModel = () => keyManager.getCachedState()?.accountModel ?? null
   const updateAccountModel = async (
     update: (accountModel: AccountModelState) => AccountModelState,
@@ -207,48 +226,29 @@ export function createWalletCore({
         accountModel: update(state.accountModel),
       }))
     ).accountModel
-  const chains = createChainsService({ chainGroups: [chainGroup], chainStore, events })
-  const keyedSend = createLiquidKeyedSend({ chainGroup, onLocked: session.onLocked })
+  // One Lightning provider for every family; each family adds only its chain parts.
   const lightning = createLightningService({
-    chainGroups: [
-      {
-        ...chainGroup,
-        lightning: createLiquidChainGroupLightning({
-          endpoints: {},
-          ...lightningSetup,
-          accounts: liquidAccounts,
-          chainGroup,
-          clock,
-          keyedSend,
-          labels,
-          lwk,
-          storage: vault.storage,
-        }),
-      },
-    ],
+    client:
+      lightningSetup?.client ??
+      createEmberClient({
+        accountSecret: createLightningAccountSecret({ keyManager }),
+        clock,
+        deriveNodeMnemonic: (walletMnemonic, derivation) =>
+          deriveNodeMnemonic(native, walletMnemonic, derivation),
+        endpoints: lightningSetup?.endpoints ?? {},
+        native,
+        storage: vault.storage,
+      }),
     clock,
     crypto,
     events,
-    listChains: async () => (await chains.getState()).chains,
+    families,
+    listChains,
     logger,
     onLocked: session.onLocked,
     records: createLightningNodeRecords(createLightningNodesStore(vault.storage)),
   })
-  const dappChains = createDappChains({
-    chainGroups: [
-      {
-        ...chainGroup,
-        dapps: createLiquidChainGroupDapps({
-          accounts: liquidAccounts,
-          chainGroup,
-          chainStore,
-          keyManager,
-          portfolio,
-        }),
-      },
-    ],
-    listChains: async () => (await chains.getState()).chains,
-  })
+  const dappChains = createDappChains({ families, listChains })
   const dappSessionStore = createDappSessionStore({
     chains: dappChains,
     clock,
@@ -267,8 +267,9 @@ export function createWalletCore({
       keyManager,
       purgeAccount: async accountGroupId => {
         await Promise.all([
-          portfolio.purgeAccountPortfolio(accountGroupId),
+          portfolio.purgeAccount(accountGroupId),
           lightning.purgeAccount(accountGroupId),
+          ...familyModules.map(({ purgeAccount }) => purgeAccount?.(accountGroupId)),
         ])
       },
     }),
@@ -285,17 +286,21 @@ export function createWalletCore({
     }),
     events,
     lightning: lightning.service,
-    liquid: {
-      portfolio,
-      wallet: createLiquidWallet({
-        accounts: liquidAccounts,
-        chainGroup,
-        keyedSend,
-        labels,
-        sentTransactions,
-      }),
-    },
     pendingTransfers: createSessionPendingTransfersStore(),
+    portfolio: {
+      get: portfolio.get,
+      refresh: portfolio.refresh,
+      refreshIfStale: portfolio.refreshIfStale,
+    },
     session,
+    wallet: {
+      activity: wallet.activity,
+      estimateMaxSend: wallet.estimateMaxSend,
+      heldTransactions: wallet.heldTransactions,
+      inspectTransfer: wallet.inspectTransfer,
+      parsePaymentInput: wallet.parsePaymentInput,
+      receiveAddress: wallet.receiveAddress,
+      sendTransfer: wallet.sendTransfer,
+    },
   }
 }

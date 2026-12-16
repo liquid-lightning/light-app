@@ -1,4 +1,3 @@
-import type { PortfolioAsset } from '@repo/wallet-core'
 import { Label, ListGroup, Select } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -6,13 +5,15 @@ import { View } from 'react-native'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 
 /** What picking an asset shows of it; wallet and Lightning assets alike. */
-export type PickableAsset = Pick<PortfolioAsset, 'rawAssetId' | 'symbol' | 'name'>
+type PickableAsset = { symbol: string; name: string }
 
 type Props<Asset extends PickableAsset> = {
   /** Never empty; the first is shown when `value` names none of them. */
   assets: readonly Asset[]
+  /** The id `value` and `onChange` name an asset by. */
+  idOf: (asset: Asset) => string
   value: string
-  onChange: (rawAssetId: string) => void
+  onChange: (id: string) => void
   isDisabled: boolean
   /** "Asset" unless the choice is named otherwise ("Receive as"). */
   label?: string
@@ -21,13 +22,14 @@ type Props<Asset extends PickableAsset> = {
 /** Which asset a move is in: a picker, or the only asset when there is nothing to pick from. */
 export function AssetPicker<Asset extends PickableAsset>({
   assets,
+  idOf,
   value,
   onChange,
   isDisabled,
   label,
 }: Props<Asset>) {
   const { t } = useTranslation()
-  const selected = assets.find(asset => asset.rawAssetId === value) ?? assets[0]
+  const selected = assets.find(asset => idOf(asset) === value) ?? assets[0]
   const title = label ?? t('Asset')
 
   if (!selected) return null
@@ -57,7 +59,7 @@ export function AssetPicker<Asset extends PickableAsset>({
         return (
           <Select
             presentation='dialog'
-            value={{ value: selected.rawAssetId, label: selected.symbol }}
+            value={{ value: idOf(selected), label: selected.symbol }}
             isDisabled={isDisabled}
             onValueChange={option => {
               if (option) onChange(option.value)
@@ -72,7 +74,7 @@ export function AssetPicker<Asset extends PickableAsset>({
               <Select.Content presentation='dialog'>
                 <Select.ListLabel>{title}</Select.ListLabel>
                 {assets.map(asset => (
-                  <Select.Item key={asset.rawAssetId} value={asset.rawAssetId} label={asset.symbol}>
+                  <Select.Item key={idOf(asset)} value={idOf(asset)} label={asset.symbol}>
                     <View className='flex-1 flex-row items-center gap-3'>
                       <UiAvatarInitial size='sm' name={asset.symbol} />
                       <View className='flex-1'>

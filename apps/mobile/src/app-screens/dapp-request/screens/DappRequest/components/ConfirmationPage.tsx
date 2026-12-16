@@ -74,7 +74,7 @@ export function ConfirmationPage({
             <UiButtonPending
               className='flex-1'
               isPending={isBusy}
-              isDisabled={isBusy || !canConfirm}
+              isDisabled={!canConfirm}
               onPress={onConfirm}
             >
               {confirmLabel}

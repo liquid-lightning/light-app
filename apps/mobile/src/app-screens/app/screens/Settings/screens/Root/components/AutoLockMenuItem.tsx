@@ -1,12 +1,10 @@
 import type { AutoLockMinutes } from '@repo/wallet-core'
-import { ListGroup, Select } from 'heroui-native'
 import { TimerIcon } from 'lucide-react-native'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { TranslationKey } from '@/core/localization/resources'
 import { walletSessionStore } from '@/store/modules/wallet-session'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiSelectListItem from '@/ui/UiSelect/list-item'
 
 // `label` holds the source key, not a translated string: this constant is
 // evaluated once at module scope, so translating here would freeze the copy at
@@ -21,44 +19,18 @@ const AUTO_LOCK_OPTIONS = [
 
 export function AutoLockMenuItem() {
   const { t } = useTranslation()
-  const [minutes, setMinutes] = useState(walletSessionStore.getAutoLockMinutes)
-
-  const current =
-    AUTO_LOCK_OPTIONS.find(option => option.minutes === minutes) ?? AUTO_LOCK_OPTIONS[1]
+  const minutes = walletSessionStore.useAutoLockMinutes()
 
   return (
-    <Select
-      presentation='dialog'
-      value={{ value: String(current.minutes), label: t(current.label) }}
-      onValueChange={option => {
-        if (option) setMinutes(walletSessionStore.setAutoLockMinutes(Number(option.value)))
-      }}
-    >
-      <Select.Trigger variant='unstyled' asChild>
-        <ListGroup.Item>
-          <ListGroup.ItemPrefix>
-            <UiLucideIcon as={TimerIcon} size={20} className='text-accent' />
-          </ListGroup.ItemPrefix>
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle>{t('Auto-lock')}</ListGroup.ItemTitle>
-            <ListGroup.ItemDescription>{t(current.label)}</ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <ListGroup.ItemSuffix />
-        </ListGroup.Item>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Overlay />
-        <Select.Content presentation='dialog'>
-          <Select.ListLabel>{t('Auto-lock')}</Select.ListLabel>
-          {AUTO_LOCK_OPTIONS.map(option => (
-            <Select.Item
-              key={option.minutes}
-              value={String(option.minutes)}
-              label={t(option.label)}
-            />
-          ))}
-        </Select.Content>
-      </Select.Portal>
-    </Select>
+    <UiSelectListItem
+      icon={TimerIcon}
+      title={t('Auto-lock')}
+      options={AUTO_LOCK_OPTIONS.map(option => ({
+        value: String(option.minutes),
+        label: t(option.label),
+      }))}
+      value={String(minutes)}
+      onValueChange={value => walletSessionStore.setAutoLockMinutes(Number(value))}
+    />
   )
 }

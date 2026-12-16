@@ -42,6 +42,6 @@ export const walletCore = createWalletCore({
   kv: createMMKV({ id: 'wallet-core' }),
   lightning: lightningSetup,
   logger: logger.child({ module: 'wallet-core' }),
-  lwk: walletNative,
+  native: walletNative,
   secureKeys,
 })

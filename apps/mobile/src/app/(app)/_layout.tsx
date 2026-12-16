@@ -3,13 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { useCSSVariable } from 'uniwind'
 
 import WalletSelectionGuard from '@/app-screens/components/WalletSelectionGuard'
-import { useDappRequestHost } from '@/app-screens/dapp-request/hooks/use-dapp-request-host'
 
 // Every tab reads the selected account and network; the guard owns their
 // loading and failure.
 export default function AppLayout() {
   const { t } = useTranslation()
-  useDappRequestHost()
   const accentColor = useCSSVariable('--accent')
   const backgroundColor = useCSSVariable('--background')
   const mutedColor = useCSSVariable('--muted')

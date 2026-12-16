@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  chosenTargetBlocks,
-  DEFAULT_FEE_RATE_SATS_PER_KVB,
+  DEFAULT_FEE_RATE_SAT_PER_KVB,
   liquidFeeRateReader,
   quoteTransferSpeeds,
   readSpeedRates,
@@ -13,9 +12,9 @@ describe('the rate each speed is offered at', () => {
     const rates = await readSpeedRates(async targetBlocks => 1000 / targetBlocks)
 
     expect(rates).toEqual([
-      { feeRateSatsPerKvb: 1000 / 60, targetBlocks: 60 },
-      { feeRateSatsPerKvb: 100, targetBlocks: 10 },
-      { feeRateSatsPerKvb: 1000, targetBlocks: 1 },
+      { feeRateSatPerKvb: 1000 / 60, speed: 'slow', targetBlocks: 60 },
+      { feeRateSatPerKvb: 100, speed: 'normal', targetBlocks: 10 },
+      { feeRateSatPerKvb: 1000, speed: 'fast', targetBlocks: 1 },
     ])
   })
 
@@ -24,7 +23,7 @@ describe('the rate each speed is offered at', () => {
       throw new Error('no estimates here')
     })
 
-    expect(rates.every(rate => rate.feeRateSatsPerKvb === DEFAULT_FEE_RATE_SATS_PER_KVB)).toBe(true)
+    expect(rates.every(rate => rate.feeRateSatPerKvb === DEFAULT_FEE_RATE_SAT_PER_KVB)).toBe(true)
   })
 
   test("is fetched from the chain's backend through the injected fetch", async () => {
@@ -41,7 +40,7 @@ describe('the rate each speed is offered at', () => {
     const rates = await readSpeedRates(liquidFeeRateReader(chain, http))
 
     expect(asked.every(url => url === 'https://esplora.invalid/api/fee-estimates')).toBe(true)
-    expect(rates.map(rate => rate.feeRateSatsPerKvb)).toEqual([100, 100, 250])
+    expect(rates.map(rate => rate.feeRateSatPerKvb)).toEqual([100, 100, 250])
   })
 })
 
@@ -50,31 +49,19 @@ describe('a transfer quoted at every speed', () => {
     const backend = {
       quoteTransfer: async (_account: unknown, _params: unknown, _asset: string, rate: number) => ({
         amount: '5000',
-        feeRateSatsPerKvb: rate,
+        feeRateSatPerKvb: rate,
         feeSats: String(rate / 10),
       }),
     } as never
 
     const quotes = await quoteTransferSpeeds(backend, {} as never, {} as never, 'asset', [
-      { feeRateSatsPerKvb: 100, targetBlocks: 60 },
-      { feeRateSatsPerKvb: 300, targetBlocks: 1 },
+      { feeRateSatPerKvb: 100, speed: 'slow', targetBlocks: 60 },
+      { feeRateSatPerKvb: 300, speed: 'fast', targetBlocks: 1 },
     ])
 
     expect(quotes.map(({ feeSats, targetBlocks }) => [targetBlocks, feeSats])).toEqual([
       [60, '10'],
       [1, '30'],
     ])
-  })
-})
-
-describe('the speed a confirmation came back with', () => {
-  test('is the one the person picked', () => {
-    expect(chosenTargetBlocks({ targetBlocks: 60 })).toBe(60)
-  })
-
-  test('and the fastest one where nothing usable came back', () => {
-    expect(chosenTargetBlocks(undefined)).toBe(1)
-    expect(chosenTargetBlocks({ targetBlocks: 7 })).toBe(1)
-    expect(chosenTargetBlocks({ targetBlocks: '60' })).toBe(1)
   })
 })

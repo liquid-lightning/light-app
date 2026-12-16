@@ -5,13 +5,14 @@ import {
   WalletRpcInvalidParamsError,
   WalletRpcResourceUnavailableError,
 } from '../../../../../../wallet-rpc/errors'
+import { TransactionRefusedError } from '../../../../../../wallet/sentTransactions'
+import type { TransactionNote } from '../../../../../../wallet/types'
 import type {
   LiquidAddressCheck,
   LiquidWalletAccount,
 } from '../../../../application/backends/LiquidWalletBackend'
 import type { LiquidSignedTransfer } from '../../../../application/backends/LiquidWalletBackend'
-import { DEFAULT_FEE_RATE_SATS_PER_KVB } from '../../../../application/feeSpeeds'
-import type { TransactionNote } from '../../../../application/signedHold'
+import { DEFAULT_FEE_RATE_SAT_PER_KVB } from '../../../../application/feeSpeeds'
 import { LIQUID_MAINNET_CHAIN_ID } from '../../../../domain/LiquidChain'
 import type {
   LiquidEstimateMaxSendParams,
@@ -25,7 +26,7 @@ import type {
 import { toLiquidAssetId } from '../../../../domain/validation'
 import { getLwkImplementation } from '../getLwkImplementation'
 import { readWalletBalanceForAsset } from '../readWalletData'
-import { type SentTransactions, TransactionRefusedError } from '../sentTransactions'
+import type { LiquidSentTransactions } from '../sentTransactions'
 
 export async function inspectTransfer(
   account: LiquidWalletAccount,
@@ -71,9 +72,9 @@ export async function quoteTransfer(
   account: LiquidWalletAccount,
   params: ParsedLiquidSendTransferParams,
   rawAssetId: string,
-  feeRateSatsPerKvb: number,
+  feeRateSatPerKvb: number,
 ): Promise<LiquidTransferQuote> {
-  const pset = await buildTransfer(account, params, rawAssetId, feeRateSatsPerKvb)
+  const pset = await buildTransfer(account, params, rawAssetId, feeRateSatPerKvb)
   const feeSats = feeOf(pset)
   const amount = isSendAll(account, params, rawAssetId)
     ? BigInt(
@@ -81,11 +82,11 @@ export async function quoteTransfer(
       ) - feeSats
     : BigInt(params.amount)
 
-  return { amount: amount.toString(), feeRateSatsPerKvb, feeSats: feeSats.toString() }
+  return { amount: amount.toString(), feeRateSatPerKvb, feeSats: feeSats.toString() }
 }
 
 export async function sendTransfer(
-  sentTransactions: SentTransactions,
+  sentTransactions: LiquidSentTransactions,
   account: LiquidWalletAccount,
   params: ParsedLiquidSendTransferParams,
   rawAssetId: string,
@@ -107,7 +108,7 @@ export async function buildPricedTransfer(
   rawAssetId: string,
   fee?: LiquidTransferFee,
 ): Promise<PsetLike> {
-  const pset = await buildTransfer(account, params, rawAssetId, fee?.feeRateSatsPerKvb)
+  const pset = await buildTransfer(account, params, rawAssetId, fee?.feeRateSatPerKvb)
 
   if (fee !== undefined && feeOf(pset).toString() !== fee.feeSats) {
     throw new WalletRpcInvalidParamsError(
@@ -131,7 +132,7 @@ export async function signTransfer(
 
 /** Sends a signed transfer; see `SentTransactions.broadcast` for what a failure means. */
 export async function broadcastTransfer(
-  sentTransactions: SentTransactions,
+  sentTransactions: LiquidSentTransactions,
   account: LiquidWalletAccount,
   hex: string,
   note?: TransactionNote,
@@ -188,7 +189,7 @@ export async function estimateMaxSend(
     account,
     { amount: '0', recipientAddress: params.recipientAddress, sendAll: true },
     rawAssetId,
-    DEFAULT_FEE_RATE_SATS_PER_KVB,
+    DEFAULT_FEE_RATE_SAT_PER_KVB,
   )
   const maxAmount = BigInt(quote.amount)
 
@@ -199,7 +200,7 @@ async function buildTransfer(
   account: LiquidWalletAccount,
   params: ParsedLiquidSendTransferParams,
   rawAssetId: string,
-  feeRateSatsPerKvb: number | undefined,
+  feeRateSatPerKvb: number | undefined,
 ): Promise<PsetLike> {
   const { lwk, network, wollet } = getLwkImplementation(account)
   const recipientAddress = requireRecipientAddress(account, params.recipientAddress)
@@ -208,8 +209,8 @@ async function buildTransfer(
     const amount = BigInt(params.amount)
     let builder = new lwk.TxBuilder(network)
 
-    if (feeRateSatsPerKvb !== undefined) {
-      builder = builder.feeRate(feeRateSatsPerKvb)
+    if (feeRateSatPerKvb !== undefined) {
+      builder = builder.feeRate(feeRateSatPerKvb)
     }
 
     if (isSendAll(account, params, rawAssetId)) {

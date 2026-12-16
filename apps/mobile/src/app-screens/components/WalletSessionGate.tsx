@@ -123,7 +123,7 @@ export default function WalletSessionGate() {
 function GateMessage({ message }: { message: string }) {
   return (
     <View className='my-auto items-center'>
-      <UiIconBadge icon={ShieldAlertIcon} tone='danger' size={40} className='mb-6' />
+      <UiIconBadge icon={ShieldAlertIcon} tone='danger' className='mb-6' />
       <UiText variant='body-large' className='max-w-80 text-center'>
         {message}
       </UiText>

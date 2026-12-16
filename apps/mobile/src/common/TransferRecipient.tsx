@@ -1,21 +1,20 @@
-import { Alert, ListGroup } from 'heroui-native'
+import type { TransferRecipient as Recipient } from '@repo/wallet-core'
+import { ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { FamilyRecipientDetails } from '@/common/chain-families'
 import { UiText } from '@/ui/UiText'
 
 // The address's ends, which people compare, stand out.
 const ADDRESS_EDGE = 8
 
-type Props = {
-  address: string
-  /** An explicit address shows everyone the amount and asset, so it is warned about. */
-  isConfidential: boolean
-}
+type Props = { recipient: Recipient }
 
-/** Where a transfer goes: the full address, and a warning when it is explicit. */
-export function TransferRecipient({ address, isConfidential }: Props) {
+/** Where a transfer goes: the full address, and what its family says about it. */
+export function TransferRecipient({ recipient }: Props) {
   const { t } = useTranslation()
+  const { address } = recipient
 
   return (
     <>
@@ -40,18 +39,7 @@ export function TransferRecipient({ address, isConfidential }: Props) {
         </ListGroup>
       </View>
 
-      {!isConfidential && (
-        <Alert status='warning'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Description>
-              {t(
-                'This address is explicit. Anyone can see the amount and asset of this transfer on the Liquid network.',
-              )}
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
+      <FamilyRecipientDetails recipient={recipient} />
     </>
   )
 }

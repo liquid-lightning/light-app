@@ -1,19 +1,23 @@
 import { createEsploraFeeRateReader, type ReadFeeRate } from '@repo/tx-manifest'
 
 import type { Http } from '../../../ports'
+import { FEE_SPEEDS, type FeeSpeedBlocks, type SpeedRate } from '../../../wallet/feeSpeeds'
 import type { LiquidChainRecord } from '../chains/LiquidChainRecord'
 import type { LiquidTransferQuote, ParsedLiquidSendTransferParams } from '../domain/LiquidRpc'
 import type { LiquidWalletAccount, LiquidWalletBackend } from './backends/LiquidWalletBackend'
 
-/** The fee speeds every transfer is quoted at, slowest first, in blocks to confirmation. */
-export const LIQUID_FEE_TARGET_BLOCKS = [60, 10, 1] as const
-/** The speed a transfer goes at unless another is chosen. */
-export const LIQUID_DEFAULT_TARGET_BLOCKS = 1
-export const DEFAULT_FEE_RATE_SATS_PER_KVB = 100
+/** Each fee speed on Liquid, in blocks to confirmation (a block a minute). */
+export const LIQUID_FEE_SPEED_BLOCKS = {
+  slow: 60,
+  normal: 10,
+  fast: 1,
+} as const satisfies FeeSpeedBlocks
 
-export type SpeedRate = { feeRateSatsPerKvb: number; targetBlocks: number }
+/** The rate a speed gets when the backend gives no estimate for it. */
+export const DEFAULT_FEE_RATE_SAT_PER_KVB = 100
 
-export type SpeedQuote = LiquidTransferQuote & { targetBlocks: number }
+/** A transfer quoted at one speed. */
+export type SpeedQuote = LiquidTransferQuote & SpeedRate
 
 /** What a method needs to read fee rates: the router puts it in every method's context. */
 export type LiquidFeeRateContext = { http: Http }
@@ -23,12 +27,18 @@ export function liquidFeeRateReader(chain: LiquidChainRecord, http: Http): ReadF
   return createEsploraFeeRateReader(chain.settings.backend, http.fetch)
 }
 
+/** The rate each speed is offered at, slowest first, from the backend's estimate of its blocks. */
 export function readSpeedRates(readFeeRate: ReadFeeRate): Promise<SpeedRate[]> {
   return Promise.all(
-    LIQUID_FEE_TARGET_BLOCKS.map(async targetBlocks => ({
-      feeRateSatsPerKvb: await readFeeRate(targetBlocks).catch(() => DEFAULT_FEE_RATE_SATS_PER_KVB),
-      targetBlocks,
-    })),
+    FEE_SPEEDS.map(async speed => {
+      const targetBlocks = LIQUID_FEE_SPEED_BLOCKS[speed]
+
+      return {
+        feeRateSatPerKvb: await readFeeRate(targetBlocks).catch(() => DEFAULT_FEE_RATE_SAT_PER_KVB),
+        speed,
+        targetBlocks,
+      }
+    }),
   )
 }
 
@@ -40,21 +50,10 @@ export function quoteTransferSpeeds(
   rates: SpeedRate[],
 ): Promise<SpeedQuote[]> {
   return Promise.all(
-    rates.map(async ({ feeRateSatsPerKvb, targetBlocks }) => ({
-      ...(await walletBackend.quoteTransfer(account, params, rawAssetId, feeRateSatsPerKvb)),
+    rates.map(async ({ feeRateSatPerKvb, speed, targetBlocks }) => ({
+      ...(await walletBackend.quoteTransfer(account, params, rawAssetId, feeRateSatPerKvb)),
+      speed,
       targetBlocks,
     })),
   )
-}
-
-export function chosenTargetBlocks(choice: unknown): number {
-  const targetBlocks =
-    typeof choice === 'object' && choice !== null
-      ? (choice as { targetBlocks?: unknown }).targetBlocks
-      : undefined
-
-  return typeof targetBlocks === 'number' &&
-    (LIQUID_FEE_TARGET_BLOCKS as readonly number[]).includes(targetBlocks)
-    ? targetBlocks
-    : LIQUID_DEFAULT_TARGET_BLOCKS
 }

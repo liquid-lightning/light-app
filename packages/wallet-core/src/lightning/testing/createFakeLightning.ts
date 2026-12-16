@@ -1,9 +1,12 @@
 import type { AccountGroupId } from '../../accounts/account-registry/model/identifiers'
-import type { ActivityEntry, SendTransferInput } from '../../accounts/types'
-import type { ChainRecord } from '../../chains/ChainRecord'
+import type { ActivityEntry, TransferFee } from '../../wallet/types'
+import type {
+  LightningChainAdapter,
+  LightningWalletSide,
+  LightningWalletTransfer,
+} from '../chainAdapter'
 import {
   type AllFunds,
-  type ChainGroupLightning,
   type DecodedRequest,
   type FaucetClaim,
   LIGHTNING_LABEL_ORIGIN,
@@ -11,7 +14,6 @@ import {
   type LightningNode,
   type LightningProviderClient,
   type LightningScope,
-  type LightningWalletSide,
   type Msat,
   type NodeFeeRate,
   type NodeFunds,
@@ -24,15 +26,23 @@ import {
   type ProviderNodeTransaction,
   type ProviderPayInput,
   type ProviderPayment,
+  type ProviderNativeAsset,
   type ProviderPhase,
   type ProviderUtxo,
+  serviceNodeDerivation,
   type SwapService,
 } from '../contract'
 import { LightningError } from '../errors'
 
-export const FAKE_NATIVE_RAW_ASSET_ID = 'aa'.repeat(32)
-export const FAKE_ISSUED_RAW_ASSET_ID = 'bb'.repeat(32)
+/** The wallet's id of the fake chain's native asset. */
+export const FAKE_NATIVE_ASSET_ID = 'aa'.repeat(32)
+/** An issued asset: the fake chain names it as the provider does. */
+export const FAKE_ISSUED_ASSET_ID = 'bb'.repeat(32)
+/** The provider's id of the native asset. */
+export const FAKE_PROVIDER_NATIVE = 'native'
 export const FAKE_NETWORK = 'fake-regtest'
+/** What the fake client reports as its nodes' derivation: one secret per scope, at index 0. */
+const FAKE_NODE_DERIVATION = serviceNodeDerivation(0)
 /** The node secret the fake client derives from an account mnemonic. */
 export const fakeNodeSecret = (accountMnemonic: string): string => `node-secret(${accountMnemonic})`
 
@@ -85,7 +95,12 @@ export type FakeNodeMove =
     }
 
 /** A send from the fake wallet, keyed as the wallet keys them (per scope). */
-export type FakeWalletSend = SendTransferInput & { scope: LightningScope; txid: string }
+export type FakeWalletSend = LightningWalletTransfer & {
+  fee?: TransferFee
+  idempotencyKey: string
+  scope: LightningScope
+  txid: string
+}
 
 /** A wallet send failing at broadcast: the transaction may have gone out. */
 export class FakeBroadcastFailure extends Error {
@@ -250,31 +265,37 @@ export function createFakeLightning({
     attached.set(scopeKey(scope), { accountGroupId: scope.accountGroupId, providerNodeId })
   }
 
-  /** The provider's client, with `mnemonicOf` as each account's secret. */
+  /**
+   * The provider's client serving the chains in `chainIds`, with `mnemonicOf` as each account's
+   * secret.
+   */
   const client = ({
+    chainIds,
     mnemonicOf = defaultMnemonicOf,
-  }: { mnemonicOf?: FakeMnemonicOf } = {}): LightningProviderClient => ({
+  }: {
+    chainIds: readonly string[]
+    mnemonicOf?: FakeMnemonicOf
+  }): LightningProviderClient => ({
     async attach(scope) {
       const { node, secret } = recover(scope, mnemonicOf)
       const providerNodeId = (node ?? register(secret, '')).providerNodeId
 
       remember(scope, providerNodeId)
 
-      return { created: !node, providerNodeId }
+      return { created: !node, derivation: FAKE_NODE_DERIVATION, providerNodeId }
     },
 
-    async connect(scope) {
+    async connect(scope, native) {
       call('connect')
 
       const { providerNodeId } = attachedNode(scope)
 
       openConnections += 1
 
-      return connection(providerNodeId)
+      return connection(providerNodeId, native)
     },
 
     custody: 'service',
-    derivation: { index: 0, scheme: 'bip85', words: 24 },
 
     async forgetAccount(accountGroupId) {
       for (const [key, known] of [...attached]) {
@@ -283,6 +304,24 @@ export function createFakeLightning({
     },
 
     provider: 'fake',
+
+    readAssetInvoice(text, native) {
+      if (!text.startsWith('wrapped:')) return null
+
+      const { bolt11, providerAssetId } = readFakeWrapped(text)
+      const paymentHash = hashOf(bolt11)
+
+      if (!paymentHash) return { invalid: 'bad-invoice' }
+
+      return {
+        invoice: {
+          amountMsat: '1000',
+          asset: native.matches(providerAssetId) ? native.id : providerAssetId,
+          bolt11,
+          paymentHash,
+        },
+      }
+    },
 
     // As ember's: a node already gone (a re-create that failed after the delete) is registered.
     async recreate(scope) {
@@ -300,6 +339,8 @@ export function createFakeLightning({
       return { providerNodeId }
     },
 
+    serves: chainId => chainIds.includes(chainId),
+
     async summary(scope) {
       call('summary')
 
@@ -307,7 +348,7 @@ export function createFakeLightning({
     },
   })
 
-  const connection = (providerNodeId: string): LightningNode => {
+  const connection = (providerNodeId: string, native: ProviderNativeAsset): LightningNode => {
     let closed = false
     const live = () => {
       if (closed) throw new Error('The connection is closed.')
@@ -370,18 +411,18 @@ export function createFakeLightning({
         return [
           {
             isNative: true,
-            name: 'Liquid Bitcoin',
+            name: 'Fake Coin',
             precision: 8,
             price: null,
-            providerAssetId: 'lbtc',
-            symbol: 'L-BTC',
+            providerAssetId: native.id,
+            symbol: 'FAKE',
           },
           {
             isNative: false,
             name: 'Token',
             precision: 0,
-            price: { feeBase: '0', fromProviderAssetId: 'lbtc', ratePpm: '1000000' },
-            providerAssetId: FAKE_ISSUED_RAW_ASSET_ID,
+            price: { feeBase: '0', fromProviderAssetId: native.id, ratePpm: '1000000' },
+            providerAssetId: FAKE_ISSUED_ASSET_ID,
             symbol: 'TKN',
           },
         ]
@@ -411,7 +452,7 @@ export function createFakeLightning({
           received: null,
           status: 'unpaid',
           wrapped:
-            input.providerAssetId === 'lbtc' ? null : fakeWrapped(input.providerAssetId, bolt11),
+            input.providerAssetId === native.id ? null : fakeWrapped(input.providerAssetId, bolt11),
         }
 
         node.invoices.push(invoice)
@@ -460,18 +501,18 @@ export function createFakeLightning({
         const behaviour = payBehaviours.shift() ?? { kind: 'complete' }
         const payable =
           input.kind === 'bolt11'
-            ? { amount: input.amount ?? '1000', bolt11: input.request, providerAssetId: 'lbtc' }
+            ? { amount: input.amount ?? '1000', bolt11: input.request, providerAssetId: native.id }
             : input.kind === 'bolt12'
               ? {
                   amount: input.amount ?? FAKE_BOLT12.exec(input.request)?.[2] ?? '1000',
                   bolt11: null,
-                  providerAssetId: 'lbtc',
+                  providerAssetId: native.id,
                 }
               : input.payable.kind === 'bolt11'
                 ? {
                     amount: input.payable.amount,
                     bolt11: input.payable.request,
-                    providerAssetId: 'lbtc',
+                    providerAssetId: native.id,
                   }
                 : { amount: '1000', ...readFakeWrapped(input.payable.wrapped) }
         // A BOLT12 invoice is paid as is; an offer's payment fetches one, numbered per payment.
@@ -525,7 +566,7 @@ export function createFakeLightning({
       async quote({ fromProviderAssetId, payable }) {
         const node = running('quote')
         const to =
-          payable.kind === 'bolt11' ? 'lbtc' : readFakeWrapped(payable.wrapped).providerAssetId
+          payable.kind === 'bolt11' ? native.id : readFakeWrapped(payable.wrapped).providerAssetId
         const amount = payable.kind === 'bolt11' ? payable.amount : '1000'
         const pair = node.pairs.find(
           candidate =>
@@ -700,27 +741,35 @@ export function createFakeLightning({
   }
 
   /** The account wallet's side: keyed sends per scope, labels, one page of activity. */
-  const wallet: LightningWalletSide = {
-    async inspectSend(_scope, _chain, { amount, rawAssetId, recipientAddress, sendAll }) {
+  const wallet: LightningWalletSide<'bitcoin'> = {
+    async inspectSend(_scope, { amount, assetId, recipientAddress, sendAll }) {
       calls.push('wallet:inspectSend')
 
       return {
         // Send-all: the fake wallet holds this much after the fee.
         amount: sendAll ? '70000' : amount,
-        assetId: rawAssetId ?? FAKE_NATIVE_RAW_ASSET_ID,
-        quotes: [{ amount, feeRateSatsPerKvb: 100, feeSats: '30', targetBlocks: 2 }],
-        recipientAddress,
-        recipientConfidential: false,
+        assetId,
+        quotes: [
+          {
+            amount,
+            details: { feeRateSatPerKvb: 100, targetBlocks: 2 },
+            family: 'bitcoin',
+            fee: '30',
+            speed: 'fast',
+          },
+        ],
+        recipient: { address: recipientAddress, details: {}, family: 'bitcoin' },
       }
     },
-    async send(scope, _chain, input) {
+    async send({ accountGroupId, chain }, input) {
       call('wallet:send')
 
-      const key = `${scope.accountGroupId}::${scope.chainId}::${input.idempotencyKey}`
+      const key = `${accountGroupId}::${chain.id}::${input.idempotencyKey}`
       const known = walletSends.get(key)
 
       if (known) return { txid: known.txid }
 
+      const scope = { accountGroupId, chainId: chain.id }
       const sent = { ...input, scope, txid: `wallet-tx-${nextTxid++}` }
 
       walletSends.set(key, sent)
@@ -733,16 +782,15 @@ export function createFakeLightning({
 
       return `wallet-address-${nextAddress++}`
     },
-    async label(txid, action) {
+    async label(_chain, txid, action) {
       call('wallet:label')
       walletLabels.set(txid, { action, origin: LIGHTNING_LABEL_ORIGIN })
     },
-    async activityPage(_scope, _chain, _cursor, rawAssetId) {
+    async activityPage(_scope, _cursor, assetId) {
       return {
         items: walletActivity
           .filter(
-            entry =>
-              rawAssetId === null || entry.changes.some(change => change.rawAssetId === rawAssetId),
+            entry => assetId === null || entry.changes.some(change => change.assetId === assetId),
           )
           .map(entry => {
             const label = walletLabels.get(entry.txid)
@@ -757,28 +805,31 @@ export function createFakeLightning({
   const fake = {
     calls,
     client,
-    /** Lightning offered on the chains in `chainIds`, with `mnemonicOf` as each account's secret. */
-    capability({
-      chainIds,
+    /**
+     * A family's chain parts of Lightning on every chain: the network the nodes report, the native
+     * asset `FAKE_NATIVE_ASSET_ID` (the provider's `FAKE_PROVIDER_NATIVE`), addresses starting
+     * with `addr`.
+     */
+    adapter({
       isTestNetwork = true,
-      mnemonicOf,
-    }: {
-      chainIds: readonly string[]
-      isTestNetwork?: boolean
-      mnemonicOf?: FakeMnemonicOf
-    }): ChainGroupLightning {
+    }: { isTestNetwork?: boolean } = {}): LightningChainAdapter<'bitcoin'> {
       return {
         assetIds: () => ({
-          nativeRawAssetId: FAKE_NATIVE_RAW_ASSET_ID,
-          toProvider: rawAssetId => (rawAssetId === FAKE_NATIVE_RAW_ASSET_ID ? 'lbtc' : rawAssetId),
-          toRaw: providerAssetId =>
-            providerAssetId === 'lbtc' ? FAKE_NATIVE_RAW_ASSET_ID : providerAssetId,
+          native: FAKE_NATIVE_ASSET_ID,
+          providerNative: {
+            id: FAKE_PROVIDER_NATIVE,
+            matches: providerAssetId => providerAssetId === FAKE_PROVIDER_NATIVE,
+          },
+          toProvider: assetId =>
+            assetId === FAKE_NATIVE_ASSET_ID ? FAKE_PROVIDER_NATIVE : assetId,
+          toWallet: providerAssetId =>
+            providerAssetId === FAKE_PROVIDER_NATIVE ? FAKE_NATIVE_ASSET_ID : providerAssetId,
         }),
-        client: client({ mnemonicOf }),
-        network: (chain: ChainRecord) =>
-          chainIds.includes(chain.id) ? { expectedNetwork: network, isTestNetwork } : null,
-        async readPaymentInput(_scope, _chain, text, decode) {
-          return { ...(await decode(text)), request: text }
+        network: () => ({ expectedNetwork: network, invoicePrefix, isTestNetwork }),
+        sendInput: {
+          readAddress: async (_scope, text) =>
+            text.startsWith('addr') ? { address: text, status: 'valid' } : { status: 'invalid' },
+          uriSchemes: ['fake'],
         },
         toBaseUnits(amount) {
           if (BigInt(amount) % 1000n !== 0n) {

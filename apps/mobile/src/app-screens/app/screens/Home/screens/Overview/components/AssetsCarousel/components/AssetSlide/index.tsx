@@ -5,8 +5,8 @@ import { View } from 'react-native'
 import { LightningCustodyLabel } from '@/app-screens/app/components/LightningCustodyLabel'
 import type { HomeAsset } from '@/app-screens/app/screens/Home/hooks/use-home-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
-import { isListedAsset } from '@/app-screens/app/screens/Home/is-listed-asset'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/components/AssetSlide/hooks/use-format-amount'
+import { isListedAsset } from '@/common/chain-families'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiText } from '@/ui/UiText'
@@ -26,6 +26,11 @@ export function AssetSlide({ asset, onPress }: Props) {
   const formatAmount = useFormatAmount()
   const isHidden = hiddenAmountsStore.useStore(state => state.isHidden)
   const { onChain } = asset
+  const description = (() => {
+    if (onChain && !isListedAsset(onChain)) return t('{{name}}, raw units', { name: asset.name })
+
+    return asset.name
+  })()
 
   return (
     <PressableFeedback
@@ -39,11 +44,7 @@ export function AssetSlide({ asset, onPress }: Props) {
           <UiAvatarInitial size='sm' name={asset.symbol} />
           <View className='flex-1'>
             <Card.Title numberOfLines={1}>{asset.symbol}</Card.Title>
-            <Card.Description numberOfLines={1}>
-              {onChain && !isListedAsset(onChain)
-                ? t('{{name}}, raw units', { name: asset.name })
-                : asset.name}
-            </Card.Description>
+            <Card.Description numberOfLines={1}>{description}</Card.Description>
           </View>
         </Card.Header>
         <Card.Body className='gap-3 pt-3'>
@@ -63,7 +64,7 @@ export function AssetSlide({ asset, onPress }: Props) {
               <AmountLine
                 label={t('On-chain')}
                 value={t('{{amount}} {{symbol}}', {
-                  amount: formatAmount(onChain?.amountSats ?? '0', asset.decimals),
+                  amount: formatAmount(onChain?.amount ?? '0', asset.decimals),
                   symbol: asset.symbol,
                 })}
               />

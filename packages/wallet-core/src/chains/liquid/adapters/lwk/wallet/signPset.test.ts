@@ -7,7 +7,7 @@ import { WALLET_RPC_ERROR_REASONS } from '../../../../../wallet-rpc/errors'
 import type { LiquidWalletAccount } from '../../../application/backends/LiquidWalletBackend'
 import { loadHostFixtures } from '../testing/hostFixtures'
 import { PsetMaps } from './PsetMaps'
-import type { SentTransactions } from './sentTransactions'
+import type { LiquidSentTransactions } from './sentTransactions'
 import { blindAndInspectPset, signPset } from './signPset'
 
 async function rejection(pending: Promise<unknown>): Promise<unknown> {
@@ -52,7 +52,7 @@ function wallet() {
     async remember(_account: unknown, hex: string) {
       remembered.push(hex)
     },
-  } as unknown as SentTransactions
+  } as unknown as LiquidSentTransactions
   const account = {
     implementation: { lwk, signer: funded.signer, wollet: funded.wollet },
   } as unknown as LiquidWalletAccount

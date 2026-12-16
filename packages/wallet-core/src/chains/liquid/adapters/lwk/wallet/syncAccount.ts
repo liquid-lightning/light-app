@@ -6,12 +6,12 @@ import {
 import type { LiquidWalletAccount } from '../../../application/backends/LiquidWalletBackend'
 import type { LiquidScanClient } from '../scan/createInlineScanClient'
 import { getLwkImplementation } from './getLwkImplementation'
-import type { SentTransactions } from './sentTransactions'
+import type { LiquidSentTransactions } from './sentTransactions'
 
 export type ScanAccountDependencies = {
   logger: Logger
   scanClient: LiquidScanClient
-  sentTransactions: SentTransactions
+  sentTransactions: Pick<LiquidSentTransactions, 'applyTo'>
 }
 
 export async function scanAccount(
@@ -26,7 +26,7 @@ export async function scanAccount(
 
     if (update) getLwkImplementation(account).wollet.applyUpdate(update)
 
-    await sentTransactions.applyTo(account)
+    sentTransactions.applyTo(account)
   } catch (error) {
     logger.error('[liquid] Failed to sync the Liquid account', error)
 

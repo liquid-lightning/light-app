@@ -16,6 +16,7 @@
  *   the app leaving the foreground suspends node connections.
  */
 import {
+  type AssetId,
   pendingTransfersStorageKey,
   type CreateInvoiceInput,
   type FeeBalanceTopUpInput,
@@ -70,20 +71,20 @@ export const lightningKeys = {
   payment: (scope: LightningScope, paymentHash: string) =>
     [...lightningKeys.scope(scope), 'payment', paymentHash] as const,
   activity: (scope: LightningScope) => [...lightningKeys.scope(scope), 'activity'] as const,
-  activityFeed: (scope: LightningScope, rawAssetId: string | null) =>
-    [...lightningKeys.activity(scope), rawAssetId] as const,
+  activityFeed: (scope: LightningScope, assetId: AssetId) =>
+    [...lightningKeys.activity(scope), assetId] as const,
   channels: (scope: LightningScope) => [...lightningKeys.scope(scope), 'channels'] as const,
   node: (scope: LightningScope) => [...lightningKeys.scope(scope), 'node'] as const,
   utxos: (scope: LightningScope) => [...lightningKeys.scope(scope), 'utxos'] as const,
   withdrawReview: (scope: LightningScope, input: InspectWithdrawInput) =>
     [...lightningKeys.scope(scope), 'withdraw-review', input] as const,
-  nodeReceiveAddress: (scope: LightningScope, rawAssetId: string) =>
-    [...lightningKeys.scope(scope), 'node-receive-address', rawAssetId] as const,
+  nodeReceiveAddress: (scope: LightningScope, assetId: AssetId) =>
+    [...lightningKeys.scope(scope), 'node-receive-address', assetId] as const,
   nodeHistory: (scope: LightningScope) => [...lightningKeys.scope(scope), 'node-history'] as const,
   feeBalance: (scope: LightningScope) => [...lightningKeys.scope(scope), 'fee-balance'] as const,
   swapService: (scope: LightningScope) => [...lightningKeys.scope(scope), 'swap-service'] as const,
-  faucet: (scope: LightningScope, rawAssetId: string) =>
-    [...lightningKeys.scope(scope), 'faucet', rawAssetId] as const,
+  faucet: (scope: LightningScope, assetId: AssetId) =>
+    [...lightningKeys.scope(scope), 'faucet', assetId] as const,
   mutations: () => [...lightningKeys.all, 'mutation'] as const,
 }
 
@@ -231,15 +232,14 @@ export const lightningQueries = {
       refetchInterval: query =>
         query.state.data?.status === 'pending' ? AWAITED_OUTCOME_POLL_MS : false,
     }),
-  // The account's whole activity: every wallet transaction (of one asset, or
-  // all with null) merged with Lightning payments and paid invoices, pending
-  // first, a page at a time.
-  activity: (scope: LightningScope, rawAssetId: string | null) =>
+  // One asset's activity: its wallet transactions merged with the account's
+  // Lightning payments and paid invoices, pending first, a page at a time.
+  activity: (scope: LightningScope, assetId: AssetId) =>
     infiniteQueryOptions({
-      queryKey: lightningKeys.activityFeed(scope, rawAssetId),
+      queryKey: lightningKeys.activityFeed(scope, assetId),
       initialPageParam: null as string | null,
       queryFn: ({ pageParam }) =>
-        walletCore.lightning.activity(scope, pageParam, { walletEntries: 'all', rawAssetId }),
+        walletCore.lightning.activity(scope, pageParam, { walletEntries: 'all', assetId }),
       getNextPageParam: lastPage => lastPage.nextCursor,
       refetchInterval: LIGHTNING_POLL_MS,
       refetchOnWindowFocus: true,
@@ -269,10 +269,10 @@ export const lightningQueries = {
   // Every read derives a fresh address (light-app derives one as its sheet
   // opens): read once per showing, never again on its own, and dropped once
   // nothing shows it. "New address" is a refetch.
-  nodeReceiveAddress: (scope: LightningScope, rawAssetId: string) =>
+  nodeReceiveAddress: (scope: LightningScope, assetId: AssetId) =>
     queryOptions({
-      queryKey: lightningKeys.nodeReceiveAddress(scope, rawAssetId),
-      queryFn: () => walletCore.lightning.advanced.nodeReceiveAddress(scope, rawAssetId),
+      queryKey: lightningKeys.nodeReceiveAddress(scope, assetId),
+      queryFn: () => walletCore.lightning.advanced.nodeReceiveAddress(scope, assetId),
       staleTime: Infinity,
       gcTime: 0,
     }),
@@ -294,10 +294,10 @@ export const lightningQueries = {
       queryFn: () => walletCore.lightning.advanced.swapService(scope),
     }),
   // Test networks only (`not-available` elsewhere).
-  faucet: (scope: LightningScope, rawAssetId: string) =>
+  faucet: (scope: LightningScope, assetId: AssetId) =>
     queryOptions({
-      queryKey: lightningKeys.faucet(scope, rawAssetId),
-      queryFn: () => walletCore.lightning.advanced.faucet(scope, rawAssetId),
+      queryKey: lightningKeys.faucet(scope, assetId),
+      queryFn: () => walletCore.lightning.advanced.faucet(scope, assetId),
     }),
 }
 
@@ -367,7 +367,7 @@ export const lightningMutations = {
   inspectTopUp: (scope: LightningScope) =>
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'inspect-top-up'] as const,
-      mutationFn: (input: Pick<TopUpInput, 'amount' | 'rawAssetId'>) =>
+      mutationFn: (input: Pick<TopUpInput, 'amount' | 'assetId'>) =>
         walletCore.lightning.inspectTopUp(scope, input),
     }),
   // Wallet → node, at one of `inspectTopUp`'s quotes. The wallet's balance is
@@ -380,12 +380,17 @@ export const lightningMutations = {
       mutationKey: [...lightningKeys.mutations(), 'top-up'] as const,
       mutationFn: ({ input }: { input: TopUpInput; quote: TransferQuote }) =>
         walletCore.lightning.topUp(scope, input),
-      onSuccess: async ({ txid }, { input: { rawAssetId }, quote }) => {
+      onSuccess: async ({ txid }, { input: { assetId }, quote }) => {
         if (!isUnlocked()) return
 
         await walletCore.pendingTransfers.add(
           pendingTransfersStorageKey(scope.accountGroupId, scope.chainId),
-          { amountSats: quote.amount, createdAt: Date.now(), rawAssetId, txid },
+          {
+            amount: quote.amount,
+            assetId,
+            createdAt: Date.now(),
+            txid,
+          },
         )
       },
       onError: () => invalidateNodeData(scope),
@@ -445,17 +450,16 @@ export const lightningMutations = {
   claimFaucet: (scope: LightningScope) =>
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'claim-faucet'] as const,
-      mutationFn: (rawAssetId: string) =>
-        walletCore.lightning.advanced.claimFaucet(scope, rawAssetId),
-      onSuccess: (result, rawAssetId) => {
+      mutationFn: (assetId: AssetId) => walletCore.lightning.advanced.claimFaucet(scope, assetId),
+      onSuccess: (result, assetId) => {
         if (result.status !== 'refused' || !isUnlocked()) return
 
-        queryClient.setQueryData(lightningKeys.faucet(scope, rawAssetId), result.faucet)
+        queryClient.setQueryData(lightningKeys.faucet(scope, assetId), result.faucet)
       },
-      onError: (_error, rawAssetId) => {
+      onError: (_error, assetId) => {
         if (!isUnlocked()) return
 
-        void queryClient.invalidateQueries({ queryKey: lightningKeys.faucet(scope, rawAssetId) })
+        void queryClient.invalidateQueries({ queryKey: lightningKeys.faucet(scope, assetId) })
       },
     }),
 }

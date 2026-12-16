@@ -1,4 +1,3 @@
-import type { WalletNative, Logger } from '../../../../ports'
 import type { LiquidWalletBackend } from '../../application/backends/LiquidWalletBackend'
 import type { LiquidScanClient } from './scan/createInlineScanClient'
 import { getWalletActivityForAsset } from './wallet/getActivity'
@@ -15,7 +14,7 @@ import {
 } from './wallet/getUTXOs'
 import { getWalletDescriptorEntries } from './wallet/getWalletDescriptor'
 import { readChainTipHeight } from './wallet/readChainTipHeight'
-import { createLwkLiquidAccount, type LiquidAccountRegistry } from './wallet/resolveAccount'
+import { createLwkLiquidAccount, type ResolveLwkAccountDependencies } from './wallet/resolveAccount'
 import {
   broadcastTransfer,
   buildPricedTransfer,
@@ -26,18 +25,15 @@ import {
   sendTransfer,
   signTransfer,
 } from './wallet/sendTransfer'
-import type { SentTransactions } from './wallet/sentTransactions'
+import type { LiquidSentTransactions } from './wallet/sentTransactions'
 import { inspectMessageSigning, signMessage } from './wallet/signMessage'
 import { blindAndInspectPset, signPset } from './wallet/signPset'
 import { scanAccount } from './wallet/syncAccount'
 
-export type LwkWalletBackendDependencies = {
-  liquidAccountRegistry: LiquidAccountRegistry
-  logger: Logger
-  lwk: WalletNative
+export type LwkWalletBackendDependencies = ResolveLwkAccountDependencies & {
   scanClient: LiquidScanClient
   /** Shared with the services that list and release held transactions. */
-  sentTransactions: SentTransactions
+  sentTransactions: LiquidSentTransactions
 }
 
 export function createLwkWalletBackend(deps: LwkWalletBackendDependencies): LiquidWalletBackend {

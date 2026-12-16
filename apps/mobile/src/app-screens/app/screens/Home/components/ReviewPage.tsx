@@ -1,3 +1,4 @@
+import type { ChainRecord } from '@repo/wallet-core'
 import { type Href, router, Stack, useNavigation, usePreventRemove } from 'expo-router'
 import { Alert, Button } from 'heroui-native'
 import { type PropsWithChildren, type ReactNode, useRef } from 'react'
@@ -6,12 +7,14 @@ import { View } from 'react-native'
 
 import { useWalletSelection } from '@/api/modules/wallet'
 import UiButtonPending from '@/ui/UiButton/pending'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
 import { MutationErrorAlert } from './MutationErrorAlert'
-import { PageFrame } from './PageFrame'
 
 type Props = PropsWithChildren<{
+  /** The Lightning network the move runs on. */
+  chain: ChainRecord
   /** What confirming does, with its amount ("Withdraw 1 000 sats"). */
   title: string
   /** Where the money goes ("From your Lightning node to your wallet."). */
@@ -44,13 +47,15 @@ type Props = PropsWithChildren<{
 }>
 
 /**
- * The review step of a move of money: the account, what confirming does, the
- * caller's details, and Back + confirm. Leaving mid-move is blocked; any way
+ * The review step of a Lightning move of money: the account and its Lightning
+ * network, what confirming does, the caller's details, and Back + confirm.
+ * Leaving mid-move is blocked; any way
  * back returns to the form. Once the outcome is unknown, a new review would
  * get a new idempotency key and could move the money twice, so the review
  * only says to check Activity and offers Done.
  */
 export function ReviewPage({
+  chain,
   title,
   description,
   confirmLabel,
@@ -66,7 +71,7 @@ export function ReviewPage({
   children,
 }: Props) {
   const { t } = useTranslation()
-  const { accountGroup, chain } = useWalletSelection()
+  const { accountGroup } = useWalletSelection()
   const navigation = useNavigation()
   // Done is the one way out of a locked review: its own navigation passes.
   const isLeavingRef = useRef(false)
@@ -91,7 +96,8 @@ export function ReviewPage({
   }
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={(() => {
         if (outcomeUnknown) return <Button onPress={leave}>{t('Done')}</Button>
 
@@ -103,10 +109,11 @@ export function ReviewPage({
             <UiButtonPending
               className='flex-1'
               isPending={isPending}
-              isDisabled={isPending || isConfirmDisabled}
+              pendingLabel={pendingLabel}
+              isDisabled={isConfirmDisabled}
               onPress={() => onConfirm(exit)}
             >
-              {isPending ? pendingLabel : confirmLabel}
+              {confirmLabel}
             </UiButtonPending>
           </View>
         )
@@ -159,6 +166,6 @@ export function ReviewPage({
 
         return null
       })()}
-    </PageFrame>
+    </UiPage>
   )
 }

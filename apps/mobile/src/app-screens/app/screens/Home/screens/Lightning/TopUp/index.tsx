@@ -3,20 +3,16 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { walletQueries } from '@/api/modules/wallet'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { baseUnitsToMsat } from '@/app-screens/app/screens/Home/msat-units'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
-import {
-  RegionFailed,
-  RegionLoading,
-  SkeletonButton,
-  SkeletonField,
-  SkeletonParagraph,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
 import { type TopUpAsset, type TopUpDraft, TopUpForm } from './components/TopUpForm'
 import { type ReviewedTopUp, TopUpReview } from './components/TopUpReview'
@@ -40,7 +36,7 @@ export default function TopUp() {
 function TopUpPage() {
   const { t } = useTranslation()
   const requested = useAssetIdParam()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const lightningAssets = useLightningAssets(scope)
   const portfolio = useQuery({
     ...walletQueries.portfolio(scope),
@@ -50,11 +46,11 @@ function TopUpPage() {
 
   if (!walletAssets || !lightningAssets.native) {
     return (
-      <PageFrame>
+      <UiPage isKeyboardAware>
         {(() => {
           if (portfolio.isError || lightningAssets.providerAssets.isError) {
             return (
-              <RegionFailed
+              <UiEmptyError
                 title={t("Couldn't load the wallet")}
                 description={t('Something went wrong while reading the wallet. Try again.')}
                 onRetry={() => {
@@ -67,24 +63,24 @@ function TopUpPage() {
 
           // The wallet's balances come with its first sync.
           return (
-            <RegionLoading label={t('Loading the wallet')}>
-              <SkeletonParagraph lines={2} />
-              <SkeletonField />
-              <SkeletonField />
-              <SkeletonButton />
-            </RegionLoading>
+            <UiSkeleton label={t('Loading the wallet')}>
+              <UiSkeleton.Paragraph lines={2} />
+              <UiSkeleton.Field />
+              <UiSkeleton.Field />
+              <UiSkeleton.Button />
+            </UiSkeleton>
           )
         })()}
-      </PageFrame>
+      </UiPage>
     )
   }
 
   // Assets both Lightning moves and the wallet holds; the native asset always.
   const assets = lightningAssets.all.flatMap((asset): TopUpAsset[] => {
-    const held = walletAssets.find(candidate => candidate.rawAssetId === asset.rawAssetId)
-    const walletMsat = baseUnitsToMsat(held?.amountSats ?? '0')
+    const held = walletAssets.find(candidate => candidate.assetId === asset.assetId)
+    const walletMsat = baseUnitsToMsat(held?.amount ?? '0')
 
-    if (!asset.isNative && walletMsat === '0' && asset.rawAssetId !== requested) return []
+    if (!asset.isNative && walletMsat === '0' && asset.assetId !== requested) return []
 
     return [{ asset, walletMsat }]
   })
@@ -102,9 +98,9 @@ function TopUpFlow({ assets, requestedAssetId }: FlowProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState<TopUpDraft>(() => ({
     values: {
-      rawAssetId:
-        assets.find(({ asset }) => asset.rawAssetId === requestedAssetId)?.asset.rawAssetId ??
-        assets[0].asset.rawAssetId,
+      assetId:
+        assets.find(({ asset }) => asset.assetId === requestedAssetId)?.asset.assetId ??
+        assets[0].asset.assetId,
       amount: '',
     },
     sendAll: false,

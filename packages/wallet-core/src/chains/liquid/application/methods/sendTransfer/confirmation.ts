@@ -1,8 +1,15 @@
 import { hasKind } from '../../../../../shared/guards'
-import type { SendReviewData } from '../../../../../shared/SendReview'
 import type { KnownAsset } from '../../confirmationFacts'
+import type { SpeedQuote } from '../../feeSpeeds'
 
 export const SEND_TRANSFER_CONFIRMATION_KIND = 'liquid.sendTransfer'
+
+/** A dapp's transfer as its confirmation shows it, quoted at each Liquid block target. */
+export type SendReviewData = {
+  quotes: SpeedQuote[]
+  recipientAddress: string
+  recipientConfidential: boolean
+}
 
 export type SendTransferConfirmationData = {
   account: string

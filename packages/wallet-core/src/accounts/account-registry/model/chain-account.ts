@@ -1,4 +1,5 @@
-import type { ChainAccountMetadata, ChainAccountTypeId, ChainGroupId } from './account-type'
+import type { ChainFamily } from '../../../chains/families'
+import type { ChainAccountMetadata, ChainAccountTypeId } from './account-type'
 import type {
   AccountGroupId,
   AddressId,
@@ -25,7 +26,7 @@ export type ChainAccountRecord<TMetadata extends ChainAccountMetadata = ChainAcc
   accountIdentifier: AccountIdentifier
   accountTypeId: ChainAccountTypeId
   addressIds: AddressId[]
-  chainGroupId: ChainGroupId
+  family: ChainFamily
   chainId: ChainId
   createdAt: TimestampMs
   derivation?: DerivationLocator

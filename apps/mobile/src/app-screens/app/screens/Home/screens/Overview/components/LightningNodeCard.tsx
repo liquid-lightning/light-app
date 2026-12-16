@@ -5,7 +5,7 @@ import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
+import type { ScopedChain } from '@/api/modules/wallet'
 import { LightningNodeWait } from '@/app-screens/app/components/LightningNodeWait'
 import { LightningStatusChip } from '@/app-screens/app/components/LightningStatusChip'
 import { useLightningNodeStatus } from '@/app-screens/app/hooks/use-lightning-node-status'
@@ -13,27 +13,37 @@ import { isLiveChannel } from '@/app-screens/app/screens/Home/channels'
 import { useLightningBalances } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+
+type Props = {
+  /** The network the node runs on, with the account. */
+  lightningChain: ScopedChain
+  /** Names the network: Lightning is on on more than one. */
+  showsNetwork: boolean
+}
 
 /**
- * The account's node, at the end of Home once Lightning is enabled: its
- * state, the wait while it comes up or why it is offline (with a way to
- * reconnect), and its channels, fee balance and advanced tools.
+ * The account's node on one network, at the end of Home once Lightning is
+ * enabled there: its state, the wait while it comes up or why it is offline
+ * (with a way to reconnect), and its channels, fee balance and advanced tools.
  */
-export function LightningNodeCard() {
+export function LightningNodeCard({ lightningChain: { chain, scope }, showsNetwork }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const { status: node, failure, reconnect, isReconnecting } = useLightningNodeStatus(scope)
   const isRunning = node?.state === 'on'
   const balances = useLightningBalances(scope, isRunning)
   const channels = useQuery({ ...lightningQueries.channels(scope), enabled: isRunning })
   const liveChannels = channels.data?.open.filter(isLiveChannel)
+  const title = showsNetwork
+    ? t('Lightning · {{network}}', { network: chain.name })
+    : t('Lightning')
 
   return (
     <Card>
       <Card.Header className='flex-row items-center gap-2'>
         <UiLucideIcon as={ZapIcon} size={18} className='text-accent' />
-        <Card.Title className='flex-1'>{t('Lightning')}</Card.Title>
+        <Card.Title className='flex-1'>{title}</Card.Title>
         {node && <LightningStatusChip status={node} />}
       </Card.Header>
       <Card.Body className='gap-3 pt-3'>
@@ -51,8 +61,11 @@ export function LightningNodeCard() {
         )}
         {node && <LightningNodeWait status={node} />}
         <ListGroup variant='transparent'>
-          <Link href='/lightning/channels' asChild>
-            <ListGroup.Item>
+          <Link
+            href={{ pathname: '/lightning/[chainId]/channels', params: { chainId: chain.id } }}
+            asChild
+          >
+            <UiListGroupPressableItem>
               <ListGroup.ItemContent>
                 <ListGroup.ItemTitle>{t('Channels')}</ListGroup.ItemTitle>
                 {liveChannels && (
@@ -62,11 +75,14 @@ export function LightningNodeCard() {
                 )}
               </ListGroup.ItemContent>
               <ListGroup.ItemSuffix />
-            </ListGroup.Item>
+            </UiListGroupPressableItem>
           </Link>
           <Separator />
-          <Link href='/lightning/fee-balance' asChild>
-            <ListGroup.Item>
+          <Link
+            href={{ pathname: '/lightning/[chainId]/fee-balance', params: { chainId: chain.id } }}
+            asChild
+          >
+            <UiListGroupPressableItem>
               <ListGroup.ItemContent>
                 <ListGroup.ItemTitle>{t('Fee balance')}</ListGroup.ItemTitle>
                 {balances.native && balances.feeBalance !== undefined && (
@@ -76,11 +92,14 @@ export function LightningNodeCard() {
                 )}
               </ListGroup.ItemContent>
               <ListGroup.ItemSuffix />
-            </ListGroup.Item>
+            </UiListGroupPressableItem>
           </Link>
           <Separator />
-          <Link href='/lightning/advanced' asChild>
-            <ListGroup.Item>
+          <Link
+            href={{ pathname: '/lightning/[chainId]/advanced', params: { chainId: chain.id } }}
+            asChild
+          >
+            <UiListGroupPressableItem>
               <ListGroup.ItemContent>
                 <ListGroup.ItemTitle>{t('Advanced')}</ListGroup.ItemTitle>
                 <ListGroup.ItemDescription>
@@ -88,7 +107,7 @@ export function LightningNodeCard() {
                 </ListGroup.ItemDescription>
               </ListGroup.ItemContent>
               <ListGroup.ItemSuffix />
-            </ListGroup.Item>
+            </UiListGroupPressableItem>
           </Link>
         </ListGroup>
       </Card.Body>

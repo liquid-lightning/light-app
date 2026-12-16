@@ -1,5 +1,8 @@
+import { accountGroupName } from '../../../../../accounts/accountGroups'
 import { transferChanges } from '../../../../../shared/TransactionReceipt'
 import { createWalletMethod } from '../../../../../wallet-methods/createWalletMethod'
+import { SEND_TRANSFER_ACTION } from '../../../../../wallet/activityActions'
+import { chosenSpeed } from '../../../../../wallet/feeSpeeds'
 import { liquidChainLabel } from '../../../chains/LiquidChainRecord'
 import type { ParsedLiquidAssetId } from '../../../domain/LiquidAsset'
 import {
@@ -10,10 +13,9 @@ import {
 } from '../../../domain/LiquidRpc'
 import { parseLiquidSendTransferParams } from '../../../domain/validation'
 import type { LiquidWalletAccount } from '../../backends/LiquidWalletBackend'
-import { accountNameOf, readKnownAssets, transactionReceipt } from '../../confirmationFacts'
+import { readKnownAssets, transactionReceipt } from '../../confirmationFacts'
 import { resolveDappAccount } from '../../dappAccountScope'
 import {
-  chosenTargetBlocks,
   type LiquidFeeRateContext,
   liquidFeeRateReader,
   quoteTransferSpeeds,
@@ -23,9 +25,6 @@ import {
 import type { LiquidRpcMethodContext } from '../../LiquidRpcContext'
 import { resolveRequestedAsset } from '../../requestedAsset'
 import { SEND_TRANSFER_CONFIRMATION_KIND, type SendTransferConfirmationData } from './confirmation'
-
-/** The activity label a transfer sent through this method is stored under. */
-export const LIQUID_SEND_TRANSFER_ACTION = 'Send'
 
 export type LiquidSendTransferContext = LiquidRpcMethodContext & LiquidFeeRateContext
 
@@ -45,7 +44,11 @@ export const sendLiquidTransfer = createWalletMethod<
   confirmation: async ({ context, review }) => ({
     confirmLabel: 'Send',
     data: {
-      account: accountNameOf(context, review.account),
+      account: accountGroupName(
+        context.keyManagerState.accountModel,
+        review.account.accountGroupId,
+        review.account.accountGroupIndex ?? 0,
+      ),
       assetId: review.requestedAsset.rawAssetId,
       assets: await readKnownAssets(context, review.account),
       feeAssetId: review.account.rawPolicyAssetId,
@@ -66,8 +69,8 @@ export const sendLiquidTransfer = createWalletMethod<
       review.account,
       params,
       review.requestedAsset.rawAssetId,
-      { feeRateSatsPerKvb: quote.feeRateSatsPerKvb, feeSats: quote.feeSats },
-      { action: LIQUID_SEND_TRANSFER_ACTION, origin: context.requester?.verified.origin ?? '' },
+      { feeRateSatPerKvb: quote.feeRateSatPerKvb, feeSats: quote.feeSats },
+      { action: SEND_TRANSFER_ACTION, origin: context.requester?.verified.origin ?? '' },
     )
   },
   id: LIQUID_WALLET_RPC_METHODS.SEND_TRANSFER,
@@ -111,7 +114,7 @@ export const sendLiquidTransfer = createWalletMethod<
 })
 
 function chosenQuote(review: LiquidSendTransferMethodReview, choice: unknown): SpeedQuote {
-  const targetBlocks = chosenTargetBlocks(choice)
+  const speed = chosenSpeed(choice)
 
-  return review.quotes.find(candidate => candidate.targetBlocks === targetBlocks)!
+  return review.quotes.find(candidate => candidate.speed === speed)!
 }

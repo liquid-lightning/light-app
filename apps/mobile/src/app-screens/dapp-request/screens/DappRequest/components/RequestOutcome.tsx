@@ -3,25 +3,21 @@ import {
   type ConfirmationRequest,
   type DappRequester,
   type TransactionReceiptData,
+  WALLET_RPC_ERROR_REASONS,
+  type WalletRpcErrorReason,
 } from '@repo/wallet-core'
-import * as Clipboard from 'expo-clipboard'
-import { openBrowserAsync } from 'expo-web-browser'
 import { Alert, Button, ListGroup } from 'heroui-native'
-import { CopyIcon, ExternalLinkIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
+import { CopyCard } from '@/common/CopyCard'
 import { dappHost } from '@/common/DappRequesterIdentity'
-import { emitter } from '@/core'
-import { logger } from '@/core/logging'
+import { ExplorerButton } from '@/common/ExplorerButton'
 import { walletCore } from '@/core/wallet'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 import { useKnownAsset } from '../hooks/use-known-asset'
 import { ConfirmationLayout } from './ConfirmationLayout'
-import { ConfirmationNote, ConfirmationRow, ConfirmationSection } from './ConfirmationParts'
-
-const log = logger.child({ module: 'dapp-request' })
+import { ConfirmationNote, ConfirmationRow } from './ConfirmationParts'
 
 type Props = { id: string; request: ConfirmationRequest; outcome: ConfirmationOutcome }
 
@@ -34,7 +30,14 @@ export function RequestOutcome({ id, request, outcome }: Props) {
     return <TransactionReceipt receipt={outcome.receipt} requester={requester} onDone={close} />
   }
 
-  return <ConfirmationFailure message={outcome.error} requester={requester} onClose={close} />
+  return (
+    <ConfirmationFailure
+      message={outcome.error}
+      reason={outcome.reason}
+      requester={requester}
+      onClose={close}
+    />
+  )
 }
 
 function TransactionReceipt({
@@ -63,22 +66,6 @@ function TransactionReceipt({
       host,
     })
   })()
-
-  const copyTxid = async (value: string) => {
-    try {
-      await Clipboard.setStringAsync(value)
-
-      void emitter.emit('success', { message: t('Transaction ID copied') })
-    } catch {
-      void emitter.emit('error', { message: t("Couldn't copy to the clipboard.") })
-    }
-  }
-
-  const openExplorer = (url: string) => {
-    openBrowserAsync(url).catch((error: unknown) => {
-      log.error('Opening the explorer failed', error)
-    })
-  }
 
   return (
     <ConfirmationLayout
@@ -110,56 +97,68 @@ function TransactionReceipt({
         <ConfirmationRow label={t('Network fee')} value={receipt.fee} />
       </ListGroup>
 
-      {txid === undefined && (
-        <ConfirmationNote tone='info'>
-          {t(
-            'The transaction shows up in the account activity once the dapp sends the transaction.',
-          )}
-        </ConfirmationNote>
-      )}
-      {txid !== undefined && (
-        <ConfirmationSection
-          title={t('Transaction ID')}
-          aside={
-            explorerUrl !== undefined && (
-              <Button variant='ghost' size='sm' onPress={() => openExplorer(explorerUrl)}>
-                <Button.Label>{t('View on explorer')}</Button.Label>
-                <UiLucideIcon as={ExternalLinkIcon} size={14} className='text-foreground' />
-              </Button>
-            )
-          }
-        >
-          <ListGroup.Item
-            onPress={() => void copyTxid(txid)}
-            accessibilityRole='button'
-            accessibilityHint={t('Copy')}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle selectable className='font-mono text-sm'>
-                {txid}
-              </ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <UiLucideIcon as={CopyIcon} size={18} className='text-muted' />
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
-        </ConfirmationSection>
-      )}
+      {(() => {
+        if (txid === undefined) {
+          return (
+            <ConfirmationNote tone='info'>
+              {t(
+                'The transaction shows up in the account activity once the dapp sends the transaction.',
+              )}
+            </ConfirmationNote>
+          )
+        }
+
+        return (
+          <>
+            <CopyCard
+              label={t('Transaction ID')}
+              value={txid}
+              copiedMessage={t('Transaction ID copied')}
+            />
+            {explorerUrl !== undefined && (
+              <ExplorerButton label={t('View on explorer')} url={explorerUrl} />
+            )}
+          </>
+        )
+      })()}
     </ConfirmationLayout>
   )
 }
 
-/** The request was approved but did not go through; the core words the reason for the user. */
+/**
+ * The request did not go through. A reason the app has copy for reads in the active language;
+ * any other keeps the core's own words.
+ */
 function ConfirmationFailure({
   message,
+  reason,
   requester,
   onClose,
 }: {
   message: string
+  reason?: WalletRpcErrorReason
   requester?: DappRequester
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const copy: Partial<Record<WalletRpcErrorReason, string>> = {
+    [WALLET_RPC_ERROR_REASONS.UNSUPPORTED_ACCOUNT]: t(
+      'Contract actions are available on the first account only. Switch to it and try again.',
+    ),
+    [WALLET_RPC_ERROR_REASONS.INVALID_PSBT_REQUEST]: t(
+      "The dapp's transaction can't be signed by this wallet. Ask the dapp to build it again.",
+    ),
+    [WALLET_RPC_ERROR_REASONS.WALLET_PSBT_SIGNING_FAILED]: t(
+      "Couldn't sign the transaction. Nothing was sent.",
+    ),
+    [WALLET_RPC_ERROR_REASONS.UNSUPPORTED_MESSAGE_SIGNING_PROTOCOL]: t(
+      'The dapp asked for a kind of message signature this wallet does not make.',
+    ),
+    [WALLET_RPC_ERROR_REASONS.UNSUPPORTED_MEMO]: t(
+      "The dapp asked to attach a memo to the payment, which this wallet doesn't support.",
+    ),
+  }
+  const description = (reason === undefined ? undefined : copy[reason]) ?? message
 
   return (
     <ConfirmationLayout
@@ -174,7 +173,7 @@ function ConfirmationFailure({
       <Alert status='danger'>
         <Alert.Indicator />
         <Alert.Content>
-          <Alert.Description>{message}</Alert.Description>
+          <Alert.Description>{description}</Alert.Description>
         </Alert.Content>
       </Alert>
     </ConfirmationLayout>

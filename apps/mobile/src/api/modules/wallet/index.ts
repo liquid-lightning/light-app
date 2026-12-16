@@ -1,10 +1,12 @@
 import {
+  CHAIN_FAMILIES,
   pendingTransfersStorageKey,
   type AccountGroupId,
   type AccountGroupRecord,
   type AccountsState,
   type ActivityPage,
   type AddChainInput,
+  type AssetId,
   type ChainId,
   type ChainRecord,
   type ChainsState,
@@ -23,6 +25,7 @@ import {
   type SetSelectedChainInput,
   type TransferQuote,
   type UpdateChainInput,
+  type WalletScope,
 } from '@repo/wallet-core'
 import {
   type InfiniteData,
@@ -40,20 +43,17 @@ import { walletSessionStore } from '@/store/modules/wallet-session'
 
 const log = logger.child({ module: 'wallet-api' })
 
-// `getPortfolio` returns the cached snapshot and starts a sync when one is due,
+// `portfolio.get` returns the cached snapshot and starts a sync when one is due,
 // and the core announces no finished sync: polling is how its result arrives.
 const PORTFOLIO_SYNCING_POLL_MS = 2_000
 const PORTFOLIO_IDLE_POLL_MS = 20_000
 // Held transactions disappear once the chain knows them; only the backend can say.
 const HELD_TRANSACTIONS_POLL_MS = 30_000
 
-export type WalletScope = { accountGroupId: AccountGroupId; chainId: ChainId }
-
 /**
- * Every account and network pair has its own snapshot, activity, held
- * transactions and pending transfers. The core reads the selected pair itself,
- * not the pair in the key: switching cancels the fetches in flight on the old
- * pair, so the key's pair names the data only together with that cancellation.
+ * Every account and network pair (`WalletScope`) has its own snapshot,
+ * activity, held transactions and pending transfers; every call names its
+ * scope, and so does every key.
  */
 export const walletKeys = {
   all: ['wallet'] as const,
@@ -65,8 +65,8 @@ export const walletKeys = {
   activities: () => [...walletKeys.all, 'activity'] as const,
   scopeActivities: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.activities(), accountGroupId, chainId] as const,
-  activity: (scope: WalletScope, rawAssetId: string | null) =>
-    [...walletKeys.scopeActivities(scope), rawAssetId ?? 'all'] as const,
+  activity: (scope: WalletScope, assetId: AssetId) =>
+    [...walletKeys.scopeActivities(scope), assetId] as const,
   heldTransactionLists: () => [...walletKeys.all, 'held-transactions'] as const,
   heldTransactions: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.heldTransactionLists(), accountGroupId, chainId] as const,
@@ -77,6 +77,8 @@ export const walletKeys = {
   receiveAddresses: () => [...walletKeys.all, 'receive-address'] as const,
   receiveAddress: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.receiveAddresses(), accountGroupId, chainId] as const,
+  paymentInput: ({ accountGroupId, chainId }: WalletScope, text: string) =>
+    [...walletKeys.all, 'payment-input', accountGroupId, chainId, text] as const,
   mutations: () => [...walletKeys.all, 'mutation'] as const,
   openSession: () => [...walletKeys.mutations(), 'open-session'] as const,
 }
@@ -106,14 +108,6 @@ function invalidateSyncedData(scope: WalletScope) {
 }
 
 /**
- * Checks a recipient address against the selected network. Form validation
- * calls it on every edit, so it is a plain operation rather than a cached query.
- */
-export function parseRecipientAddress(value: string) {
-  return walletCore.liquid.wallet.parseAddress(value)
-}
-
-/**
  * A wallet's recovery phrase. The caller confirms local auth
  * first; the phrase is never cached and lives only in the screen showing it.
  */
@@ -121,9 +115,8 @@ export function revealRecoveryPhrase(input: RevealRecoveryPhraseInput) {
   return walletCore.accounts.revealRecoveryPhrase(input)
 }
 
-// Creating, importing or removing accounts can move the selection, and every
-// scoped query reads the core's current selection: in-flight ones are dropped
-// before it changes, and the accounts list comes from the returned state.
+// Creating, importing or removing accounts can move the selection: the
+// accounts list comes from the returned state.
 function writeAccountsState(state: AccountsState) {
   if (!walletCore.session.getStatus().isUnlocked) return
 
@@ -201,7 +194,7 @@ export const walletQueries = {
       queryKey: walletKeys.portfolio(scope),
       queryFn: async () => {
         const previous = queryClient.getQueryData<PortfolioSnapshot>(walletKeys.portfolio(scope))
-        const snapshot = await walletCore.liquid.portfolio.getPortfolio()
+        const snapshot = await walletCore.portfolio.get(scope)
 
         if (snapshot.syncedAt !== previous?.syncedAt) invalidateSyncedData(scope)
 
@@ -215,19 +208,18 @@ export const walletQueries = {
       refetchOnWindowFocus: true,
     }),
   // Reads the last scan, so it changes only when a sync finishes.
-  activity: (scope: WalletScope, rawAssetId: string | null) =>
+  activity: (scope: WalletScope, assetId: AssetId) =>
     infiniteQueryOptions({
-      queryKey: walletKeys.activity(scope, rawAssetId),
+      queryKey: walletKeys.activity(scope, assetId),
       initialPageParam: null as string | null,
-      queryFn: ({ pageParam }) =>
-        walletCore.liquid.wallet.getActivity({ cursor: pageParam, rawAssetId }),
+      queryFn: ({ pageParam }) => walletCore.wallet.activity(scope, { cursor: pageParam, assetId }),
       getNextPageParam: lastPage => lastPage.nextCursor,
       staleTime: Infinity,
     }),
   heldTransactions: (scope: WalletScope) =>
     queryOptions({
       queryKey: walletKeys.heldTransactions(scope),
-      queryFn: () => walletCore.liquid.wallet.listHeldTransactions(),
+      queryFn: () => walletCore.wallet.heldTransactions.list(scope),
       refetchInterval: HELD_TRANSACTIONS_POLL_MS,
     }),
   // In memory and announced through the store's own subscription.
@@ -244,8 +236,18 @@ export const walletQueries = {
   receiveAddress: (scope: WalletScope) =>
     queryOptions({
       queryKey: walletKeys.receiveAddress(scope),
-      queryFn: () => walletCore.liquid.wallet.getReceiveAddress(),
+      queryFn: () => walletCore.wallet.receiveAddress(scope),
       staleTime: Infinity,
+    }),
+  // An address or a payment URI as a transfer on the scope's chain reads it. The same text on
+  // the same network always reads the same, so a form's validation and its prefill share one read.
+  paymentInput: (scope: WalletScope, text: string) =>
+    queryOptions({
+      queryKey: walletKeys.paymentInput(scope, text),
+      queryFn: () => walletCore.wallet.parsePaymentInput(scope, text),
+      staleTime: Infinity,
+      // Read on every edit: a failure is shown at once, and the next edit reads again.
+      retry: false,
     }),
 }
 
@@ -280,9 +282,6 @@ export const walletMutations = {
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'select-account'] as const,
       mutationFn: (input: SetSelectedAccountInput) => walletCore.accounts.setSelected(input),
-      // The core switches its current selection, not the key's pair: fetches in
-      // flight on the old pair would store the new pair's data under the old key.
-      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
       onSuccess: state => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
@@ -363,8 +362,6 @@ export const walletMutations = {
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'select-chain'] as const,
       mutationFn: (input: SetSelectedChainInput) => walletCore.chains.setSelected(input),
-      // See selectAccount: the core reads its current selection, not the key's pair.
-      onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
       onSuccess: state => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
@@ -414,30 +411,35 @@ export const walletMutations = {
         })
       },
     }),
-  // Resolves once the forced sync settles; a failed sync is in the snapshot's
-  // `error`, not a rejection.
-  refreshPortfolio: () =>
+  // Syncs every given scope now; resolves once every forced sync settles. A
+  // failed sync is in its snapshot's `error`, not a rejection.
+  refreshPortfolios: () =>
     mutationOptions({
-      mutationKey: [...walletKeys.mutations(), 'refresh-portfolio'] as const,
-      mutationFn: (_scope: WalletScope) => walletCore.liquid.portfolio.refreshPortfolio(),
-      onSuccess: (snapshot, scope) => {
+      mutationKey: [...walletKeys.mutations(), 'refresh-portfolios'] as const,
+      mutationFn: (scopes: readonly WalletScope[]) =>
+        Promise.all(scopes.map(scope => walletCore.portfolio.refresh(scope))),
+      onSuccess: (snapshots, scopes) => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
-        queryClient.setQueryData(walletKeys.portfolio(scope), snapshot)
-        invalidateSyncedData(scope)
+        scopes.forEach((scope, index) => {
+          queryClient.setQueryData(walletKeys.portfolio(scope), snapshots[index])
+          invalidateSyncedData(scope)
+        })
       },
     }),
   // Syncs and quotes the transfer at every fee speed; a review, nothing to cache.
   inspectTransfer: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'inspect-transfer'] as const,
-      mutationFn: (input: InspectTransferInput) => walletCore.liquid.wallet.inspectTransfer(input),
+      mutationFn: ({ scope, input }: { scope: WalletScope; input: InspectTransferInput }) =>
+        walletCore.wallet.inspectTransfer(scope, input),
     }),
   // Syncs and estimates what a send-all leaves after the fee; nothing to cache.
   estimateMaxSend: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'estimate-max-send'] as const,
-      mutationFn: (input: EstimateMaxSendInput) => walletCore.liquid.wallet.estimateMaxSend(input),
+      mutationFn: ({ scope, input }: { scope: WalletScope; input: EstimateMaxSendInput }) =>
+        walletCore.wallet.estimateMaxSend(scope, input),
     }),
   // The core sends once per `input.idempotencyKey`, so a retried mutation cannot
   // pay twice. The transfer stays pending, at the confirmed quote's amount,
@@ -447,19 +449,20 @@ export const walletMutations = {
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'send-transfer'] as const,
       mutationFn: ({
+        scope,
         input,
       }: {
         scope: WalletScope
         input: SendTransferInput
         quote: TransferQuote
-        rawAssetId: string
-      }) => walletCore.liquid.wallet.sendTransfer(input),
-      onSuccess: async ({ txid }, { quote, rawAssetId, scope }) => {
+        assetId: AssetId
+      }) => walletCore.wallet.sendTransfer(scope, input),
+      onSuccess: async ({ txid }, { quote, assetId, scope }) => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
         await walletCore.pendingTransfers.add(
           pendingTransfersStorageKey(scope.accountGroupId, scope.chainId),
-          { amountSats: quote.amount, createdAt: Date.now(), rawAssetId, txid },
+          { amount: quote.amount, assetId, createdAt: Date.now(), txid },
         )
       },
       onSettled: (_data, _error, { scope }) => {
@@ -488,21 +491,30 @@ export const walletMutations = {
   releaseHeldTransaction: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'release-held-transaction'] as const,
-      mutationFn: ({ txid }: WalletScope & { txid: string }) =>
-        walletCore.liquid.wallet.releaseHeldTransaction(txid),
+      mutationFn: ({ txid, ...scope }: WalletScope & { txid: string }) =>
+        walletCore.wallet.heldTransactions.release(scope, txid),
       onSettled: (_data, _error, scope) =>
         queryClient.invalidateQueries({ queryKey: walletKeys.heldTransactions(scope) }),
     }),
 }
 
-/** The selected account and network, with the lists they are picked from. */
+/** A chain, and the scope of an account on it. */
+export type ScopedChain = { chain: ChainRecord; scope: WalletScope }
+
+/** The selected account and each family's selected network, with the lists they are picked from. */
 export type WalletSelection = {
   accountGroup: AccountGroupRecord
   accountGroups: AccountGroupRecord[]
-  chain: ChainRecord
   chains: ChainRecord[]
-  /** The selected account and network: the scope of every portfolio query. */
-  scope: WalletScope
+  /** Each family's selected network with the selected account on it, in `CHAIN_FAMILIES` order. */
+  selected: ScopedChain[]
+}
+
+/** Each family's selected network, in `CHAIN_FAMILIES` order; one missing leaves it out. */
+function selectedChainsOf(state: ChainsState): ChainRecord[] {
+  return CHAIN_FAMILIES.flatMap(family =>
+    state.chains.filter(chain => chain.family === family && chain.id === state.selected[family]),
+  )
 }
 
 function useSelectionQueries() {
@@ -521,16 +533,18 @@ function toWalletSelection(
   const accountGroup = accounts.accountGroups.find(
     group => group.id === accounts.selectedAccountGroupId,
   )
-  const chain = chains.chains.find(candidate => candidate.id === chains.selectedChainId)
+  const selectedChains = selectedChainsOf(chains)
 
-  if (!accountGroup || !chain) return null
+  if (!accountGroup || selectedChains.length !== CHAIN_FAMILIES.length) return null
 
   return {
     accountGroup,
     accountGroups: accounts.accountGroups,
-    chain,
     chains: chains.chains,
-    scope: { accountGroupId: accountGroup.id, chainId: chain.id },
+    selected: selectedChains.map(chain => ({
+      chain,
+      scope: { accountGroupId: accountGroup.id, chainId: chain.id },
+    })),
   }
 }
 

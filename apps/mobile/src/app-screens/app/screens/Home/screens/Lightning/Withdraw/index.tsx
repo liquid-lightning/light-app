@@ -2,22 +2,17 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useWalletSelection } from '@/api/modules/wallet'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import {
   type LightningAssetBalance,
   useLightningBalances,
 } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
-import {
-  RegionFailed,
-  RegionLoading,
-  SkeletonButton,
-  SkeletonField,
-  SkeletonParagraph,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
 import { type WithdrawDraft, WithdrawForm } from './components/WithdrawForm'
 import { type ReviewedWithdrawal, WithdrawReview } from './components/WithdrawReview'
@@ -41,17 +36,17 @@ export default function Withdraw() {
 function WithdrawPage() {
   const { t } = useTranslation()
   const requestedAssetId = useAssetIdParam()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const balances = useLightningBalances(scope, true)
   const { rows } = balances
 
   if (!rows) {
     return (
-      <PageFrame>
+      <UiPage isKeyboardAware>
         {(() => {
           if (balances.isError) {
             return (
-              <RegionFailed
+              <UiEmptyError
                 title={t("Couldn't load your Lightning balances.")}
                 description={t('Something went wrong while reading the node. Try again.')}
                 onRetry={() => void balances.refetch()}
@@ -60,15 +55,15 @@ function WithdrawPage() {
           }
 
           return (
-            <RegionLoading label={t('Loading the node wallet')}>
-              <SkeletonParagraph lines={2} />
-              <SkeletonField />
-              <SkeletonField />
-              <SkeletonButton />
-            </RegionLoading>
+            <UiSkeleton label={t('Loading the node wallet')}>
+              <UiSkeleton.Paragraph lines={2} />
+              <UiSkeleton.Field />
+              <UiSkeleton.Field />
+              <UiSkeleton.Button />
+            </UiSkeleton>
           )
         })()}
-      </PageFrame>
+      </UiPage>
     )
   }
 
@@ -85,8 +80,7 @@ function WithdrawFlow({ rows, requestedAssetId }: FlowProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState<WithdrawDraft>(() => ({
     values: {
-      rawAssetId:
-        rows.find(row => row.rawAssetId === requestedAssetId)?.rawAssetId ?? rows[0].rawAssetId,
+      assetId: rows.find(row => row.assetId === requestedAssetId)?.assetId ?? rows[0].assetId,
       amount: '',
     },
     sendAll: false,

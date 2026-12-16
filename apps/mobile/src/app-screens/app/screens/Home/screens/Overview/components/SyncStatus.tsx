@@ -29,11 +29,15 @@ export function SyncStatus({ isSyncing, syncedAt }: Props) {
     )
   }
 
+  const updated = (() => {
+    if (now - syncedAt < JUST_NOW_MS) return t('Updated just now')
+
+    return t('Updated {{time}}', { time: formatDateDiff(new Date(syncedAt)) })
+  })()
+
   return (
     <UiText variant='body-small' className='text-muted'>
-      {now - syncedAt < JUST_NOW_MS
-        ? t('Updated just now')
-        : t('Updated {{time}}', { time: formatDateDiff(new Date(syncedAt)) })}
+      {updated}
     </UiText>
   )
 }

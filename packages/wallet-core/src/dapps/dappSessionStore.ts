@@ -7,7 +7,8 @@ import {
   isLiveDappSession,
 } from '../accounts/account-registry/model/dapp-session'
 import type { DappSessionId } from '../accounts/account-registry/model/identifiers'
-import type { ChainGroupWalletChange } from '../chains/ChainGroup'
+import type { ChainFamily } from '../chains/families'
+import type { FamilyWalletChange } from '../chains/FamilyDapps'
 import type { Clock, Logger, WalletEventPayload, WalletEvents } from '../ports'
 import type { DappNotification, DappRequester } from './contract'
 import type { DappChains } from './dappChains'
@@ -15,8 +16,8 @@ import { dappErrors } from './errors'
 
 type IndexedChain = {
   chainId: string
-  /** The owning chain group when the session was indexed; undefined when it could not resolve. */
-  chainGroupId: string | undefined
+  /** The owning family when the session was indexed; undefined when it could not resolve. */
+  family: ChainFamily | undefined
   notifications: readonly string[]
 }
 
@@ -99,7 +100,7 @@ export function createDappSessionStore({
     try {
       const chain = await chains.resolve(chainId)
 
-      return chain ? await chain.dapps.accountsOn(chainId, session.accountGroupIds) : []
+      return chain ? await chain.accountsOn(session.accountGroupIds) : []
     } catch (error) {
       // The session keeps the chain; it lists no accounts until they resolve.
       logger.warn('[dapps] Could not resolve the connected accounts', { chainId, error })
@@ -125,7 +126,7 @@ export function createDappSessionStore({
   const toIndexed = async (session: DappSessionRecord): Promise<IndexedDappSession> => ({
     chains: await Promise.all(
       Object.entries(session.scopes).map(async ([chainId, scope]) => ({
-        chainGroupId: (await chains.resolve(chainId).catch(() => null))?.chain.chainGroupId,
+        family: (await chains.resolve(chainId).catch(() => null))?.chain.family,
         chainId,
         notifications: scope.notifications,
       })),
@@ -229,10 +230,9 @@ export function createDappSessionStore({
     return accountModel
   }
 
-  /** The chain group's notifications after `change`, those the session holds, as `wallet_notify`. */
-  const notifyChain = (sessionId: string, chain: IndexedChain, change: ChainGroupWalletChange) => {
-    const dapps =
-      chain.chainGroupId === undefined ? undefined : chains.group(chain.chainGroupId)?.dapps
+  /** The family's notifications after `change`, those the session holds, as `wallet_notify`. */
+  const notifyChain = (sessionId: string, chain: IndexedChain, change: FamilyWalletChange) => {
+    const dapps = chain.family === undefined ? undefined : chains.group(chain.family)
 
     for (const notification of dapps?.notificationsAfter(change, chain.chainId) ?? []) {
       if (!chain.notifications.includes(notification.method)) continue

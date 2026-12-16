@@ -1,63 +1,56 @@
-import {
-  type InspectTransferInput,
-  LIQUID_DEFAULT_TARGET_BLOCKS,
-  type PortfolioAsset,
-  type TransferQuote,
-  type TransferReview,
-} from '@repo/wallet-core'
+import { DEFAULT_FEE_SPEED, type FeeSpeed, type TransferQuote } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
 import { Stack, usePreventRemove } from 'expo-router'
-import { Accordion, Button, ListGroup, Separator } from 'heroui-native'
+import { Button, ListGroup, Separator } from 'heroui-native'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import {
   isOutcomeUnknown,
   useSendErrorMessage,
 } from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
+import type { InspectedTransfer } from '@/app-screens/app/screens/Home/screens/Send/components/SendForm'
 import { useShownAsset } from '@/app-screens/app/screens/Home/screens/Send/hooks/use-shown-asset'
-import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
+import { shownAssetId } from '@/common/chain-families'
+import { FeeSpeedPicker, feeSpeedOptionsOf } from '@/common/FeeSpeedPicker'
 import { TransferRecipient } from '@/common/TransferRecipient'
+import UiAccordionSection from '@/ui/UiAccordion/section'
 import UiButtonPending from '@/ui/UiButton/pending'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
 import { BalanceChanges } from '../BalanceChanges'
 
 /** A transfer the core quoted, ready to send once at the chosen speed. */
-export type ReviewedTransfer = {
-  asset: PortfolioAsset
-  input: InspectTransferInput
-  review: TransferReview
+export type ReviewedTransfer = Omit<InspectedTransfer, 'draft'> & {
   /** One per quoted transfer: sending again with it never pays twice. */
   idempotencyKey: string
 }
 
 type Props = {
   reviewed: ReviewedTransfer
-  /** The asset fees are paid in. */
-  nativeAsset: PortfolioAsset
   onBack: () => void
   onSent: (sent: { txid: string; quote: TransferQuote }) => void
 }
 
 /** The transfer as it would go out, its fee speed, and the send itself. */
-export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
+export function SendReview({ reviewed, onBack, onSent }: Props) {
   const { t } = useTranslation()
-  const { accountGroup, chain, scope } = useWalletSelection()
+  const { accountGroup } = useWalletSelection()
   const shown = useShownAsset()
   const errorMessage = useSendErrorMessage()
   const send = useMutation(walletMutations.sendTransfer())
-  const [targetBlocks, setTargetBlocks] = useState<number>(LIQUID_DEFAULT_TARGET_BLOCKS)
+  const [speed, setSpeed] = useState<FeeSpeed>(DEFAULT_FEE_SPEED)
 
-  const { asset, input, review, idempotencyKey } = reviewed
+  const { asset, feeAsset, scopedChain, input, review, idempotencyKey } = reviewed
+  const { chain, scope } = scopedChain
   const quote =
-    review.quotes.find(candidate => candidate.targetBlocks === targetBlocks) ??
+    review.quotes.find(candidate => candidate.speed === speed) ??
     review.quotes[review.quotes.length - 1]
-  const detailAssets = asset.rawAssetId === nativeAsset.rawAssetId ? [asset] : [asset, nativeAsset]
+  const detailAssets = asset.assetId === feeAsset.assetId ? [asset] : [asset, feeAsset]
   // Sending again rebroadcasts the same transaction, whatever speed is picked then.
   const outcomeUnknown = isOutcomeUnknown(send.error)
 
@@ -70,21 +63,20 @@ export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
   })
 
   const confirm = () => {
-    const { feeRateSatsPerKvb, feeSats } = quote
-
     send.mutate(
       {
         scope,
-        input: { ...input, fee: { feeRateSatsPerKvb, feeSats }, idempotencyKey },
+        input: { ...input, fee: quote, idempotencyKey },
         quote,
-        rawAssetId: asset.rawAssetId,
+        assetId: asset.assetId,
       },
       { onSuccess: ({ txid }) => onSent({ txid, quote }) },
     )
   }
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <View className='flex-row gap-3'>
           <Button
@@ -98,10 +90,10 @@ export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
           <UiButtonPending
             className='flex-1'
             isPending={send.isPending}
-            isDisabled={send.isPending}
+            pendingLabel={t('Sending…')}
             onPress={confirm}
           >
-            {send.isPending ? t('Sending…') : t('Send')}
+            {t('Send')}
           </UiButtonPending>
         </View>
       }
@@ -118,65 +110,56 @@ export function SendReview({ reviewed, nativeAsset, onBack, onSent }: Props) {
         <UiText variant='headline-small'>
           {t('Send {{amount}}', { amount: shown.amountWithLabel(asset, quote.amount) })}
         </UiText>
-        <UiText variant='body-medium' className='text-muted'>
-          {review.recipientConfidential
-            ? t('To a confidential address.')
-            : t('To an explicit address.')}
-        </UiText>
       </View>
 
       <BalanceChanges
         asset={asset}
-        feeAsset={nativeAsset}
-        amountSats={quote.amount}
-        feeSats={quote.feeSats}
+        feeAsset={feeAsset}
+        amount={quote.amount}
+        fee={quote.fee}
         showsPurpose
       />
 
-      <TransferRecipient
-        address={review.recipientAddress}
-        isConfidential={review.recipientConfidential}
-      />
+      <TransferRecipient recipient={review.recipient} />
 
       <FeeSpeedPicker
-        value={quote.targetBlocks}
-        quotes={review.quotes}
+        value={quote.speed}
+        options={feeSpeedOptionsOf(review.quotes)}
         isDisabled={send.isPending || outcomeUnknown}
-        onChange={setTargetBlocks}
+        onChange={setSpeed}
       />
 
-      <Accordion selectionMode='single' defaultValue='details'>
-        <Accordion.Item value='details'>
-          <Accordion.Trigger>
-            <UiText variant='title-small' className='flex-1'>
-              {t('Details')}
-            </UiText>
-            <Accordion.Indicator />
-          </Accordion.Trigger>
-          <Accordion.Content className='gap-2'>
-            <UiText variant='body-medium' className='text-muted'>
-              {t('Assets')}
-            </UiText>
-            <ListGroup>
-              {detailAssets.map((detailAsset, index) => (
-                <Fragment key={detailAsset.rawAssetId}>
+      <UiAccordionSection defaultOpen>
+        <UiAccordionSection.Trigger title={t('Details')} />
+        <UiAccordionSection.Content className='gap-2'>
+          <UiText variant='body-medium' className='text-muted'>
+            {t('Assets')}
+          </UiText>
+          <ListGroup>
+            {detailAssets.map((detailAsset, index) => {
+              const assetIdText = shownAssetId(chain, detailAsset.assetId)
+
+              return (
+                <Fragment key={detailAsset.assetId}>
                   {index > 0 && <Separator />}
                   <ListGroup.Item>
                     <ListGroup.ItemContent>
                       <ListGroup.ItemTitle>{detailAsset.symbol}</ListGroup.ItemTitle>
-                      <ListGroup.ItemDescription selectable>
-                        {detailAsset.rawAssetId}
-                      </ListGroup.ItemDescription>
+                      {assetIdText !== null && (
+                        <ListGroup.ItemDescription selectable>
+                          {assetIdText}
+                        </ListGroup.ItemDescription>
+                      )}
                     </ListGroup.ItemContent>
                   </ListGroup.Item>
                 </Fragment>
-              ))}
-            </ListGroup>
-          </Accordion.Content>
-        </Accordion.Item>
-      </Accordion>
+              )
+            })}
+          </ListGroup>
+        </UiAccordionSection.Content>
+      </UiAccordionSection>
 
       {send.error && <MutationErrorAlert message={errorMessage('send', send.error)} />}
-    </PageFrame>
+    </UiPage>
   )
 }

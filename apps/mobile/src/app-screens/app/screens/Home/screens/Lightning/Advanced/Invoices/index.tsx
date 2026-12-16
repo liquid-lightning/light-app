@@ -7,22 +7,20 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
-import { InvoiceStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatus'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { InvoiceStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatusChips'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import {
   type MsatDisplayAsset,
   useMsatFormat,
 } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
-import {
-  RegionEmpty,
-  RegionFailed,
-  RegionLoading,
-  SkeletonList,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import UiEmptyNoData from '@/ui/UiEmpty/no-data'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 /** The invoices this node created, every status, newest first (light-app Invoices › Created). */
@@ -38,21 +36,21 @@ export default function Invoices() {
 
 function InvoicesView() {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const invoices = useQuery(lightningQueries.invoices(scope))
   const { providerAssets, assetOf } = useLightningAssets(scope)
 
   const refresh = () => Promise.all([invoices.refetch(), providerAssets.refetch()])
 
   return (
-    <PageFrame onRefresh={refresh}>
+    <UiPage isKeyboardAware onRefresh={refresh}>
       {(() => {
         if (
           (!invoices.data && invoices.isError) ||
           (!providerAssets.data && providerAssets.isError)
         ) {
           return (
-            <RegionFailed
+            <UiEmptyError
               title={t("Couldn't load the invoices")}
               description={t('Something went wrong while reading the node. Try again.')}
               onRetry={() => void refresh()}
@@ -61,29 +59,30 @@ function InvoicesView() {
         }
         if (!invoices.data || !providerAssets.data) {
           return (
-            <RegionLoading label={t('Loading the invoices')}>
-              <SkeletonList rows={6} hasDescription suffixLines={2} hasSeparators />
-            </RegionLoading>
+            <UiSkeleton label={t('Loading the invoices')}>
+              <UiSkeleton.List rows={6} hasDescription suffixLines={2} hasSeparators />
+            </UiSkeleton>
           )
         }
-        if (!invoices.data.length) return <RegionEmpty title={t('No invoices created yet.')} />
+        if (!invoices.data.length) return <UiEmptyNoData title={t('No invoices created yet.')} />
 
         return (
           <ListGroup>
             {invoices.data.map((invoice, index) => (
               <Fragment key={invoice.paymentHash}>
                 {index > 0 && <Separator />}
-                <InvoiceRow invoice={invoice} asset={assetOf(invoice.rawAssetId)} />
+                <InvoiceRow invoice={invoice} asset={assetOf(invoice.assetId)} />
               </Fragment>
             ))}
           </ListGroup>
         )
       })()}
-    </PageFrame>
+    </UiPage>
   )
 }
 
 function InvoiceRow({ invoice, asset }: { invoice: LightningInvoice; asset: MsatDisplayAsset }) {
+  const { chain } = useLightningRouteChain()
   const { t } = useTranslation()
   const msat = useMsatFormat()
   const dates = useActivityDates()
@@ -104,12 +103,12 @@ function InvoiceRow({ invoice, asset }: { invoice: LightningInvoice; asset: Msat
   return (
     <Link
       href={{
-        pathname: '/lightning/invoice/[paymentHash]',
-        params: { paymentHash: invoice.paymentHash },
+        pathname: '/lightning/[chainId]/invoice/[paymentHash]',
+        params: { chainId: chain.id, paymentHash: invoice.paymentHash },
       }}
       asChild
     >
-      <ListGroup.Item>
+      <UiListGroupPressableItem>
         <ListGroup.ItemContent>
           <ListGroup.ItemTitle numberOfLines={1}>
             {invoice.description || invoice.label}
@@ -126,7 +125,7 @@ function InvoiceRow({ invoice, asset }: { invoice: LightningInvoice; asset: Msat
             <InvoiceStatusChip status={invoice.status} />
           </View>
         </ListGroup.ItemSuffix>
-      </ListGroup.Item>
+      </UiListGroupPressableItem>
     </Link>
   )
 }

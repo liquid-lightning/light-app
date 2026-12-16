@@ -1,10 +1,9 @@
-import type { LightningInvoice } from '@repo/wallet-core'
+import type { AssetId, LightningInvoice, LightningScope } from '@repo/wallet-core'
 import { Alert, Button, SkeletonGroup } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
 import {
   type LightningDisplayAsset,
   useLightningAssets,
@@ -16,14 +15,15 @@ import { InvoiceForm } from './components/InvoiceForm'
 type Created = { invoice: LightningInvoice; asset: LightningDisplayAsset }
 
 type Props = {
+  /** The account and network whose node receives. */
+  scope: LightningScope
   /** Preselected once the node lists it. */
-  requestedAssetId: string | undefined
+  requestedAssetId: AssetId | undefined
 }
 
 /** Receive over Lightning: create an invoice, then follow it until it is paid or expires. */
-export function LightningPanel({ requestedAssetId }: Props) {
+export function LightningPanel({ scope, requestedAssetId }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
   const assets = useLightningAssets(scope)
   const [created, setCreated] = useState<Created | null>(null)
   const [native] = assets.all
@@ -31,6 +31,7 @@ export function LightningPanel({ requestedAssetId }: Props) {
   if (created) {
     return (
       <CreatedInvoice
+        scope={scope}
         created={created.invoice}
         asset={created.asset}
         onNew={() => setCreated(null)}
@@ -55,7 +56,7 @@ export function LightningPanel({ requestedAssetId }: Props) {
   // The form picks its asset once, so a requested issued asset waits for the node's list.
   const awaitsRequested =
     requestedAssetId !== undefined &&
-    requestedAssetId !== native.rawAssetId &&
+    requestedAssetId !== native.assetId &&
     assets.providerAssets.isPending
 
   return (
@@ -88,6 +89,7 @@ export function LightningPanel({ requestedAssetId }: Props) {
       )}
       {!awaitsRequested && (
         <InvoiceForm
+          scope={scope}
           assets={[native, ...assets.issued]}
           initialAssetId={requestedAssetId}
           onCreated={(invoice, asset) => setCreated({ invoice, asset })}

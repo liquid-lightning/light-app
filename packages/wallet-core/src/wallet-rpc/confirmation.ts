@@ -1,5 +1,6 @@
 import type { DappRequester } from '../dapps/contract'
 import type { TransactionReceiptData } from '../shared/TransactionReceipt'
+import type { WalletRpcErrorReason } from './errors'
 
 export type ConfirmationRequest = {
   completes?: boolean
@@ -20,6 +21,9 @@ export type ConfirmationDecision<TResult = unknown> = {
   result?: TResult
 }
 
-export type ConfirmationOutcome = { error: string } | { receipt: TransactionReceiptData }
+/** `reason` is set when the failure is a `WalletRpcError`, so the app can word known failures itself. */
+export type ConfirmationOutcome =
+  | { error: string; reason?: WalletRpcErrorReason }
+  | { receipt: TransactionReceiptData }
 
 export type ConfirmationCompletion = (choice: unknown) => Promise<TransactionReceiptData>

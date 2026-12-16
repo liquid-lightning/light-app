@@ -1,5 +1,5 @@
 import { AuthenticationType } from 'expo-local-authentication'
-import { Button, LinkButton } from 'heroui-native'
+import { Button } from 'heroui-native'
 import { FingerprintIcon, ScanFaceIcon, SparklesIcon, ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -12,6 +12,8 @@ import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'
 import { cn, useAppPaddings } from '@/theme/utils'
 import { UiIconBadge } from '@/ui/UiIconBadge'
+import UiLinkButtonAccent from '@/ui/UiLinkButton/accent'
+import UiLinkButtonMuted from '@/ui/UiLinkButton/muted'
 import { UiText } from '@/ui/UiText'
 
 import { FeatureList } from '../../components/FeatureList'
@@ -106,7 +108,7 @@ export default function EnableBiometrics() {
     >
       {/* Header Section */}
       <View className='mt-12 items-center'>
-        <UiIconBadge icon={config.icon} tone='accent' size={40} className='mb-6' />
+        <UiIconBadge icon={config.icon} tone='accent' className='mb-6' />
 
         <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
           {t(config.title)}
@@ -144,18 +146,16 @@ export default function EnableBiometrics() {
         {(() => {
           if (isRequestedFromSettings) {
             return (
-              <LinkButton onPress={cancelBiometricsSetup} className='mt-4'>
-                <LinkButton.Label className='text-muted'>{t('Cancel')}</LinkButton.Label>
-              </LinkButton>
+              <UiLinkButtonMuted onPress={cancelBiometricsSetup} className='mt-4'>
+                {t('Cancel')}
+              </UiLinkButtonMuted>
             )
           }
 
           return (
-            <LinkButton onPress={choosePasscodeInstead} className='mt-4'>
-              <LinkButton.Label className='text-accent'>
-                {t('Use a passcode instead')}
-              </LinkButton.Label>
-            </LinkButton>
+            <UiLinkButtonAccent onPress={choosePasscodeInstead} className='mt-4'>
+              {t('Use a passcode instead')}
+            </UiLinkButtonAccent>
           )
         })()}
       </View>

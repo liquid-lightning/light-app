@@ -13,14 +13,14 @@ import type { LiquidSignPsetReview } from '../../../domain/pset/types'
 import { blindPset } from './blindPset'
 import { getLwkImplementation } from './getLwkImplementation'
 import { invalidPset, PsetMaps } from './PsetMaps'
-import type { SentTransactions } from './sentTransactions'
+import type { LiquidSentTransactions } from './sentTransactions'
 import { WalletCoins } from './WalletCoins'
 
 const SIGHASH_ALL = 1
 
 export type SignPsetDependencies = {
   logger: Logger
-  sentTransactions: SentTransactions
+  sentTransactions: LiquidSentTransactions
 }
 
 export async function blindAndInspectPset(

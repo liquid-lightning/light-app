@@ -1,15 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { InvoiceOptions, LightningInvoice } from '@repo/wallet-core'
+import type { InvoiceOptions, LightningInvoice, LightningScope } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
+import { Link } from 'expo-router'
 import {
-  Accordion,
   Alert,
   Button,
   ControlField,
   Description,
   FieldError,
-  InputGroup,
+  Input,
   Label,
   Radio,
   RadioGroup,
@@ -22,7 +21,6 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
@@ -36,10 +34,11 @@ import {
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+import UiAccordionSection from '@/ui/UiAccordion/section'
 import UiButtonPending from '@/ui/UiButton/pending'
-import { UiText } from '@/ui/UiText'
 
 type Props = {
+  scope: LightningScope
   /** Native first, never empty. */
   assets: readonly [LightningDisplayAsset, ...LightningDisplayAsset[]]
   /** Selected first when it is one of `assets`; the native asset otherwise. */
@@ -55,9 +54,8 @@ const PREIMAGE = /^[0-9a-f]{64}$/iu
 const EXPOSE_MODES = ['default', 'true', 'false', 'scids'] as const
 
 /** light-app's "Create invoice": the asset, amount or any, description, expiry, and Advanced. */
-export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
+export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
   const { format, parse, unitLabel } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const errorMessage = useLightningErrorMessage()
@@ -66,12 +64,11 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
   const [native] = assets
 
   const formSchema = useMemo(() => {
-    const assetOf = (rawAssetId: string) =>
-      assets.find(asset => asset.rawAssetId === rawAssetId) ?? native
+    const assetOf = (assetId: string) => assets.find(asset => asset.assetId === assetId) ?? native
 
     return z
       .object({
-        rawAssetId: z.string(),
+        assetId: z.string(),
         anyAmount: z.boolean(),
         amount: z.string(),
         description: z.string(),
@@ -87,7 +84,7 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
         scids: z.string(),
       })
       .superRefine((values, ctx) => {
-        const asset = assetOf(values.rawAssetId)
+        const asset = assetOf(values.assetId)
         const issue = (path: string, message: string) =>
           ctx.addIssue({ code: 'custom', path: [path], message })
 
@@ -131,9 +128,8 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
     resolver: zodResolver(formSchema),
     mode: 'onChange',
     defaultValues: {
-      rawAssetId:
-        assets.find(candidate => candidate.rawAssetId === initialAssetId)?.rawAssetId ??
-        native.rawAssetId,
+      assetId:
+        assets.find(candidate => candidate.assetId === initialAssetId)?.assetId ?? native.assetId,
       anyAmount: false,
       amount: '',
       description: '',
@@ -150,18 +146,16 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
     },
   })
 
-  const [rawAssetId, anyAmount, amountInput, preimageAuto, expose] = useWatch({
+  const [assetId, anyAmount, amountInput, preimageAuto, expose] = useWatch({
     control,
-    name: ['rawAssetId', 'anyAmount', 'amount', 'preimageAuto', 'expose'],
+    name: ['assetId', 'anyAmount', 'amount', 'preimageAuto', 'expose'],
   })
-  const asset = assets.find(candidate => candidate.rawAssetId === rawAssetId) ?? native
+  const asset = assets.find(candidate => candidate.assetId === assetId) ?? native
   const isPending = isSubmitting || createInvoice.isPending
 
   // light-app warns above what the channels can take in, and offers the asset's
   // channel when there is none to receive on (`MainTab.kt:396-401`).
-  const canReceive = balances.data?.assets.find(
-    row => row.rawAssetId === asset.rawAssetId,
-  )?.canReceive
+  const canReceive = balances.data?.assets.find(row => row.assetId === asset.assetId)?.canReceive
   const askedMsat = asset.isNative && anyAmount ? null : parse(amountInput, asset)
   const receiveWarning = (() => {
     if (canReceive === undefined && !balances.isSuccess) return null
@@ -195,7 +189,7 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
 
     try {
       const invoice = await createInvoice.mutateAsync({
-        rawAssetId: asset.rawAssetId,
+        assetId: asset.assetId,
         amount,
         description: values.description,
         ...(asset.isNative && Object.keys(options).length > 0 && { options }),
@@ -212,10 +206,11 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
       {assets.length > 1 && (
         <Controller
           control={control}
-          name='rawAssetId'
+          name='assetId'
           render={({ field: { value, onChange } }) => (
             <AssetPicker
               assets={assets}
+              idOf={asset => asset.assetId}
               value={value}
               label={t('Receive as')}
               isDisabled={isPending}
@@ -269,15 +264,13 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
         render={({ field: { value, onChange, onBlur, ref } }) => (
           <TextField isDisabled={isPending}>
             <Label>{t('Description')}</Label>
-            <InputGroup>
-              <InputGroup.Input
-                ref={ref}
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                placeholder={t('What is this for?')}
-              />
-            </InputGroup>
+            <Input
+              ref={ref}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              placeholder={t('What is this for?')}
+            />
           </TextField>
         )}
       />
@@ -300,16 +293,14 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
                 render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
                   <TextField className='flex-1' isDisabled={isPending} isInvalid={!!error}>
                     <Label>{label}</Label>
-                    <InputGroup>
-                      <InputGroup.Input
-                        ref={ref}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        placeholder='0'
-                        keyboardType='number-pad'
-                      />
-                    </InputGroup>
+                    <Input
+                      ref={ref}
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      placeholder='0'
+                      keyboardType='number-pad'
+                    />
                     <FieldError>{error?.message}</FieldError>
                   </TextField>
                 )}
@@ -320,180 +311,157 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
       )}
 
       {asset.isNative && (
-        <Accordion selectionMode='single'>
-          <Accordion.Item value='advanced'>
-            <Accordion.Trigger>
-              <UiText variant='title-small' className='flex-1'>
-                {t('Advanced options')}
-              </UiText>
-              <Accordion.Indicator />
-            </Accordion.Trigger>
-            <Accordion.Content className='gap-4'>
+        <UiAccordionSection>
+          <UiAccordionSection.Trigger title={t('Advanced options')} />
+          <UiAccordionSection.Content>
+            <Controller
+              control={control}
+              name='label'
+              render={({ field: { value, onChange, onBlur, ref } }) => (
+                <TextField isDisabled={isPending}>
+                  <Label>{t('Label')}</Label>
+                  <Input
+                    ref={ref}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    placeholder={t('Automatic')}
+                    autoCapitalize='none'
+                    autoCorrect={false}
+                  />
+                </TextField>
+              )}
+            />
+            <Controller
+              control={control}
+              name='cltv'
+              render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                <TextField isDisabled={isPending} isInvalid={!!error}>
+                  <Label>{t('CLTV')}</Label>
+                  <Input
+                    ref={ref}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    placeholder={String(DEFAULT_FINAL_CLTV)}
+                    keyboardType='number-pad'
+                  />
+                  <FieldError>{error?.message}</FieldError>
+                </TextField>
+              )}
+            />
+            <Controller
+              control={control}
+              name='fallback'
+              render={({ field: { value, onChange, onBlur, ref } }) => (
+                <TextField isDisabled={isPending}>
+                  <Label>{t('Fallback address (optional)')}</Label>
+                  <Input
+                    ref={ref}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    autoCapitalize='none'
+                    autoCorrect={false}
+                  />
+                </TextField>
+              )}
+            />
+            <Controller
+              control={control}
+              name='preimageAuto'
+              render={({ field: { value, onChange } }) => (
+                <ControlField isSelected={value} onSelectedChange={onChange} isDisabled={isPending}>
+                  <View className='flex-1'>
+                    <Label>{t('Auto-generate preimage')}</Label>
+                    <Description>{t('Random 32-byte preimage generated by the node')}</Description>
+                  </View>
+                  <ControlField.Indicator />
+                </ControlField>
+              )}
+            />
+            {!preimageAuto && (
               <Controller
                 control={control}
-                name='label'
-                render={({ field: { value, onChange, onBlur, ref } }) => (
-                  <TextField isDisabled={isPending}>
-                    <Label>{t('Label')}</Label>
-                    <InputGroup>
-                      <InputGroup.Input
-                        ref={ref}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        placeholder={t('Automatic')}
-                        autoCapitalize='none'
-                        autoCorrect={false}
-                      />
-                    </InputGroup>
-                  </TextField>
-                )}
-              />
-              <Controller
-                control={control}
-                name='cltv'
+                name='preimage'
                 render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
                   <TextField isDisabled={isPending} isInvalid={!!error}>
-                    <Label>{t('CLTV')}</Label>
-                    <InputGroup>
-                      <InputGroup.Input
-                        ref={ref}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        placeholder={String(DEFAULT_FINAL_CLTV)}
-                        keyboardType='number-pad'
-                      />
-                    </InputGroup>
+                    <Label>{t('Preimage')}</Label>
+                    <Input
+                      ref={ref}
+                      value={value}
+                      onChangeText={text => onChange(text.trim())}
+                      onBlur={onBlur}
+                      placeholder={t('64 hex characters')}
+                      autoCapitalize='none'
+                      autoCorrect={false}
+                    />
                     <FieldError>{error?.message}</FieldError>
                   </TextField>
                 )}
               />
+            )}
+            <Controller
+              control={control}
+              name='expose'
+              render={({ field: { value, onChange } }) => (
+                <View className='gap-2'>
+                  <Label>{t('Expose private channels')}</Label>
+                  <RadioGroup
+                    accessibilityLabel={t('Expose private channels')}
+                    value={value}
+                    isDisabled={isPending}
+                    onValueChange={next => {
+                      const mode = EXPOSE_MODES.find(candidate => candidate === next)
+
+                      if (mode) onChange(mode)
+                    }}
+                  >
+                    {(
+                      [
+                        ['default', t('Default')],
+                        ['true', t('All')],
+                        ['false', t('None')],
+                        ['scids', t('Short channel IDs')],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <RadioGroup.Item key={mode} value={mode}>
+                        <Label>{label}</Label>
+                        <Radio />
+                      </RadioGroup.Item>
+                    ))}
+                  </RadioGroup>
+                  <Description>
+                    {t(
+                      'All, none, or a list of short channel IDs: picking one rules out the others.',
+                    )}
+                  </Description>
+                </View>
+              )}
+            />
+            {expose === 'scids' && (
               <Controller
                 control={control}
-                name='fallback'
-                render={({ field: { value, onChange, onBlur, ref } }) => (
-                  <TextField isDisabled={isPending}>
-                    <Label>{t('Fallback address (optional)')}</Label>
-                    <InputGroup>
-                      <InputGroup.Input
-                        ref={ref}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        autoCapitalize='none'
-                        autoCorrect={false}
-                      />
-                    </InputGroup>
+                name='scids'
+                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                  <TextField isDisabled={isPending} isInvalid={!!error}>
+                    <Label>{t('Short channel IDs')}</Label>
+                    <Input
+                      ref={ref}
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      placeholder='848291x1204x1, 851002x88x0'
+                      autoCapitalize='none'
+                      autoCorrect={false}
+                    />
+                    <FieldError>{error?.message}</FieldError>
                   </TextField>
                 )}
               />
-              <Controller
-                control={control}
-                name='preimageAuto'
-                render={({ field: { value, onChange } }) => (
-                  <ControlField
-                    isSelected={value}
-                    onSelectedChange={onChange}
-                    isDisabled={isPending}
-                  >
-                    <View className='flex-1'>
-                      <Label>{t('Auto-generate preimage')}</Label>
-                      <Description>
-                        {t('Random 32-byte preimage generated by the node')}
-                      </Description>
-                    </View>
-                    <ControlField.Indicator />
-                  </ControlField>
-                )}
-              />
-              {!preimageAuto && (
-                <Controller
-                  control={control}
-                  name='preimage'
-                  render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-                    <TextField isDisabled={isPending} isInvalid={!!error}>
-                      <Label>{t('Preimage')}</Label>
-                      <InputGroup>
-                        <InputGroup.Input
-                          ref={ref}
-                          value={value}
-                          onChangeText={text => onChange(text.trim())}
-                          onBlur={onBlur}
-                          placeholder={t('64 hex characters')}
-                          autoCapitalize='none'
-                          autoCorrect={false}
-                        />
-                      </InputGroup>
-                      <FieldError>{error?.message}</FieldError>
-                    </TextField>
-                  )}
-                />
-              )}
-              <Controller
-                control={control}
-                name='expose'
-                render={({ field: { value, onChange } }) => (
-                  <View className='gap-2'>
-                    <Label>{t('Expose private channels')}</Label>
-                    <RadioGroup
-                      accessibilityLabel={t('Expose private channels')}
-                      value={value}
-                      isDisabled={isPending}
-                      onValueChange={next => {
-                        const mode = EXPOSE_MODES.find(candidate => candidate === next)
-
-                        if (mode) onChange(mode)
-                      }}
-                    >
-                      {(
-                        [
-                          ['default', t('Default')],
-                          ['true', t('All')],
-                          ['false', t('None')],
-                          ['scids', t('Short channel IDs')],
-                        ] as const
-                      ).map(([mode, label]) => (
-                        <RadioGroup.Item key={mode} value={mode}>
-                          <Label>{label}</Label>
-                          <Radio />
-                        </RadioGroup.Item>
-                      ))}
-                    </RadioGroup>
-                    <Description>
-                      {t(
-                        'All, none, or a list of short channel IDs: picking one rules out the others.',
-                      )}
-                    </Description>
-                  </View>
-                )}
-              />
-              {expose === 'scids' && (
-                <Controller
-                  control={control}
-                  name='scids'
-                  render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-                    <TextField isDisabled={isPending} isInvalid={!!error}>
-                      <Label>{t('Short channel IDs')}</Label>
-                      <InputGroup>
-                        <InputGroup.Input
-                          ref={ref}
-                          value={value}
-                          onChangeText={onChange}
-                          onBlur={onBlur}
-                          placeholder='848291x1204x1, 851002x88x0'
-                          autoCapitalize='none'
-                          autoCorrect={false}
-                        />
-                      </InputGroup>
-                      <FieldError>{error?.message}</FieldError>
-                    </TextField>
-                  )}
-                />
-              )}
-            </Accordion.Content>
-          </Accordion.Item>
-        </Accordion>
+            )}
+          </UiAccordionSection.Content>
+        </UiAccordionSection>
       )}
 
       {receiveWarning === 'no-channel' && (
@@ -507,18 +475,17 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
               {t('Receiving needs a {{symbol}} channel.', { symbol: asset.symbol })}
             </Alert.Description>
           </Alert.Content>
-          <Button
-            variant='secondary'
-            size='sm'
-            onPress={() =>
-              router.push({
-                pathname: '/lightning/open-channel',
-                params: { assetId: asset.rawAssetId },
-              })
-            }
+          <Link
+            href={{
+              pathname: '/lightning/[chainId]/open-channel',
+              params: { chainId: scope.chainId, assetId: asset.assetId },
+            }}
+            asChild
           >
-            {t('Open {{symbol}} channel', { symbol: asset.symbol })}
-          </Button>
+            <Button variant='secondary' size='sm'>
+              {t('Open {{symbol}} channel', { symbol: asset.symbol })}
+            </Button>
+          </Link>
         </Alert>
       )}
 
@@ -546,10 +513,11 @@ export function InvoiceForm({ assets, initialAssetId, onCreated }: Props) {
 
       <UiButtonPending
         isPending={isPending}
-        isDisabled={!isValid || isPending}
+        pendingLabel={t('Creating…')}
+        isDisabled={!isValid}
         onPress={() => void onSubmit()}
       >
-        {isPending ? t('Creating…') : t('Create invoice')}
+        {t('Create invoice')}
       </UiButtonPending>
     </View>
   )

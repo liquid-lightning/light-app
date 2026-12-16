@@ -1,6 +1,7 @@
 import type { AccountRegistry } from '../accounts/account-registry/AccountRegistry'
 import type { DappSessionRecord } from '../accounts/account-registry/model/dapp-session'
 import type { AccountGroupId, DappSessionId } from '../accounts/account-registry/model/identifiers'
+import type { ChainFamily } from '../chains/families'
 import type { DappMethod } from './connectConfirmation'
 import type { DappRequester } from './contract'
 import type { DappChains } from './dappChains'
@@ -9,7 +10,7 @@ import type { DappSessionStore } from './dappSessionStore'
 /** One chain of a connected dapp. */
 export type ConnectedDappChain = {
   chainId: string
-  chainGroupId: string
+  family: ChainFamily
   name: string
   /** The methods the session holds on the chain. */
   methods: DappMethod[]
@@ -24,7 +25,7 @@ export type ConnectedDappView = {
   sessionId: string
   requester: DappRequester
   accountGroupIds: AccountGroupId[]
-  /** The session's chains that a chain group still serves. */
+  /** The session's chains that a family still serves. */
   chains: ConnectedDappChain[]
   connectedAt: number
   expiresAt: number
@@ -66,7 +67,7 @@ export function createDappSessions({
     if (!served) return null
 
     return {
-      chainGroupId: served.chain.chainGroupId,
+      family: served.chain.family,
       chainId,
       methods: Object.keys(scope.methods).map(id => ({
         id,

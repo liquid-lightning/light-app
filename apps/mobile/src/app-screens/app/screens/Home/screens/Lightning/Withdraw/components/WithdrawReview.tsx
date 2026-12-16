@@ -6,16 +6,16 @@ import { useTranslation } from 'react-i18next'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import {
   DEFAULT_NODE_FEE_RATE,
   NodeFeeRatePicker,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/NodeFeeRatePicker'
+import { DetailRow } from '@/common/DetailRow'
 import { UiText } from '@/ui/UiText'
 
 import type { InspectedWithdrawal } from './WithdrawForm'
@@ -36,7 +36,7 @@ type Props = {
  */
 export function WithdrawReview({ reviewed, onBack, onSent }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const withdraw = useMutation(lightningMutations.withdraw(scope))
@@ -66,6 +66,7 @@ export function WithdrawReview({ reviewed, onBack, onSent }: Props) {
 
   return (
     <ReviewPage
+      chain={chain}
       title={t('Withdraw {{amount}}', { amount: format(sent.toString(), asset) })}
       description={t('From your Lightning node to your wallet.')}
       confirmLabel={t('Withdraw')}
@@ -83,9 +84,9 @@ export function WithdrawReview({ reviewed, onBack, onSent }: Props) {
       onBack={onBack}
     >
       <ListGroup>
-        <SheetDetailRow label={t('Confirmed on node')} value={format(review.available, asset)} />
+        <DetailRow label={t('Confirmed on node')} value={format(review.available, asset)} />
         {isAll && review.reserve !== null && (
-          <SheetDetailRow label={t('Emergency reserve')} value={format(review.reserve, asset)} />
+          <DetailRow label={t('Emergency reserve')} value={format(review.reserve, asset)} />
         )}
       </ListGroup>
 

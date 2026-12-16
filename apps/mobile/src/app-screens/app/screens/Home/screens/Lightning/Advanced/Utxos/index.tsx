@@ -1,4 +1,4 @@
-import { liquidExplorerTxUrl, type LightningUtxo, type UtxoStatus } from '@repo/wallet-core'
+import { type LightningUtxo, type UtxoStatus } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { ListGroup, Separator, TagGroup } from 'heroui-native'
@@ -7,20 +7,19 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import type { MsatDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
-import { openExplorer } from '@/app-screens/app/screens/Home/open-explorer'
 import { MsatAmount } from '@/app-screens/app/screens/Home/screens/Lightning/Advanced/components/MsatAmount'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
-import {
-  RegionEmpty,
-  RegionFailed,
-  RegionLoading,
-  SkeletonList,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import { explorerTxUrl } from '@/common/chain-families'
+import { openExplorer } from '@/common/open-explorer'
 import { shortId } from '@/helpers/formatters'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import UiEmptyNoData from '@/ui/UiEmpty/no-data'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 // light-app's filters and their order; confirmed shows first (`UtxoTab.kt:59,83`).
@@ -40,8 +39,8 @@ export default function Utxos() {
 
 function UtxosView() {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
-  const { filter: filterParam } = useLocalSearchParams<'/lightning/advanced/utxos'>()
+  const { scope } = useLightningRouteChain()
+  const { filter: filterParam } = useLocalSearchParams<'/lightning/[chainId]/advanced/utxos'>()
   const filter = FILTERS.find(candidate => candidate === filterParam) ?? DEFAULT_FILTER
   const utxos = useQuery(lightningQueries.utxos(scope))
   // The tip orders the Lightning wallet's outputs, which carry a height only.
@@ -65,7 +64,7 @@ function UtxosView() {
   const refresh = () => Promise.all([utxos.refetch(), node.refetch(), providerAssets.refetch()])
 
   return (
-    <PageFrame onRefresh={refresh}>
+    <UiPage isKeyboardAware onRefresh={refresh}>
       {native && (
         <UiText variant='body-medium' className='text-muted'>
           {t('On-chain outputs · {{symbol}} wallet and asset wallet', { symbol: native.symbol })}
@@ -91,7 +90,7 @@ function UtxosView() {
       {(() => {
         if ((!utxos.data && utxos.isError) || (!providerAssets.data && providerAssets.isError)) {
           return (
-            <RegionFailed
+            <UiEmptyError
               title={t("Couldn't load the outputs")}
               description={t('Something went wrong while reading the node. Try again.')}
               onRetry={() => void refresh()}
@@ -100,9 +99,9 @@ function UtxosView() {
         }
         if (!utxos.data || !providerAssets.data) {
           return (
-            <RegionLoading label={t('Loading the outputs')}>
-              <SkeletonList rows={6} hasDescription suffixLines={3} hasSeparators />
-            </RegionLoading>
+            <UiSkeleton label={t('Loading the outputs')}>
+              <UiSkeleton.List rows={6} hasDescription suffixLines={3} hasSeparators />
+            </UiSkeleton>
           )
         }
 
@@ -118,7 +117,7 @@ function UtxosView() {
           .filter(utxo => utxo.status === filter)
           .sort((a, b) => confirmationsOf(a) - confirmationsOf(b))
 
-        if (!shown.length) return <RegionEmpty title={emptyTitles[filter]} />
+        if (!shown.length) return <UiEmptyNoData title={emptyTitles[filter]} />
 
         return (
           <ListGroup>
@@ -127,7 +126,7 @@ function UtxosView() {
                 {index > 0 && <Separator />}
                 <UtxoRow
                   utxo={utxo}
-                  asset={assetOf(utxo.rawAssetId)}
+                  asset={assetOf(utxo.assetId)}
                   statusLabel={labels[utxo.status]}
                 />
               </Fragment>
@@ -135,7 +134,7 @@ function UtxosView() {
           </ListGroup>
         )
       })()}
-    </PageFrame>
+    </UiPage>
   )
 }
 
@@ -147,8 +146,8 @@ type RowProps = {
 
 function UtxoRow({ utxo, asset, statusLabel }: RowProps) {
   const { t } = useTranslation()
-  const { chain } = useWalletSelection()
-  const explorerUrl = liquidExplorerTxUrl(chain, utxo.txid)
+  const { chain } = useLightningRouteChain()
+  const explorerUrl = explorerTxUrl(chain, utxo.txid)
 
   // Which wallet holds the output, and for the native asset which coin it is (light-app's tag).
   const tag = (() => {
@@ -161,9 +160,11 @@ function UtxoRow({ utxo, asset, statusLabel }: RowProps) {
       : t('Asset wallet')
   })()
 
+  const status = utxo.reserved ? t('{{status}} · reserved', { status: statusLabel }) : statusLabel
+
   return (
-    <ListGroup.Item
-      disabled={explorerUrl === null}
+    <UiListGroupPressableItem
+      isDisabled={explorerUrl === null}
       onPress={() => explorerUrl && openExplorer(explorerUrl)}
       accessibilityHint={explorerUrl ? t('Opens the explorer') : undefined}
     >
@@ -179,13 +180,13 @@ function UtxoRow({ utxo, asset, statusLabel }: RowProps) {
         <View className='items-end gap-0.5'>
           <MsatAmount msat={utxo.amount} asset={asset} variant='body-medium' />
           <UiText variant='caption2' className='text-muted'>
-            {utxo.reserved ? t('{{status}} · reserved', { status: statusLabel }) : statusLabel}
+            {status}
           </UiText>
           <UiText variant='caption3' className='text-muted'>
             {tag}
           </UiText>
         </View>
       </ListGroup.ItemSuffix>
-    </ListGroup.Item>
+    </UiListGroupPressableItem>
   )
 }

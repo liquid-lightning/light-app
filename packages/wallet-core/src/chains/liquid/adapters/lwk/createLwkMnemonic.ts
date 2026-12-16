@@ -1,59 +1,25 @@
 import type { MnemonicLike } from '@repo/wallet-native'
 
-import type { WalletNative } from '../../../../ports'
-import { base64ToBytes } from '../../../../shared/base64'
+import type { KeySourceId } from '../../../../accounts/account-registry/model/identifiers'
 import {
-  WALLET_RPC_ERROR_REASONS,
-  WalletRpcResourceUnavailableError,
-} from '../../../../wallet-rpc/errors'
+  getWalletMnemonic,
+  mnemonicFromSeedMaterial,
+} from '../../../../key-manager/state/seed-material'
+import type { KeyManagerState } from '../../../../key-manager/types'
+import type { WalletNative } from '../../../../ports'
 
+/** The LWK mnemonic of a wallet's seed material (`mnemonicFromSeedMaterial`). */
 export function createLwkMnemonicFromSeedMaterial(
   lwk: WalletNative,
   seedMaterial: string,
 ): MnemonicLike {
-  const normalizedSeedMaterial = seedMaterial.trim()
-
-  if (!normalizedSeedMaterial) {
-    throw new WalletRpcResourceUnavailableError(
-      'Local root material is empty.',
-      undefined,
-      WALLET_RPC_ERROR_REASONS.INVALID_LOCAL_ROOT_MATERIAL,
-    )
-  }
-
-  try {
-    return new lwk.Mnemonic(normalizedSeedMaterial)
-  } catch {
-    const entropy = tryDecodeBase64UrlEntropy(normalizedSeedMaterial)
-
-    if (!entropy) {
-      throw new WalletRpcResourceUnavailableError(
-        'Local root material must be a BIP-39 mnemonic or generated base64url entropy before Liquid can be enabled.',
-        undefined,
-        WALLET_RPC_ERROR_REASONS.INVALID_LOCAL_ROOT_MATERIAL,
-      )
-    }
-
-    try {
-      return lwk.Mnemonic.fromEntropy(entropy)
-    } catch {
-      throw new WalletRpcResourceUnavailableError(
-        'Local root entropy is not compatible with the LWK mnemonic backend.',
-        undefined,
-        WALLET_RPC_ERROR_REASONS.INCOMPATIBLE_LOCAL_ROOT_ENTROPY,
-      )
-    }
-  }
+  return new lwk.Mnemonic(mnemonicFromSeedMaterial(seedMaterial))
 }
 
-function tryDecodeBase64UrlEntropy(value: string): Uint8Array | null {
-  try {
-    const base64 = value.replaceAll('-', '+').replaceAll('_', '/')
-    const paddedBase64 = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
-    const bytes = base64ToBytes(paddedBase64)
-
-    return bytes.length >= 16 ? bytes : null
-  } catch {
-    return null
-  }
+/** Runs `run` with the phrase of an account group's wallet; every account derives from it. */
+export async function withWalletMnemonic<T>(
+  wallet: { keyManagerState: KeyManagerState; keySourceId?: KeySourceId },
+  run: (mnemonic: string) => Promise<T>,
+): Promise<T> {
+  return run(getWalletMnemonic(wallet.keyManagerState, wallet.keySourceId))
 }

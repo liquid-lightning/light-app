@@ -4,12 +4,12 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/bitcoin",
-    "crates/lightning",
-    "crates/liquid",
-    "crates/runtime",
-    "crates/simplicity",
-    "wallet_native",
+  "crates/bitcoin",
+  "crates/lightning",
+  "crates/liquid",
+  "crates/runtime",
+  "crates/simplicity",
+  "wallet_native",
 ]
 
 [workspace.package]
@@ -45,9 +45,9 @@ zeroize = { version = "1.8" }
 bdk_wallet = { version = "3.2.1", default-features = false, features = ["std"] }
 # Async Esplora over the reqwest 0.12 + rustls (ring) stack LWK already links.
 bdk_esplora = { version = "0.22.3", default-features = false, features = [
-    "std",
-    "async-https-rustls",
-    "tokio",
+  "std",
+  "async-https-rustls",
+  "tokio",
 ] }
 bip322 = { version = "0.0.12" }
 

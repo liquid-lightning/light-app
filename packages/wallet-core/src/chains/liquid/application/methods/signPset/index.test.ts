@@ -7,7 +7,6 @@ import { rejectionOf } from '../../../../../testing/rejection'
 import { createWalletMethodRuntime } from '../../../../../wallet-methods/createWalletMethod'
 import { DENY_ALL_AUTHORIZATION } from '../../../../../wallet-rpc/types'
 import { createBuiltInLiquidChains } from '../../../chains/createBuiltInLiquidChains'
-import { resolveUnlockedLiquidChain } from '../../../chains/resolveLiquidChain'
 import { LIQUID_TESTNET_CHAIN_ID } from '../../../domain/LiquidChain'
 import type { LiquidSignPsetReview } from '../../../domain/pset/types'
 
@@ -20,13 +19,7 @@ const logger = { warn: mock() } as unknown as Logger
 
 async function request(signInputs: { index: number; sighashTypes?: number[] }[]) {
   let prompted = false
-  const chain = await resolveUnlockedLiquidChain(
-    {
-      builtInChains: createBuiltInLiquidChains(),
-      chainStore: { getUnlockedChainRecord: async () => null },
-    },
-    LIQUID_TESTNET_CHAIN_ID,
-  )
+  const chain = createBuiltInLiquidChains().find(({ id }) => id === LIQUID_TESTNET_CHAIN_ID)
   const context = {
     authorization: DENY_ALL_AUTHORIZATION,
     chain,

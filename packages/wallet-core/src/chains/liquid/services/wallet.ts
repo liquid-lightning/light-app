@@ -1,171 +1,145 @@
-import type {
-  ActivityPage,
-  EstimateMaxSendInput,
-  EstimateMaxSendResult,
-  GetActivityInput,
-  HeldTransaction,
-  InspectTransferInput,
-  ParseAddressResult,
-  ReceiveAddress,
-  SendTransferInput,
-  SendTransferResult,
-  TransferReview,
-} from '../../../accounts/types'
-import {
-  type SentTransactions,
-  TransactionRefusedError,
-} from '../adapters/lwk/wallet/sentTransactions'
-import type {
-  LiquidSignedTransfer,
-  ResolveLiquidWalletAccountInput,
-} from '../application/backends/LiquidWalletBackend'
-import type { TransactionLabels } from '../application/transactionLabels'
-import type { LiquidChainGroup } from '../contract'
+import { unknownAccountGroupError } from '../../../accounts/accountGroups'
+import { parseUnits } from '../../../shared/formatters'
+import type { AssetId } from '../../../wallet/types'
+import type { ChainFamilyWallet, FamilyScope } from '../../ChainFamilyModule'
+import type { LiquidSentTransactions } from '../adapters/lwk/wallet/sentTransactions'
+import type { ResolveLiquidWalletAccountInput } from '../application/backends/LiquidWalletBackend'
+import { LIQUID_FAMILY, type LiquidChainRecord } from '../chains/LiquidChainRecord'
+import type { LiquidAccountRuntime } from '../contract'
+import { readLiquidPaymentUri } from '../domain/paymentUri'
+import { parseLiquidAssetId, toLiquidAssetId } from '../domain/validation'
 import type { LiquidAccounts } from './accounts'
-
-/** The selected Liquid account's wallet (was the extension's `liquidWallet` background). */
-export type LiquidWallet = {
-  estimateMaxSend: (input: EstimateMaxSendInput) => Promise<EstimateMaxSendResult>
-  /** A page of activity of the last scanned portfolio, with the dapp labels of its transactions. */
-  getActivity: (input: GetActivityInput) => Promise<ActivityPage>
-  getReceiveAddress: () => Promise<ReceiveAddress>
-  /** The transfer as it would be sent, quoted at each fee speed. */
-  inspectTransfer: (input: InspectTransferInput) => Promise<TransferReview>
-  /** Transactions signed for a dapp and not yet seen on chain; their coins stay held. */
-  listHeldTransactions: () => Promise<HeldTransaction[]>
-  /** Stops holding a signed transaction the dapp will not broadcast. */
-  releaseHeldTransaction: (txid: string) => Promise<void>
-  /** Whether the selected chain can pay `value`, by the address rules a transfer applies. */
-  parseAddress: (value: string) => Promise<ParseAddressResult>
-  /**
-   * Builds, signs and broadcasts; the transaction's coins stay held until a scan sees it. A key
-   * in flight joins that send and a key already sent returns its txid without sending again.
-   * Once signed, the key is bound to that transaction: if its broadcast fails without a refusal
-   * (`TransactionRefusedError`), a retry with the key broadcasts the same transaction again.
-   * A send failing before it was signed, or refused, forgets its key, so a retry with it sends
-   * anew. A lock or reset forgets every key. Rejects with a `WalletRpcError` whose `data.stage`
-   * (`SendTransferStage`) names the failed step.
-   */
-  sendTransfer: (input: SendTransferInput) => Promise<SendTransferResult>
-}
-
-/**
- * Sends `transfer` from the account `account` resolves to, once per idempotency key within
- * `scope`: the same key in two scopes names two sends. Joins, rebroadcasts and forgets keys as
- * `LiquidWallet.sendTransfer` describes; a lock forgets every key of every scope.
- */
-export type LiquidKeyedSend = (input: {
-  scope: string
-  transfer: SendTransferInput
-  account: () => Promise<ResolveLiquidWalletAccountInput>
-}) => Promise<SendTransferResult>
-
-type KeyedSend = {
-  sending?: Promise<SendTransferResult>
-  signed?: { input: ResolveLiquidWalletAccountInput; transfer: LiquidSignedTransfer }
-}
-
-export function createLiquidKeyedSend({
-  chainGroup: { accountRuntime },
-  onLocked,
-}: {
-  chainGroup: Pick<LiquidChainGroup, 'accountRuntime'>
-  /** The session's lock (and reset) announcement. */
-  onLocked: (listener: () => void) => () => void
-}): LiquidKeyedSend {
-  // Sends by scope and idempotency key: in flight or succeeded (`sending`), and the transaction
-  // they signed, kept after a broadcast that may have reached the network.
-  const sends = new Map<string, KeyedSend>()
-
-  onLocked(() => sends.clear())
-
-  return async ({ account, scope, transfer }) => {
-    if (!transfer.idempotencyKey) throw new Error('Missing idempotency key')
-
-    const key = JSON.stringify([scope, transfer.idempotencyKey])
-    const known = sends.get(key)
-
-    if (known?.sending) return known.sending
-
-    const signed = known?.signed
-    const send: KeyedSend = { signed }
-
-    send.sending = signed
-      ? accountRuntime.rebroadcastTransfer(signed.input, signed.transfer.hex)
-      : account().then(input =>
-          accountRuntime.sendTransfer(input, transfer, signedTransfer => {
-            send.signed = { input, transfer: signedTransfer }
-          }),
-        )
-    sends.set(key, send)
-    send.sending.catch(error => {
-      // A lock since may have let another send take the key: only this send's entry changes.
-      if (sends.get(key) !== send) return
-
-      // It may have been broadcast: a retry sends the same transaction, never a second one.
-      if (send.signed && !(error instanceof TransactionRefusedError)) send.sending = undefined
-      // It was not: the same key may send anew.
-      else sends.delete(key)
-    })
-
-    return send.sending
-  }
-}
-
-/** The scope of `LiquidWallet.sendTransfer`'s keys: the selected account, whichever it is. */
-const SELECTED_ACCOUNT_SCOPE = 'selected'
+import {
+  toActivityPage,
+  toLiquidTransferFee,
+  toPortfolioAsset,
+  toTransferReview,
+} from './walletModels'
 
 export type LiquidWalletDependencies = {
-  accounts: LiquidAccounts
-  chainGroup: LiquidChainGroup
-  keyedSend: LiquidKeyedSend
-  labels: TransactionLabels
-  sentTransactions: SentTransactions
+  accounts: Pick<LiquidAccounts, 'inputOf'>
+  runtime: LiquidAccountRuntime
+  sentTransactions: Pick<LiquidSentTransactions, 'release' | 'signedFor'>
 }
 
+/** The raw id of `assetId`, an asset of `chain`; undefined (the policy asset) without one. */
+function rawAssetIdOf(chain: LiquidChainRecord, assetId: AssetId | undefined): string | undefined {
+  return assetId === undefined ? undefined : parseLiquidAssetId(assetId, chain.id).rawAssetId
+}
+
+/** The Liquid family's wallet flows, for any account on any Liquid chain. */
 export function createLiquidWallet({
   accounts,
-  chainGroup: { accountRuntime },
-  keyedSend,
-  labels,
+  runtime,
   sentTransactions,
-}: LiquidWalletDependencies): LiquidWallet {
-  const selectedInput = async () => (await accounts.selected()).input
+}: LiquidWalletDependencies): ChainFamilyWallet<'liquid'> {
+  const inputOf = ({
+    accountGroupId,
+    chain,
+  }: FamilyScope<'liquid'>): ResolveLiquidWalletAccountInput => {
+    const input = accounts.inputOf(accountGroupId, chain)
+
+    if (!input) throw unknownAccountGroupError(accountGroupId)
+
+    return input
+  }
 
   return {
-    estimateMaxSend: async input => accountRuntime.estimateMaxSend(await selectedInput(), input),
+    activity: async (scope, { assetId, cursor }) =>
+      toActivityPage(
+        scope.chain.id,
+        await runtime.getActivity(
+          inputOf(scope),
+          rawAssetIdOf(scope.chain, assetId ?? undefined) ?? null,
+          cursor,
+        ),
+      ),
 
-    async getActivity({ cursor, rawAssetId }) {
-      const [page, labelsByTxid] = await Promise.all([
-        accountRuntime.getActivity(await selectedInput(), rawAssetId, cursor),
-        labels.read(),
-      ])
+    estimateMaxSend: async (scope, { assetId, recipientAddress }) => {
+      const { feeSats, maxAmount } = await runtime.estimateMaxSend(inputOf(scope), {
+        rawAssetId: rawAssetIdOf(scope.chain, assetId),
+        recipientAddress,
+      })
+
+      return { fee: feeSats, maxAmount }
+    },
+
+    heldTransactions: {
+      list: ({ accountGroupId, chain }) => sentTransactions.signedFor(chain, accountGroupId),
+      release: async (_scope, txid) => sentTransactions.release(txid),
+    },
+
+    inspectTransfer: async (scope, { assetId, ...transfer }) =>
+      toTransferReview(
+        await runtime.inspectTransfer(inputOf(scope), {
+          ...transfer,
+          rawAssetId: rawAssetIdOf(scope.chain, assetId),
+        }),
+      ),
+
+    async parsePaymentInput(scope, text) {
+      const uri = readLiquidPaymentUri(text)
+
+      if (!uri) return { status: 'invalid' }
+
+      const checked = await runtime.parseAddress(inputOf(scope), uri.address)
+
+      if (checked.status !== 'valid') return { status: checked.status }
+
+      const { amount, label, lightning, message, rawAssetId } = uri
+      // `readLiquidPaymentUri` gives an amount only with its asset.
+      const baseUnits =
+        amount === undefined || rawAssetId === undefined
+          ? undefined
+          : parseUnits(amount, await runtime.assetDecimals(scope.chain, rawAssetId))
+
+      if (baseUnits === null) return { status: 'invalid' }
 
       return {
-        ...page,
-        items: page.items.map(item =>
-          labelsByTxid[item.txid] === undefined
-            ? item
-            : { ...item, label: labelsByTxid[item.txid] },
-        ),
+        request: {
+          address: checked.address,
+          details: { confidential: checked.isConfidential },
+          family: LIQUID_FAMILY,
+          ...(baseUnits === undefined ? {} : { amount: baseUnits }),
+          ...(rawAssetId === undefined
+            ? {}
+            : { assetId: toLiquidAssetId(scope.chain.id, rawAssetId) }),
+          ...(label === undefined ? {} : { label }),
+          ...(lightning === undefined ? {} : { lightning }),
+          ...(message === undefined ? {} : { message }),
+        },
+        status: 'valid',
       }
     },
 
-    getReceiveAddress: async () => accountRuntime.getReceiveAddress(await selectedInput()),
+    async receiveAddress(scope) {
+      const { address, explicit, index } = await runtime.getReceiveAddress(inputOf(scope))
 
-    inspectTransfer: async input => accountRuntime.inspectTransfer(await selectedInput(), input),
-
-    async listHeldTransactions() {
-      const { accountGroupId, input } = await accounts.selected()
-
-      return sentTransactions.signedFor(input.chain, accountGroupId)
+      return {
+        address,
+        details: { explicitAddress: explicit },
+        family: LIQUID_FAMILY,
+        index,
+      }
     },
 
-    releaseHeldTransaction: async txid => sentTransactions.release(txid),
+    rebroadcast: async (scope, signed) => runtime.rebroadcastTransfer(inputOf(scope), signed.hex),
 
-    parseAddress: async value => accountRuntime.parseAddress(await selectedInput(), value),
+    scanPortfolio: async scope => ({
+      assets: (await runtime.scanPortfolio(inputOf(scope))).map(asset =>
+        toPortfolioAsset(scope.chain.id, asset),
+      ),
+    }),
 
-    sendTransfer: async transfer =>
-      keyedSend({ account: selectedInput, scope: SELECTED_ACCOUNT_SCOPE, transfer }),
+    sendTransfer: async (scope, { assetId, fee, ...transfer }, onSigned) =>
+      runtime.sendTransfer(
+        inputOf(scope),
+        {
+          ...transfer,
+          ...(fee === undefined ? {} : { fee: toLiquidTransferFee(fee) }),
+          rawAssetId: rawAssetIdOf(scope.chain, assetId),
+        },
+        onSigned,
+      ),
   }
 }

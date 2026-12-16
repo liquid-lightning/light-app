@@ -1,19 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isWalletConnectUri } from '@repo/walletconnect-transport'
-import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router'
+import { useIsFocused, useLocalSearchParams } from 'expo-router'
 import { Alert, FieldError, Label, Spinner, TextArea, TextField } from 'heroui-native'
-import { type PropsWithChildren, type ReactNode, useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useCameraPermission } from 'react-native-vision-camera'
 import { z } from 'zod'
 
 import { logger } from '@/core/logging'
 import { walletConnectStore } from '@/store/modules/walletconnect'
-import { useAppPaddings } from '@/theme/utils'
 import UiButtonPending from '@/ui/UiButton/pending'
+import { UiPage } from '@/ui/UiPage'
 import { UiQrScanner } from '@/ui/UiQrScanner'
 import { UiText } from '@/ui/UiText'
 
@@ -55,41 +54,16 @@ export default function ConnectDapp() {
   return <PairingForm key={linkedUri} linkedUri={linkedUri} />
 }
 
-function Page({ footer, children }: PropsWithChildren<{ footer?: ReactNode }>) {
-  const appPaddings = useAppPaddings()
-
-  return (
-    <View className='bg-background flex-1'>
-      <KeyboardAwareScrollView
-        bottomOffset={24}
-        keyboardShouldPersistTaps='handled'
-        contentInsetAdjustmentBehavior='automatic'
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          gap: 24,
-          paddingTop: 16,
-          paddingBottom: 16,
-          paddingLeft: appPaddings.left,
-          paddingRight: appPaddings.right,
-        }}
-      >
-        {children}
-        {footer}
-      </KeyboardAwareScrollView>
-    </View>
-  )
-}
-
 function Notice({ status, title }: { status: 'warning' | 'danger'; title: string }) {
   return (
-    <Page>
+    <UiPage>
       <Alert status={status}>
         <Alert.Indicator />
         <Alert.Content>
           <Alert.Title>{title}</Alert.Title>
         </Alert.Content>
       </Alert>
-    </Page>
+    </UiPage>
   )
 }
 
@@ -97,7 +71,8 @@ const withoutWhitespace = (text: string) => text.replace(/\s/gu, '')
 
 // A deep link starts its pairing where it arrives (`+native-intent`) and opens
 // this form with the URI filled in; the progress comes from the store, and a
-// pairing that succeeds, by link or by this form, leaves the screen.
+// pairing that succeeds, by link or by this form, closes the screen (the root
+// layout's guard).
 function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
   const { t } = useTranslation()
   const pairing = walletConnectStore.useStore(state => state.pairing)
@@ -134,41 +109,19 @@ function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
   const isLinkInvalid = linkedUri !== undefined && uri === linkedUri && !isWalletConnectUri(uri)
   const fieldError = errors.uri?.message ?? (isLinkInvalid ? invalidLinkMessage : undefined)
 
-  // Paired, the dapp's proposal opens over the tabs. Only while focused: a
-  // proposal already shown over this screen is not the one to dismiss.
-  const isPaired = shownPairing === 'paired'
-  useFocusEffect(
-    useCallback(() => {
-      if (!isPaired) return
-
-      if (router.canGoBack()) router.back()
-      else router.replace('/')
-    }, [isPaired]),
-  )
-
-  // The scanner is the way in: ask for the camera as soon as the screen shows.
-  const { canRequestPermission, requestPermission } = cameraPermission
-  useFocusEffect(
-    useCallback(() => {
-      if (!canRequestPermission) return
-
-      requestPermission().catch((error: unknown) => {
-        log.error('Requesting the camera permission failed', error)
-      })
-    }, [canRequestPermission, requestPermission]),
-  )
-
   const onSubmit = handleSubmit(values => walletConnectStore.pair(values.uri))
 
   return (
-    <Page
+    <UiPage
+      isKeyboardAware
       footer={
         <UiButtonPending
           isPending={isPending}
-          isDisabled={uri === '' || isPending}
+          pendingLabel={t('Connecting…')}
+          isDisabled={uri === ''}
           onPress={() => void onSubmit()}
         >
-          {isPending ? t('Connecting…') : t('Connect')}
+          {t('Connect')}
         </UiButtonPending>
       }
     >
@@ -188,6 +141,7 @@ function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
           })
           void onSubmit()
         }}
+        onError={error => log.error('Scanning a QR code failed', error)}
         className='bg-surface aspect-square w-full rounded-3xl'
       >
         <View className='absolute inset-x-0 bottom-0 items-center p-4'>
@@ -239,6 +193,6 @@ function PairingForm({ linkedUri }: { linkedUri: string | undefined }) {
           </Alert.Content>
         </Alert>
       )}
-    </Page>
+    </UiPage>
   )
 }

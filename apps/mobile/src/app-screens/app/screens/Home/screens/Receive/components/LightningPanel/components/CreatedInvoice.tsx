@@ -1,19 +1,19 @@
-import type { LightningInvoice } from '@repo/wallet-core'
+import type { LightningInvoice, LightningScope } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
+import { Link } from 'expo-router'
 import { Alert, Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
-import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { InvoiceQr } from '@/app-screens/app/screens/Home/components/InvoiceQr'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { DetailRow } from '@/common/DetailRow'
 
 type Props = {
+  scope: LightningScope
   /** As created; the query follows it until it is paid or expires. */
   created: LightningInvoice
   asset: LightningDisplayAsset
@@ -21,19 +21,12 @@ type Props = {
 }
 
 /** A created invoice: its QR while it waits to be paid, then how it ended. */
-export function CreatedInvoice({ created, asset, onNew }: Props) {
+export function CreatedInvoice({ scope, created, asset, onNew }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
   const { format } = useMsatFormat()
   const dates = useActivityDates()
   // Polled while unpaid; the creation put the first reading in the cache.
   const invoice = useQuery(lightningQueries.invoice(scope, created.paymentHash)).data ?? created
-
-  const openInvoice = () =>
-    router.push({
-      pathname: '/lightning/invoice/[paymentHash]',
-      params: { paymentHash: invoice.paymentHash },
-    })
 
   return (
     <View className='gap-4'>
@@ -44,14 +37,14 @@ export function CreatedInvoice({ created, asset, onNew }: Props) {
               <>
                 <InvoiceQr invoice={invoice} />
                 <ListGroup>
-                  <SheetDetailRow
+                  <DetailRow
                     label={t('Amount')}
                     value={
                       invoice.amount === null ? t('Any amount') : format(invoice.amount, asset)
                     }
                   />
                   {invoice.expiresAt !== null && (
-                    <SheetDetailRow label={t('Expires')} value={dates.date(invoice.expiresAt)} />
+                    <DetailRow label={t('Expires')} value={dates.date(invoice.expiresAt)} />
                   )}
                 </ListGroup>
               </>
@@ -86,9 +79,17 @@ export function CreatedInvoice({ created, asset, onNew }: Props) {
       })()}
 
       <View className='flex-row gap-3'>
-        <Button variant='secondary' className='flex-1' onPress={openInvoice}>
-          {t('View invoice')}
-        </Button>
+        <Link
+          href={{
+            pathname: '/lightning/[chainId]/invoice/[paymentHash]',
+            params: { chainId: scope.chainId, paymentHash: invoice.paymentHash },
+          }}
+          asChild
+        >
+          <Button variant='secondary' className='flex-1'>
+            {t('View invoice')}
+          </Button>
+        </Link>
         <Button variant='secondary' className='flex-1' onPress={onNew}>
           {t('New invoice')}
         </Button>

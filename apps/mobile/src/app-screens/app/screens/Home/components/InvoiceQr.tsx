@@ -1,7 +1,7 @@
 import type { LightningInvoice } from '@repo/wallet-core'
 import { useTranslation } from 'react-i18next'
 
-import { QrSharePanel } from '@/app-screens/app/screens/Home/components/QrSharePanel'
+import { QrSharePanel } from '@/common/QrSharePanel'
 
 type Props = {
   invoice: Pick<LightningInvoice, 'qrText' | 'shareText'>

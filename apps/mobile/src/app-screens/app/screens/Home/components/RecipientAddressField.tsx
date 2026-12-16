@@ -2,7 +2,10 @@ import { FieldError, Label, TextArea, TextField } from 'heroui-native'
 import type { ComponentProps, ReactNode } from 'react'
 import { View } from 'react-native'
 
-import { UiQrScanButton } from '@/ui/UiQrScanButton'
+import { logger } from '@/core/logging'
+import { UiQrScanner } from '@/ui/UiQrScanner'
+
+const log = logger.child({ module: 'qr-scanner' })
 
 // An address has no whitespace; any a paste or a scan brings along is dropped.
 const withoutWhitespace = (text: string) => text.replace(/\s/gu, '')
@@ -39,9 +42,10 @@ export function RecipientAddressField({
     <TextField isDisabled={isDisabled} isInvalid={!!error}>
       <View className='flex-row items-center justify-between gap-2'>
         <Label>{label}</Label>
-        <UiQrScanButton
+        <UiQrScanner.Button
           isDisabled={isDisabled}
           onScan={scanned => onScan(withoutWhitespace(scanned))}
+          onError={error => log.error('Scanning a QR code failed', error)}
         />
       </View>
       <TextArea

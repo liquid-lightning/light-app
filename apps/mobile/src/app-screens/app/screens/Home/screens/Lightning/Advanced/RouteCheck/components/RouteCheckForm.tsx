@@ -17,11 +17,9 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import {
   DEFAULT_FINAL_CLTV,
   parseWholeNumber,
@@ -31,7 +29,9 @@ import {
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import UiButtonPending from '@/ui/UiButton/pending'
+import { UiPage } from '@/ui/UiPage'
 
 import { RouteCheckResult } from './RouteCheckResult'
 
@@ -57,7 +57,7 @@ const valuesSchema = z.object({
 /** Where from, where to and how much; the check asks the node for routes without paying. */
 export function RouteCheckForm({ nativeAsset }: { nativeAsset: LightningDisplayAsset }) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const msat = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const errorMessage = useLightningErrorMessage()
@@ -218,14 +218,16 @@ export function RouteCheckForm({ nativeAsset }: { nativeAsset: LightningDisplayA
   )
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <UiButtonPending
           isPending={isPending}
-          isDisabled={!isValid || isPending}
+          pendingLabel={t('Querying askrene…')}
+          isDisabled={!isValid}
           onPress={() => void onSubmit()}
         >
-          {isPending ? t('Querying askrene…') : t('Check route')}
+          {t('Check route')}
         </UiButtonPending>
       }
     >
@@ -312,6 +314,6 @@ export function RouteCheckForm({ nativeAsset }: { nativeAsset: LightningDisplayA
           nativeAsset={nativeAsset}
         />
       )}
-    </PageFrame>
+    </UiPage>
   )
 }

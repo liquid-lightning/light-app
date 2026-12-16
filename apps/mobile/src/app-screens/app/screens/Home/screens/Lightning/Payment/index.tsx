@@ -6,23 +6,18 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningKeys, lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import {
-  SheetCopyCard,
-  SheetDetailRow,
-} from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { PaymentStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatus'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { PaymentStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatusChips'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { UNKNOWN_AMOUNT, useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
-import {
-  RegionFailed,
-  RegionLoading,
-  SkeletonList,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import { CopyCard } from '@/common/CopyCard'
+import { DetailRow } from '@/common/DetailRow'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 /**
@@ -33,8 +28,8 @@ import { UiText } from '@/ui/UiText'
  */
 export default function LightningPayment() {
   const { t } = useTranslation()
-  const { paymentHash } = useLocalSearchParams<'/lightning/payment/[paymentHash]'>()
-  const { scope } = useWalletSelection()
+  const { paymentHash } = useLocalSearchParams<'/lightning/[chainId]/payment/[paymentHash]'>()
+  const { scope } = useLightningRouteChain()
   const payment = useQuery(lightningQueries.payment(scope, paymentHash))
   const errorMessage = useLightningErrorMessage()
   // The Pay that opened this page: the core records the payment only once the
@@ -61,22 +56,22 @@ export default function LightningPayment() {
         const isSettling = pay?.status === 'success' && isUnrecorded && payment.isFetching
         if (isSettling || (pay?.status === 'pending' && (payment.isPending || isUnrecorded))) {
           return (
-            <PageFrame>
-              <RegionLoading label={t('Routing…')}>
+            <UiPage isKeyboardAware>
+              <UiSkeleton label={t('Routing…')}>
                 <PaymentSkeleton />
-              </RegionLoading>
-            </PageFrame>
+              </UiSkeleton>
+            </UiPage>
           )
         }
 
         if (pay?.status === 'error' && (payment.isPending || isUnrecorded)) {
           return (
-            <PageFrame>
-              <RegionFailed
+            <UiPage isKeyboardAware>
+              <UiEmptyError
                 title={t("Couldn't pay")}
                 description={errorMessage.ofError(pay.error, t('Try again in a moment.'))}
               />
-            </PageFrame>
+            </UiPage>
           )
         }
 
@@ -100,9 +95,9 @@ function PaymentSkeleton() {
   return (
     <>
       <SkeletonGroup.Item className='h-8 w-40 self-center rounded-lg' />
-      <SkeletonList rows={6} />
-      <SkeletonList rows={1} hasDescription suffixLines={0} />
-      <SkeletonList rows={1} hasDescription suffixLines={0} />
+      <UiSkeleton.List rows={6} />
+      <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
+      <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
     </>
   )
 }
@@ -114,13 +109,13 @@ type ViewProps = {
 
 function PaymentView({ payment, refetch }: ViewProps) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const assets = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const dates = useActivityDates()
 
-  const asset = assets.find(payment.rawAssetId)
-  const swapAsset = payment.swap ? assets.find(payment.swap.fromRawAssetId) : undefined
+  const asset = assets.find(payment.assetId)
+  const swapAsset = payment.swap ? assets.find(payment.swap.fromAssetId) : undefined
   const isPending = payment.status === 'pending'
   const description = payment.description?.trim()
   const invoice = payment.bolt11 ?? payment.bolt12
@@ -140,7 +135,7 @@ function PaymentView({ payment, refetch }: ViewProps) {
   })()
 
   return (
-    <PageFrame onRefresh={refetch}>
+    <UiPage isKeyboardAware onRefresh={refetch}>
       <View className='items-center gap-2'>
         {payment.routing && <Spinner accessibilityLabel={t('Routing…')} />}
         <UiText variant='headline-small' className='text-center' numberOfLines={1}>
@@ -166,55 +161,53 @@ function PaymentView({ payment, refetch }: ViewProps) {
       )}
 
       <ListGroup>
-        <SheetDetailRow label={t('Status')}>
+        <DetailRow label={t('Status')}>
           <PaymentStatusChip status={payment.status} />
-        </SheetDetailRow>
-        <SheetDetailRow label={t('Description')} value={description || '—'} />
-        {asset && <SheetDetailRow label={t('Asset')} value={asset.symbol} />}
-        <SheetDetailRow
+        </DetailRow>
+        <DetailRow label={t('Description')} value={description || '—'} />
+        {asset && <DetailRow label={t('Asset')} value={asset.symbol} />}
+        <DetailRow
           label={t('Fee')}
           value={asset ? format(payment.fee, asset, { full: true }) : UNKNOWN_AMOUNT}
         />
         {payment.swap && (
           <>
-            <SheetDetailRow label={t('Paid with')} value={swapAsset?.symbol ?? '—'} />
-            <SheetDetailRow
+            <DetailRow label={t('Paid with')} value={swapAsset?.symbol ?? '—'} />
+            <DetailRow
               label={t('Spent')}
               value={swapAsset ? format(payment.swap.spent, swapAsset) : UNKNOWN_AMOUNT}
             />
           </>
         )}
-        <SheetDetailRow label={t('Created')} value={dates.date(payment.createdAt)} />
+        <DetailRow label={t('Created')} value={dates.date(payment.createdAt)} />
         {payment.completedAt !== null && (
-          <SheetDetailRow label={t('Completed')} value={dates.date(payment.completedAt)} />
+          <DetailRow label={t('Completed')} value={dates.date(payment.completedAt)} />
         )}
-        {payment.parts !== null && (
-          <SheetDetailRow label={t('Parts')} value={String(payment.parts)} />
-        )}
+        {payment.parts !== null && <DetailRow label={t('Parts')} value={String(payment.parts)} />}
       </ListGroup>
 
       {payment.destination !== null && (
-        <SheetCopyCard
+        <CopyCard
           label={t('Destination')}
           value={payment.destination}
           copiedMessage={t('Destination copied')}
         />
       )}
-      <SheetCopyCard
+      <CopyCard
         label={t('Payment hash')}
         value={payment.paymentHash}
         copiedMessage={t('Payment hash copied')}
       />
       {payment.preimage !== null && (
-        <SheetCopyCard
+        <CopyCard
           label={t('Preimage')}
           value={payment.preimage}
           copiedMessage={t('Preimage copied')}
         />
       )}
       {invoice !== null && (
-        <SheetCopyCard label={t('Invoice')} value={invoice} copiedMessage={t('Invoice copied')} />
+        <CopyCard label={t('Invoice')} value={invoice} copiedMessage={t('Invoice copied')} />
       )}
-    </PageFrame>
+    </UiPage>
   )
 }

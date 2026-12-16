@@ -12,8 +12,10 @@ import {
   type LiquidWalletDescriptorEntry,
 } from '../../../../domain/LiquidRpc'
 import { getSupportedLiquidDescriptorFormats } from '../../../../domain/validation'
-import { getLwkImplementation } from '../getLwkImplementation'
 import { addDescriptorChecksum } from './addDescriptorChecksum'
+
+/** The key origin and xpub of a `ct(slip77(..),elwpkh([origin]xpub/<0;1>/*))` descriptor. */
+const WPKH_KEY_PATTERN = /elwpkh\((\[[^\]]+\])([^/)]+)\/<0;1>\/\*\)/
 
 export async function getWalletDescriptorEntries(
   account: LiquidWalletAccount,
@@ -33,8 +35,7 @@ export async function getWalletDescriptorEntries(
   const selectedFormat = selectDescriptorFormat(params)
 
   try {
-    const { lwk, signer } = getLwkImplementation(account)
-    const keyoriginXpub = signer.keyoriginXpub(lwk.Bip.bip84())
+    const keyoriginXpub = keyoriginXpubOf(account.descriptor)
 
     if (selectedFormat === LIQUID_DESCRIPTOR_FORMATS.BIP380_BIP389_MULTIPATH) {
       return [createMultipathDescriptorEntry(keyoriginXpub)]
@@ -52,6 +53,18 @@ export async function getWalletDescriptorEntries(
       WALLET_RPC_ERROR_REASONS.WALLET_DESCRIPTOR_READ_FAILED,
     )
   }
+}
+
+/**
+ * The account's `[fingerprint/84h/<coin>h/<N>h]xpub`, read from its own descriptor so account N
+ * discloses its own key. Hardened steps are written `h`, as LWK's `keyorigin_xpub` does.
+ */
+function keyoriginXpubOf(descriptor: string): string {
+  const match = WPKH_KEY_PATTERN.exec(descriptor)
+
+  if (!match) throw new Error('The account descriptor is not a single-key wpkh descriptor.')
+
+  return `${match[1]!.replaceAll("'", 'h')}${match[2]!}`
 }
 
 function selectDescriptorFormat(params: LiquidGetWalletDescriptorParams): LiquidDescriptorFormat {

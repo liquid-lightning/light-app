@@ -1,8 +1,4 @@
-import {
-  type CloseChannelResult,
-  type LightningChannel,
-  liquidExplorerTxUrl,
-} from '@repo/wallet-core'
+import { type CloseChannelResult, type LightningChannel } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router'
 import { Alert, Button, ListGroup, SkeletonGroup } from 'heroui-native'
@@ -11,30 +7,25 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { theirSideOf } from '@/app-screens/app/screens/Home/channels'
-import {
-  SheetCopyCard,
-  SheetDetailRow,
-  SheetExplorerButton,
-} from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import {
   type MsatDisplayAsset,
   useMsatFormat,
 } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
-import {
-  RegionFailed,
-  RegionLoading,
-  SkeletonLine,
-  SkeletonList,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import { explorerTxUrl, shownAssetId } from '@/common/chain-families'
+import { CopyCard } from '@/common/CopyCard'
+import { DetailRow } from '@/common/DetailRow'
+import { ExplorerButton } from '@/common/ExplorerButton'
 import UiButtonPending from '@/ui/UiButton/pending'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 import { ChannelStateChip } from '../components/ChannelStateChip'
@@ -52,23 +43,28 @@ export default function ChannelItem() {
 
 function ChannelItemPage() {
   const { t } = useTranslation()
-  const { channelId } = useLocalSearchParams<'/lightning/channels/[channelId]'>()
-  const { scope } = useWalletSelection()
+  const { channelId } = useLocalSearchParams<'/lightning/[chainId]/channels/[channelId]'>()
+  const { chain, scope } = useLightningRouteChain()
   const assets = useLightningAssets(scope)
   const channels = useQuery(lightningQueries.channels(scope))
   const channel = channels.data?.open.find(candidate => candidate.id === channelId)
 
   const refresh = () => Promise.all([channels.refetch(), assets.providerAssets.refetch()])
 
-  if (channels.data && !channel) return <Redirect href='/lightning/channels' />
+  if (channels.data && !channel)
+    return (
+      <Redirect
+        href={{ pathname: '/lightning/[chainId]/channels', params: { chainId: chain.id } }}
+      />
+    )
 
   return (
-    <PageFrame onRefresh={refresh}>
+    <UiPage isKeyboardAware onRefresh={refresh}>
       {(() => {
         if (!channel) {
           if (channels.isError) {
             return (
-              <RegionFailed
+              <UiEmptyError
                 title={t("Couldn't load your channels.")}
                 description={t('Something went wrong while reading the node. Try again.')}
                 onRetry={() => void refresh()}
@@ -77,23 +73,23 @@ function ChannelItemPage() {
           }
 
           return (
-            <RegionLoading label={t('Loading')}>
+            <UiSkeleton label={t('Loading')}>
               <View className='items-center gap-1'>
                 <SkeletonGroup.Item className='h-8 w-40 rounded-lg' />
-                <SkeletonLine className='w-48' isSmall />
+                <UiSkeleton.Line className='w-48' isSmall />
                 <SkeletonGroup.Item className='h-6 w-20 rounded-full' />
               </View>
-              <SkeletonList rows={8} />
-              <SkeletonList rows={1} hasDescription suffixLines={0} />
-              <SkeletonList rows={1} hasDescription suffixLines={0} />
-            </RegionLoading>
+              <UiSkeleton.List rows={8} />
+              <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
+              <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
+            </UiSkeleton>
           )
         }
 
         // A channel in an asset the provider does not list shows by its id, in base units.
-        return <ChannelDetail channel={channel} asset={assets.assetOf(channel.rawAssetId)} />
+        return <ChannelDetail channel={channel} asset={assets.assetOf(channel.assetId)} />
       })()}
-    </PageFrame>
+    </UiPage>
   )
 }
 
@@ -104,7 +100,7 @@ type DetailProps = {
 
 function ChannelDetail({ channel, asset }: DetailProps) {
   const { t } = useTranslation()
-  const { chain, scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const close = useMutation(lightningMutations.closeChannel(scope))
@@ -115,7 +111,7 @@ function ChannelDetail({ channel, asset }: DetailProps) {
   const full = { full: asset.isNative }
   const theirs = theirSideOf(channel)
   const canClose = channel.state === 'opening' || channel.state === 'normal'
-  const fundingUrl = channel.fundingTxid && liquidExplorerTxUrl(chain, channel.fundingTxid)
+  const fundingUrl = channel.fundingTxid && explorerTxUrl(chain, channel.fundingTxid)
 
   const closedMessages = {
     mutual: t('Close initiated: mutual'),
@@ -143,57 +139,54 @@ function ChannelDetail({ channel, asset }: DetailProps) {
       </View>
 
       <ListGroup>
-        <SheetDetailRow label={t('State')} value={channel.providerState} />
-        <SheetDetailRow label={t('Connected')} value={channel.peerConnected ? t('Yes') : t('No')} />
-        <SheetDetailRow label={t('Capacity')} value={format(channel.total, asset, full)} />
-        <SheetDetailRow label={t('Ours')} value={format(channel.ours, asset, full)} />
-        <SheetDetailRow label={t('Theirs')} value={format(theirs, asset, full)} />
-        <SheetDetailRow label={t('Spendable')} value={format(channel.spendable, asset, full)} />
-        <SheetDetailRow label={t('Receivable')} value={format(channel.receivable, asset, full)} />
+        <DetailRow label={t('State')} value={channel.providerState} />
+        <DetailRow label={t('Connected')} value={channel.peerConnected ? t('Yes') : t('No')} />
+        <DetailRow label={t('Capacity')} value={format(channel.total, asset, full)} />
+        <DetailRow label={t('Ours')} value={format(channel.ours, asset, full)} />
+        <DetailRow label={t('Theirs')} value={format(theirs, asset, full)} />
+        <DetailRow label={t('Spendable')} value={format(channel.spendable, asset, full)} />
+        <DetailRow label={t('Receivable')} value={format(channel.receivable, asset, full)} />
         {channel.ourReserve !== null && (
-          <SheetDetailRow
-            label={t('Our reserve')}
-            value={format(channel.ourReserve, asset, full)}
-          />
+          <DetailRow label={t('Our reserve')} value={format(channel.ourReserve, asset, full)} />
         )}
         {channel.feeBase !== null && (
-          <SheetDetailRow label={t('Fee base')} value={format(channel.feeBase, asset, full)} />
+          <DetailRow label={t('Fee base')} value={format(channel.feeBase, asset, full)} />
         )}
         {channel.feePpm !== null && (
-          <SheetDetailRow label={t('Fee ppm')} value={String(channel.feePpm)} />
+          <DetailRow label={t('Fee ppm')} value={String(channel.feePpm)} />
         )}
-        <SheetDetailRow
-          label={t('Opener')}
-          value={channel.opener === 'local' ? t('You') : t('Peer')}
-        />
+        <DetailRow label={t('Opener')} value={channel.opener === 'local' ? t('You') : t('Peer')} />
         {channel.isPrivate !== null && (
-          <SheetDetailRow label={t('Announced')} value={channel.isPrivate ? t('No') : t('Yes')} />
+          <DetailRow label={t('Announced')} value={channel.isPrivate ? t('No') : t('Yes')} />
         )}
       </ListGroup>
 
-      <SheetCopyCard label={t('Peer')} value={channel.peerId} copiedMessage={t('Peer copied')} />
+      <CopyCard label={t('Peer')} value={channel.peerId} copiedMessage={t('Peer copied')} />
       {channel.shortChannelId && (
-        <SheetCopyCard
+        <CopyCard
           label={t('Short channel ID')}
           value={channel.shortChannelId}
           copiedMessage={t('Short channel ID copied')}
         />
       )}
       {!asset.isNative && (
-        <SheetCopyCard
+        <CopyCard
           label={t('Asset')}
-          value={t('{{symbol}} · {{id}}', { symbol: asset.symbol, id: channel.rawAssetId })}
+          value={t('{{symbol}} · {{id}}', {
+            symbol: asset.symbol,
+            id: shownAssetId(chain, channel.assetId) ?? channel.assetId,
+          })}
           copiedMessage={t('Asset ID copied')}
         />
       )}
       {channel.fundingTxid && (
-        <SheetCopyCard
+        <CopyCard
           label={t('Funding transaction')}
           value={channel.fundingTxid}
           copiedMessage={t('Transaction ID copied')}
         />
       )}
-      {fundingUrl && <SheetExplorerButton label={t('View on explorer')} url={fundingUrl} />}
+      {fundingUrl && <ExplorerButton label={t('View on explorer')} url={fundingUrl} />}
 
       {closed && (
         <View className='gap-3'>
@@ -217,10 +210,10 @@ function ChannelDetail({ channel, asset }: DetailProps) {
         <UiButtonPending
           variant='danger'
           isPending={close.isPending}
-          isDisabled={close.isPending}
+          pendingLabel={t('Closing…')}
           onPress={() => setIsConfirmOpen(true)}
         >
-          {close.isPending ? t('Closing…') : t('Close channel')}
+          {t('Close channel')}
         </UiButtonPending>
       )}
 

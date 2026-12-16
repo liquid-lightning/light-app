@@ -1,30 +1,42 @@
-import type { HeldTransaction } from '@repo/wallet-core'
+import type { AssetId, HeldTransaction } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { Stack } from 'expo-router'
+import { Redirect, Stack } from 'expo-router'
 import { BottomSheet, type BottomSheetRef } from 'heroui-native'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import { useHomeAssets } from '@/app-screens/app/screens/Home/hooks/use-home-assets'
 import { ActivityList } from '@/app-screens/app/screens/Home/screens/Activity/components/ActivityList'
+import { assetChainId } from '@/helpers/caip'
 
 import { HeldRow } from './components/HeldRow'
 import { HeldSheetContent } from './components/HeldSheetContent'
 
 /**
- * The account's activity, with the transactions dapps signed but did not
- * send; `assetId` narrows both to one asset of the account. An id naming
- * none of its assets filters nothing.
+ * One asset's activity (`assetId`) on its network, with the transactions dapps
+ * signed but did not send. An id of no selected network leads back to Home.
  */
 export default function Activity() {
+  const assetId = useAssetIdParam()
+  const { selected } = useWalletSelection()
+  const scopedChain =
+    assetId === undefined
+      ? undefined
+      : selected.find(({ chain }) => chain.id === assetChainId(assetId))
+
+  if (!assetId || !scopedChain) return <Redirect href='/' />
+
+  return <AssetActivity key={assetId} scopedChain={scopedChain} assetId={assetId} />
+}
+
+function AssetActivity({ scopedChain, assetId }: { scopedChain: ScopedChain; assetId: AssetId }) {
   const { t } = useTranslation()
-  const requestedAssetId = useAssetIdParam()
-  const { scope } = useWalletSelection()
-  const { assets } = useHomeAssets(scope)
-  const asset = assets?.find(candidate => candidate.rawAssetId === requestedAssetId)
-  const assetId = asset?.rawAssetId ?? null
+  const { scope } = scopedChain
+  const asset = useQuery({
+    ...walletQueries.portfolio(scope),
+    select: snapshot => snapshot.data?.assets.find(candidate => candidate.assetId === assetId),
+  }).data
   const held = useQuery(walletQueries.heldTransactions(scope))
 
   const sheetRef = useRef<BottomSheetRef>(null)
@@ -35,9 +47,8 @@ export default function Activity() {
     void sheetRef.current?.present()
   }
 
-  const shownHeld = (held.data ?? []).filter(
-    transaction =>
-      assetId === null || transaction.holding.some(holding => holding.rawAssetId === assetId),
+  const shownHeld = (held.data ?? []).filter(transaction =>
+    transaction.holding.some(holding => holding.assetId === assetId),
   )
 
   return (
@@ -46,21 +57,21 @@ export default function Activity() {
         <Stack.Screen options={{ title: t('{{symbol}} activity', { symbol: asset.symbol }) }} />
       )}
       <ActivityList
-        rawAssetId={assetId}
-        emptyDescription={
-          assetId === null
-            ? t('Send or receive tokens to get started.')
-            : t('Transactions with this asset show here.')
-        }
+        scopedChain={scopedChain}
+        assetId={assetId}
+        emptyDescription={t('Transactions with this asset show here.')}
         leadingPending={shownHeld.map(transaction => ({
           key: `held-${transaction.txid}`,
-          element: <HeldRow held={transaction} onPress={() => openHeld(transaction)} />,
+          element: (
+            <HeldRow held={transaction} scope={scope} onPress={() => openHeld(transaction)} />
+          ),
         }))}
       />
       <BottomSheet ref={sheetRef}>
         {selectedHeld && (
           <HeldSheetContent
             held={selectedHeld}
+            scope={scope}
             onReleased={() => void sheetRef.current?.dismiss()}
           />
         )}

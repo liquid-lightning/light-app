@@ -1,55 +1,73 @@
-import type { ChainGroup, ChainGroupDapps } from '../chains/ChainGroup'
-import type { ChainGroupId, ChainId, ChainRecord } from '../chains/ChainRecord'
-import type { WalletRpcDispatcher } from '../wallet-rpc/types'
+import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
+import type { ChainId, ChainRecord, ChainRecordOf } from '../chains/ChainRecord'
+import type { ChainFamily } from '../chains/families'
+import type { FamilyDapps } from '../chains/FamilyDapps'
+import type { WalletRpcBaseContext, WalletRpcRequest } from '../wallet-rpc/types'
 
-/** What the dApp core reads of a chain group: its dapp side and which methods its registry serves. */
-export type DappChainGroupSource = Pick<ChainGroup, 'dapps' | 'id'> & {
-  walletRpcDispatcher: Pick<WalletRpcDispatcher<never>, 'methods' | 'readMethods'>
-}
+/** What the dApp core reads of each family: its dapp side, when it serves dapps. */
+export type DappChainFamilies = { [F in ChainFamily]: { dapps?: FamilyDapps<F> } }
 
-/** A chain served to dapps: its record and its owning chain group's dapp side and methods. */
-export type DappChain = {
+/** What the dApp core reads of a family without one of its chains at hand. */
+export type DappFamily = Pick<
+  FamilyDapps<ChainFamily>,
+  'methods' | 'notifications' | 'notificationsAfter' | 'readMethods'
+>
+
+/** A chain served to dapps: its record, and its family's dapp side on it. */
+export type DappChain = DappFamily & {
   chain: ChainRecord
-  /** The chain's name as its group shows it. */
+  /** The chain's name as its family shows it. */
   name: string
-  dapps: ChainGroupDapps
-  methods: readonly string[]
-  readMethods: readonly string[]
+  /** The CAIP-10 accounts of `accountGroupIds` on the chain, in that order. Unlocked only. */
+  accountsOn: (accountGroupIds: readonly AccountGroupId[]) => Promise<string[]>
+  /** Runs `request` on the chain for a dapp holding `accountGroupIds`. */
+  dispatch: (input: {
+    accountGroupIds: readonly AccountGroupId[]
+    context: WalletRpcBaseContext
+    request: WalletRpcRequest
+  }) => Promise<unknown>
 }
 
 export type DappChains = {
-  /** The chain group that owns `chainGroupId` and serves dapps; undefined otherwise. */
-  group: (chainGroupId: ChainGroupId) => DappChainGroupSource | undefined
-  /** `chainId` with its owner (the record's `chainGroupId`); null unless that group serves dapps. */
+  /** The dapp side of `family`; undefined unless it serves dapps. */
+  group: (family: ChainFamily) => DappFamily | undefined
+  /** `chainId` with its family's dapp side; null unless that family serves dapps. */
   resolve: (chainId: ChainId) => Promise<DappChain | null>
 }
 
 export function createDappChains({
-  chainGroups,
+  families,
   listChains,
 }: {
-  chainGroups: readonly DappChainGroupSource[]
+  families: DappChainFamilies
   /** Every chain the wallet knows: built-in and user-added. Rejects while locked. */
   listChains: () => Promise<readonly ChainRecord[]>
 }): DappChains {
-  const group: DappChains['group'] = chainGroupId =>
-    chainGroups.find(candidate => candidate.id === chainGroupId && candidate.dapps)
+  const served = <F extends ChainFamily>(
+    chain: ChainRecordOf<F> & ChainRecord,
+  ): DappChain | null => {
+    const dapps = families[chain.family].dapps
+
+    if (!dapps) return null
+
+    return {
+      accountsOn: accountGroupIds => dapps.accountsOn(chain, accountGroupIds),
+      chain,
+      dispatch: input => dapps.dispatch({ ...input, chain }),
+      methods: dapps.methods,
+      name: dapps.chainName(chain),
+      notifications: dapps.notifications,
+      notificationsAfter: dapps.notificationsAfter,
+      readMethods: dapps.readMethods,
+    }
+  }
 
   return {
-    group,
+    group: family => families[family].dapps,
     async resolve(chainId) {
       const chain = (await listChains()).find(candidate => candidate.id === chainId)
-      const owner = chain && group(chain.chainGroupId)
 
-      if (!chain || !owner?.dapps) return null
-
-      return {
-        chain,
-        dapps: owner.dapps,
-        methods: owner.walletRpcDispatcher.methods,
-        name: owner.dapps.chainName(chain),
-        readMethods: owner.walletRpcDispatcher.readMethods,
-      }
+      return chain ? served<ChainFamily>(chain) : null
     },
   }
 }

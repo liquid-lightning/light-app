@@ -1,21 +1,17 @@
-import type { LightningScope } from '@repo/wallet-core'
-import { useQuery } from '@tanstack/react-query'
+import type { LightningAvailability, LightningScope, LightningStatus } from '@repo/wallet-core'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 
 import { lightningQueries } from '@/api/modules/lightning'
 
 /**
- * Whether Lightning shows for the scope, from the network's availability and
- * the node's passive status (which never wakes it). Lightning stays invisible
- * unless the network has a service and the account enabled it; only the
- * Enable entry in the account's settings shows before that.
+ * Whether Lightning shows for one scope, from the chain's availability and the
+ * node's passive status: the gate `useLightning` and `useLightningChains` share.
  */
-export function useLightning(scope: LightningScope) {
-  const availability = useQuery(lightningQueries.availability(scope))
+export function lightningGate(
+  availability: UseQueryResult<LightningAvailability>,
+  status: UseQueryResult<LightningStatus>,
+) {
   const isAvailable = availability.data?.available === true
-  const status = useQuery({
-    ...lightningQueries.status(scope, 'passive'),
-    enabled: isAvailable,
-  })
 
   return {
     /** Undefined until read. */
@@ -40,4 +36,20 @@ export function useLightning(scope: LightningScope) {
       if (status.isError) void status.refetch()
     },
   }
+}
+
+/**
+ * Whether Lightning shows for the scope, from the network's availability and
+ * the node's passive status (which never wakes it). Lightning stays invisible
+ * unless the network has a service and the account enabled it; only the
+ * Enable entry in the account's settings shows before that.
+ */
+export function useLightning(scope: LightningScope) {
+  const availability = useQuery(lightningQueries.availability(scope))
+  const status = useQuery({
+    ...lightningQueries.status(scope, 'passive'),
+    enabled: availability.data?.available === true,
+  })
+
+  return lightningGate(availability, status)
 }

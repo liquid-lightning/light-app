@@ -1,13 +1,12 @@
-import type { ActivityEntry } from '@repo/wallet-core'
+import type { ActivityEntry, AssetId } from '@repo/wallet-core'
 import { FlashList } from '@shopify/flash-list'
 import { Alert, BottomSheet, type BottomSheetRef, Button, Spinner } from 'heroui-native'
 import { type ReactElement, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
+import type { ScopedChain } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { ActivityRowsSkeleton } from '@/app-screens/app/screens/Home/components/ActivityRowsSkeleton'
 import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
@@ -16,7 +15,9 @@ import {
   useActivityFeed,
 } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
 import { useAppPaddings } from '@/theme/utils'
-import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import UiEmptyNoData from '@/ui/UiEmpty/no-data'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 type Item =
@@ -27,8 +28,10 @@ type Item =
 const toListItem = (item: FeedItem): Item => ({ type: 'feed', key: feedItemKey(item), item })
 
 type Props = {
-  /** One asset's activity, or every asset's (`null`). */
-  rawAssetId: string | null
+  /** The network the activity is on, with the account. */
+  scopedChain: ScopedChain
+  /** The asset whose activity shows. */
+  assetId: AssetId
   /** The empty state's note, naming what would show here. */
   emptyDescription: string
   /** Rows the screen owns, listed first under "Pending". */
@@ -36,18 +39,21 @@ type Props = {
 }
 
 /**
- * The selected account's activity: what waits first, then confirmed
- * transactions by day, loading older pages on scroll. Every asset's activity
- * mixes in Lightning payments and paid invoices once Lightning is on, each
- * row naming its rail. Pressing a transaction opens its details; a Lightning
- * row opens its page. One asset's activity is told from that asset's side:
- * sent or received, with the pending state on the row.
+ * One asset's activity on its network: what waits first, then confirmed
+ * transactions by day, loading older pages on scroll, with the asset's
+ * Lightning payments and paid invoices once Lightning is on. Pressing a
+ * transaction opens its details; a Lightning row opens its page. Every row is
+ * told from the asset's side: sent or received, with the pending state on it.
  */
-export function ActivityList({ rawAssetId, emptyDescription, leadingPending = [] }: Props) {
+export function ActivityList({
+  scopedChain,
+  assetId,
+  emptyDescription,
+  leadingPending = [],
+}: Props) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
-  const { scope } = useWalletSelection()
-  const feed = useActivityFeed(scope, rawAssetId)
+  const feed = useActivityFeed(scopedChain.scope, assetId)
   const { history, pending, confirmed, lightningFailure } = feed
   const dates = useActivityDates()
   const lightningErrorMessage = useLightningErrorMessage()
@@ -90,6 +96,37 @@ export function ActivityList({ rawAssetId, emptyDescription, leadingPending = []
     items.push(...pending.map(toListItem))
   }
 
+  // The wallet's history loads and fails on its own, also under rows the
+  // screen or the pending transactions already list.
+  const historyRegion = (() => {
+    if (history.data !== undefined) return null
+
+    if (history.isPending) {
+      return (
+        <UiSkeleton label={t('Loading activity')} className='gap-0'>
+          <UiSkeleton.Rows rows={8} prefix='icon' hasDescription />
+        </UiSkeleton>
+      )
+    }
+
+    if (history.isError) {
+      return (
+        <UiEmptyError
+          title={t("Couldn't load activity")}
+          description={t('Try again in a moment.')}
+          onRetry={() => void history.refetch()}
+          isRetrying={history.isFetching}
+        />
+      )
+    }
+
+    return null
+  })()
+
+  if (historyRegion) {
+    items.push({ type: 'element', key: 'history-region', element: historyRegion })
+  }
+
   // The feed arrives newest first, so each day is one run of rows.
   let currentDay: string | null = null
 
@@ -106,34 +143,7 @@ export function ActivityList({ rawAssetId, emptyDescription, leadingPending = []
     items.push(toListItem(feedItem))
   }
 
-  const status = (() => {
-    if (history.isPending) {
-      return <ActivityRowsSkeleton rows={8} accessibilityLabel={t('Loading activity')} />
-    }
-
-    if (history.data === undefined && history.isError) {
-      return (
-        <UiEmpty>
-          <UiEmptyHeader>
-            <UiEmptyTitle>{t("Couldn't load activity")}</UiEmptyTitle>
-            <UiEmptyDescription>{t('Try again in a moment.')}</UiEmptyDescription>
-          </UiEmptyHeader>
-          <Button variant='secondary' onPress={() => void history.refetch()}>
-            {t('Try again')}
-          </Button>
-        </UiEmpty>
-      )
-    }
-
-    return (
-      <UiEmpty>
-        <UiEmptyHeader>
-          <UiEmptyTitle>{t('No activity yet')}</UiEmptyTitle>
-          <UiEmptyDescription>{emptyDescription}</UiEmptyDescription>
-        </UiEmptyHeader>
-      </UiEmpty>
-    )
-  })()
+  const emptyState = <UiEmptyNoData title={t('No activity yet')} description={emptyDescription} />
 
   const footer = (() => {
     if (!feed.isFetchingNextPage) return null
@@ -159,8 +169,8 @@ export function ActivityList({ rawAssetId, emptyDescription, leadingPending = []
     return (
       <FeedRow
         item={item.item}
-        rawAssetId={rawAssetId}
-        showsRail={feed.showsLightning}
+        scope={scopedChain.scope}
+        assetId={assetId}
         onOpenEntry={openEntry}
       />
     )
@@ -173,7 +183,7 @@ export function ActivityList({ rawAssetId, emptyDescription, leadingPending = []
         keyExtractor={item => item.key}
         getItemType={item => (item.type === 'feed' ? item.item.source : item.type)}
         renderItem={renderItem}
-        ListEmptyComponent={status}
+        ListEmptyComponent={emptyState}
         ListFooterComponent={footer}
         onEndReached={feed.fetchNextPage}
         contentInsetAdjustmentBehavior='automatic'
@@ -183,7 +193,9 @@ export function ActivityList({ rawAssetId, emptyDescription, leadingPending = []
         }}
       />
       <BottomSheet ref={sheetRef}>
-        {selectedEntry && <EntrySheetContent entry={selectedEntry} rawAssetId={rawAssetId} />}
+        {selectedEntry && (
+          <EntrySheetContent entry={selectedEntry} scopedChain={scopedChain} assetId={assetId} />
+        )}
       </BottomSheet>
     </>
   )

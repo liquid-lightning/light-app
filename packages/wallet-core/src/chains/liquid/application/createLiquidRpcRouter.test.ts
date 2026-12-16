@@ -2,13 +2,13 @@ import { describe, expect, mock, test } from 'bun:test'
 
 import type { Logger } from '@repo/logger'
 
+import type { DappAccountScope } from '../../../dapps/dappAccountScope'
 import { rejectionOf } from '../../../testing/rejection'
 import { WalletRpcError, WalletRpcInvalidParamsError } from '../../../wallet-rpc/errors'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
 import { LIQUID_WALLET_RPC_METHODS } from '../domain/LiquidRpc'
 import type { LiquidWalletAccount } from './backends/LiquidWalletBackend'
 import { createLiquidRpcRouter, type LiquidWalletRpcContext } from './createLiquidRpcRouter'
-import type { LiquidDappAccountScope } from './LiquidRpcContext'
 import { createProcessLiquidConfidentialTransaction } from './methods/processConfidentialTransaction'
 
 const [CHAIN] = createBuiltInLiquidChains()
@@ -31,7 +31,7 @@ function router() {
 
 /** A dapp session granted the one account, and getAddress without asking. */
 function session(): LiquidWalletRpcContext {
-  const accountScope: LiquidDappAccountScope = { default: TARGET, targets: [TARGET] }
+  const accountScope: DappAccountScope = { default: TARGET, targets: [TARGET] }
 
   return {
     accountScope,

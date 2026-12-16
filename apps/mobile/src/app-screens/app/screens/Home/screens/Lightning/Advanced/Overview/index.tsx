@@ -13,12 +13,13 @@ import {
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+import { UiPage } from '@/ui/UiPage'
 
 type Item = { href: Href; icon: LucideIcon; title: string; description: string | null }
 
@@ -35,25 +36,28 @@ export default function Advanced() {
 
 function AdvancedItems() {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const { isTestNetwork } = useLightning(scope)
   const { native } = useLightningAssets(scope)
 
   const items: Item[] = [
     {
-      href: '/lightning/advanced/node-wallet',
+      href: {
+        pathname: '/lightning/[chainId]/advanced/node-wallet',
+        params: { chainId: chain.id },
+      },
       icon: WalletIcon,
       title: t('Node wallet'),
       description: t('Receive and send on-chain from the node'),
     },
     {
-      href: '/lightning/advanced/invoices',
+      href: { pathname: '/lightning/[chainId]/advanced/invoices', params: { chainId: chain.id } },
       icon: ReceiptTextIcon,
       title: t('Invoices'),
       description: t('Invoices you created'),
     },
     {
-      href: '/lightning/advanced/utxos',
+      href: { pathname: '/lightning/[chainId]/advanced/utxos', params: { chainId: chain.id } },
       icon: BoxIcon,
       title: t('UTXOs'),
       // Named by the native asset once it is known.
@@ -62,19 +66,22 @@ function AdvancedItems() {
         : null,
     },
     {
-      href: '/lightning/advanced/history',
+      href: { pathname: '/lightning/[chainId]/advanced/history', params: { chainId: chain.id } },
       icon: HistoryIcon,
       title: t('Node history'),
       description: t("The node's on-chain transactions"),
     },
     {
-      href: '/lightning/advanced/route-check',
+      href: {
+        pathname: '/lightning/[chainId]/advanced/route-check',
+        params: { chainId: chain.id },
+      },
       icon: RouteIcon,
       title: t('Check route'),
       description: t('Find a route for a payment without paying'),
     },
     {
-      href: '/lightning/advanced/node',
+      href: { pathname: '/lightning/[chainId]/advanced/node', params: { chainId: chain.id } },
       icon: ServerIcon,
       title: t('Node info'),
       description: t('Node ID, network, version and peers'),
@@ -82,7 +89,10 @@ function AdvancedItems() {
     ...(isTestNetwork
       ? [
           {
-            href: '/lightning/advanced/faucet',
+            href: {
+              pathname: '/lightning/[chainId]/advanced/faucet',
+              params: { chainId: chain.id },
+            },
             icon: DropletIcon,
             title: t('Faucet'),
             description: t('Test coins for this network'),
@@ -92,13 +102,13 @@ function AdvancedItems() {
   ]
 
   return (
-    <PageFrame>
+    <UiPage isKeyboardAware>
       <ListGroup>
         {items.map((item, index) => (
           <Fragment key={item.title}>
             {index > 0 && <Separator />}
             <Link href={item.href} asChild>
-              <ListGroup.Item>
+              <UiListGroupPressableItem>
                 <ListGroup.ItemPrefix>
                   <UiLucideIcon as={item.icon} size={20} className='text-accent' />
                 </ListGroup.ItemPrefix>
@@ -109,11 +119,11 @@ function AdvancedItems() {
                   )}
                 </ListGroup.ItemContent>
                 <ListGroup.ItemSuffix />
-              </ListGroup.Item>
+              </UiListGroupPressableItem>
             </Link>
           </Fragment>
         ))}
       </ListGroup>
-    </PageFrame>
+    </UiPage>
   )
 }

@@ -5,25 +5,18 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useNow } from '@/app-screens/app/hooks/use-now'
-import {
-  SheetCopyCard,
-  SheetDetailRow,
-} from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
-import {
-  RegionEmpty,
-  RegionFailed,
-  RegionLoading,
-  SkeletonButton,
-  SkeletonLine,
-  SkeletonList,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
+import { CopyCard } from '@/common/CopyCard'
+import { DetailRow } from '@/common/DetailRow'
 import UiButtonPending from '@/ui/UiButton/pending'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import UiEmptyNoData from '@/ui/UiEmpty/no-data'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 // The countdown ticks every second.
@@ -47,13 +40,13 @@ function countdownOf(totalSeconds: number) {
 /** One asset's faucet: what a claim gives, how often, and the claim. */
 export function FaucetPanel({ asset }: { asset: LightningDisplayAsset }) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
-  const faucet = useQuery(lightningQueries.faucet(scope, asset.rawAssetId))
+  const { scope } = useLightningRouteChain()
+  const faucet = useQuery(lightningQueries.faucet(scope, asset.assetId))
   const errorMessage = useLightningErrorMessage()
 
   if (!faucet.data && faucet.isError) {
     return (
-      <RegionFailed
+      <UiEmptyError
         title={t("Couldn't load the faucet")}
         description={errorMessage.ofError(
           faucet.error,
@@ -65,14 +58,14 @@ export function FaucetPanel({ asset }: { asset: LightningDisplayAsset }) {
   }
   if (!faucet.data) {
     return (
-      <RegionLoading label={t('Loading faucet…')}>
+      <UiSkeleton label={t('Loading faucet…')}>
         <FaucetPanelSkeleton />
-      </RegionLoading>
+      </UiSkeleton>
     )
   }
   if (!faucet.data.enabled) {
     return (
-      <RegionEmpty
+      <UiEmptyNoData
         title={t("There's no faucet for {{symbol}} right now.", { symbol: asset.symbol })}
       />
     )
@@ -81,16 +74,16 @@ export function FaucetPanel({ asset }: { asset: LightningDisplayAsset }) {
   return <EnabledFaucet asset={asset} faucet={faucet.data} />
 }
 
-/** A faucet while it loads: what a claim gives, its details and the claim. Inside `RegionLoading`. */
+/** A faucet while it loads: what a claim gives, its details and the claim. Inside `UiSkeleton`. */
 export function FaucetPanelSkeleton() {
   return (
     <>
       <View className='items-center gap-1'>
         <SkeletonGroup.Item className='h-11 w-40 rounded-lg' />
-        <SkeletonLine className='w-16' isSmall />
+        <UiSkeleton.Line className='w-16' isSmall />
       </View>
-      <SkeletonList rows={3} />
-      <SkeletonButton />
+      <UiSkeleton.List rows={3} />
+      <UiSkeleton.Button />
     </>
   )
 }
@@ -103,7 +96,7 @@ function EnabledFaucet({
   faucet: LightningFaucet
 }) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   // A refused claim leaves the faucet read again in the cache, so its wait shows.
@@ -149,12 +142,12 @@ function EnabledFaucet({
       </View>
 
       <ListGroup>
-        <SheetDetailRow label={t('Faucet balance')} value={format(faucet.balance, asset)} />
-        <SheetDetailRow
+        <DetailRow label={t('Faucet balance')} value={format(faucet.balance, asset)} />
+        <DetailRow
           label={t('Claims')}
           value={faucet.unlimited ? t('unlimited for this node') : intervalText}
         />
-        <SheetDetailRow
+        <DetailRow
           label={t('Sent to')}
           value={asset.isNative ? t('Lightning wallet') : t('Asset wallet')}
         />
@@ -170,7 +163,7 @@ function EnabledFaucet({
               </Alert.Title>
             </Alert.Content>
           </Alert>
-          <SheetCopyCard
+          <CopyCard
             label={t('Transaction ID')}
             value={claimed.txid}
             copiedMessage={t('Transaction ID copied')}
@@ -208,11 +201,11 @@ function EnabledFaucet({
             )}
             <UiButtonPending
               isPending={claim.isPending}
-              isDisabled={claim.isPending || isTooLittle}
-              onPress={() => claim.mutate(asset.rawAssetId)}
+              pendingLabel={t('Sending…')}
+              isDisabled={isTooLittle}
+              onPress={() => claim.mutate(asset.assetId)}
             >
               {(() => {
-                if (claim.isPending) return t('Sending…')
                 if (isTooLittle) return t('Not enough in the faucet')
 
                 return t('Get {{amount}}', { amount: format(faucet.amount, asset) })

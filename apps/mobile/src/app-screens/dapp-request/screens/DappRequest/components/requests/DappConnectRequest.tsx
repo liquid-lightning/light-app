@@ -14,15 +14,16 @@ import { View } from 'react-native'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { dappClaimedHost, dappHost, dappName } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
+import UiControlFieldListItem from '@/ui/UiControlField/list-item'
 
 import { ConfirmationPage } from '../ConfirmationPage'
 import { ConfirmationNote, ConfirmationSection } from '../ConfirmationParts'
 
 type Props = { id: string; request: ConfirmationRequest; data: DappConnectConfirmationData }
 
-/** The chains of one chain group the dapp asked for, and the reads asked for on any of them. */
-type ChainGroupRequest = {
-  chainGroupId: string
+/** The chains of one family the dapp asked for, and the reads asked for on any of them. */
+type FamilyRequest = {
+  family: string
   chains: DappConnectChain[]
   reads: DappMethod[]
 }
@@ -31,13 +32,13 @@ type ChainGroupRequest = {
  * Which accounts a dapp may see, and which of the reads it asked for go
  * without a prompt. The current and already connected accounts start chosen;
  * so does every requested read. A read's switch applies to every chain of its
- * chain group that asked for it.
+ * family that asked for it.
  */
 export function DappConnectRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
   const presentation = useWalletMethodPresentation()
-  const chainGroups = useMemo(() => groupByChainGroup(data), [data])
+  const familyRequests = useMemo(() => groupByFamily(data), [data])
   const [grantedAccounts, setGrantedAccounts] = useState<ReadonlySet<AccountGroupId>>(
     () =>
       new Set(
@@ -46,12 +47,12 @@ export function DappConnectRequest({ id, request, data }: Props) {
           .map(account => account.id),
       ),
   )
-  // Keyed chain group id + method id: one choice per chain group and method.
+  // Keyed family + method id: one choice per family and method.
   const [grantedMethods, setGrantedMethods] = useState<ReadonlySet<string>>(
     () =>
       new Set(
-        chainGroups.flatMap(group =>
-          group.reads.map(method => chainGroupMethodKey(group.chainGroupId, method.id)),
+        familyRequests.flatMap(group =>
+          group.reads.map(method => familyMethodKey(group.family, method.id)),
         ),
       ),
   )
@@ -68,14 +69,13 @@ export function DappConnectRequest({ id, request, data }: Props) {
     respond({
       grantedAccountGroupIds: [...grantedAccounts],
       preApproved: Object.fromEntries(
-        chainGroups.flatMap(group =>
+        familyRequests.flatMap(group =>
           group.chains.map(chain => [
             chain.chainId,
             chain.methods
               .filter(
                 method =>
-                  method.read &&
-                  grantedMethods.has(chainGroupMethodKey(group.chainGroupId, method.id)),
+                  method.read && grantedMethods.has(familyMethodKey(group.family, method.id)),
               )
               .map(method => method.id),
           ]),
@@ -123,57 +123,55 @@ export function DappConnectRequest({ id, request, data }: Props) {
           return (
             <Fragment key={account.id}>
               {index > 0 && <Separator />}
-              <ControlField
+              <UiControlFieldListItem
                 isSelected={isSelected}
                 onSelectedChange={next => toggleAccount(account.id, next)}
-                className='gap-3 p-4'
               >
                 <ControlField.Indicator variant='checkbox' />
                 <Label className='flex-1'>
                   <Label.Text numberOfLines={1}>{account.name}</Label.Text>
                 </Label>
                 {tag !== undefined && <Chip size='sm'>{tag}</Chip>}
-              </ControlField>
+              </UiControlFieldListItem>
             </Fragment>
           )
         })}
       </ConfirmationSection>
 
-      {chainGroups
+      {familyRequests
         .filter(group => group.reads.length > 0)
         .map(group => (
           <ConfirmationSection
-            key={group.chainGroupId}
+            key={group.family}
             title={t('Allow without approval')}
             aside={
-              chainGroups.length > 1
-                ? (presentation.chainGroupName(group.chainGroupId) ??
+              familyRequests.length > 1
+                ? (presentation.familyName(group.family) ??
                   group.chains.map(chain => chain.name).join(', '))
                 : undefined
             }
           >
             {group.reads.map((method, index) => {
-              const key = chainGroupMethodKey(group.chainGroupId, method.id)
+              const key = familyMethodKey(group.family, method.id)
               const isSelected = grantedMethods.has(key)
-              const copy = presentation.method(group.chainGroupId, method.id)
+              const copy = presentation.method(group.family, method.id)
               // An unknown method shows its id, a machine value.
               const label = copy?.label ?? method.id
 
               return (
                 <Fragment key={method.id}>
                   {index > 0 && <Separator />}
-                  <ControlField
+                  <UiControlFieldListItem
                     isSelected={isSelected}
                     onSelectedChange={next => toggleMethod(key, next)}
                     accessibilityLabel={t('Allow {{method}} without approval', { method: label })}
-                    className='gap-3 p-4'
                   >
                     <View className='flex-1'>
                       <Label>{label}</Label>
                       {copy !== undefined && <Description>{copy.description}</Description>}
                     </View>
                     <ControlField.Indicator />
-                  </ControlField>
+                  </UiControlFieldListItem>
                 </Fragment>
               )
             })}
@@ -183,16 +181,15 @@ export function DappConnectRequest({ id, request, data }: Props) {
   )
 }
 
-const chainGroupMethodKey = (chainGroupId: string, methodId: string) =>
-  `${chainGroupId}\u0000${methodId}`
+const familyMethodKey = (family: string, methodId: string) => `${family}\u0000${methodId}`
 
-/** The requested chains grouped by chain group, each group's requested reads once. */
-function groupByChainGroup(data: DappConnectConfirmationData): ChainGroupRequest[] {
-  const groups = new Map<string, ChainGroupRequest>()
+/** The requested chains grouped by family, each group's requested reads once. */
+function groupByFamily(data: DappConnectConfirmationData): FamilyRequest[] {
+  const groups = new Map<string, FamilyRequest>()
 
   for (const chain of data.chains) {
-    const group = groups.get(chain.chainGroupId) ?? {
-      chainGroupId: chain.chainGroupId,
+    const group = groups.get(chain.family) ?? {
+      family: chain.family,
       chains: [],
       reads: [],
     }
@@ -202,7 +199,7 @@ function groupByChainGroup(data: DappConnectConfirmationData): ChainGroupRequest
         group.reads.push(method)
       }
     }
-    groups.set(chain.chainGroupId, group)
+    groups.set(chain.family, group)
   }
 
   return [...groups.values()]

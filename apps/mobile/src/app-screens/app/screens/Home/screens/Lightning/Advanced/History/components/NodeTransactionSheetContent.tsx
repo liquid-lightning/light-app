@@ -1,16 +1,15 @@
-import { liquidExplorerTxUrl, type LightningNodeTransaction } from '@repo/wallet-core'
+import { type LightningNodeTransaction } from '@repo/wallet-core'
 import { BottomSheet, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
-import {
-  SheetCopyCard,
-  SheetDetailRow,
-  SheetExplorerButton,
-} from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
+import { explorerTxUrl } from '@/common/chain-families'
+import { CopyCard } from '@/common/CopyCard'
+import { DetailRow } from '@/common/DetailRow'
+import { ExplorerButton } from '@/common/ExplorerButton'
 import { shortId } from '@/helpers/formatters'
 import { UiText } from '@/ui/UiText'
 
@@ -28,12 +27,12 @@ type Props = {
 /** A node transaction's details (light-app's expanded transaction card). */
 export function NodeTransactionSheetContent({ transaction, summary, nativeAssetId, tip }: Props) {
   const { t } = useTranslation()
-  const { chain, scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const { assetOf } = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const signed = useSignedMsat()
   const nativeAsset = assetOf(nativeAssetId)
-  const explorerUrl = liquidExplorerTxUrl(chain, transaction.txid)
+  const explorerUrl = explorerTxUrl(chain, transaction.txid)
   const assetWalletOutputs = transaction.assets?.outputs ?? []
 
   const confirmations = (() => {
@@ -47,7 +46,7 @@ export function NodeTransactionSheetContent({ transaction, summary, nativeAssetI
 
   const ioRows = (ios: TrackedIo[]) =>
     ios.map(({ index, utxo }) => (
-      <SheetDetailRow
+      <DetailRow
         key={`${utxo.txid}:${utxo.vout}:${index}`}
         label={`#${index} ${utxo.address ?? shortId(utxo.txid, 8, 0)}`}
         value={format(utxo.amount, nativeAsset)}
@@ -62,16 +61,16 @@ export function NodeTransactionSheetContent({ transaction, summary, nativeAssetI
       <BottomSheet.Body className='gap-4'>
         <View className='items-center gap-1'>
           {summary.lines.map(line => (
-            <UiText key={line.rawAssetId} variant='headline-small' numberOfLines={1}>
-              {signed(line, assetOf(line.rawAssetId))}
+            <UiText key={line.assetId} variant='headline-small' numberOfLines={1}>
+              {signed(line, assetOf(line.assetId))}
             </UiText>
           ))}
         </View>
 
         <ListGroup>
-          <SheetDetailRow label={t('Confirmations')} value={confirmations} />
+          <DetailRow label={t('Confirmations')} value={confirmations} />
           {summary.fee > 0n && (
-            <SheetDetailRow
+            <DetailRow
               label={t('Fee')}
               value={format(summary.fee.toString(), nativeAsset, { full: true })}
             />
@@ -85,12 +84,12 @@ export function NodeTransactionSheetContent({ transaction, summary, nativeAssetI
             </UiText>
             <ListGroup>
               {assetWalletOutputs.map((output, index) => (
-                <SheetDetailRow
-                  key={`${output.address}:${output.rawAssetId}:${index}`}
+                <DetailRow
+                  key={`${output.address}:${output.assetId}:${index}`}
                   label={output.address || '—'}
                   value={signed(
                     { msat: BigInt(output.amount), transfer: false },
-                    assetOf(output.rawAssetId),
+                    assetOf(output.assetId),
                   )}
                 />
               ))}
@@ -123,12 +122,12 @@ export function NodeTransactionSheetContent({ transaction, summary, nativeAssetI
           </UiText>
         )}
 
-        <SheetCopyCard
+        <CopyCard
           label={t('Transaction ID')}
           value={transaction.txid}
           copiedMessage={t('Transaction ID copied')}
         />
-        {explorerUrl && <SheetExplorerButton label={t('View on explorer')} url={explorerUrl} />}
+        {explorerUrl && <ExplorerButton label={t('View on explorer')} url={explorerUrl} />}
       </BottomSheet.Body>
     </BottomSheet.Content>
   )

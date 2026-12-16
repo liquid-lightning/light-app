@@ -1,77 +1,62 @@
-import type { LightningScope } from '@repo/wallet-core'
-import { ListGroup, Select, Separator } from 'heroui-native'
+import { useQueries } from '@tanstack/react-query'
 import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-import { useLightning } from '@/app-screens/app/hooks/use-lightning'
-import { useLightningScope } from '@/app-screens/app/screens/Settings/hooks/use-lightning-scope'
+import { type ScopedChain, walletQueries } from '@/api/modules/wallet'
+import { UNKNOWN_AMOUNT } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import type { TranslationKey } from '@/core/localization/resources'
 import {
   type LightningDisplayUnit,
   lightningDisplayUnitStore,
 } from '@/store/modules/lightning-display-unit'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiSelectListItem from '@/ui/UiSelect/list-item'
 
 // Source keys, translated at render: module scope would freeze the first locale.
-// light-app's labels (`SettingsTab.kt:65-87`).
+// light-app's labels (`SettingsTab.kt:65-87`); whole coins read as the native assets' symbols.
 const UNIT_LABELS = {
   sat: 'sat',
   msat: 'msat',
-  btc: 'L-BTC',
-} as const satisfies Record<LightningDisplayUnit, TranslationKey>
+} as const satisfies Record<Exclude<LightningDisplayUnit, 'btc'>, TranslationKey>
 
-/**
- * light-app's display unit for Lightning amounts; shown once the selected
- * account has Lightning, after its own separator from the row above.
- */
-export function LightningDisplayUnitMenuItem() {
-  const scope = useLightningScope()
+const UNITS: readonly LightningDisplayUnit[] = ['sat', 'msat', 'btc']
 
-  if (!scope) return null
-
-  return <DisplayUnitSelect scope={scope} />
+type Props = {
+  /** The networks the selected account has Lightning on; at least one. */
+  scopedChains: ScopedChain[]
 }
 
-function DisplayUnitSelect({ scope }: { scope: LightningScope }) {
+/**
+ * light-app's display unit for Lightning amounts. Whole coins are named by the
+ * native asset of each network with Lightning.
+ */
+export function LightningDisplayUnitMenuItem({ scopedChains }: Props) {
   const { t } = useTranslation()
-  const { isEnabled } = useLightning(scope)
+  const portfolios = useQueries({
+    queries: scopedChains.map(scopedChain => walletQueries.portfolio(scopedChain.scope)),
+  })
   const unit = lightningDisplayUnitStore.useStore(state => state.unit)
   const setUnit = lightningDisplayUnitStore.useStore(state => state.setUnit)
 
-  if (!isEnabled) return null
+  // Known once a network's first sync produced data.
+  const coinSymbols = new Set(
+    portfolios.flatMap(portfolio => {
+      const symbol = portfolio.data?.data?.assets.find(asset => asset.isNative)?.symbol
+
+      return symbol === undefined ? [] : [symbol]
+    }),
+  )
+  const coinLabel = [...coinSymbols].join(' / ') || UNKNOWN_AMOUNT
 
   return (
-    <>
-      <Separator />
-      <Select
-        presentation='dialog'
-        value={{ value: unit, label: t(UNIT_LABELS[unit]) }}
-        onValueChange={option => {
-          if (option) setUnit(option.value as LightningDisplayUnit)
-        }}
-      >
-        <Select.Trigger variant='unstyled' asChild>
-          <ListGroup.Item>
-            <ListGroup.ItemPrefix>
-              <UiLucideIcon as={ZapIcon} size={20} className='text-accent' />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle>{t('Display unit')}</ListGroup.ItemTitle>
-              <ListGroup.ItemDescription>{t(UNIT_LABELS[unit])}</ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
-        </Select.Trigger>
-        <Select.Portal>
-          <Select.Overlay />
-          <Select.Content presentation='dialog'>
-            <Select.ListLabel>{t('Display unit')}</Select.ListLabel>
-            {(Object.keys(UNIT_LABELS) as LightningDisplayUnit[]).map(value => (
-              <Select.Item key={value} value={value} label={t(UNIT_LABELS[value])} />
-            ))}
-          </Select.Content>
-        </Select.Portal>
-      </Select>
-    </>
+    <UiSelectListItem
+      icon={ZapIcon}
+      title={t('Display unit')}
+      options={UNITS.map(value => ({
+        value,
+        label: value === 'btc' ? coinLabel : t(UNIT_LABELS[value]),
+      }))}
+      value={unit}
+      onValueChange={setUnit}
+    />
   )
 }

@@ -116,13 +116,27 @@ function isOpenDue() {
   )
 }
 
-function getAutoLockMinutes() {
-  return session.getAutoLockMinutes()
+// The session stores the setting without announcing changes; every write goes
+// through `setAutoLockMinutes`, which tells the readers.
+const autoLockListeners = new Set<() => void>()
+
+function subscribeAutoLock(onChange: () => void) {
+  autoLockListeners.add(onChange)
+
+  return () => {
+    autoLockListeners.delete(onChange)
+  }
 }
 
-/** Stores the auto-lock setting and returns the value now in effect. */
+const getAutoLockMinutes = () => session.getAutoLockMinutes()
+
+/** The auto-lock setting, kept in sync for every reader. */
+const useAutoLockMinutes = () => useSyncExternalStore(subscribeAutoLock, getAutoLockMinutes)
+
+/** Stores the auto-lock setting. */
 function setAutoLockMinutes(minutes: number) {
-  return session.setAutoLockMinutes(minutes)
+  session.setAutoLockMinutes(minutes)
+  for (const listener of autoLockListeners) listener()
 }
 
 /** Locks the wallet session, which requires local auth again. */
@@ -187,7 +201,7 @@ export const walletSessionStore = {
   unlock,
   isOpenDue,
   forgetLocalAuthWithoutWallet,
-  getAutoLockMinutes,
+  useAutoLockMinutes,
   setAutoLockMinutes,
   lock,
   reset,

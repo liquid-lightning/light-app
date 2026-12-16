@@ -5,21 +5,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
-import {
-  RegionFailed,
-  RegionLoading,
-  SkeletonButton,
-  SkeletonField,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
-import { NodeAssetsLoader } from '../../components/NodeAssetsLoader'
+import { NodeAssetsFailed, NodeAssetsLoader } from '../../components/NodeAssetsLoader'
 import { type NodeSendDraft, NodeSendForm, type NodeSendMove } from './components/NodeSendForm'
 import { NodeSendReview } from './components/NodeSendReview'
 
@@ -34,8 +30,22 @@ export default function NodeSend() {
 
   return (
     <LightningScreen title={t('Send from the node')}>
-      <NodeAssetsLoader skeleton={<NodeSendSkeleton />}>
-        {assets => <NodeSendAsset assets={assets} />}
+      <NodeAssetsLoader>
+        {({ assets, isError, refetch }) => {
+          if (assets === undefined && isError) return <NodeAssetsFailed onRetry={refetch} />
+
+          if (assets === undefined) {
+            return (
+              <UiPage scrollEnabled={false}>
+                <UiSkeleton label={t('Loading the node wallet')}>
+                  <NodeSendSkeleton />
+                </UiSkeleton>
+              </UiPage>
+            )
+          }
+
+          return <NodeSendAsset assets={assets} />
+        }}
       </NodeAssetsLoader>
     </LightningScreen>
   )
@@ -45,29 +55,38 @@ export default function NodeSend() {
 function NodeSendSkeleton() {
   return (
     <>
-      <SkeletonField />
-      <SkeletonField />
-      <SkeletonButton />
+      <UiSkeleton.Field />
+      <UiSkeleton.Field />
+      <UiSkeleton.Button />
     </>
   )
 }
 
 function NodeSendAsset({ assets }: { assets: LightningDisplayAsset[] }) {
-  const rawAssetId = useAssetIdParam()
-  const asset = assets.find(candidate => candidate.rawAssetId === rawAssetId)
+  const { chain } = useLightningRouteChain()
+  const assetId = useAssetIdParam()
+  const asset = assets.find(candidate => candidate.assetId === assetId)
 
-  if (!asset) return <Redirect href='/lightning/advanced/node-wallet' />
+  if (!asset)
+    return (
+      <Redirect
+        href={{
+          pathname: '/lightning/[chainId]/advanced/node-wallet',
+          params: { chainId: chain.id },
+        }}
+      />
+    )
 
   return <NodeSendView asset={asset} />
 }
 
 function NodeSendView({ asset }: { asset: LightningDisplayAsset }) {
   const { t } = useTranslation()
-  const { chain, scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const errorMessage = useLightningErrorMessage()
   // What the node can send of the asset, and the fee balance an asset send needs.
   const review = useQuery(
-    lightningQueries.withdrawReview(scope, { rawAssetId: asset.rawAssetId, amount: { all: true } }),
+    lightningQueries.withdrawReview(scope, { assetId: asset.assetId, amount: { all: true } }),
   )
   const [draft, setDraft] = useState<NodeSendDraft>({
     values: { address: '', amount: '' },
@@ -83,7 +102,12 @@ function NodeSendView({ asset }: { asset: LightningDisplayAsset }) {
           network: chain.name,
         })}
         txid={step.txid}
-        onDone={() => router.dismissTo('/lightning/advanced/node-wallet')}
+        onDone={() =>
+          router.dismissTo({
+            pathname: '/lightning/[chainId]/advanced/node-wallet',
+            params: { chainId: chain.id },
+          })
+        }
       />
     )
   }
@@ -116,11 +140,11 @@ function NodeSendView({ asset }: { asset: LightningDisplayAsset }) {
   }
 
   return (
-    <PageFrame>
+    <UiPage isKeyboardAware>
       {(() => {
         if (review.isError) {
           return (
-            <RegionFailed
+            <UiEmptyError
               title={t("Couldn't read the node's funds")}
               description={errorMessage.ofError(
                 review.error,
@@ -132,11 +156,11 @@ function NodeSendView({ asset }: { asset: LightningDisplayAsset }) {
         }
 
         return (
-          <RegionLoading label={t('Loading the node wallet')}>
+          <UiSkeleton label={t('Loading the node wallet')}>
             <NodeSendSkeleton />
-          </RegionLoading>
+          </UiSkeleton>
         )
       })()}
-    </PageFrame>
+    </UiPage>
   )
 }

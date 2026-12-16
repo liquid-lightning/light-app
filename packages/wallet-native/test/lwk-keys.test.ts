@@ -107,7 +107,7 @@ describe('createLwkNetwork.ts', () => {
   })
 })
 
-describe('wallet/resolveAccount.ts and wallet/withAccountMnemonic.ts', () => {
+describe('wallet/resolveAccount.ts', () => {
   test('account group 0 is the master wallet, with a DWID fixed by its descriptor', () => {
     const network = Network.testnet()
     const signer = new Signer(new Mnemonic(ABANDON), network)
@@ -123,25 +123,19 @@ describe('wallet/resolveAccount.ts and wallet/withAccountMnemonic.ts', () => {
     )
   })
 
-  test('later account groups are BIP-85 child wallets with their own descriptor and DWID', () => {
+  test("account group N is the wallet's m/84'/coin'/N' account, with its own DWID", () => {
     const network = Network.testnet()
-    const master = new Signer(new Mnemonic(ABANDON), network)
-    const masterDwid = new Wollet(network, master.wpkhSlip77Descriptor(0)).dwid()
+    const signer = new Signer(new Mnemonic(ABANDON), network)
+    const account0 = signer.wpkhSlip77Descriptor(0).toString()
+    const account1 = signer.wpkhSlip77Descriptor(1).toString()
 
-    // BIP-85 vector for this seed, index 0, 12 words.
-    expect(master.deriveBip85Mnemonic(0, 12).toString()).toBe(
-      'prosper short ramp prepare exchange stove life snack client enough purpose fold',
+    expect(account1).toContain("elwpkh([73c5da0a/84'/1'/1']tpub")
+    // Every account shares the wallet's SLIP-77 master blinding key.
+    expect(account1).toStartWith(`ct(slip77(${ABANDON_SLIP77}),`)
+    expect(account1).not.toBe(account0)
+    expect(new Wollet(network, signer.wpkhSlip77Descriptor(1)).dwid()).not.toBe(
+      new Wollet(network, signer.wpkhSlip77Descriptor(0)).dwid(),
     )
-
-    const child = master.deriveBip85Mnemonic(1, 12)
-    expect(child.toString().split(' ')).toHaveLength(12)
-    expect(master.deriveBip85Mnemonic(1, 12).toString()).toBe(child.toString())
-
-    const account = new Signer(child, network)
-    const descriptor = account.wpkhSlip77Descriptor(0)
-    expect(account.fingerprint()).not.toBe(master.fingerprint())
-    expect(descriptor.toString()).not.toBe(ABANDON_TESTNET_DESCRIPTOR)
-    expect(new Wollet(network, descriptor).dwid()).not.toBe(masterDwid)
   })
 })
 

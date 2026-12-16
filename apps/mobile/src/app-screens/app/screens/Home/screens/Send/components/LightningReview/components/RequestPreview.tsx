@@ -2,10 +2,10 @@ import type { PayableRequest } from '@repo/wallet-core'
 import { ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
-import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { DetailRow } from '@/common/DetailRow'
 import { shortId } from '@/helpers/formatters'
 
 type Props = {
@@ -33,10 +33,10 @@ export function RequestPreview({ request, requestAsset }: Props) {
           case 'bolt11':
             return (
               <>
-                <SheetDetailRow label={t('Amount')} value={amountText(request.amount)} />
-                <SheetDetailRow label={t('Description')} value={request.description ?? '—'} />
-                <SheetDetailRow label={t('Payee')} value={shortId(request.payee, SHORT_ID_KEEP)} />
-                <SheetDetailRow
+                <DetailRow label={t('Amount')} value={amountText(request.amount)} />
+                <DetailRow label={t('Description')} value={request.description ?? '—'} />
+                <DetailRow label={t('Payee')} value={shortId(request.payee, SHORT_ID_KEEP)} />
+                <DetailRow
                   label={t('Expires')}
                   value={request.expiresAt === null ? '—' : dates.date(request.expiresAt)}
                 />
@@ -45,22 +45,22 @@ export function RequestPreview({ request, requestAsset }: Props) {
           case 'bolt12':
             return (
               <>
-                <SheetDetailRow
+                <DetailRow
                   label={t('Type')}
                   value={request.what === 'offer' ? t('Offer') : t('BOLT12 invoice')}
                 />
-                <SheetDetailRow label={t('Amount')} value={amountText(request.amount)} />
-                <SheetDetailRow label={t('Description')} value={request.description ?? '—'} />
+                <DetailRow label={t('Amount')} value={amountText(request.amount)} />
+                <DetailRow label={t('Description')} value={request.description ?? '—'} />
                 {request.issuer !== null && (
-                  <SheetDetailRow label={t('Issuer')} value={request.issuer} />
+                  <DetailRow label={t('Issuer')} value={request.issuer} />
                 )}
               </>
             )
           case 'asset-invoice':
             return (
               <>
-                <SheetDetailRow label={t('Invoice')} value={format(request.amount, requestAsset)} />
-                <SheetDetailRow label={t('Asset')} value={requestAsset.name} />
+                <DetailRow label={t('Invoice')} value={format(request.amount, requestAsset)} />
+                <DetailRow label={t('Asset')} value={requestAsset.name} />
               </>
             )
         }

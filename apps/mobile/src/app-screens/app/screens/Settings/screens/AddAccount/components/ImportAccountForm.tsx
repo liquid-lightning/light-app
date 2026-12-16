@@ -10,7 +10,7 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { walletMutations } from '@/api/modules/wallet'
-import { MAX_ACCOUNT_NAME_LENGTH } from '@/app-screens/app/components/account-name'
+import { MAX_ACCOUNT_NAME_LENGTH } from '@/app-screens/app/account-name'
 import {
   EMPTY_PHRASE_WORDS,
   RecoveryPhraseInput,
@@ -126,7 +126,7 @@ export function ImportAccountForm() {
       <UiButtonPending
         size='lg'
         isPending={isPending}
-        isDisabled={!isValid || isPending}
+        isDisabled={!isValid}
         onPress={() => void onSubmit()}
       >
         {t('Import account')}

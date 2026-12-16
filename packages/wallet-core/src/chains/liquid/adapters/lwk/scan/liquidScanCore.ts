@@ -1,6 +1,6 @@
 import type { NetworkLike, UpdateLike, WolletLike } from '@repo/wallet-native'
 
-import type { Clock, Http, WalletNative, Logger } from '../../../../../ports'
+import type { Clock, WalletNative, Logger } from '../../../../../ports'
 import type {
   LiquidActivityPage,
   LiquidAssetBalance,
@@ -12,11 +12,7 @@ import { createLwkBlockchainClient } from '../createLwkBlockchainClient'
 import { createLwkNetwork } from '../createLwkNetwork'
 import { readOwnedWalletUtxos, sumByAsset } from '../wallet/readOwnedWalletUtxos'
 import { readWalletActivity } from '../wallet/readWalletData'
-import {
-  type AssetMetadata,
-  type AssetMetadataResolver,
-  createAssetMetadataResolver,
-} from '../wallet/resolveAssetMetadata'
+import type { AssetMetadata, AssetMetadataResolver } from '../wallet/resolveAssetMetadata'
 
 export type LiquidScanInput = {
   chain: LiquidChainRecord
@@ -32,9 +28,10 @@ export type LiquidReadActivityInput = LiquidScanInput & {
 
 export type LiquidScanCoreDependencies = {
   clock: Clock
-  http: Http
   logger: Logger
   lwk: WalletNative
+  /** The asset registry lookups, shared with whatever else reads asset metadata. */
+  metadataResolver: AssetMetadataResolver
 }
 
 export type LiquidScanCore = {
@@ -54,9 +51,8 @@ function wolletCacheKey(input: { chain: LiquidChainRecord; descriptor: string })
 }
 
 export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidScanCore {
-  const { clock, logger, lwk } = deps
+  const { clock, logger, lwk, metadataResolver } = deps
   const wolletCache = new Map<string, WolletLike>()
-  const metadataResolver = createAssetMetadataResolver(deps)
 
   return {
     async scanFresh(input) {

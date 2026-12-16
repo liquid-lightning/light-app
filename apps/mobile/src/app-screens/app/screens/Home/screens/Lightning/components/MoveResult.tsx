@@ -1,15 +1,14 @@
-import { liquidExplorerTxUrl } from '@repo/wallet-core'
 import { Button } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
-import {
-  SheetCopyCard,
-  SheetExplorerButton,
-} from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
+import { explorerTxUrl } from '@/common/chain-families'
+import { CopyCard } from '@/common/CopyCard'
+import { ExplorerButton } from '@/common/ExplorerButton'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
+
+import { useLightningRouteChain } from './LightningGuard'
 
 type Props = {
   title: string
@@ -25,23 +24,23 @@ type Props = {
  */
 export function MoveResult({ title, description, txid, onDone }: Props) {
   const { t } = useTranslation()
-  const { chain } = useWalletSelection()
-  const explorerUrl = liquidExplorerTxUrl(chain, txid)
+  const { chain } = useLightningRouteChain()
+  const explorerUrl = explorerTxUrl(chain, txid)
 
   return (
-    <PageFrame footer={<Button onPress={onDone}>{t('Done')}</Button>}>
+    <UiPage isKeyboardAware footer={<Button onPress={onDone}>{t('Done')}</Button>}>
       <View className='gap-1'>
         <UiText variant='headline-small'>{title}</UiText>
         <UiText variant='body-medium' className='text-muted'>
           {description}
         </UiText>
       </View>
-      <SheetCopyCard
+      <CopyCard
         label={t('Transaction ID')}
         value={txid}
         copiedMessage={t('Transaction ID copied')}
       />
-      {explorerUrl && <SheetExplorerButton label={t('View on explorer')} url={explorerUrl} />}
-    </PageFrame>
+      {explorerUrl && <ExplorerButton label={t('View on explorer')} url={explorerUrl} />}
+    </UiPage>
   )
 }

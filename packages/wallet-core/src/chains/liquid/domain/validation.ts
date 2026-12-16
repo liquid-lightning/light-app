@@ -1,9 +1,9 @@
-import { parseCaip2ChainId } from '@repo/wallet-rpc'
+import { BIP122_NAMESPACE, parseCaip2ChainId } from '@repo/wallet-rpc'
 import { z } from 'zod'
 
 import { WALLET_RPC_ERROR_REASONS, WalletRpcInvalidParamsError } from '../../../wallet-rpc/errors'
 import type { LiquidAssetId, ParsedLiquidAssetId } from './LiquidAsset'
-import { LIQUID_NAMESPACE, type LiquidChainId } from './LiquidChain'
+import type { LiquidChainId } from './LiquidChain'
 import {
   LIQUID_DESCRIPTOR_FORMATS,
   LIQUID_DESCRIPTOR_TYPES,
@@ -69,8 +69,8 @@ const liquidSendTransferParamsSchema = z
   .strict()
 
 /** A CAIP-2 chain id in the Liquid (`bip122`) namespace. */
-export function parseLiquidChainId(value: string): LiquidChainId {
-  if (parseCaip2ChainId(value)?.namespace !== LIQUID_NAMESPACE) {
+function parseLiquidChainId(value: string): LiquidChainId {
+  if (parseCaip2ChainId(value)?.namespace !== BIP122_NAMESPACE) {
     throw new WalletRpcInvalidParamsError(
       'Invalid Liquid chain ID.',
       {

@@ -1,21 +1,19 @@
 import type { AccountGroupRecord } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, useLocalSearchParams } from 'expo-router'
-import { Button } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { ConnectedDappsList } from '@/common/ConnectedDapps'
-import { GroupedList } from '@/common/GroupedList'
-import { GroupedListSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
-import { useAppPaddings } from '@/theme/utils'
-import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import UiListGroupSection from '@/ui/UiListGroup/section'
+import UiListGroupSectionSkeleton from '@/ui/UiListGroup/section-skeleton'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
 /** The dapps connected to one account; each opens its permissions. */
 export default function ConnectedDappsListScreen() {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const { accountGroupId } =
     useLocalSearchParams<'/settings/account/[accountGroupId]/connected-dapps'>()
   const accounts = useQuery(walletQueries.accounts())
@@ -24,22 +22,23 @@ export default function ConnectedDappsListScreen() {
 
   if (!data && accounts.isPending) {
     return (
-      <GroupedListPageSkeleton accessibilityLabel={t('Loading the accounts')}>
-        <GroupedListSkeleton rows={3} leading='avatar' hasDescription />
-      </GroupedListPageSkeleton>
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t('Loading the accounts')}>
+          <UiListGroupSectionSkeleton rows={3} prefix='avatar' hasDescription suffixLines={1} />
+        </UiSkeleton>
+      </UiPage>
     )
   }
 
   if (!data) {
     return (
-      <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
-        <UiEmpty>
-          <UiEmptyHeader>
-            <UiEmptyTitle>{t("Couldn't load the accounts")}</UiEmptyTitle>
-          </UiEmptyHeader>
-          <Button onPress={() => void accounts.refetch()}>{t('Try again')}</Button>
-        </UiEmpty>
-      </View>
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't load the accounts")}
+          onRetry={() => void accounts.refetch()}
+          isRetrying={accounts.isFetching}
+        />
+      </UiPage>
     )
   }
 
@@ -52,8 +51,6 @@ export default function ConnectedDappsListScreen() {
 }
 
 function ConnectedDappsListContent({ group }: { group: AccountGroupRecord }) {
-  const appPaddings = useAppPaddings()
-
   return (
     <ConnectedDappsList
       accountGroupId={group.id}
@@ -61,23 +58,11 @@ function ConnectedDappsListContent({ group }: { group: AccountGroupRecord }) {
         pathname: '/settings/account/[accountGroupId]/connected-dapps/[sessionId]',
         params: { accountGroupId: group.id, sessionId },
       })}
-      renderState={state => (
-        <View
-          className='bg-background flex-1 items-center justify-center'
-          style={{ paddingHorizontal: appPaddings.left }}
-        >
-          {state}
-        </View>
-      )}
+      renderState={state => <UiPage isCentered>{state}</UiPage>}
       renderRows={rows => (
-        <ScrollView
-          className='bg-background flex-1'
-          contentInsetAdjustmentBehavior='automatic'
-          contentContainerClassName='py-4'
-          contentContainerStyle={{ paddingHorizontal: appPaddings.left }}
-        >
-          <GroupedList title={group.name}>{rows}</GroupedList>
-        </ScrollView>
+        <UiPage>
+          <UiListGroupSection title={group.name}>{rows}</UiListGroupSection>
+        </UiPage>
       )}
     />
   )

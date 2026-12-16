@@ -1,44 +1,41 @@
-import type { ActivityEntry } from '@repo/wallet-core'
+import type { AssetId, WalletScope } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 
-import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
-import { isListedAsset } from '@/app-screens/app/screens/Home/is-listed-asset'
+import { walletQueries } from '@/api/modules/wallet'
+import { isListedAsset } from '@/common/chain-families'
 import { useFormatUnits } from '@/common/use-format-units'
+import { assetReference } from '@/helpers/caip'
 import { shortId } from '@/helpers/formatters'
 
 /**
- * Amounts in activity, named by the portfolio's assets. Activity is never
- * masked: only balances honour the hidden-amounts toggle.
+ * Amounts in an account's activity on a network, named by its portfolio's
+ * assets. Activity is never masked: only balances honour the hidden-amounts
+ * toggle.
  */
-export function useActivityAmounts() {
-  const { scope } = useWalletSelection()
+export function useActivityAmounts(scope: WalletScope) {
   const portfolio = useQuery(walletQueries.portfolio(scope))
   const formatUnits = useFormatUnits()
   const assets = portfolio.data?.data?.assets ?? []
   const nativeAsset = assets.find(asset => asset.isNative)
 
-  const listedAsset = (rawAssetId: string) =>
-    assets.find(asset => asset.rawAssetId === rawAssetId && isListedAsset(asset))
+  const listedAsset = (assetId: AssetId) =>
+    assets.find(asset => asset.assetId === assetId && isListedAsset(asset))
 
   /** `+`/`−` when `signed`; raw units and the truncated asset id for an unlisted asset. */
-  const formatAmount = (amountSats: string, rawAssetId: string, signed: boolean) => {
-    const isNegative = amountSats.startsWith('-')
-    const magnitude = isNegative ? amountSats.slice(1) : amountSats
+  const formatAmount = (amount: string, assetId: AssetId, signed: boolean) => {
+    const isNegative = amount.startsWith('-')
+    const magnitude = isNegative ? amount.slice(1) : amount
     const sign = signed ? (isNegative ? '−' : '+') : ''
-    const asset = listedAsset(rawAssetId)
+    const asset = listedAsset(assetId)
 
     if (asset) return `${sign}${formatUnits(magnitude, asset.decimals)} ${asset.symbol}`
 
-    return `${sign}${formatUnits(magnitude, 0)} ${shortId(rawAssetId, 4)}`
+    return `${sign}${formatUnits(magnitude, 0)} ${shortId(assetReference(assetId), 4)}`
   }
 
   return {
     nativeAsset,
-    isListed: (rawAssetId: string) => listedAsset(rawAssetId) !== undefined,
+    isListed: (assetId: AssetId) => listedAsset(assetId) !== undefined,
     formatAmount,
-    /** The change an entry is summarised by: its first token, else its first change. */
-    primaryChange: (entry: ActivityEntry) =>
-      entry.changes.find(change => change.rawAssetId !== nativeAsset?.rawAssetId) ??
-      entry.changes[0],
   }
 }

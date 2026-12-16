@@ -5,15 +5,22 @@ import { View } from 'react-native'
 import { cn } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
-const badgeVariants = cva('rounded-3xl p-5', {
+const badgeVariants = cva('', {
   variants: {
     tone: {
       accent: 'bg-accent/10',
       danger: 'bg-danger/10',
     },
+    size: {
+      sm: 'rounded-xl p-3',
+      md: 'rounded-2xl p-4',
+      lg: 'rounded-3xl p-5',
+      xl: 'rounded-3xl p-5',
+    },
   },
   defaultVariants: {
     tone: 'accent',
+    size: 'lg',
   },
 })
 
@@ -29,17 +36,18 @@ const iconVariants = cva('', {
   },
 })
 
+const ICON_SIZES = { sm: 22, md: 28, lg: 40, xl: 56 } as const
+
 type Props = VariantProps<typeof badgeVariants> & {
   icon: LucideIcon
-  size?: number
   className?: string
 }
 
-/** A large icon on a tinted rounded square, heading a full-screen message. */
-export function UiIconBadge({ icon, tone, size = 40, className }: Props) {
+/** An icon on a tinted rounded square: heading a message (`lg`, `xl`) or a list entry (`sm`). */
+export function UiIconBadge({ icon, tone, size = 'lg', className }: Props) {
   return (
-    <View className={cn(badgeVariants({ tone }), className)}>
-      <UiLucideIcon as={icon} className={iconVariants({ tone })} size={size} />
+    <View className={cn(badgeVariants({ tone, size }), className)}>
+      <UiLucideIcon as={icon} className={iconVariants({ tone })} size={ICON_SIZES[size ?? 'lg']} />
     </View>
   )
 }

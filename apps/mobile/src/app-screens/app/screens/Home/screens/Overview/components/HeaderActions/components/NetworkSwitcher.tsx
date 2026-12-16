@@ -3,20 +3,25 @@ import { useMutation } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
 import { Button, Menu, type MenuKey } from 'heroui-native'
 import { ChevronDownIcon } from 'lucide-react-native'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
+import { familyUi } from '@/common/chain-families'
 import { emitter } from '@/core'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
-/** Switches the selected network; a failed switch tells the user. */
-function useSelectChain() {
+/**
+ * One section per family: its networks, its selected one checked. Switching selects the
+ * network for its own family; a failed switch tells the user.
+ */
+function useNetworkSections() {
   const { t } = useTranslation()
-  const { chain } = useWalletSelection()
+  const { chains, selected } = useWalletSelection()
   const selectChain = useMutation(walletMutations.selectChain())
 
   const select = async (chainId: ChainId) => {
-    if (chainId === chain.id) return
+    if (selected.some(({ chain }) => chain.id === chainId)) return
 
     try {
       await selectChain.mutateAsync({ chainId })
@@ -26,6 +31,14 @@ function useSelectChain() {
   }
 
   return {
+    sections: selected.map(({ chain }) => ({
+      family: chain.family,
+      name: familyUi(chain.family).name,
+      selected: chain,
+      chains: chains.filter(candidate => candidate.family === chain.family),
+    })),
+    /** The selected networks' names, for the label. */
+    label: selected.map(({ chain }) => chain.name).join(' · '),
     isPending: selectChain.isPending,
     select: (chainId: ChainId) => void select(chainId),
   }
@@ -34,30 +47,33 @@ function useSelectChain() {
 /**
  * The network menu as a native header item (iOS): an icon in the bar, so the
  * right side fits without iOS folding items into its overflow menu. The
- * selected network's name is its label (VoiceOver, overflow) and is checked
- * inside the menu.
+ * selected networks' names are its label (VoiceOver, overflow) and are checked
+ * inside the menu, one section per family.
  */
 export function useNativeNetworkSwitcher() {
   const { t } = useTranslation()
-  const { chain, chains } = useWalletSelection()
-  const selectChain = useSelectChain()
+  const networks = useNetworkSections()
 
   return (
     <Stack.Toolbar.Menu
       icon='network'
       accessibilityLabel={t('Network')}
       title={t('Network')}
-      disabled={selectChain.isPending}
+      disabled={networks.isPending}
     >
-      <Stack.Toolbar.Label>{chain.name}</Stack.Toolbar.Label>
-      {chains.map(candidate => (
-        <Stack.Toolbar.MenuAction
-          key={candidate.id}
-          isOn={candidate.id === chain.id}
-          onPress={() => selectChain.select(candidate.id)}
-        >
-          {candidate.name}
-        </Stack.Toolbar.MenuAction>
+      <Stack.Toolbar.Label>{networks.label}</Stack.Toolbar.Label>
+      {networks.sections.map(section => (
+        <Stack.Toolbar.Menu key={section.family} inline title={section.name}>
+          {section.chains.map(candidate => (
+            <Stack.Toolbar.MenuAction
+              key={candidate.id}
+              isOn={candidate.id === section.selected.id}
+              onPress={() => networks.select(candidate.id)}
+            >
+              {candidate.name}
+            </Stack.Toolbar.MenuAction>
+          ))}
+        </Stack.Toolbar.Menu>
       ))}
     </Stack.Toolbar.Menu>
   )
@@ -66,13 +82,7 @@ export function useNativeNetworkSwitcher() {
 /** The network menu drawn by the app (Android). */
 export function NetworkSwitcher() {
   const { t } = useTranslation()
-  const { chain, chains } = useWalletSelection()
-  const selectChain = useSelectChain()
-
-  const selectKeys = (keys: Set<MenuKey>) => {
-    const selected = chains.find(candidate => keys.has(candidate.id))
-    if (selected) selectChain.select(selected.id)
-  }
+  const networks = useNetworkSections()
 
   return (
     <Menu presentation='bottom-sheet'>
@@ -80,31 +90,38 @@ export function NetworkSwitcher() {
         <Button
           variant='ghost'
           size='sm'
-          isDisabled={selectChain.isPending}
+          isDisabled={networks.isPending}
           accessibilityLabel={t('Network')}
-          accessibilityValue={{ text: chain.name }}
+          accessibilityValue={{ text: networks.label }}
         >
-          <Button.Label numberOfLines={1}>{chain.name}</Button.Label>
+          <Button.Label numberOfLines={1}>{networks.label}</Button.Label>
           <UiLucideIcon as={ChevronDownIcon} size={16} className='text-muted' />
         </Button>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Overlay />
         <Menu.Content presentation='bottom-sheet'>
-          <Menu.Label>{t('Network')}</Menu.Label>
-          <Menu.Group
-            selectionMode='single'
-            selectedKeys={[chain.id]}
-            onSelectionChange={selectKeys}
-            disallowEmptySelection
-          >
-            {chains.map(candidate => (
-              <Menu.Item key={candidate.id} id={candidate.id}>
-                <Menu.ItemTitle>{candidate.name}</Menu.ItemTitle>
-                <Menu.ItemIndicator />
-              </Menu.Item>
-            ))}
-          </Menu.Group>
+          {networks.sections.map(section => (
+            <Fragment key={section.family}>
+              <Menu.Label>{section.name}</Menu.Label>
+              <Menu.Group
+                selectionMode='single'
+                selectedKeys={[section.selected.id]}
+                onSelectionChange={(keys: Set<MenuKey>) => {
+                  const next = section.chains.find(candidate => keys.has(candidate.id))
+                  if (next) networks.select(next.id)
+                }}
+                disallowEmptySelection
+              >
+                {section.chains.map(candidate => (
+                  <Menu.Item key={candidate.id} id={candidate.id}>
+                    <Menu.ItemTitle>{candidate.name}</Menu.ItemTitle>
+                    <Menu.ItemIndicator />
+                  </Menu.Item>
+                ))}
+              </Menu.Group>
+            </Fragment>
+          ))}
         </Menu.Content>
       </Menu.Portal>
     </Menu>

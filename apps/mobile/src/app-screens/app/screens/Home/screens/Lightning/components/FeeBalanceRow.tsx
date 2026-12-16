@@ -3,12 +3,13 @@ import { Alert, Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import {
   type FeeBalancePurpose,
   useFeeBalance,
 } from '@/app-screens/app/screens/Home/screens/Lightning/hooks/use-fee-balance'
+
+import { useLightningRouteChain } from './LightningGuard'
 
 type Props = {
   /** What the fee balance pays for here, which sets how much it needs. */
@@ -23,7 +24,7 @@ type Props = {
  */
 export function FeeBalanceRow({ purpose = 'send', showsTopUp = true }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const { native, balance, isShort, shortReason } = useFeeBalance(scope, purpose)
 
@@ -41,7 +42,13 @@ export function FeeBalanceRow({ purpose = 'send', showsTopUp = true }: Props) {
           </ListGroup.ItemContent>
           {showsTopUp && (
             <ListGroup.ItemSuffix>
-              <Link href='/lightning/fee-balance' asChild>
+              <Link
+                href={{
+                  pathname: '/lightning/[chainId]/fee-balance',
+                  params: { chainId: chain.id },
+                }}
+                asChild
+              >
                 <Button variant='ghost' size='sm'>
                   <Button.Label>{t('Top up')}</Button.Label>
                 </Button>

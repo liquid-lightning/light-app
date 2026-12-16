@@ -19,11 +19,18 @@ type Props = ButtonPropsWithoutChildren & {
   isPending: boolean
   /** The label, beside a spinner while pending. */
   children: ReactNode
+  /** The label while pending, such as "Saving…"; the label itself unless set. */
+  pendingLabel?: string
 }
 
-/** A button that shows a spinner before its label while its action runs. */
+/**
+ * A button that shows a spinner before its label while its action runs, and
+ * is disabled meanwhile; `isDisabled` adds the caller's own conditions.
+ */
 export default function UiButtonPending({
   isPending,
+  isDisabled = false,
+  pendingLabel,
   variant = 'primary',
   children,
   ...rest
@@ -31,10 +38,16 @@ export default function UiButtonPending({
   const colorVariable = SPINNER_COLOR_VARIABLES[variant]
   const spinnerColor = useCSSVariable(colorVariable ?? '--accent-foreground')
 
+  const label = (() => {
+    if (isPending && pendingLabel !== undefined) return pendingLabel
+
+    return children
+  })()
+
   return (
-    <Button {...rest} variant={variant}>
+    <Button {...rest} variant={variant} isDisabled={isPending || isDisabled}>
       {isPending && <Spinner size='sm' color={colorVariable ? String(spinnerColor) : undefined} />}
-      <Button.Label>{children}</Button.Label>
+      <Button.Label>{label}</Button.Label>
     </Button>
   )
 }

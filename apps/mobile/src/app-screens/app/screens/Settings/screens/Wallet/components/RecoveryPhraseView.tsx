@@ -10,8 +10,7 @@ import { useSensitiveClipboard } from '@/common/RecoveryPhrase/use-sensitive-cli
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-
-import { RecoveryPhrasePage } from './RecoveryPhrasePage'
+import { UiPage } from '@/ui/UiPage'
 
 const log = logger.child({ module: 'recovery-phrase' })
 
@@ -27,6 +26,11 @@ export function RecoveryPhraseView({ phrase }: Props) {
   const [isHidden, setIsHidden] = useState(true)
 
   const words = phrase.trim().split(/\s+/u)
+  const visibility = (() => {
+    if (isHidden) return { label: t('Show phrase'), icon: EyeOffIcon }
+
+    return { label: t('Hide phrase'), icon: EyeIcon }
+  })()
 
   const copyPhrase = async () => {
     try {
@@ -43,7 +47,9 @@ export function RecoveryPhraseView({ phrase }: Props) {
   }
 
   return (
-    <RecoveryPhrasePage
+    <UiPage
+      className='gap-4'
+      footerClassName='pt-4'
       footer={
         <Button size='lg' onPress={() => router.back()}>
           {t('Done')}
@@ -71,16 +77,12 @@ export function RecoveryPhraseView({ phrase }: Props) {
         <Button
           variant='secondary'
           isIconOnly
-          accessibilityLabel={isHidden ? t('Show phrase') : t('Hide phrase')}
+          accessibilityLabel={visibility.label}
           onPress={() => setIsHidden(!isHidden)}
         >
-          <UiLucideIcon
-            as={isHidden ? EyeOffIcon : EyeIcon}
-            size={18}
-            className='text-foreground'
-          />
+          <UiLucideIcon as={visibility.icon} size={18} className='text-foreground' />
         </Button>
       </View>
-    </RecoveryPhrasePage>
+    </UiPage>
   )
 }

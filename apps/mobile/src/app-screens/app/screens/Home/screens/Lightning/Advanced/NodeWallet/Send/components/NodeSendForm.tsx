@@ -7,13 +7,15 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { RecipientAddressField } from '@/app-screens/app/screens/Home/components/RecipientAddressField'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
-import { useRecipientAddressIssue } from '@/app-screens/app/screens/Home/hooks/use-recipient-address-issue'
+import { useReadRecipient } from '@/app-screens/app/screens/Home/hooks/use-read-recipient'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
+import { familyUi } from '@/common/chain-families'
+import { UiPage } from '@/ui/UiPage'
 
 const valuesSchema = z.object({ address: z.string(), amount: z.string() })
 
@@ -25,7 +27,7 @@ export type NodeSendDraft = {
 }
 
 /** The send the form describes, without its fee rate and key (the review picks those). */
-export type NodeSendMove = Pick<NodeSendInput, 'rawAssetId' | 'address' | 'amount'>
+export type NodeSendMove = Pick<NodeSendInput, 'assetId' | 'address' | 'amount'>
 
 type Props = {
   asset: LightningDisplayAsset
@@ -39,7 +41,8 @@ export function NodeSendForm({ asset, review, draft, onSubmitted }: Props) {
   const { t } = useTranslation()
   const msat = useMsatFormat()
   const readAmount = useReadMsatAmount()
-  const addressIssueOf = useRecipientAddressIssue()
+  const lightningChain = useLightningRouteChain()
+  const readRecipient = useReadRecipient()
   // Any edit of the amount clears it.
   const [sendAll, setSendAll] = useState(draft.sendAll)
 
@@ -50,25 +53,27 @@ export function NodeSendForm({ asset, review, draft, onSubmitted }: Props) {
     () =>
       valuesSchema.transform(async (values, ctx) => {
         const amount = readAmount(values.amount, asset, { available: review.available })
-        const addressIssue = await addressIssueOf(values.address)
+        const recipient = await readRecipient(lightningChain, values.address)
 
         if (amount.issue !== null) {
           ctx.addIssue({ code: 'custom', path: ['amount'], message: amount.issue })
         }
-        if (addressIssue) ctx.addIssue({ code: 'custom', path: ['address'], message: addressIssue })
+        if ('issue' in recipient) {
+          ctx.addIssue({ code: 'custom', path: ['address'], message: recipient.issue })
+        }
 
-        if (amount.issue !== null || addressIssue) return z.NEVER
+        if (amount.issue !== null || 'issue' in recipient) return z.NEVER
 
         return {
           values,
           move: {
-            rawAssetId: asset.rawAssetId,
-            address: values.address,
+            assetId: asset.assetId,
+            address: recipient.request.address,
             amount: sendAll && asset.isNative ? ({ all: true } as const) : amount.msat,
           } satisfies NodeSendMove,
         }
       }),
-    [readAmount, addressIssueOf, asset, review.available, sendAll],
+    [readAmount, readRecipient, lightningChain, asset, review.available, sendAll],
   )
 
   const {
@@ -95,7 +100,8 @@ export function NodeSendForm({ asset, review, draft, onSubmitted }: Props) {
   }
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <Button
           isDisabled={!isValid || isSubmitting || lacksFeeBalance}
@@ -123,7 +129,9 @@ export function NodeSendForm({ asset, review, draft, onSubmitted }: Props) {
             }
             error={error?.message}
             label={t('Destination address')}
-            placeholder={t('Liquid address')}
+            placeholder={t('{{family}} address', {
+              family: familyUi(lightningChain.chain.family).name,
+            })}
             isDisabled={isSubmitting}
           />
         )}
@@ -154,6 +162,6 @@ export function NodeSendForm({ asset, review, draft, onSubmitted }: Props) {
       />
 
       {!asset.isNative && <FeeBalanceRow />}
-    </PageFrame>
+    </UiPage>
   )
 }

@@ -7,20 +7,20 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { lightningMutations } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import type { LightningAssetBalance } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import UiButtonPending from '@/ui/UiButton/pending'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
-const valuesSchema = z.object({ rawAssetId: z.string(), amount: z.string() })
+const valuesSchema = z.object({ assetId: z.string(), amount: z.string() })
 
 type WithdrawFormValues = z.input<typeof valuesSchema>
 
@@ -48,7 +48,7 @@ type Props = {
 /** Which asset and how much of the node's on-chain funds go back to the wallet. */
 export function WithdrawForm({ rows, draft, onInspected }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const { format, toInputText } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const errorMessage = useLightningErrorMessage()
@@ -59,7 +59,7 @@ export function WithdrawForm({ rows, draft, onInspected }: Props) {
   const formSchema = useMemo(
     () =>
       valuesSchema.transform((values, ctx) => {
-        const row = rows.find(candidate => candidate.rawAssetId === values.rawAssetId) ?? rows[0]
+        const row = rows.find(candidate => candidate.assetId === values.assetId) ?? rows[0]
 
         if (sendAll) return { row, amount: { all: true } as const }
 
@@ -88,12 +88,12 @@ export function WithdrawForm({ rows, draft, onInspected }: Props) {
     defaultValues: draft.values,
   })
 
-  const rawAssetId = useWatch({ control, name: 'rawAssetId' })
-  const row = rows.find(candidate => candidate.rawAssetId === rawAssetId) ?? rows[0]
+  const assetId = useWatch({ control, name: 'assetId' })
+  const row = rows.find(candidate => candidate.assetId === assetId) ?? rows[0]
   const isPending = isSubmitting || inspect.isPending
 
   const onSubmit = handleSubmit(async ({ row: submittedRow, amount }) => {
-    const input: InspectWithdrawInput = { rawAssetId: submittedRow.rawAssetId, amount }
+    const input: InspectWithdrawInput = { assetId: submittedRow.assetId, amount }
 
     try {
       const review = await inspect.mutateAsync(input)
@@ -114,14 +114,15 @@ export function WithdrawForm({ rows, draft, onInspected }: Props) {
   }
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <UiButtonPending
           isPending={isPending}
-          isDisabled={isPending}
+          pendingLabel={t('Checking…')}
           onPress={() => void onSubmit()}
         >
-          {isPending ? t('Checking…') : t('Continue')}
+          {t('Continue')}
         </UiButtonPending>
       }
     >
@@ -133,10 +134,11 @@ export function WithdrawForm({ rows, draft, onInspected }: Props) {
 
       <Controller
         control={control}
-        name='rawAssetId'
+        name='assetId'
         render={({ field: { value, onChange } }) => (
           <AssetPicker
             assets={rows.map(candidate => candidate.asset)}
+            idOf={asset => asset.assetId}
             value={value}
             isDisabled={isPending}
             onChange={next => {
@@ -179,6 +181,6 @@ export function WithdrawForm({ rows, draft, onInspected }: Props) {
           )}
         />
       )}
-    </PageFrame>
+    </UiPage>
   )
 }

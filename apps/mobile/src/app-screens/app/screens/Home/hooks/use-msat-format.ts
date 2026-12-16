@@ -29,7 +29,7 @@ type FormatOptions = {
 
 /**
  * Lightning amounts (msat strings) in the display unit the user picked:
- * the native asset in sats, msat or L-BTC, an issued asset in its whole units.
+ * the native asset in sats, msat or whole coins, an issued asset in its whole units.
  * Shown amounts are grouped with the language's separators and masked while
  * amounts are hidden; amount fields read and prefill in the same unit.
  */

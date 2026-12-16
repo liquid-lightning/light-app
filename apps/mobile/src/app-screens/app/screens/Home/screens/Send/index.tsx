@@ -1,11 +1,11 @@
 import type { PayableRequest, PortfolioAsset } from '@repo/wallet-core'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { createIdempotencyKey } from '@/api/idempotency-key'
-import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { PortfolioPlaceholder } from '@/app-screens/app/screens/Home/components/PortfolioPlaceholder'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { useAppPaddings } from '@/theme/utils'
@@ -20,41 +20,52 @@ type Step =
   | { name: 'form' }
   | { name: 'review'; reviewed: ReviewedTransfer }
   | { name: 'result'; sent: SentTransfer }
-  | { name: 'lightning-review'; request: PayableRequest }
-  | { name: 'lightning-result'; paid: PaidRequest }
+  | { name: 'lightning-review'; request: PayableRequest; lightningChain: ScopedChain }
+  | { name: 'lightning-result'; paid: PaidRequest; lightningChain: ScopedChain }
 
-/** Sends an asset of the portfolio: the form, its review, then the receipt. */
+/**
+ * Sends an asset of the account, on any family's selected network: the form,
+ * its review, then the receipt.
+ */
 export default function Send() {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
   const requestedAssetId = useAssetIdParam()
-  const { scope } = useWalletSelection()
-  const portfolio = useQuery(walletQueries.portfolio(scope))
-  // The core lists the native asset first, once a sync produced data.
-  const [nativeAsset, ...otherAssets] = portfolio.data?.data?.assets ?? []
+  const { selected } = useWalletSelection()
+  const portfolios = useQueries({
+    queries: selected.map(({ scope }) => walletQueries.portfolio(scope)),
+  })
+  // Each network lists its native asset first, once a sync produced data.
+  const [firstAsset, ...otherAssets] = portfolios.flatMap(
+    portfolio => portfolio.data?.data?.assets ?? [],
+  )
+  // Until one has data, the first network without any tells how its sync goes.
+  const leadPortfolio = portfolios.find(portfolio => !portfolio.data?.data) ?? portfolios[0]
 
   // Until a sync produced data there is nothing to send, only how the sync goes.
-  if (!nativeAsset) {
+  if (!firstAsset) {
     return (
       <View
         className='bg-background flex-1 justify-center'
         style={{ paddingHorizontal: appPaddings.left }}
       >
-        <PortfolioPlaceholder
-          portfolio={portfolio}
-          emptyText={t(
-            'No tokens to send yet. If the balance is still syncing, come back once it shows on the home screen.',
-          )}
-        />
+        {leadPortfolio && (
+          <PortfolioPlaceholder
+            portfolio={leadPortfolio}
+            emptyText={t(
+              'No tokens to send yet. If the balance is still syncing, come back once it shows on the home screen.',
+            )}
+          />
+        )}
       </View>
     )
   }
 
-  return <SendFlow assets={[nativeAsset, ...otherAssets]} requestedAssetId={requestedAssetId} />
+  return <SendFlow assets={[firstAsset, ...otherAssets]} requestedAssetId={requestedAssetId} />
 }
 
 type FlowProps = {
-  /** The core lists the native asset first: the default, and what pays every fee. */
+  /** Every synced network's assets, each network's native asset first. */
   assets: readonly [PortfolioAsset, ...PortfolioAsset[]]
   /** Preselected when it is one of `assets`. */
   requestedAssetId: string | undefined
@@ -63,16 +74,14 @@ type FlowProps = {
 function SendFlow({ assets, requestedAssetId }: FlowProps) {
   const [draft, setDraft] = useState<SendDraft>(() => ({
     values: {
-      rawAssetId:
-        assets.find(asset => asset.rawAssetId === requestedAssetId)?.rawAssetId ??
-        assets[0].rawAssetId,
+      assetId:
+        assets.find(asset => asset.assetId === requestedAssetId)?.assetId ?? assets[0].assetId,
       recipient: '',
       amount: '',
     },
     sendAll: false,
   }))
   const [step, setStep] = useState<Step>({ name: 'form' })
-  const [nativeAsset] = assets
 
   // Every quote is a transfer of its own: a new key, so it is sent at most once.
   const review = ({ draft: submitted, ...inspected }: InspectedTransfer) => {
@@ -84,34 +93,38 @@ function SendFlow({ assets, requestedAssetId }: FlowProps) {
   }
 
   if (step.name === 'review') {
-    const { asset } = step.reviewed
+    const { asset, feeAsset, scopedChain } = step.reviewed
 
     return (
       <SendReview
         reviewed={step.reviewed}
-        nativeAsset={nativeAsset}
         onBack={() => setStep({ name: 'form' })}
-        onSent={({ txid, quote }) => setStep({ name: 'result', sent: { asset, quote, txid } })}
+        onSent={({ txid, quote }) =>
+          setStep({ name: 'result', sent: { asset, feeAsset, scopedChain, quote, txid } })
+        }
       />
     )
   }
 
   if (step.name === 'result') {
-    return <SendResult sent={step.sent} nativeAsset={nativeAsset} />
+    return <SendResult sent={step.sent} />
   }
 
   if (step.name === 'lightning-review') {
     return (
       <LightningReview
         request={step.request}
+        lightningChain={step.lightningChain}
         onBack={() => setStep({ name: 'form' })}
-        onPaid={paid => setStep({ name: 'lightning-result', paid })}
+        onPaid={paid =>
+          setStep({ name: 'lightning-result', paid, lightningChain: step.lightningChain })
+        }
       />
     )
   }
 
   if (step.name === 'lightning-result') {
-    return <LightningResult paid={step.paid} />
+    return <LightningResult paid={step.paid} lightningChain={step.lightningChain} />
   }
 
   return (
@@ -119,9 +132,9 @@ function SendFlow({ assets, requestedAssetId }: FlowProps) {
       assets={assets}
       draft={draft}
       onInspected={review}
-      onLightningRequest={({ draft: submitted, request }) => {
+      onLightningRequest={({ draft: submitted, request, lightningChain }) => {
         setDraft(submitted)
-        setStep({ name: 'lightning-review', request })
+        setStep({ name: 'lightning-review', request, lightningChain })
       }}
     />
   )

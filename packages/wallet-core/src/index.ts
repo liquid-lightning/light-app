@@ -28,13 +28,23 @@ export type {
   PendingTransfersStore,
 } from './accounts/pending-transfers/pendingTransfersStore'
 
+// Chain families
+export { CHAIN_FAMILIES } from './chains/families'
+export type { ChainFamily, ChainFamilyModels, FamilyDetails } from './chains/families'
+
+// Wallet flows, the same on every family
+export type * from './wallet/types'
+export { DEFAULT_FEE_SPEED, FEE_SPEEDS } from './wallet/feeSpeeds'
+export type { FeeSpeed, FeeSpeedChoice, SpeedRate } from './wallet/feeSpeeds'
+export { SEND_TRANSFER_ACTION, SIGN_TRANSACTION_ACTION } from './wallet/activityActions'
+
 // Chains
 export type * from './chains/types'
-export type { ChainGroupId, ChainId, ChainRecord } from './chains/ChainRecord'
+export type { ChainDraftOf, ChainId, ChainRecord, ChainRecordOf } from './chains/ChainRecord'
+export { explorerPageUrl, explorerTxUrl } from './chains/explorer'
 export { ChainSettingsError, isChainSettingsError } from './chains/errors'
 export type { ChainSettingsErrorCode } from './chains/errors'
 export type { LiquidWalletRpcMethod } from '@repo/wallet-rpc'
-export type * from './chains/PortfolioView'
 export {
   isBuiltInLiquidChainId,
   LIQUID_MAINNET_CHAIN_ID,
@@ -42,7 +52,7 @@ export {
 } from './chains/liquid/domain/LiquidChain'
 export {
   LIQUID_CHAIN_BACKENDS,
-  LIQUID_CHAIN_GROUP_ID,
+  LIQUID_FAMILY,
   LIQUID_NETWORK_KINDS,
   parseLiquidChainDraft,
   parseLiquidChainRecord,
@@ -55,16 +65,21 @@ export type {
   LiquidNetworkKind,
 } from './chains/liquid/chains/LiquidChainRecord'
 export { createCustomLiquidChainRecord } from './chains/liquid/chains/createBuiltInLiquidChains'
-export { isLiquidAssetMetadata } from './chains/liquid/domain/LiquidAsset'
 export type { LiquidAssetMetadata } from './chains/liquid/domain/LiquidAsset'
-export { liquidExplorerAssetUrl } from './chains/liquid/presentation/liquidExplorerAssetUrl'
-export { liquidExplorerTxUrl } from './chains/liquid/presentation/liquidExplorerTxUrl'
-export { LIQUID_SEND_TRANSFER_ACTION } from './chains/liquid/application/methods/sendTransfer'
-export { LIQUID_SIGN_PSET_ACTION } from './chains/liquid/application/methods/signPset'
 export {
-  LIQUID_DEFAULT_TARGET_BLOCKS,
-  LIQUID_FEE_TARGET_BLOCKS,
-} from './chains/liquid/application/feeSpeeds'
+  BITCOIN_FAMILY,
+  BITCOIN_NETWORK_KINDS,
+  isBuiltInBitcoinChainId,
+} from './chains/bitcoin/chains/BitcoinChainRecord'
+export type {
+  BitcoinChainRecord,
+  BitcoinChainSettings,
+  BitcoinNetworkKind,
+} from './chains/bitcoin/chains/BitcoinChainRecord'
+export { createCustomBitcoinChainRecord } from './chains/bitcoin/chains/createBuiltInBitcoinChains'
+export { BITCOIN_NATIVE_ASSET } from './chains/bitcoin/domain/BitcoinAsset'
+export { BITCOIN_FEE_SPEED_BLOCKS } from './chains/bitcoin/domain/feeSpeeds'
+export { LIQUID_FEE_SPEED_BLOCKS } from './chains/liquid/application/feeSpeeds'
 
 // Presentation helpers
 export { formatUnits, hostOf, parseUnits } from './shared/formatters'
@@ -103,6 +118,29 @@ export {
 } from './chains/liquid/application/methods/signIdentity/confirmation'
 export type { SignIdentityConfirmationData } from './chains/liquid/application/methods/signIdentity/confirmation'
 export {
+  BITCOIN_SEND_TRANSFER_CONFIRMATION_KIND,
+  isBitcoinSendTransferConfirmationData,
+} from './chains/bitcoin/application/methods/sendTransfer'
+export type { BitcoinSendTransferConfirmationData } from './chains/bitcoin/application/methods/sendTransfer'
+export {
+  BITCOIN_SIGN_PSBT_CONFIRMATION_KIND,
+  isBitcoinSignPsbtConfirmationData,
+} from './chains/bitcoin/application/methods/signPsbt'
+export type {
+  BitcoinPsbtReview,
+  BitcoinSignPsbtConfirmationData,
+} from './chains/bitcoin/application/methods/signPsbt'
+export {
+  BITCOIN_SIGN_MESSAGE_CONFIRMATION_KIND,
+  isBitcoinSignMessageConfirmationData,
+} from './chains/bitcoin/application/methods/signMessage'
+export type { BitcoinSignMessageConfirmationData } from './chains/bitcoin/application/methods/signMessage'
+export {
+  BITCOIN_GET_ACCOUNT_ADDRESSES_CONFIRMATION_KIND,
+  isBitcoinGetAccountAddressesConfirmationData,
+} from './chains/bitcoin/application/methods/getAccountAddresses'
+export type { BitcoinGetAccountAddressesConfirmationData } from './chains/bitcoin/application/methods/getAccountAddresses'
+export {
   IDENTITY_PUBLIC_KEY_CONFIRMATION_KIND,
   isIdentityPublicKeyConfirmationData,
 } from './chains/liquid/application/methods/getIdentityPublicKey/confirmation'
@@ -114,7 +152,6 @@ export {
 export type { IdentitySharedKeyConfirmationData } from './chains/liquid/application/methods/getIdentitySharedKey/confirmation'
 export type { KnownAsset } from './chains/liquid/application/confirmationFacts'
 export type { KnownAssets } from './shared/ShownAsset'
-export type { SendReviewData } from './shared/SendReview'
 export { fingerprintOf, readableText } from './chains/liquid/application/methods/identityFacts'
 export {
   SignatureScope,
@@ -210,9 +247,8 @@ export type {
 export { isLightningError, isLightningOutcomeUnknown, LightningError } from './lightning/errors'
 export type { LightningErrorCode } from './lightning/errors'
 export type { MergedActivityItem, MergedActivityPage } from './lightning/activityMerge'
-export type { LightningSetup } from './chains/liquid/lightning/createLiquidChainGroupLightning'
-export type { EmberEndpointData } from './lightning/ember/emberTypes'
-export { MSAT_PER_BASE_UNIT, msatToBaseUnits } from './chains/liquid/lightning/units'
+export type { EmberEndpointData, LightningSetup } from './lightning/providers/ember/emberTypes'
+export { MSAT_PER_BASE_UNIT } from './lightning/msat'
 
 // Errors the services reject with
 export {
@@ -224,4 +260,4 @@ export {
   WalletRpcUserRejectedError,
 } from './wallet-rpc/errors'
 export type { WalletRpcErrorCode, WalletRpcErrorReason } from './wallet-rpc/errors'
-export { TransactionRefusedError } from './chains/liquid/adapters/lwk/wallet/sentTransactions'
+export { TransactionRefusedError } from './wallet/sentTransactions'

@@ -1,9 +1,9 @@
 import { useHeaderHeight } from 'expo-router/react-navigation'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { View } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
 import { useAppPaddings } from '@/theme/utils'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
 type Props = PropsWithChildren<{
@@ -20,17 +20,18 @@ export function OnboardingPage({ title, description, footer, children }: Props) 
   const headerHeight = useHeaderHeight()
 
   return (
-    <KeyboardAwareScrollView
-      bottomOffset={24}
-      keyboardShouldPersistTaps='handled'
-      style={{ flex: 1 }}
+    <UiPage
+      isKeyboardAware
+      contentInsetAdjustmentBehavior='never'
+      // The actions sit at the bottom of the screen once the content is shorter than it.
       contentContainerStyle={{
         flexGrow: 1,
         paddingTop: headerHeight + 8,
-        paddingLeft: appPaddings.left,
-        paddingRight: appPaddings.right,
         paddingBottom: appPaddings.bottom + 8,
       }}
+      className='grow gap-0'
+      footer={footer}
+      footerClassName='mt-auto pt-8'
     >
       <View className='mb-6 gap-2'>
         <UiText variant='headline-small'>{title}</UiText>
@@ -42,8 +43,6 @@ export function OnboardingPage({ title, description, footer, children }: Props) 
       </View>
 
       <View className='gap-4'>{children}</View>
-
-      <View className='mt-auto gap-3 pt-8'>{footer}</View>
-    </KeyboardAwareScrollView>
+    </UiPage>
   )
 }

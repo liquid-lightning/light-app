@@ -1,5 +1,5 @@
 import type { AccountTypeAdapter } from '../../../../accounts/account-registry/adapters/AccountTypeAdapter'
-import { LIQUID_CHAIN_GROUP_ID } from '../../chains/LiquidChainRecord'
+import { LIQUID_FAMILY } from '../../chains/LiquidChainRecord'
 import type { LiquidAssetId } from '../../domain/LiquidAsset'
 
 export type LiquidDescriptorWalletAccountContext = {
@@ -11,7 +11,7 @@ export type LiquidDescriptorWalletAccountContext = {
 export type LiquidDescriptorWalletAccountMetadata = LiquidDescriptorWalletAccountContext
 
 export const liquidDescriptorWalletAccountAdapter = {
-  chainGroupId: LIQUID_CHAIN_GROUP_ID,
+  family: LIQUID_FAMILY,
   id: 'liquid:descriptor-wallet',
   materialize({ chainId, context }) {
     return {

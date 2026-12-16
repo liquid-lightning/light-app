@@ -9,17 +9,17 @@ import { useFormatUnits } from '@/common/use-format-units'
 export function useShownAsset() {
   const formatUnits = useFormatUnits()
 
-  /** `amountSats` in whole units, `−`/`+` first. */
-  const signedAmount = (asset: PortfolioAsset, amountSats: string) => {
-    const isNegative = amountSats.startsWith('-')
-    const magnitude = isNegative ? amountSats.slice(1) : amountSats
+  /** `amount` (base units) in whole units, `−`/`+` first. */
+  const signedAmount = (asset: PortfolioAsset, amount: string) => {
+    const isNegative = amount.startsWith('-')
+    const magnitude = isNegative ? amount.slice(1) : amount
 
     return `${isNegative ? '−' : '+'}${formatUnits(magnitude, asset.decimals)}`
   }
 
-  /** `amountSats` with the asset's symbol. */
-  const amountWithLabel = (asset: PortfolioAsset, amountSats: string) =>
-    `${formatUnits(amountSats, asset.decimals)} ${asset.symbol}`
+  /** `amount` (base units) with the asset's symbol. */
+  const amountWithLabel = (asset: PortfolioAsset, amount: string) =>
+    `${formatUnits(amount, asset.decimals)} ${asset.symbol}`
 
   return { signedAmount, amountWithLabel }
 }

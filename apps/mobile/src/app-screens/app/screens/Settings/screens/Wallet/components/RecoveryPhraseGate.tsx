@@ -7,9 +7,8 @@ import { revealRecoveryPhrase } from '@/api/modules/wallet'
 import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
 import { logger } from '@/core/logging'
 import UiButtonPending from '@/ui/UiButton/pending'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
-
-import { RecoveryPhrasePage } from './RecoveryPhrasePage'
 
 const log = logger.child({ module: 'recovery-phrase' })
 
@@ -45,15 +44,12 @@ export function RecoveryPhraseGate({ walletId, onRevealed, children }: Props) {
   }
 
   return (
-    <RecoveryPhrasePage
+    <UiPage
+      className='gap-4'
+      footerClassName='pt-4'
       footer={
         <>
-          <UiButtonPending
-            size='lg'
-            isPending={isConfirming}
-            isDisabled={isConfirming}
-            onPress={() => void reveal()}
-          >
+          <UiButtonPending size='lg' isPending={isConfirming} onPress={() => void reveal()}>
             {t('Show recovery phrase')}
           </UiButtonPending>
           {children}
@@ -74,6 +70,6 @@ export function RecoveryPhraseGate({ walletId, onRevealed, children }: Props) {
       )}
 
       {element}
-    </RecoveryPhrasePage>
+    </UiPage>
   )
 }

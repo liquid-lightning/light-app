@@ -1,7 +1,7 @@
 import type { LightningNodeTransaction, LightningUtxo } from '@repo/wallet-core'
 
 /** One amount of a transaction's summary; `transfer`: moved between the node's own wallets. */
-export type NodeTransactionLine = { rawAssetId: string; msat: bigint; transfer: boolean }
+export type NodeTransactionLine = { assetId: string; msat: bigint; transfer: boolean }
 
 /** An input or output of the Lightning wallet the node tracks, with the output it is. */
 export type TrackedIo = { index: number; utxo: LightningUtxo }
@@ -29,7 +29,7 @@ export function trackLightningOutputs(utxos: LightningUtxo[]) {
 
 /**
  * What a node transaction did, by light-app's rules (`TransactionsTab.kt:200-260`):
- * the issued assets the asset wallet moved, plus the Lightning wallet's net L-BTC;
+ * the issued assets the asset wallet moved, plus the Lightning wallet's net native funds;
  * a move from the Lightning wallet to the asset wallet (a fee top-up) and a
  * transaction that only regrouped the node's own outputs read as transfers.
  */
@@ -63,24 +63,24 @@ export function summarizeNodeTransaction(
 
   const assetAmounts = assets?.amounts ?? []
   const assetWalletNative = sum(
-    assetAmounts.filter(a => a.rawAssetId === nativeAssetId).map(a => BigInt(a.amount)),
+    assetAmounts.filter(a => a.assetId === nativeAssetId).map(a => BigInt(a.amount)),
   )
   const assetLines = assetAmounts
-    .filter(a => a.rawAssetId !== nativeAssetId && BigInt(a.amount) !== 0n)
-    .map(a => ({ rawAssetId: a.rawAssetId, msat: BigInt(a.amount), transfer: false }))
+    .filter(a => a.assetId !== nativeAssetId && BigInt(a.amount) !== 0n)
+    .map(a => ({ assetId: a.assetId, msat: BigInt(a.amount), transfer: false }))
 
   const isFeeTopUp = lightning !== null && lightningNet < 0n && assetWalletNative === -lightningNet
 
   const lines = (() => {
     if (isFeeTopUp) {
-      return [...assetLines, { rawAssetId: nativeAssetId, msat: assetWalletNative, transfer: true }]
+      return [...assetLines, { assetId: nativeAssetId, msat: assetWalletNative, transfer: true }]
     }
     if (lightning !== null && (lightningNet !== 0n || !assetLines.length)) {
-      return [...assetLines, { rawAssetId: nativeAssetId, msat: lightningNet, transfer: false }]
+      return [...assetLines, { assetId: nativeAssetId, msat: lightningNet, transfer: false }]
     }
     if (assetLines.length) return assetLines
 
-    return [{ rawAssetId: nativeAssetId, msat: assetWalletNative, transfer: false }]
+    return [{ assetId: nativeAssetId, msat: assetWalletNative, transfer: false }]
   })()
 
   if (lines.some(line => line.msat !== 0n)) return { lines, fee, inputs, outputs }
@@ -92,13 +92,13 @@ export function summarizeNodeTransaction(
   for (const output of assets?.outputs ?? []) {
     const amount = BigInt(output.amount)
 
-    if (amount > 0n) moved.set(output.rawAssetId, (moved.get(output.rawAssetId) ?? 0n) + amount)
+    if (amount > 0n) moved.set(output.assetId, (moved.get(output.assetId) ?? 0n) + amount)
   }
   moved.set(nativeAssetId, (moved.get(nativeAssetId) ?? 0n) + lightningMoved)
 
   const movedLines = [...moved]
     .filter(([, msat]) => msat !== 0n)
-    .map(([rawAssetId, msat]) => ({ rawAssetId, msat, transfer: true }))
+    .map(([assetId, msat]) => ({ assetId, msat, transfer: true }))
 
   return { lines: movedLines.length ? movedLines : lines, fee, inputs, outputs }
 }

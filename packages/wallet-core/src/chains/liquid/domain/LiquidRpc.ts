@@ -82,7 +82,7 @@ export type LiquidTransferReview = {
 }
 
 export type LiquidTransferFee = {
-  feeRateSatsPerKvb: number
+  feeRateSatPerKvb: number
   feeSats: string
 }
 

@@ -4,10 +4,10 @@ import { Alert, ListGroup, Skeleton } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { priceAtRate } from '@/app-screens/app/screens/Home/msat-units'
+import { DetailRow } from '@/common/DetailRow'
 import { UiText } from '@/ui/UiText'
 
 /** The tier light-app quotes, and the one the provider uses when Pay names none (`SheetHost.kt:1027`). */
@@ -30,7 +30,7 @@ type Props = {
   payWith: PayWith
   /** The price of the choice; absent when nothing is priced (a direct payment of a BOLT11). */
   quote: UseQueryResult<PaymentQuote> | null
-  find: (rawAssetId: string) => LightningDisplayAsset | undefined
+  find: (assetId: string) => LightningDisplayAsset | undefined
 }
 
 /**
@@ -42,7 +42,7 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
   const { t } = useTranslation()
   const { format } = useMsatFormat()
   const quoted = quote?.data
-  const quotedAsset = quoted && find(quoted.fromRawAssetId)
+  const quotedAsset = quoted && find(quoted.fromAssetId)
   const tier = quoted?.tiers.find(candidate => candidate.name === QUOTED_TIER)
 
   // 1 whole requested asset in the paying asset (light-app `formatRate`); a price, never masked.
@@ -66,26 +66,26 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
   return (
     <View className='gap-2'>
       <ListGroup>
-        {quoted && quotedAsset && quoted.fromRawAssetId !== requestAsset.rawAssetId && (
-          <SheetDetailRow label={t('Price')} value={priceOf(quoted, quotedAsset)} />
+        {quoted && quotedAsset && quoted.fromAssetId !== requestAsset.assetId && (
+          <DetailRow label={t('Price')} value={priceOf(quoted, quotedAsset)} />
         )}
         {(() => {
           if (payWith.kind === 'direct') {
-            return <SheetDetailRow label={t('You pay')} value={format(amount, requestAsset)} />
+            return <DetailRow label={t('You pay')} value={format(amount, requestAsset)} />
           }
 
           if (payWith.kind === 'automatic') {
             return (
-              <SheetDetailRow
+              <DetailRow
                 label={t('You pay')}
                 value={t('{{amount}} directly', { amount: format(amount, requestAsset) })}
               />
             )
           }
 
-          if (tier && quoted?.fromRawAssetId === payWith.asset.rawAssetId) {
+          if (tier && quoted?.fromAssetId === payWith.asset.assetId) {
             return (
-              <SheetDetailRow
+              <DetailRow
                 label={t('You pay')}
                 value={t('≈ {{amount}}', { amount: format(tier.fromAmount, payWith.asset) })}
               />
@@ -94,12 +94,12 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
 
           if (quote?.isPending) {
             return (
-              <SheetDetailRow label={t('You pay')}>
+              <DetailRow label={t('You pay')}>
                 <Skeleton
                   className='h-4 w-24 rounded-md'
                   accessibilityLabel={t('Getting price…')}
                 />
-              </SheetDetailRow>
+              </DetailRow>
             )
           }
 
@@ -109,7 +109,7 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
 
       {(() => {
         if (payWith.kind === 'automatic') {
-          if (!tier || !quotedAsset || quoted?.fromRawAssetId === requestAsset.rawAssetId) {
+          if (!tier || !quotedAsset || quoted?.fromAssetId === requestAsset.assetId) {
             return null
           }
 
@@ -125,7 +125,7 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
 
         if (payWith.kind !== 'swap') return null
 
-        if (tier && quoted?.fromRawAssetId === payWith.asset.rawAssetId) {
+        if (tier && quoted?.fromAssetId === payWith.asset.assetId) {
           const fromAmount = BigInt(tier.fromAmount)
           const most = fromAmount + fromAmount / ROUTING_FEE_BUDGET_DIVISOR
 

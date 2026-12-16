@@ -3,6 +3,7 @@ import { hkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, concatBytes, hexToBytes } from '@noble/hashes/utils.js'
 
+import { getLocalRootSeedMaterial } from '../../../../../key-manager/state/seed-material'
 import type { WalletNative } from '../../../../../ports'
 import {
   WALLET_RPC_ERROR_REASONS,
@@ -27,7 +28,6 @@ import {
   type LiquidSignIdentityResult,
 } from '../../../domain/identity/types'
 import { createLwkMnemonicFromSeedMaterial } from '../createLwkMnemonic'
-import { getLocalRootSeedMaterial } from '../getLocalRootSeedMaterial'
 import { deriveBip39Seed } from './deriveBip39Seed'
 import { deriveSlip10P256PrivateKey } from './deriveSlip10P256PrivateKey'
 

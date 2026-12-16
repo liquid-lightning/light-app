@@ -3,12 +3,13 @@ import { expect, test } from 'bun:test'
 import { KEY_MANAGER_STATE_VERSION } from '../key-manager/state/constants'
 import { isKeyManagerState } from '../key-manager/state/guards'
 import {
-  createTestChainGroup,
+  createTestFamily,
   createTestDappCore,
   settle,
   TEST_FAILING_METHOD,
   TEST_REQUESTER,
   testAddressOf,
+  testChainRecord,
 } from '../testing/dappCore'
 import { rejectionOf } from '../testing/rejection'
 import type { ConfirmationRequest } from '../wallet-rpc/confirmation'
@@ -20,30 +21,28 @@ import {
 import type { DappRequester } from './contract'
 import { DAPP_SESSION_TTL_MS } from './createDappProvider'
 
-// Two chain groups share the bip122 namespace and serve disjoint methods; a third chain belongs
-// to a group that serves no dapps.
+// Two families share the bip122 namespace and serve disjoint methods.
 const A_CHAIN = 'bip122:aaaa'
 const B_CHAIN = 'bip122:bbbb'
+// A chain of a family that serves no dapps.
 const IDLE_CHAIN = 'bip122:cccc'
-const A_NOTIFICATIONS = ['accountsChanged', 'chainChanged', 'group-a_changed']
+const A_NOTIFICATIONS = ['accountsChanged', 'chainChanged', 'liquid_changed']
 
 function setup() {
-  const groupA = createTestChainGroup({
+  const groupA = createTestFamily({
     chains: { [A_CHAIN]: 'Chain A' },
-    id: 'group-a',
+    id: 'liquid',
     methods: ['getBalance', 'signPset', TEST_FAILING_METHOD],
     readMethods: ['getBalance'],
   })
-  const groupB = createTestChainGroup({
+  const groupB = createTestFamily({
     chains: { [B_CHAIN]: 'Chain B' },
-    id: 'group-b',
+    id: 'bitcoin',
     methods: ['b_read'],
     notifications: ['accountsChanged'],
     readMethods: ['b_read'],
   })
-  const core = createTestDappCore([groupA, groupB], {
-    extraChains: [{ chainGroupId: 'group-idle', id: IDLE_CHAIN, name: 'Idle', settings: {} }],
-  })
+  const core = createTestDappCore({ bitcoin: groupB, liquid: groupA })
 
   return { ...core, groupA, groupB }
 }
@@ -60,7 +59,7 @@ function connectedOnLastPage(asked: readonly ConfirmationRequest[]): string[] {
   return data.accounts.filter(account => account.isConnected).map(account => account.id)
 }
 
-test('a session holds the requested methods each chain group serves and every notification it declares', async () => {
+test('a session holds the requested methods each family serves and every notification it declares', async () => {
   const { accountGroupIds, asked, connect, storedSessions } = setup()
 
   const result = await connect({
@@ -69,7 +68,6 @@ test('a session holds the requested methods each chain group serves and every no
       notifications: ['accountsChanged', 'x'],
     },
     [B_CHAIN]: { methods: ['b_read', 'getBalance'], notifications: ['chainChanged'] },
-    [IDLE_CHAIN]: { methods: ['getBalance'] },
     'bip122:dddd': { methods: ['getBalance'] },
   })
 
@@ -92,19 +90,19 @@ test('a session holds the requested methods each chain group serves and every no
     accounts: expect.any(Array),
     chains: [
       {
-        chainGroupId: 'group-a',
+        family: 'liquid',
         chainId: A_CHAIN,
         methods: [
           { id: 'getBalance', read: true },
           { id: 'signPset', read: false },
         ],
-        name: 'Chain A (group-a)',
+        name: 'Chain A (liquid)',
       },
       {
-        chainGroupId: 'group-b',
+        family: 'bitcoin',
         chainId: B_CHAIN,
         methods: [{ id: 'b_read', read: true }],
-        name: 'Chain B (group-b)',
+        name: 'Chain B (bitcoin)',
       },
     ],
     kind: DAPP_CONNECT_CONFIRMATION_KIND,
@@ -151,7 +149,7 @@ test('the requester is stored with its known fields only, so the vault still rea
 test('a request the wallet cannot serve fails as CAIP-25 defines, before anyone is asked', async () => {
   const { asked, connect } = setup()
 
-  expect(await rejectionOf(connect({ [IDLE_CHAIN]: { methods: ['getBalance'] } }))).toMatchObject({
+  expect(await rejectionOf(connect({ 'bip122:dddd': { methods: ['getBalance'] } }))).toMatchObject({
     code: 5100,
   })
   expect(await rejectionOf(connect({ [A_CHAIN]: { methods: ['b_read'] } }))).toMatchObject({
@@ -167,7 +165,26 @@ test('a request the wallet cannot serve fails as CAIP-25 defines, before anyone 
   expect(asked).toEqual([])
 })
 
-test('notifications the chain group does not declare never refuse a connection', async () => {
+test('a chain of a family that serves no dapps fails as an unsupported chain', async () => {
+  const { asked, connect } = createTestDappCore(
+    {
+      liquid: createTestFamily({
+        chains: { [A_CHAIN]: 'Chain A' },
+        id: 'liquid',
+        methods: ['getBalance'],
+        readMethods: ['getBalance'],
+      }),
+    },
+    { extraChains: [testChainRecord('bitcoin', IDLE_CHAIN, 'Idle')] },
+  )
+
+  expect(await rejectionOf(connect({ [IDLE_CHAIN]: { methods: ['getBalance'] } }))).toMatchObject({
+    code: 5100,
+  })
+  expect(asked).toEqual([])
+})
+
+test('notifications the family does not declare never refuse a connection', async () => {
   const { connect } = setup()
 
   const { scopes } = await connect({
@@ -500,12 +517,12 @@ test('a lock tells each session it has no accounts, and nothing else', async () 
   )
 })
 
-test("an account change tells the accounts, then the chain group's follow-up; a chain change its chain", async () => {
+test("an account change tells the accounts, then the family's follow-up; a chain change its chain", async () => {
   const { accountGroupIds, connect, events, notifications } = setup()
   const { sessionId } = await connect({
     [A_CHAIN]: {
       methods: ['getBalance'],
-      notifications: ['accountsChanged', 'chainChanged', 'group-a_changed'],
+      notifications: ['accountsChanged', 'chainChanged', 'liquid_changed'],
     },
   })
 
@@ -520,7 +537,7 @@ test("an account change tells the accounts, then the chain group's follow-up; a 
       scope: A_CHAIN,
       sessionId,
     },
-    { notification: { method: 'group-a_changed', params: {} }, scope: A_CHAIN, sessionId },
+    { notification: { method: 'liquid_changed', params: {} }, scope: A_CHAIN, sessionId },
     { notification: { method: 'chainChanged', params: A_CHAIN }, scope: A_CHAIN, sessionId },
   ])
 })

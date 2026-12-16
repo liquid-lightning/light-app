@@ -16,12 +16,18 @@ import {
 } from '@repo/tx-manifest'
 
 import type { KeySourceId } from '../../../../../accounts/account-registry/model/identifiers'
+import { accountGroupName } from '../../../../../accounts/accountGroups'
 import type { KeyManagerState } from '../../../../../key-manager/types'
 import { createWalletMethod } from '../../../../../wallet-methods/createWalletMethod'
 import {
+  WALLET_RPC_ERROR_CODES,
   WALLET_RPC_ERROR_REASONS,
+  WalletRpcError,
   WalletRpcInvalidParamsError,
 } from '../../../../../wallet-rpc/errors'
+import { chosenSpeed, type SpeedRate } from '../../../../../wallet/feeSpeeds'
+import type { SignedHold } from '../../../../../wallet/sentTransactions'
+import type { TransactionNote } from '../../../../../wallet/types'
 import { type LiquidChainRecord, liquidChainLabel } from '../../../chains/LiquidChainRecord'
 import {
   LIQUID_WALLET_RPC_METHODS,
@@ -29,18 +35,25 @@ import {
   type LiquidProcessConfidentialTransactionResult,
 } from '../../../domain/LiquidRpc'
 import type { LiquidFundingUtxo, LiquidWalletAccount } from '../../backends/LiquidWalletBackend'
-import { accountNameOf, readKnownAssets, transactionReceipt } from '../../confirmationFacts'
+import { readKnownAssets, transactionReceipt } from '../../confirmationFacts'
 import type { resolveDappAccount } from '../../dappAccountScope'
-import { chosenTargetBlocks, readSpeedRates } from '../../feeSpeeds'
+import { readSpeedRates } from '../../feeSpeeds'
 import type { LiquidRpcMethodContext } from '../../LiquidRpcContext'
-import { heldCoins, type SignedHold, type TransactionNote } from '../../signedHold'
+import { heldCoins } from '../../signedHold'
 import { PROCESS_CT_CONFIRMATION_KIND, type ProcessCtConfirmationData } from './confirmation'
 
 export type LiquidProcessCtContext = LiquidRpcMethodContext
 
-type SpeedReviews = { review: ManifestReview; targetBlocks: number }[]
+type SpeedReviews = (SpeedRate & { review: ManifestReview })[]
 
 const EXTERNAL_CHAIN = 0
+
+/**
+ * The only account contract actions run on. The smplx SDK signer hard-codes the key path
+ * `m/84h/{coin}h/0h` (`vendor/smplx/crates/sdk/src/signer/core.rs:1075-1078`), and account N
+ * derives `m/84'/coin'/N'`, so on any other account it would sign with account 0's key.
+ */
+const CONTRACT_ACCOUNT_INDEX = 0
 
 const SMPLX_NETWORKS: Record<string, string> = {
   mainnet: 'liquid',
@@ -52,7 +65,7 @@ export type LiquidContractTools = {
   compiler: ReviewDependencies['compiler']
   estimateFee: (
     draft: TransactionDraft,
-    feeRateSatsPerKvb: number,
+    feeRateSatPerKvb: number,
     signingDerivationPath: string,
   ) => Promise<bigint>
   sign: (
@@ -80,13 +93,9 @@ export type LiquidProcessCtDependencies = {
   resolveAccount: typeof resolveDappAccount
   unblinder: (account: LiquidWalletAccount, scriptPubKeyHex: string) => Promise<Unblind>
   walletKeyOf: (descriptor: string, index: number) => string
-  withMnemonic: <T>(
-    input: {
-      accountGroupIndex?: number
-      chain: LiquidChainRecord
-      keyManagerState: KeyManagerState
-      keySourceId?: KeySourceId
-    },
+  /** Hands the wallet's phrase to `use`; the smplx signer derives account 0 from it. */
+  withWalletMnemonic: <T>(
+    input: { keyManagerState: KeyManagerState; keySourceId?: KeySourceId },
     use: (mnemonic: string) => Promise<T>,
   ) => Promise<T>
 }
@@ -106,27 +115,23 @@ export const createProcessLiquidConfidentialTransaction = (
         broadcast: params.broadcast,
         kind: PROCESS_CT_CONFIRMATION_KIND,
         network: liquidChainLabel(context.chain),
-        speeds: review.map(({ review: atSpeed, targetBlocks }) => ({
+        speeds: review.map(({ review: atSpeed, ...rate }) => ({
+          ...rate,
           shown: toShownConfirmation(atSpeed.confirmation),
-          targetBlocks,
         })),
       } satisfies ProcessCtConfirmationData,
       title: 'Perform a contract action?',
     }),
     execute: async ({ choice, context, params, review: speeds }) => {
-      const targetBlocks = chosenTargetBlocks(choice)
-      const review = speeds.find(speed => speed.targetBlocks === targetBlocks)!.review
+      const speed = chosenSpeed(choice)
+      const review = speeds.find(candidate => candidate.speed === speed)!.review
       const network = requireNetwork(context)
       const account = await dependencies.resolveAccount(context)
       const tools = await dependencies.contractTools(network)
 
       const signed = await refusedAsRpcError(() =>
-        dependencies.withMnemonic(
+        dependencies.withWalletMnemonic(
           {
-            ...(account.accountGroupIndex === undefined
-              ? {}
-              : { accountGroupIndex: account.accountGroupIndex }),
-            chain: context.chain,
             keyManagerState: context.keyManagerState,
             ...(account.keySourceId === undefined ? {} : { keySourceId: account.keySourceId }),
           },
@@ -156,6 +161,7 @@ export const createProcessLiquidConfidentialTransaction = (
         await dependencies.rememberTransaction(account, hex, {
           ...note,
           holding: heldCoins(
+            account.chainId,
             review.inputOrder.flatMap(input =>
               input.source === 'wallet' ? [{ amount: input.utxo.amount, asset: input.asset }] : [],
             ),
@@ -175,9 +181,9 @@ export const createProcessLiquidConfidentialTransaction = (
     id: LIQUID_WALLET_RPC_METHODS.PROCESS_CONFIDENTIAL_TRANSACTION,
     parse: parseRequest,
     receipt: async ({ choice, context, result, review: speeds }) => {
-      const targetBlocks = chosenTargetBlocks(choice)
+      const speed = chosenSpeed(choice)
       const shown = toShownConfirmation(
-        speeds.find(speed => speed.targetBlocks === targetBlocks)!.review.confirmation,
+        speeds.find(candidate => candidate.speed === speed)!.review.confirmation,
       )
 
       return transactionReceipt(context, await dependencies.resolveAccount(context), {
@@ -192,6 +198,9 @@ export const createProcessLiquidConfidentialTransaction = (
     review: async ({ context, params }) => {
       const network = requireNetwork(context)
       const account = await dependencies.resolveAccount(context)
+
+      requireContractAccount(account)
+
       const tools = await dependencies.contractTools(network)
 
       await context.walletBackend.syncAccount(account)
@@ -199,15 +208,19 @@ export const createProcessLiquidConfidentialTransaction = (
       const readAddress = await dependencies.readAddress(context.chain)
       const signingAddress = context.walletBackend.getSigningAddress(account)
       const walletScriptPubKeyHex = readAddress(signingAddress.address).scriptPubKeyHex
-      const reviewAt = async (feeRateSatsPerKvb: number) =>
+      const reviewAt = async (feeRateSatPerKvb: number) =>
         reviewManifestAction(params, {
-          accountLabel: accountNameOf(context, account),
+          accountLabel: accountGroupName(
+            context.keyManagerState.accountModel,
+            account.accountGroupId,
+            account.accountGroupIndex ?? 0,
+          ),
           chain: {
             network,
             policyAsset: account.rawPolicyAssetId,
             readAddress,
             readChainTip: async () => context.walletBackend.getTipHeight(account),
-            readFeeRate: async () => feeRateSatsPerKvb,
+            readFeeRate: async () => feeRateSatPerKvb,
             readTxOut: dependencies.readTxOut(context.chain),
           },
           compiler: tools.compiler,
@@ -223,7 +236,7 @@ export const createProcessLiquidConfidentialTransaction = (
         })
 
       const rates = await readSpeedRates(dependencies.readFeeRate(context.chain))
-      const distinct = [...new Set(rates.map(({ feeRateSatsPerKvb }) => feeRateSatsPerKvb))]
+      const distinct = [...new Set(rates.map(({ feeRateSatPerKvb }) => feeRateSatPerKvb))]
       const results = await Promise.all(distinct.map(reviewAt))
       const refused = results.find(isRefusal)
 
@@ -235,9 +248,9 @@ export const createProcessLiquidConfidentialTransaction = (
         )
       }
 
-      return rates.map(({ feeRateSatsPerKvb, targetBlocks }) => ({
-        review: results[distinct.indexOf(feeRateSatsPerKvb)] as ManifestReview,
-        targetBlocks,
+      return rates.map(rate => ({
+        ...rate,
+        review: results[distinct.indexOf(rate.feeRateSatPerKvb)] as ManifestReview,
       }))
     },
     spends: true,
@@ -317,6 +330,24 @@ function signingDerivationPathOf(
   account: LiquidWalletAccount,
 ): string {
   return `${EXTERNAL_CHAIN}/${context.walletBackend.getSigningAddress(account).index}`
+}
+
+/** Rejects, before anything is reviewed or signed, an account contract actions cannot sign for. */
+function requireContractAccount(account: LiquidWalletAccount): void {
+  const accountGroupIndex = account.accountGroupIndex ?? 0
+
+  if (accountGroupIndex === CONTRACT_ACCOUNT_INDEX) return
+
+  throw new WalletRpcError(
+    WALLET_RPC_ERROR_CODES.UNSUPPORTED_METHOD,
+    'Contract actions are supported on the first account only.',
+    WALLET_RPC_ERROR_REASONS.UNSUPPORTED_ACCOUNT,
+    {
+      accountGroupIndex,
+      method: LIQUID_WALLET_RPC_METHODS.PROCESS_CONFIDENTIAL_TRANSACTION,
+      supportedAccountGroupIndexes: [CONTRACT_ACCOUNT_INDEX],
+    },
+  )
 }
 
 function requireNetwork(context: LiquidProcessCtContext): string {

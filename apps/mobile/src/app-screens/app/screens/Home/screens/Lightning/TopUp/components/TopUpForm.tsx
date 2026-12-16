@@ -7,12 +7,10 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { lightningMutations } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
@@ -20,10 +18,12 @@ import {
   isInsufficientFunds,
   useSendErrorMessage,
 } from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import UiButtonPending from '@/ui/UiButton/pending'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
-const valuesSchema = z.object({ rawAssetId: z.string(), amount: z.string() })
+const valuesSchema = z.object({ assetId: z.string(), amount: z.string() })
 
 /** The form as last submitted, to come back to from the review. */
 export type TopUpDraft = {
@@ -38,7 +38,7 @@ export type TopUpAsset = { asset: LightningDisplayAsset; walletMsat: string }
 export type InspectedTopUp = {
   draft: TopUpDraft
   asset: LightningDisplayAsset
-  input: Pick<TopUpInput, 'rawAssetId' | 'amount'>
+  input: Pick<TopUpInput, 'assetId' | 'amount'>
   review: TransferReview
 }
 
@@ -52,7 +52,7 @@ type Props = {
 /** Which asset and how much of the wallet goes to the node; Continue quotes it. */
 export function TopUpForm({ assets, draft, onInspected }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const { format, toInputText } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const lightningErrorMessage = useLightningErrorMessage()
@@ -65,7 +65,7 @@ export function TopUpForm({ assets, draft, onInspected }: Props) {
     () =>
       valuesSchema.transform((values, ctx) => {
         const chosen =
-          assets.find(candidate => candidate.asset.rawAssetId === values.rawAssetId) ?? assets[0]
+          assets.find(candidate => candidate.asset.assetId === values.assetId) ?? assets[0]
 
         // The wallet's send-all drains the native asset only, its fee included.
         if (sendAll && chosen.asset.isNative)
@@ -97,8 +97,8 @@ export function TopUpForm({ assets, draft, onInspected }: Props) {
     defaultValues: draft.values,
   })
 
-  const rawAssetId = useWatch({ control, name: 'rawAssetId' })
-  const chosen = assets.find(candidate => candidate.asset.rawAssetId === rawAssetId) ?? assets[0]
+  const assetId = useWatch({ control, name: 'assetId' })
+  const chosen = assets.find(candidate => candidate.asset.assetId === assetId) ?? assets[0]
   const isPending = isSubmitting || inspect.isPending
   // Missing funds belong to the amount field, so they show there instead.
   const failure = (() => {
@@ -114,7 +114,7 @@ export function TopUpForm({ assets, draft, onInspected }: Props) {
   })()
 
   const onSubmit = handleSubmit(async ({ asset, amount }) => {
-    const input = { rawAssetId: asset.rawAssetId, amount }
+    const input = { assetId: asset.assetId, amount }
 
     try {
       const review = await inspect.mutateAsync(input)
@@ -128,14 +128,15 @@ export function TopUpForm({ assets, draft, onInspected }: Props) {
   })
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <UiButtonPending
           isPending={isPending}
-          isDisabled={isPending}
+          pendingLabel={t('Checking…')}
           onPress={() => void onSubmit()}
         >
-          {isPending ? t('Checking…') : t('Continue')}
+          {t('Continue')}
         </UiButtonPending>
       }
     >
@@ -147,10 +148,11 @@ export function TopUpForm({ assets, draft, onInspected }: Props) {
 
       <Controller
         control={control}
-        name='rawAssetId'
+        name='assetId'
         render={({ field: { value, onChange } }) => (
           <AssetPicker
             assets={assets.map(candidate => candidate.asset)}
+            idOf={asset => asset.assetId}
             value={value}
             isDisabled={isPending}
             onChange={next => {
@@ -194,6 +196,6 @@ export function TopUpForm({ assets, draft, onInspected }: Props) {
       />
 
       {failure !== null && <MutationErrorAlert message={failure} />}
-    </PageFrame>
+    </UiPage>
   )
 }

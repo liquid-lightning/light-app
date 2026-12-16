@@ -4,8 +4,18 @@
  * - `chain-mismatch`: the edited backend serves another network than the one being edited.
  * - `backend-unreachable`: the backend did not tell which network it serves (offline, wrong URL,
  *   not an Esplora server).
+ * - `wrong-family`: the backend serves a network of another family than the one being added (a
+ *   Bitcoin backend added as a Liquid network, a Liquid one added as a Bitcoin network).
+ * - `network-mismatch`: the backend serves another kind of network than the settings name (a
+ *   signet backend added as mainnet), or a network the wallet does not know; `chainId` names the
+ *   network it serves.
  */
-export type ChainSettingsErrorCode = 'backend-unreachable' | 'chain-exists' | 'chain-mismatch'
+export type ChainSettingsErrorCode =
+  | 'backend-unreachable'
+  | 'chain-exists'
+  | 'chain-mismatch'
+  | 'network-mismatch'
+  | 'wrong-family'
 
 export class ChainSettingsError extends Error {
   readonly code: ChainSettingsErrorCode

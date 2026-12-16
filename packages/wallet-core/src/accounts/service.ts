@@ -7,6 +7,7 @@ import { createAccountRegistry, type AccountRegistryDependencies } from './accou
 import type { AccountModelState } from './account-registry/model/account-model'
 import type { AccountGroupId } from './account-registry/model/identifiers'
 import { getSelectedAccountGroup } from './account-registry/operations/getSelectedAccountGroup'
+import { requireAccountGroup } from './accountGroups'
 import type {
   AccountsState,
   CreateAccountInput,
@@ -68,19 +69,13 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
   }
   const accountRegistry = createAccountRegistry(registryDependencies)
 
-  const requireAccountGroup = (accountGroupId: AccountGroupId): void => {
-    if (!keyManager.getUnlockedState().accountModel.accountGroups[accountGroupId]) {
-      throw new Error(`Unknown account group: ${accountGroupId}`)
-    }
-  }
-
   return {
     getState(): AccountsState {
       return readAccountsState(keyManager.getUnlockedState().accountModel)
     },
 
     async setSelected({ accountGroupId }: SetSelectedAccountInput): Promise<AccountsState> {
-      requireAccountGroup(accountGroupId)
+      requireAccountGroup(keyManager.getUnlockedState().accountModel, accountGroupId)
 
       const next = await keyManager.updateUnlockedState(current => ({
         ...current,
@@ -97,7 +92,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
       if (!trimmed) throw new Error('Account name cannot be empty.')
 
-      requireAccountGroup(accountGroupId)
+      requireAccountGroup(keyManager.getUnlockedState().accountModel, accountGroupId)
 
       const now = clock.now()
       const next = await keyManager.updateUnlockedState(current => ({

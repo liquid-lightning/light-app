@@ -1,4 +1,4 @@
-import { Button, LinkButton } from 'heroui-native'
+import { Button } from 'heroui-native'
 import { RotateCcwIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +7,7 @@ import { View } from 'react-native'
 import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { BiometricStatuses, localAuthStore, PasscodeStatuses } from '@/store/modules/local-auth'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiLinkButtonMuted from '@/ui/UiLinkButton/muted'
 
 import { BiometricStep } from './components/BiometricStep'
 import { LockoutStep } from './components/LockoutStep'
@@ -86,10 +87,13 @@ export function LocalAuthForm(props: Props) {
   // happens in an unlocked app, which the user can simply leave.
   const resetLink = (label: string) =>
     props.purpose === LocalAuthPurposes.Unlock && (
-      <LinkButton onPress={props.onReset} className='self-center'>
-        <UiLucideIcon as={RotateCcwIcon} className='text-muted' size={18} />
-        <LinkButton.Label className='text-muted'>{label}</LinkButton.Label>
-      </LinkButton>
+      <UiLinkButtonMuted
+        onPress={props.onReset}
+        leading={<UiLucideIcon as={RotateCcwIcon} className='text-muted' size={18} />}
+        className='self-center'
+      >
+        {label}
+      </UiLinkButtonMuted>
     )
 
   return (
@@ -114,7 +118,7 @@ export function LocalAuthForm(props: Props) {
               authenticate={flow.authenticateWithBiometrics}
               onAuthenticated={flow.onAuthenticated}
               onUsePasscode={hasPasscode ? () => setIsUsingPasscode(true) : undefined}
-              footer={resetLink(t('Can’t authenticate? Reset app'))}
+              footer={resetLink(t("Can't authenticate? Reset app"))}
             />
           )
         }

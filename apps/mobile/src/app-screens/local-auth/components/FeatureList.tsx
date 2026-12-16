@@ -19,7 +19,7 @@ export function FeatureList({ features }: { features: Feature[] }) {
           {index > 0 && <Separator />}
           <ListGroup.Item>
             <ListGroup.ItemPrefix>
-              <UiIconBadge icon={feature.icon} size={22} className='rounded-xl p-3' />
+              <UiIconBadge icon={feature.icon} size='sm' />
             </ListGroup.ItemPrefix>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle>{feature.title}</ListGroup.ItemTitle>

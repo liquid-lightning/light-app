@@ -1,6 +1,7 @@
 import { BLINDING_WORDS, type ShownConfirmation } from '@repo/tx-manifest'
 
 import { isRecord } from '../../../../../shared/guards'
+import { FEE_SPEEDS, type SpeedRate } from '../../../../../wallet/feeSpeeds'
 import type { KnownAsset } from '../../confirmationFacts'
 
 export const PROCESS_CT_CONFIRMATION_KIND = 'liquid.processConfidentialTransaction'
@@ -10,7 +11,8 @@ export type ProcessCtConfirmationData = {
   broadcast: boolean
   kind: typeof PROCESS_CT_CONFIRMATION_KIND
   network: string
-  speeds: { shown: ShownConfirmation; targetBlocks: number }[]
+  /** The action reviewed at each fee speed; the person's choice is a `FeeSpeedChoice`. */
+  speeds: (SpeedRate & { shown: ShownConfirmation })[]
 }
 
 const ROW_KINDS = new Set(['address', 'change', 'data', 'program', 'taproot', 'wallet'])
@@ -60,7 +62,12 @@ export function isProcessCtConfirmationData(value: unknown): value is ProcessCtC
     Array.isArray(value.speeds) &&
     value.speeds.length > 0 &&
     value.speeds.every(
-      speed => isRecord(speed) && typeof speed.targetBlocks === 'number' && isShown(speed.shown),
+      speed =>
+        isRecord(speed) &&
+        (FEE_SPEEDS as readonly unknown[]).includes(speed.speed) &&
+        typeof speed.feeRateSatPerKvb === 'number' &&
+        typeof speed.targetBlocks === 'number' &&
+        isShown(speed.shown),
     )
   )
 }

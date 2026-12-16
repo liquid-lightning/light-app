@@ -50,12 +50,7 @@ export function EnableLightning({ scope }: Props) {
         </Alert>
       )}
 
-      <UiButtonPending
-        size='lg'
-        isPending={enable.isPending}
-        isDisabled={enable.isPending}
-        onPress={() => void run()}
-      >
+      <UiButtonPending size='lg' isPending={enable.isPending} onPress={() => void run()}>
         {t('Enable Lightning')}
       </UiButtonPending>
 

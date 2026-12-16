@@ -1,44 +1,47 @@
-import { router } from 'expo-router'
+import { Link, router } from 'expo-router'
 import { Alert, Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
+import type { ScopedChain } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import {
-  SheetCopyCard,
-  SheetDetailRow,
-} from '@/app-screens/app/screens/Home/components/DetailSheet'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { CopyCard } from '@/common/CopyCard'
+import { DetailRow } from '@/common/DetailRow'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
 import type { PaidRequest } from './LightningReview'
 
-type Props = { paid: PaidRequest }
+type Props = {
+  paid: PaidRequest
+  /** The network the payment went out on, with the account. */
+  lightningChain: ScopedChain
+}
 
 /** How a Lightning payment ended, with the way to its tracker on the payment page. */
-export function LightningResult({ paid: { result, amount, asset } }: Props) {
+export function LightningResult({ paid: { result, amount, asset }, lightningChain }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = lightningChain
   const { native } = useLightningAssets(scope)
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
 
-  const openPayment = () =>
-    router.push({
-      pathname: '/lightning/payment/[paymentHash]',
-      params: { paymentHash: result.paymentHash },
-    })
-
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <>
-          <Button variant='secondary' onPress={openPayment}>
-            {t('View payment')}
-          </Button>
+          <Link
+            href={{
+              pathname: '/lightning/[chainId]/payment/[paymentHash]',
+              params: { chainId: chain.id, paymentHash: result.paymentHash },
+            }}
+            asChild
+          >
+            <Button variant='secondary'>{t('View payment')}</Button>
+          </Link>
           <Button onPress={() => router.dismissTo('/')}>{t('Done')}</Button>
         </>
       }
@@ -87,17 +90,17 @@ export function LightningResult({ paid: { result, amount, asset } }: Props) {
 
       {result.status === 'complete' && native && (
         <ListGroup>
-          <SheetDetailRow label={t('Fee')} value={format(result.fee, native, { full: true })} />
+          <DetailRow label={t('Fee')} value={format(result.fee, native, { full: true })} />
         </ListGroup>
       )}
 
       {result.status === 'complete' && (
-        <SheetCopyCard
+        <CopyCard
           label={t('Preimage')}
           value={result.preimage}
           copiedMessage={t('Preimage copied')}
         />
       )}
-    </PageFrame>
+    </UiPage>
   )
 }

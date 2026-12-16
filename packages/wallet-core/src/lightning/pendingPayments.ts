@@ -1,11 +1,12 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
+import type { AssetId } from '../wallet/types'
 import type { LightningScope, Msat, PaymentResult } from './contract'
 import { isLightningError } from './errors'
 
 /** A payment this phone started, as known before the node reports it. Unix ms. */
 export type StartedPayment = {
   paymentHash: string
-  rawAssetId: string
+  assetId: AssetId
   amount: Msat
   description: string | null
   bolt11: string | null
@@ -141,13 +142,13 @@ export function createPendingPayments(): PendingPayments {
     pending(scope) {
       return [...entries.values()]
         .filter(entry => !entry.settled && isSameScope(entry.scope, scope))
-        .map(({ amount, answered, bolt11, createdAt, description, paymentHash, rawAssetId }) => ({
+        .map(({ amount, answered, bolt11, createdAt, description, paymentHash, assetId }) => ({
           amount,
           bolt11,
           createdAt,
           description,
           paymentHash,
-          rawAssetId,
+          assetId,
           routing: !answered,
         }))
         .sort((a, b) => b.createdAt - a.createdAt)

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   isLightningError,
   isLightningOutcomeUnknown,
+  type AssetId,
   type Msat,
   type PayableRequest,
   type PayInput,
@@ -11,12 +12,11 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { Href } from 'expo-router'
 import {
-  Accordion,
   Alert,
   Button,
   Description,
   FieldError,
-  InputGroup,
+  Input,
   Label,
   ListGroup,
   Radio,
@@ -37,10 +37,10 @@ import {
   lightningMutations,
   lightningQueries,
 } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
+import type { ScopedChain } from '@/api/modules/wallet'
+import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
 import { parseWholeNumber, splitList, U32_MAX } from '@/app-screens/app/screens/Home/form-scalars'
 import {
@@ -49,9 +49,10 @@ import {
 } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+import UiAccordionSection from '@/ui/UiAccordion/section'
+import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
-import { PayAgainDialog } from './components/PayAgainDialog'
 import { PaySummary, type PayWith, QUOTED_TIER } from './components/PaySummary'
 import { RequestPreview } from './components/RequestPreview'
 
@@ -65,23 +66,25 @@ export type PaidRequest = {
 
 type Props = {
   request: PayableRequest
+  /** The network the request is paid on, with the account: its family's Lightning read it. */
+  lightningChain: ScopedChain
   onBack: () => void
   /** A BOLT12 payment's answer; a request with a payment hash opens its tracker instead. */
   onPaid: (paid: PaidRequest) => void
 }
 
 /** A Lightning request from the Send field: its decoded preview, how to pay it, and Pay. */
-export function LightningReview({ request, onBack, onPaid }: Props) {
+export function LightningReview({ request, lightningChain, onBack, onPaid }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
-  const assets = useLightningAssets(scope)
+  const assets = useLightningAssets(lightningChain.scope)
   const { native } = assets
-  const requestAsset = request.kind === 'asset-invoice' ? assets.find(request.rawAssetId) : native
+  const requestAsset = request.kind === 'asset-invoice' ? assets.find(request.assetId) : native
 
   if (native && requestAsset) {
     return (
       <PayForm
         request={request}
+        lightningChain={lightningChain}
         native={native}
         requestAsset={requestAsset}
         issued={assets.issued}
@@ -96,7 +99,8 @@ export function LightningReview({ request, onBack, onPaid }: Props) {
   if (assets.providerAssets.isPending) return <LoadingReview />
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <View className='flex-row gap-3'>
           <Button variant='secondary' className='flex-1' onPress={onBack}>
@@ -120,7 +124,7 @@ export function LightningReview({ request, onBack, onPaid }: Props) {
           </Alert.Title>
         </Alert.Content>
       </Alert>
-    </PageFrame>
+    </UiPage>
   )
 }
 
@@ -132,7 +136,7 @@ function LoadingReview() {
   const { t } = useTranslation()
 
   return (
-    <PageFrame>
+    <UiPage isKeyboardAware>
       <SkeletonGroup className='gap-6' accessibilityLabel={t('Loading')}>
         <View className='gap-1'>
           <SkeletonGroup.Item className='h-5 w-1/2 rounded-md' />
@@ -154,7 +158,7 @@ function LoadingReview() {
           <SkeletonGroup.Item className='h-12 flex-1 rounded-full' />
         </View>
       </SkeletonGroup>
-    </PageFrame>
+    </UiPage>
   )
 }
 
@@ -165,12 +169,21 @@ type FormProps = Props & {
   native: LightningDisplayAsset
   requestAsset: LightningDisplayAsset
   issued: LightningDisplayAsset[]
-  find: (rawAssetId: string) => LightningDisplayAsset | undefined
+  find: (assetId: AssetId) => LightningDisplayAsset | undefined
 }
 
-function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }: FormProps) {
+function PayForm({
+  request,
+  lightningChain,
+  native,
+  requestAsset,
+  issued,
+  find,
+  onBack,
+  onPaid,
+}: FormProps) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = lightningChain
   const { format, parse, unitLabel } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const errorMessage = useLightningErrorMessage()
@@ -210,7 +223,7 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
         if (amountIssue) ctx.addIssue({ code: 'custom', path: ['amount'], message: amountIssue })
 
         // Options are xpay's: they apply to native payments only.
-        if (request.kind === 'asset-invoice' || values.payWith !== native.rawAssetId) return
+        if (request.kind === 'asset-invoice' || values.payWith !== native.assetId) return
 
         if (values.maxFee !== '' && parse(values.maxFee, native) === null) {
           ctx.addIssue({ code: 'custom', path: ['maxFee'], message: t('Enter a valid amount.') })
@@ -238,7 +251,7 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
     resolver: zodResolver(formSchema),
     mode: 'onChange',
     defaultValues: {
-      payWith: request.kind === 'asset-invoice' ? AUTOMATIC : native.rawAssetId,
+      payWith: request.kind === 'asset-invoice' ? AUTOMATIC : native.assetId,
       amount: '',
       maxFee: '',
       retryFor: '',
@@ -257,7 +270,7 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
 
     const asset = find(payWithValue)
 
-    if (!asset || asset.rawAssetId === requestAsset.rawAssetId) return { kind: 'direct' }
+    if (!asset || asset.assetId === requestAsset.assetId) return { kind: 'direct' }
 
     return { kind: 'swap', asset }
   })()
@@ -280,7 +293,7 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
 
     return {
       request,
-      fromRawAssetId: payWithValue === AUTOMATIC ? null : payWithValue,
+      fromAssetId: payWithValue === AUTOMATIC ? null : payWithValue,
       // The tier is the provider's default, the medium one quoted (light-app `SheetHost.kt:968`).
       ...(isNativePayment && amount !== null && { amount }),
       ...(isNativePayment && Object.keys(options).length > 0 && { options }),
@@ -296,7 +309,7 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
   const quote = useQuery({
     ...lightningQueries.quote(scope, {
       request,
-      fromRawAssetId: payWith.kind === 'swap' ? payWith.asset.rawAssetId : null,
+      fromAssetId: payWith.kind === 'swap' ? payWith.asset.assetId : null,
     }),
     enabled: request.kind === 'asset-invoice' || payWith.kind === 'swap',
   })
@@ -304,7 +317,7 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
   // A swap needs the quoted tier of the chosen asset; light-app disables Pay without it.
   const canPay =
     payWith.kind !== 'swap' ||
-    (quote.data?.fromRawAssetId === payWith.asset.rawAssetId &&
+    (quote.data?.fromAssetId === payWith.asset.assetId &&
       quote.data.tiers.some(tier => tier.name === QUOTED_TIER))
 
   const isPending = isSubmitting || pay.isPending
@@ -347,8 +360,8 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
       if (request.kind !== 'bolt12') {
         pay.mutate(input)
         exit({
-          pathname: '/lightning/payment/[paymentHash]',
-          params: { paymentHash: request.paymentHash },
+          pathname: '/lightning/[chainId]/payment/[paymentHash]',
+          params: { chainId: chain.id, paymentHash: request.paymentHash },
         })
 
         return
@@ -365,6 +378,7 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
 
   return (
     <ReviewPage
+      chain={chain}
       title={t('Pay over Lightning')}
       confirmLabel={
         isNativePayment && payAmount !== null
@@ -386,9 +400,16 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
             <Button variant='secondary' onPress={() => setIsPayAgainOpen(true)}>
               {t('Pay again anyway')}
             </Button>
-            <PayAgainDialog
+            {/* The earlier payment of a BOLT12 request may have gone through. */}
+            <DangerConfirmDialog
               isOpen={isPayAgainOpen}
               onOpenChange={setIsPayAgainOpen}
+              title={t('Pay again?')}
+              description={t(
+                'The earlier payment of this request may have gone through, and paying again may pay it twice. Check Activity first.',
+              )}
+              cancelLabel={t('Back')}
+              confirmLabel={t('Pay again')}
               onConfirm={payAgain}
             />
           </>
@@ -444,10 +465,10 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
                   </RadioGroup.Item>
                 )}
                 {payWithChoices.map(asset => (
-                  <RadioGroup.Item key={asset.rawAssetId} value={asset.rawAssetId}>
+                  <RadioGroup.Item key={asset.assetId} value={asset.assetId}>
                     <View className='flex-1'>
                       <Label>{asset.symbol}</Label>
-                      {asset.rawAssetId !== requestAsset.rawAssetId && (
+                      {asset.assetId !== requestAsset.assetId && (
                         <Description>{t('Through the swap service')}</Description>
                       )}
                     </View>
@@ -477,113 +498,98 @@ function PayForm({ request, native, requestAsset, issued, find, onBack, onPaid }
       )}
 
       {isNativePayment && (
-        <Accordion selectionMode='single'>
-          <Accordion.Item value='advanced'>
-            <Accordion.Trigger>
-              <UiText variant='title-small' className='flex-1'>
-                {t('Advanced options')}
-              </UiText>
-              <Accordion.Indicator />
-            </Accordion.Trigger>
-            <Accordion.Content className='gap-4'>
-              <Controller
-                control={control}
-                name='maxFee'
-                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-                  <MsatAmountField
+        <UiAccordionSection>
+          <UiAccordionSection.Trigger title={t('Advanced options')} />
+          <UiAccordionSection.Content>
+            <Controller
+              control={control}
+              name='maxFee'
+              render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                <MsatAmountField
+                  ref={ref}
+                  value={value}
+                  onChange={onChange}
+                  onBlur={onBlur}
+                  error={error?.message}
+                  asset={native}
+                  label={t('Maximum fee ({{unit}})', { unit: unitLabel(native) })}
+                  placeholder={t('Automatic')}
+                  isDisabled={isLocked}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name='retryFor'
+              render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                <TextField isDisabled={isLocked} isInvalid={!!error}>
+                  <Label>{t('Retry for (seconds)')}</Label>
+                  <Input
                     ref={ref}
                     value={value}
-                    onChange={onChange}
+                    onChangeText={onChange}
                     onBlur={onBlur}
-                    error={error?.message}
-                    asset={native}
-                    label={t('Maximum fee ({{unit}})', { unit: unitLabel(native) })}
-                    placeholder={t('Automatic')}
-                    isDisabled={isLocked}
+                    placeholder='60'
+                    keyboardType='number-pad'
                   />
-                )}
-              />
-              <Controller
-                control={control}
-                name='retryFor'
-                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-                  <TextField isDisabled={isLocked} isInvalid={!!error}>
-                    <Label>{t('Retry for (seconds)')}</Label>
-                    <InputGroup>
-                      <InputGroup.Input
-                        ref={ref}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        placeholder='60'
-                        keyboardType='number-pad'
-                      />
-                    </InputGroup>
-                    <FieldError>{error?.message}</FieldError>
-                  </TextField>
-                )}
-              />
-              <Controller
-                control={control}
-                name='maxDelay'
-                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-                  <TextField isDisabled={isLocked} isInvalid={!!error}>
-                    <Label>{t('Maximum delay (blocks)')}</Label>
-                    <InputGroup>
-                      <InputGroup.Input
-                        ref={ref}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        keyboardType='number-pad'
-                      />
-                    </InputGroup>
-                    <FieldError>{error?.message}</FieldError>
-                  </TextField>
-                )}
-              />
-              <Controller
-                control={control}
-                name='partial'
-                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-                  <TextField isDisabled={isLocked} isInvalid={!!error}>
-                    <Label>{t('Partial amount (msat)')}</Label>
-                    <InputGroup>
-                      <InputGroup.Input
-                        ref={ref}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        keyboardType='number-pad'
-                      />
-                    </InputGroup>
-                    <FieldError>{error?.message}</FieldError>
-                  </TextField>
-                )}
-              />
-              <Controller
-                control={control}
-                name='layers'
-                render={({ field: { value, onChange, onBlur, ref } }) => (
-                  <TextField isDisabled={isLocked}>
-                    <Label>{t('Layers')}</Label>
-                    <InputGroup>
-                      <InputGroup.Input
-                        ref={ref}
-                        value={value}
-                        onChangeText={onChange}
-                        onBlur={onBlur}
-                        autoCapitalize='none'
-                        autoCorrect={false}
-                      />
-                    </InputGroup>
-                    <Description>{t('askrene layers, comma-separated')}</Description>
-                  </TextField>
-                )}
-              />
-            </Accordion.Content>
-          </Accordion.Item>
-        </Accordion>
+                  <FieldError>{error?.message}</FieldError>
+                </TextField>
+              )}
+            />
+            <Controller
+              control={control}
+              name='maxDelay'
+              render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                <TextField isDisabled={isLocked} isInvalid={!!error}>
+                  <Label>{t('Maximum delay (blocks)')}</Label>
+                  <Input
+                    ref={ref}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    keyboardType='number-pad'
+                  />
+                  <FieldError>{error?.message}</FieldError>
+                </TextField>
+              )}
+            />
+            <Controller
+              control={control}
+              name='partial'
+              render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                <TextField isDisabled={isLocked} isInvalid={!!error}>
+                  <Label>{t('Partial amount (msat)')}</Label>
+                  <Input
+                    ref={ref}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    keyboardType='number-pad'
+                  />
+                  <FieldError>{error?.message}</FieldError>
+                </TextField>
+              )}
+            />
+            <Controller
+              control={control}
+              name='layers'
+              render={({ field: { value, onChange, onBlur, ref } }) => (
+                <TextField isDisabled={isLocked}>
+                  <Label>{t('Layers')}</Label>
+                  <Input
+                    ref={ref}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    autoCapitalize='none'
+                    autoCorrect={false}
+                  />
+                  <Description>{t('askrene layers, comma-separated')}</Description>
+                </TextField>
+              )}
+            />
+          </UiAccordionSection.Content>
+        </UiAccordionSection>
       )}
     </ReviewPage>
   )

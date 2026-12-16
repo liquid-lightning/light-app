@@ -46,7 +46,7 @@ export function ensureChainAccount<TContext extends object, TMetadata extends Ch
     accountIdentifier: materialized.accountIdentifier,
     accountModel: input.accountModel,
     accountTypeId: accountType.id,
-    chainGroupId: accountType.chainGroupId,
+    family: accountType.family,
     chainId: input.chainId,
   })
 
@@ -58,7 +58,7 @@ export function ensureChainAccount<TContext extends object, TMetadata extends Ch
     accountGroupId: accountGroup.id,
     accountModel: input.accountModel,
     accountTypeId: accountType.id,
-    chainGroupId: accountType.chainGroupId,
+    family: accountType.family,
     chainId: input.chainId,
   })
 
@@ -98,7 +98,7 @@ export function ensureChainAccount<TContext extends object, TMetadata extends Ch
     accountIdentifier: materialized.accountIdentifier,
     accountTypeId: accountType.id,
     addressIds: [],
-    chainGroupId: accountType.chainGroupId,
+    family: accountType.family,
     chainId: input.chainId,
     createdAt: now,
     derivation: materialized.derivation,

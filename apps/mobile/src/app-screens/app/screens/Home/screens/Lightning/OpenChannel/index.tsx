@@ -28,12 +28,9 @@ import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
-import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
-import { PageFrame } from '@/app-screens/app/screens/Home/components/PageFrame'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
 import { parseWholeNumber } from '@/app-screens/app/screens/Home/form-scalars'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
@@ -45,23 +42,21 @@ import {
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
 import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
 import {
   DEFAULT_NODE_FEE_RATE,
   NodeFeeRatePicker,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/NodeFeeRatePicker'
-import {
-  RegionFailed,
-  RegionLoading,
-  SkeletonButton,
-  SkeletonField,
-  SkeletonParagraph,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/RegionStates'
 import { useFeeBalance } from '@/app-screens/app/screens/Home/screens/Lightning/hooks/use-fee-balance'
+import { DetailRow } from '@/common/DetailRow'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
 /** The channel the form describes, without its fee rate and key (the review picks those). */
-type ChannelMove = Pick<OpenChannelInput, 'rawAssetId' | 'amount' | 'announce' | 'minConf'>
+type ChannelMove = Pick<OpenChannelInput, 'assetId' | 'amount' | 'announce' | 'minConf'>
 
 type Step =
   | { name: 'form' }
@@ -69,7 +64,7 @@ type Step =
   | { name: 'result'; txid: string }
 
 const valuesSchema = z.object({
-  rawAssetId: z.string(),
+  assetId: z.string(),
   amount: z.string(),
   minConf: z.string(),
   announce: z.boolean(),
@@ -94,17 +89,17 @@ export default function OpenChannel() {
 function OpenChannelPage() {
   const { t } = useTranslation()
   const requested = useAssetIdParam()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const balances = useLightningBalances(scope, true)
   const { rows } = balances
 
   if (!rows) {
     return (
-      <PageFrame>
+      <UiPage isKeyboardAware>
         {(() => {
           if (balances.isError) {
             return (
-              <RegionFailed
+              <UiEmptyError
                 title={t("Couldn't load your Lightning balances.")}
                 description={t('Something went wrong while reading the node. Try again.')}
                 onRetry={() => void balances.refetch()}
@@ -113,34 +108,34 @@ function OpenChannelPage() {
           }
 
           return (
-            <RegionLoading label={t('Loading the node wallet')}>
-              <SkeletonField />
+            <UiSkeleton label={t('Loading the node wallet')}>
+              <UiSkeleton.Field />
               <Card>
                 <Card.Body className='gap-1'>
-                  <SkeletonParagraph lines={4} />
+                  <UiSkeleton.Paragraph lines={4} />
                 </Card.Body>
               </Card>
-              <SkeletonField />
-              <SkeletonField />
-              <SkeletonButton />
-            </RegionLoading>
+              <UiSkeleton.Field />
+              <UiSkeleton.Field />
+              <UiSkeleton.Button />
+            </UiSkeleton>
           )
         })()}
-      </PageFrame>
+      </UiPage>
     )
   }
 
   // What can fund a channel: the native asset, issued assets the node holds,
   // and a preselected one even without funds (the form then says why it can't).
   const fundable = rows.filter(
-    row => row.asset.isNative || BigInt(row.onNode) > 0n || row.rawAssetId === requested,
+    row => row.asset.isNative || BigInt(row.onNode) > 0n || row.assetId === requested,
   )
 
   return (
     <OpenChannelFlow
       rows={fundable}
       initialAssetId={
-        fundable.find(row => row.rawAssetId === requested)?.rawAssetId ?? fundable[0].rawAssetId
+        fundable.find(row => row.assetId === requested)?.assetId ?? fundable[0].assetId
       }
     />
   )
@@ -155,7 +150,7 @@ type FlowProps = {
 function OpenChannelFlow({ rows, initialAssetId }: FlowProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState<ChannelDraft>({
-    rawAssetId: initialAssetId,
+    assetId: initialAssetId,
     amount: '',
     minConf: '',
     announce: true,
@@ -209,7 +204,7 @@ type FormProps = {
 
 function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const channelFeeBalance = useFeeBalance(scope, 'channel')
@@ -219,7 +214,7 @@ function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
   const formSchema = useMemo(
     () =>
       valuesSchema.transform((values, ctx) => {
-        const row = rows.find(candidate => candidate.rawAssetId === values.rawAssetId) ?? rows[0]
+        const row = rows.find(candidate => candidate.assetId === values.assetId) ?? rows[0]
         const amount = readAmount(values.amount, row.asset, { available: row.onNode })
         const minConf = values.minConf.trim()
         const minConfs = minConf === '' ? undefined : parseWholeNumber(minConf)
@@ -241,7 +236,7 @@ function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
           draft: values,
           asset: row.asset,
           move: {
-            rawAssetId: row.rawAssetId,
+            assetId: row.assetId,
             amount: amount.msat,
             announce: values.announce,
             // An issued-asset channel prices and builds its funding itself.
@@ -257,14 +252,15 @@ function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
     defaultValues: draft,
   })
 
-  const rawAssetId = useWatch({ control, name: 'rawAssetId' })
-  const row = rows.find(candidate => candidate.rawAssetId === rawAssetId) ?? rows[0]
+  const assetId = useWatch({ control, name: 'assetId' })
+  const row = rows.find(candidate => candidate.assetId === assetId) ?? rows[0]
   const { asset } = row
   const isFeeBalanceShort = !asset.isNative && channelFeeBalance.isShort
   const hasSwapService = swapService.data != null
 
   return (
-    <PageFrame
+    <UiPage
+      isKeyboardAware
       footer={
         <Button
           isDisabled={!hasSwapService || isFeeBalanceShort}
@@ -276,10 +272,11 @@ function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
     >
       <Controller
         control={control}
-        name='rawAssetId'
+        name='assetId'
         render={({ field: { value, onChange } }) => (
           <AssetPicker
             assets={rows.map(candidate => candidate.asset)}
+            idOf={asset => asset.assetId}
             value={value}
             isDisabled={false}
             onChange={next => {
@@ -325,27 +322,26 @@ function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
           <Card>
             <Card.Body className='gap-1'>
               <Card.Title>{t('Peer: swap service')}</Card.Title>
-              {swapService.isPending && (
-                <View
-                  accessible
-                  accessibilityRole='progressbar'
-                  accessibilityLabel={t('Loading swap service…')}
-                >
-                  <SkeletonGroup isLoading className='gap-2 py-1'>
-                    <SkeletonGroup.Item className='h-3 rounded-md' />
-                    <SkeletonGroup.Item className='h-3 rounded-md' />
-                    <SkeletonGroup.Item className='h-3 rounded-md' />
-                    <SkeletonGroup.Item className='h-3 w-2/3 rounded-md' />
-                  </SkeletonGroup>
-                </View>
-              )}
-              {!swapService.isPending && (
-                <Card.Description>
-                  {t(
-                    'A channel can only be opened with the swap service. It puts in as much as you do, so the channel holds twice your amount and you can receive right away.',
-                  )}
-                </Card.Description>
-              )}
+              {(() => {
+                if (swapService.isPending) {
+                  return (
+                    <UiSkeleton label={t('Loading swap service…')} className='gap-2 py-1'>
+                      <SkeletonGroup.Item className='h-3 rounded-md' />
+                      <SkeletonGroup.Item className='h-3 rounded-md' />
+                      <SkeletonGroup.Item className='h-3 rounded-md' />
+                      <SkeletonGroup.Item className='h-3 w-2/3 rounded-md' />
+                    </UiSkeleton>
+                  )
+                }
+
+                return (
+                  <Card.Description>
+                    {t(
+                      'A channel can only be opened with the swap service. It puts in as much as you do, so the channel holds twice your amount and you can receive right away.',
+                    )}
+                  </Card.Description>
+                )
+              })()}
             </Card.Body>
           </Card>
         )
@@ -403,7 +399,7 @@ function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
           </ControlField>
         )}
       />
-    </PageFrame>
+    </UiPage>
   )
 }
 
@@ -416,7 +412,7 @@ type ReviewProps = {
 
 function OpenChannelReview({ asset, move, onBack, onOpened }: ReviewProps) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const channelFeeBalance = useFeeBalance(scope, 'channel')
@@ -440,6 +436,7 @@ function OpenChannelReview({ asset, move, onBack, onOpened }: ReviewProps) {
 
   return (
     <ReviewPage
+      chain={chain}
       title={t('Open a {{amount}} channel', { amount: format(move.amount, asset) })}
       description={t('Funded from your node, with the swap service as the peer.')}
       confirmLabel={t('Connect & fund channel')}
@@ -454,9 +451,9 @@ function OpenChannelReview({ asset, move, onBack, onOpened }: ReviewProps) {
       onBack={onBack}
     >
       <ListGroup>
-        <SheetDetailRow label={t('Announce')} value={move.announce ? t('Yes') : t('No')} />
+        <DetailRow label={t('Announce')} value={move.announce ? t('Yes') : t('No')} />
         {move.minConf !== undefined && (
-          <SheetDetailRow label={t('Minimum confirmations')} value={String(move.minConf)} />
+          <DetailRow label={t('Minimum confirmations')} value={String(move.minConf)} />
         )}
       </ListGroup>
 

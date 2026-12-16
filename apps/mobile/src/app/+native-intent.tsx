@@ -20,7 +20,9 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     const uri = linkedWalletConnectUri(path)
     if (uri === null) return path
 
+    // A link that is not a pairing URI opens the screen to say so.
     if (isWalletConnectUri(uri)) walletConnectStore.pair(uri)
+    else walletConnectStore.forgetPairing()
 
     return `/connect-dapp?uri=${encodeURIComponent(uri)}`
   } catch (error) {

@@ -1,8 +1,8 @@
 import {
   LIGHTNING_LABEL_ORIGIN,
-  LIQUID_SEND_TRANSFER_ACTION,
-  LIQUID_SIGN_PSET_ACTION,
   type LightningWalletAction,
+  SEND_TRANSFER_ACTION,
+  SIGN_TRANSACTION_ACTION,
 } from '@repo/wallet-core'
 import { useTranslation } from 'react-i18next'
 
@@ -14,8 +14,8 @@ export function useActionLabel() {
   const { t } = useTranslation()
 
   return (action: string) => {
-    if (action === LIQUID_SEND_TRANSFER_ACTION) return t('Send', { context: 'activity' })
-    if (action === LIQUID_SIGN_PSET_ACTION) return t('Signed transaction')
+    if (action === SEND_TRANSFER_ACTION) return t('Send', { context: 'activity' })
+    if (action === SIGN_TRANSACTION_ACTION) return t('Signed transaction')
 
     return action
   }

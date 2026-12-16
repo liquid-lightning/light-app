@@ -59,7 +59,7 @@ export type DappProviderDependencies = {
 /** What the dapp asked for on one chain, from every scope object naming it. */
 type RequestedChain = { methods: Set<string> }
 
-/** A requested chain the wallet serves, with what of the request its chain group serves. */
+/** A requested chain the wallet serves, with what of the request its family serves. */
 type OfferedChain = DappConnectChain & { notifications: string[] }
 
 /** The wallet as a CAIP Multichain API provider over its stored CAIP-25 sessions. */
@@ -118,11 +118,11 @@ export function createDappProvider({
       }
 
       offered.push({
-        chainGroupId: served.chain.chainGroupId,
+        family: served.chain.family,
         chainId,
         methods: methods.map(id => ({ id, read: served.readMethods.includes(id) })),
         name: served.name,
-        notifications: [...served.dapps.notifications],
+        notifications: [...served.notifications],
       })
     }
 
@@ -178,8 +178,8 @@ export function createDappProvider({
         ...(existing?.accountGroupIds ?? []),
         ...connectedAccountGroupIds(accountModel, requester),
       ]),
-      chains: offered.map(({ chainGroupId, chainId, methods, name }) => ({
-        chainGroupId,
+      chains: offered.map(({ family, chainId, methods, name }) => ({
+        family,
         chainId,
         methods,
         name,
@@ -279,12 +279,11 @@ export function createDappProvider({
     if (sessionId === undefined) throw dappErrors.unknownSession()
 
     if (sessions.locked()) {
-      const chainGroupId = sessions
+      const family = sessions
         .indexed(sessionId)
-        ?.chains.find(chain => chain.chainId === chainId)?.chainGroupId
+        ?.chains.find(chain => chain.chainId === chainId)?.family
       const isRead =
-        chainGroupId !== undefined &&
-        (chains.group(chainGroupId)?.walletRpcDispatcher.readMethods.includes(method) ?? false)
+        family !== undefined && (chains.group(family)?.readMethods.includes(method) ?? false)
 
       // A dapp may poll its reads; while the wallet is locked they fail rather than wait.
       if (isRead) throw dappErrors.locked()
@@ -306,9 +305,8 @@ export function createDappProvider({
     await refreshLifetime(session)
 
     try {
-      const result = await served.dapps.dispatch({
+      const result = await served.dispatch({
         accountGroupIds: session.accountGroupIds,
-        chainId,
         context: {
           authorization: { isGranted: granted => scope.methods[granted] === true },
           confirm: (shown, complete) => confirm(shown, complete, session.requester, context.signal),

@@ -6,17 +6,17 @@ import { useTranslation } from 'react-i18next'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations } from '@/api/modules/lightning'
-import { useWalletSelection } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { SheetDetailRow } from '@/app-screens/app/screens/Home/components/DetailSheet'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
 import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
+import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import {
   DEFAULT_NODE_FEE_RATE,
   NodeFeeRatePicker,
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/NodeFeeRatePicker'
+import { DetailRow } from '@/common/DetailRow'
 
 import type { NodeSendMove } from './NodeSendForm'
 
@@ -31,7 +31,7 @@ type Props = {
 /** The send from the node as it would go out, its fee rate (native asset), and the send itself. */
 export function NodeSendReview({ asset, review, move, onBack, onSent }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
+  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const send = useMutation(lightningMutations.nodeSend(scope))
@@ -48,6 +48,7 @@ export function NodeSendReview({ asset, review, move, onBack, onSent }: Props) {
 
   return (
     <ReviewPage
+      chain={chain}
       title={t('Send {{amount}}', { amount: format(sent, asset) })}
       confirmLabel={t('Send on-chain')}
       pendingLabel={t('Broadcasting…')}
@@ -62,7 +63,7 @@ export function NodeSendReview({ asset, review, move, onBack, onSent }: Props) {
       onBack={onBack}
     >
       <ListGroup>
-        <SheetDetailRow label={t('Destination address')} value={move.address} />
+        <DetailRow label={t('Destination address')} value={move.address} />
       </ListGroup>
 
       {asset.isNative && (

@@ -1,5 +1,5 @@
-import type { PortfolioData, PortfolioSnapshot } from '../accounts/types'
 import type { Clock, Logger } from '../ports'
+import type { PortfolioData, PortfolioSnapshot } from '../wallet/types'
 import type { PortfolioSnapshotStore } from './portfolioSnapshotStore'
 
 export type PortfolioSyncTarget = {
@@ -8,11 +8,13 @@ export type PortfolioSyncTarget = {
 }
 
 export type PortfolioSyncEngine = {
-  getSnapshot: () => Promise<PortfolioSnapshot>
-  refresh: () => Promise<PortfolioSnapshot>
+  /** The cached snapshot of `target`; starts a sync in the background when it is stale. */
+  getSnapshot: (target: PortfolioSyncTarget) => Promise<PortfolioSnapshot>
+  /** Syncs `target` now and resolves its fresh snapshot. */
+  refresh: (target: PortfolioSyncTarget) => Promise<PortfolioSnapshot>
   /**
-   * Syncs `target` (already resolved, unlike `getSnapshot` and `refresh`) unless it was tried
-   * within the throttle window, and resolves its snapshot once that sync settles.
+   * Syncs `target` unless it was tried within the throttle window, and resolves its snapshot
+   * once that sync settles.
    */
   syncTarget: (target: PortfolioSyncTarget) => Promise<PortfolioSnapshot>
 }
@@ -45,10 +47,11 @@ function snapshotOf(entry: CacheEntry): PortfolioSnapshot {
   }
 }
 
-export function createPortfolioSyncEngine(
-  resolveTarget: () => Promise<PortfolioSyncTarget>,
-  { clock, logger, store }: PortfolioSyncEngineDependencies,
-): PortfolioSyncEngine {
+export function createPortfolioSyncEngine({
+  clock,
+  logger,
+  store,
+}: PortfolioSyncEngineDependencies): PortfolioSyncEngine {
   const cache = new Map<string, CacheEntry>()
 
   const ensureEntry = (key: string): CacheEntry => {
@@ -96,7 +99,7 @@ export function createPortfolioSyncEngine(
       clock.now() - entry.lastAttemptAt <
         (entry.error === null ? MIN_SYNC_INTERVAL_MS : RETRY_AFTER_FAILURE_MS)
     ) {
-      logger.debug('[liquid-sync] engine skip: throttled', {
+      logger.debug('[portfolio-sync] engine skip: throttled', {
         agoMs: clock.now() - entry.lastAttemptAt,
         key: target.key,
       })
@@ -107,7 +110,7 @@ export function createPortfolioSyncEngine(
     entry.inFlight = true
     const startedAt = clock.now()
 
-    logger.debug('[liquid-sync] engine sync start', {
+    logger.debug('[portfolio-sync] engine sync start', {
       forced: options?.force === true,
       key: target.key,
     })
@@ -120,14 +123,14 @@ export function createPortfolioSyncEngine(
 
         void store?.save(target.key, { data: entry.data, syncedAt: entry.syncedAt })
 
-        logger.debug('[liquid-sync] engine sync ok', {
+        logger.debug('[portfolio-sync] engine sync ok', {
           key: target.key,
           ms: clock.now() - startedAt,
         })
       } catch (cause) {
         entry.error = cause instanceof Error ? cause.message : String(cause)
 
-        logger.warn('[liquid-sync] engine sync failed', {
+        logger.warn('[portfolio-sync] engine sync failed', {
           error: entry.error,
           key: target.key,
           ms: clock.now() - startedAt,
@@ -158,8 +161,7 @@ export function createPortfolioSyncEngine(
   }
 
   return {
-    async getSnapshot() {
-      const target = await resolveTarget()
+    async getSnapshot(target) {
       const entry = ensureEntry(target.key)
 
       await hydrate(target.key, entry)
@@ -168,9 +170,7 @@ export function createPortfolioSyncEngine(
 
       return snapshotOf(entry)
     },
-    async refresh() {
-      return syncResolved(await resolveTarget(), { force: true })
-    },
+    refresh: target => syncResolved(target, { force: true }),
     syncTarget: target => syncResolved(target),
   }
 }

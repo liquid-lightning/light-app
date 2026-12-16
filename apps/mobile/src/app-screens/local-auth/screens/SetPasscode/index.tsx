@@ -1,42 +1,23 @@
-import { Button, FieldError, Surface } from 'heroui-native'
+import { Button, FieldError } from 'heroui-native'
 import { LockKeyholeIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { PasscodeDots } from '@/common/LocalAuthForm/PasscodeDots'
 import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'
-import { cn, useAppPaddings } from '@/theme/utils'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import { useAppPaddings } from '@/theme/utils'
+import { UiIconBadge } from '@/ui/UiIconBadge'
 import UiNumPad from '@/ui/UiNumPad'
 import { UiText } from '@/ui/UiText'
 
 const log = logger.child({ module: 'set-passcode' })
 
 const PASSCODE_LENGTH = 4
-
-type PasscodeDotProps = {
-  filled: boolean
-  index: number
-  totalFilled: number
-}
-
-function PasscodeDot({ filled, index, totalFilled }: PasscodeDotProps) {
-  const isLastFilled = filled && index === totalFilled - 1
-
-  return (
-    <View
-      className={cn(
-        'size-4 rounded-full border-2 transition-all',
-        filled ? 'border-accent bg-accent' : 'border-muted bg-transparent',
-        isLastFilled && 'scale-110',
-      )}
-    />
-  )
-}
 
 export default function SetPasscode() {
   const { t } = useTranslation()
@@ -90,6 +71,30 @@ export default function SetPasscode() {
     setPasscode(value)
   }
 
+  const copy = (() => {
+    if (isConfirming) {
+      return {
+        title: t('Confirm Your Passcode'),
+        hint: t('Re-enter your passcode to confirm'),
+      }
+    }
+
+    return {
+      title: t('Create Your Passcode'),
+      hint: t('Enter a {{length}}-digit code to secure your app', { length: PASSCODE_LENGTH }),
+    }
+  })()
+
+  const buttonLabel = (() => {
+    if (!isPasscodeComplete) {
+      return t('Enter {{count}} more digit', { count: PASSCODE_LENGTH - passcode.length })
+    }
+
+    if (isConfirming) return t('Confirm Passcode')
+
+    return t('Continue')
+  })()
+
   return (
     <View
       style={{
@@ -102,39 +107,27 @@ export default function SetPasscode() {
     >
       {/* Header Section */}
       <View className='mt-8 items-center'>
-        <View className='bg-accent/10 mb-5 rounded-2xl p-4'>
-          <UiLucideIcon as={LockKeyholeIcon} className='text-accent' size={28} />
-        </View>
+        <UiIconBadge icon={LockKeyholeIcon} tone='accent' size='md' className='mb-5' />
 
         <UiText variant='headline-small' className='text-foreground mb-2 text-center'>
-          {isConfirming ? t('Confirm Your Passcode') : t('Create Your Passcode')}
+          {copy.title}
         </UiText>
 
         <UiText variant='body-small' className='text-muted text-center'>
-          {isConfirming
-            ? t('Re-enter your passcode to confirm')
-            : t('Enter a {{length}}-digit code to secure your app', { length: PASSCODE_LENGTH })}
+          {copy.hint}
         </UiText>
       </View>
 
       {/* Passcode Dots */}
       <View className='mt-10 items-center'>
-        <Surface className='flex-row gap-5 px-8 py-5'>
-          {Array.from({ length: PASSCODE_LENGTH }).map((_, i) => (
-            <PasscodeDot
-              key={i}
-              filled={i < passcode.length}
-              index={i}
-              totalFilled={passcode.length}
-            />
-          ))}
-        </Surface>
+        <PasscodeDots length={PASSCODE_LENGTH} entered={passcode.length} />
 
         <FieldError isInvalid={hasMismatch} className='mt-3'>
-          {t('Those passcodes didn’t match. Start again.')}
+          {t("Those passcodes didn't match. Start again.")}
         </FieldError>
+        {/* The dots already read the count out. */}
         {!hasMismatch && (
-          <UiText variant='caption2' className='text-muted mt-3'>
+          <UiText variant='caption2' aria-hidden className='text-muted mt-3'>
             {t('{{entered}} of {{total}} digits entered', {
               entered: passcode.length,
               total: PASSCODE_LENGTH,
@@ -145,14 +138,15 @@ export default function SetPasscode() {
 
       {/* NumPad Section */}
       <View className='mt-auto'>
-        <UiNumPad value={passcode} setValue={handleSetPasscode} className='mb-6' />
+        <UiNumPad
+          value={passcode}
+          onValueChange={handleSetPasscode}
+          deleteLabel={t('Delete')}
+          className='mb-6'
+        />
 
         <Button size='lg' onPress={submit} isDisabled={!isPasscodeComplete}>
-          {!isPasscodeComplete
-            ? t('Enter {{count}} more digit', { count: PASSCODE_LENGTH - passcode.length })
-            : isConfirming
-              ? t('Confirm Passcode')
-              : t('Continue')}
+          {buttonLabel}
         </Button>
       </View>
     </View>

@@ -1,8 +1,10 @@
-import type { ChainId, ChainRecord } from './ChainRecord'
+import type { ChainDraft, ChainId, ChainRecord } from './ChainRecord'
+import type { ChainFamily } from './families'
 
+/** The wallet's networks, and the selected one of each family. */
 export type ChainsState = {
   chains: ChainRecord[]
-  selectedChainId: ChainId
+  selected: Record<ChainFamily, ChainId>
 }
 
 export type SetSelectedChainInput = {
@@ -13,9 +15,12 @@ export type UpdateChainInput = {
   chain: ChainRecord
 }
 
-/** A network to add; its id is read from the network itself (see `ChainGroup.identifyChain`). */
+/**
+ * A network to add, of the family its `family` names; its id is read from the network
+ * itself (`ChainFamilyModule.identifyChain`).
+ */
 export type AddChainInput = {
-  chain: Omit<ChainRecord, 'id'>
+  chain: ChainDraft
 }
 
 /** The id the added network got, and the wallet's networks with it. */

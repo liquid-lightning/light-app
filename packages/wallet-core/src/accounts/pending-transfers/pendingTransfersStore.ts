@@ -1,7 +1,10 @@
+import type { AssetId } from '../../wallet/types'
+
+/** A sent transfer not yet in the scanned activity: `amount` in the base units of `assetId`. */
 export type PendingTransfer = {
-  amountSats: string
+  amount: string
+  assetId: AssetId
   createdAt: number
-  rawAssetId: string
   txid: string
 }
 

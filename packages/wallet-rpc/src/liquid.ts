@@ -1,31 +1,15 @@
-export const LIQUID_NAMESPACE = 'bip122'
-
-/**
- * bip122 CAIP-2 profile: "a 32-character prefix from the hash of the genesis block of a given
- * chain, in lowercase hex".
- */
-const BIP122_CHAIN_REFERENCE_LENGTH = 32
-const BLOCK_HASH_PATTERN = /^[0-9a-f]{64}$/u
-
-/** The CAIP-2 id of the Liquid chain whose genesis block has `genesisHash`; null if not a hash. */
-export function liquidChainIdFromGenesisHash(genesisHash: string): string | null {
-  const hash = genesisHash.trim().toLowerCase()
-
-  return BLOCK_HASH_PATTERN.test(hash)
-    ? `${LIQUID_NAMESPACE}:${hash.slice(0, BIP122_CHAIN_REFERENCE_LENGTH)}`
-    : null
-}
+import { BIP122_NAMESPACE } from './bip122'
 
 export const LIQUID_MAINNET_CHAIN_REFERENCE = '1466275836220db2944ca059a3a10ef6'
 export const LIQUID_TESTNET_CHAIN_REFERENCE = 'a771da8e52ee6ad581ed1e9a99825e5b'
 export const LIQUID_REGTEST_CHAIN_REFERENCE = '00902a6b70c2ca83b5d9c815d96a0e2f'
 
 export const LIQUID_MAINNET_CHAIN_ID =
-  `${LIQUID_NAMESPACE}:${LIQUID_MAINNET_CHAIN_REFERENCE}` as const
+  `${BIP122_NAMESPACE}:${LIQUID_MAINNET_CHAIN_REFERENCE}` as const
 export const LIQUID_TESTNET_CHAIN_ID =
-  `${LIQUID_NAMESPACE}:${LIQUID_TESTNET_CHAIN_REFERENCE}` as const
+  `${BIP122_NAMESPACE}:${LIQUID_TESTNET_CHAIN_REFERENCE}` as const
 export const LIQUID_REGTEST_CHAIN_ID =
-  `${LIQUID_NAMESPACE}:${LIQUID_REGTEST_CHAIN_REFERENCE}` as const
+  `${BIP122_NAMESPACE}:${LIQUID_REGTEST_CHAIN_REFERENCE}` as const
 
 export const LIQUID_WALLET_RPC_METHODS = {
   GET_ADDRESS: 'getAddress',

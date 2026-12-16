@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router'
 import { usePreventScreenCapture } from 'expo-screen-capture'
-import { Button, ListGroup, SkeletonGroup } from 'heroui-native'
+import { ListGroup } from 'heroui-native'
 import { PlusIcon, Trash2Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,11 +9,14 @@ import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
-import { GroupedList } from '@/common/GroupedList'
-import { GroupedListSkeleton, GroupedListPageSkeleton } from '@/common/GroupedListSkeleton'
-import { useAppPaddings } from '@/theme/utils'
-import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+import UiListGroupPressableItemDanger from '@/ui/UiListGroup/pressable-item-danger'
+import UiListGroupSection from '@/ui/UiListGroup/section'
+import UiListGroupSectionSkeleton from '@/ui/UiListGroup/section-skeleton'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
 import { RecoveryPhraseGate } from './components/RecoveryPhraseGate'
 import { RecoveryPhraseView } from './components/RecoveryPhraseView'
@@ -28,7 +31,6 @@ export default function WalletPage() {
   usePreventScreenCapture('settings-recovery-phrase')
 
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const { walletId } = useLocalSearchParams<'/settings/wallet/[walletId]'>()
   const accounts = useQuery(walletQueries.accounts())
   // Only ever in this state: never cached, stored or logged.
@@ -40,32 +42,30 @@ export default function WalletPage() {
   if (!data && accounts.isPending) {
     // The gate: its note, its button, then the page's groups.
     return (
-      <GroupedListPageSkeleton accessibilityLabel={t('Loading the accounts')} className='gap-4'>
-        <View className='gap-2'>
-          <SkeletonGroup.Item className='h-4 w-full rounded-md' />
-          <SkeletonGroup.Item className='h-4 w-2/3 rounded-md' />
-        </View>
-        <View className='gap-3 pt-4'>
-          <SkeletonGroup.Item className='h-12 w-full rounded-full' />
-          <GroupedListSkeleton rows={1} leading='icon' />
-          <GroupedListSkeleton rows={1} leading='icon' />
-        </View>
-      </GroupedListPageSkeleton>
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t('Loading the accounts')} className='gap-4'>
+          <UiSkeleton.Paragraph lines={2} />
+          <View className='gap-3 pt-4'>
+            <UiSkeleton.Button />
+            <View className='gap-6'>
+              <UiListGroupSectionSkeleton rows={1} prefix='icon' />
+              <UiListGroupSectionSkeleton rows={1} prefix='icon' />
+            </View>
+          </View>
+        </UiSkeleton>
+      </UiPage>
     )
   }
 
   if (!data) {
     return (
-      <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
-        <UiEmpty>
-          <UiEmptyHeader>
-            <UiEmptyTitle>
-              {t('Something went wrong while reading the wallet. Try again.')}
-            </UiEmptyTitle>
-          </UiEmptyHeader>
-          <Button onPress={() => void accounts.refetch()}>{t('Try again')}</Button>
-        </UiEmpty>
-      </View>
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t('Something went wrong while reading the wallet. Try again.')}
+          onRetry={() => void accounts.refetch()}
+          isRetrying={accounts.isFetching}
+        />
+      </UiPage>
     )
   }
 
@@ -79,40 +79,39 @@ export default function WalletPage() {
     <>
       <Stack.Screen options={{ title: t('Wallet {{number}}', { number: entry.number }) }} />
 
-      {phrase === null ? (
-        <RecoveryPhraseGate walletId={entry.walletId} onRevealed={setPhrase}>
-          <GroupedList title={t('Accounts')}>
-            <Link
-              href={{ pathname: '/settings/add-account', params: { walletId: entry.walletId } }}
-              asChild
-            >
-              <ListGroup.Item>
-                <ListGroup.ItemPrefix>
-                  <UiLucideIcon as={PlusIcon} size={20} className='text-accent' />
-                </ListGroup.ItemPrefix>
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle>{t('Add account')}</ListGroup.ItemTitle>
-                </ListGroup.ItemContent>
-                <ListGroup.ItemSuffix />
-              </ListGroup.Item>
-            </Link>
-          </GroupedList>
-          <GroupedList title={t('Danger zone')}>
-            <ListGroup.Item accessibilityRole='button' onPress={() => setIsRemoveOpen(true)}>
-              <ListGroup.ItemPrefix>
-                <UiLucideIcon as={Trash2Icon} size={20} className='text-danger' />
-              </ListGroup.ItemPrefix>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className='text-danger'>
-                  {t('Remove wallet')}
-                </ListGroup.ItemTitle>
-              </ListGroup.ItemContent>
-            </ListGroup.Item>
-          </GroupedList>
-        </RecoveryPhraseGate>
-      ) : (
-        <RecoveryPhraseView phrase={phrase} />
-      )}
+      {(() => {
+        if (phrase !== null) return <RecoveryPhraseView phrase={phrase} />
+
+        return (
+          <RecoveryPhraseGate walletId={entry.walletId} onRevealed={setPhrase}>
+            <View className='gap-6'>
+              <UiListGroupSection title={t('Accounts')}>
+                <Link
+                  href={{ pathname: '/settings/add-account', params: { walletId: entry.walletId } }}
+                  asChild
+                >
+                  <UiListGroupPressableItem>
+                    <ListGroup.ItemPrefix>
+                      <UiLucideIcon as={PlusIcon} size={20} className='text-accent' />
+                    </ListGroup.ItemPrefix>
+                    <ListGroup.ItemContent>
+                      <ListGroup.ItemTitle>{t('Add account')}</ListGroup.ItemTitle>
+                    </ListGroup.ItemContent>
+                    <ListGroup.ItemSuffix />
+                  </UiListGroupPressableItem>
+                </Link>
+              </UiListGroupSection>
+              <UiListGroupSection title={t('Danger zone')}>
+                <UiListGroupPressableItemDanger
+                  icon={Trash2Icon}
+                  title={t('Remove wallet')}
+                  onPress={() => setIsRemoveOpen(true)}
+                />
+              </UiListGroupSection>
+            </View>
+          </RecoveryPhraseGate>
+        )
+      })()}
 
       <RemoveWalletDialog
         walletId={entry.walletId}

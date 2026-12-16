@@ -1,10 +1,12 @@
-export type HeldCoins = { amountSats: string; rawAssetId: string }[]
+import type { AssetChange } from '../../../wallet/types'
+import type { LiquidChainId } from '../domain/LiquidChain'
+import { toLiquidAssetId } from '../domain/validation'
 
-export type TransactionNote = { action: string; origin: string }
-
-export type SignedHold = TransactionNote & { holding: HeldCoins }
-
-export function heldCoins(coins: { amount?: string; asset?: string }[]): HeldCoins {
+/** What the owned inputs of a transaction on `chainId` spend, per asset. */
+export function heldCoins(
+  chainId: LiquidChainId,
+  coins: { amount?: string; asset?: string }[],
+): AssetChange[] {
   const sums = new Map<string, bigint>()
 
   for (const { amount, asset } of coins) {
@@ -13,5 +15,8 @@ export function heldCoins(coins: { amount?: string; asset?: string }[]): HeldCoi
     }
   }
 
-  return [...sums].map(([rawAssetId, amount]) => ({ amountSats: amount.toString(), rawAssetId }))
+  return [...sums].map(([rawAssetId, amount]) => ({
+    amount: amount.toString(),
+    assetId: toLiquidAssetId(chainId, rawAssetId),
+  }))
 }

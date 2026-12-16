@@ -1,16 +1,18 @@
+import type { AssetId } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { Button, SkeletonGroup, Tabs } from 'heroui-native'
-import { useState } from 'react'
+import { Redirect, router, useLocalSearchParams } from 'expo-router'
+import { SkeletonGroup, Tabs } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, View } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { View } from 'react-native'
 
-import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
-import { AddressPanel } from '@/app-screens/app/screens/Home/components/AddressPanel'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import { useAppPaddings } from '@/theme/utils'
-import { UiEmpty, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
+import { receiveAddressViews } from '@/common/chain-families'
+import { assetChainId } from '@/helpers/caip'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 import { LightningPanel } from './components/LightningPanel'
@@ -18,17 +20,35 @@ import { LightningPanel } from './components/LightningPanel'
 // The address QR code's side: its modules and quiet zone, as `QrSharePanel` draws them.
 const QR_SKELETON_SIZE = 252
 
+const LIGHTNING_TAB = 'lightning'
+
 /**
- * The selected account's addresses to receive on, confidential and explicit,
- * and with Lightning on, a Lightning invoice. The address serves every asset;
- * `assetId` preselects what the invoice asks for, still editable. An asset the
- * wallet does not hold, only the node, opens on the invoice.
+ * The selected account's addresses to receive the asset (`assetId`) on its
+ * network, as the network's family offers them, and with Lightning on, a
+ * Lightning invoice. The address serves every asset of the network; `assetId`
+ * preselects what the invoice asks for, still editable. An asset the wallet
+ * does not hold, only the node, opens on the invoice. An id of no selected
+ * network leads back to Home.
  */
 export default function Receive() {
-  const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const assetId = useAssetIdParam()
-  const { accountGroup, chain, scope } = useWalletSelection()
+  const { selected } = useWalletSelection()
+  const scopedChain =
+    assetId === undefined
+      ? undefined
+      : selected.find(({ chain }) => chain.id === assetChainId(assetId))
+
+  if (!assetId || !scopedChain) return <Redirect href='/' />
+
+  return <ReceivePage key={assetId} scopedChain={scopedChain} assetId={assetId} />
+}
+
+function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; assetId: AssetId }) {
+  const { t } = useTranslation()
+  const { accountGroup } = useWalletSelection()
+  // The tab the user picked, kept in the URL: one of the family's address views or Lightning.
+  const { tab: pickedTab } = useLocalSearchParams<'/receive'>()
+  const { chain, scope } = scopedChain
   const receiveAddress = useQuery(walletQueries.receiveAddress(scope))
   const walletAssets = useQuery({
     ...walletQueries.portfolio(scope),
@@ -36,127 +56,101 @@ export default function Receive() {
   }).data
   const isLightningOn = useLightning(scope).isEnabled
   const isLightningOnly =
-    assetId !== undefined &&
-    walletAssets !== undefined &&
-    !walletAssets.some(asset => asset.rawAssetId === assetId)
-  // The tab the user picked: 'confidential', 'explicit' or 'lightning'; null until they pick one.
-  const [pickedKind, setKind] = useState<string | null>(null)
-  const kind = pickedKind ?? (isLightningOnly ? 'lightning' : 'confidential')
-  // Lightning turned off under the open tab falls back to the first one.
-  const shownKind = kind === 'lightning' && !isLightningOn ? 'confidential' : kind
+    walletAssets !== undefined && !walletAssets.some(asset => asset.assetId === assetId)
 
   const { data } = receiveAddress
 
   if (!data && receiveAddress.isPending) {
     return (
-      <View className='bg-background flex-1'>
-        <ScrollView
-          scrollEnabled={false}
-          contentInsetAdjustmentBehavior='automatic'
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            paddingVertical: 16,
-            paddingLeft: appPaddings.left,
-            paddingRight: appPaddings.right,
-          }}
-        >
-          <SkeletonGroup className='gap-6' accessibilityLabel={t('Loading the receive address')}>
-            <SkeletonGroup.Item className='h-5 w-1/2 rounded-md' />
-            <SkeletonGroup.Item className='h-10 rounded-full' />
-            <View className='gap-4'>
-              <SkeletonGroup.Item className='my-2.5 h-5 w-40 rounded-md' />
-              <SkeletonGroup.Item
-                className='self-center rounded-lg'
-                style={{ width: QR_SKELETON_SIZE, height: QR_SKELETON_SIZE }}
-              />
-              <SkeletonGroup.Item className='h-5 rounded-md' />
-              <View className='flex-row gap-3'>
-                <SkeletonGroup.Item className='h-12 flex-1 rounded-full' />
-                <SkeletonGroup.Item className='h-12 flex-1 rounded-full' />
-              </View>
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t('Loading the receive address')}>
+          <SkeletonGroup.Item className='h-5 w-1/2 rounded-md' />
+          {/* Tabs show only with Lightning on or several addresses; Lightning is known already. */}
+          {isLightningOn && <SkeletonGroup.Item className='h-10 rounded-full' />}
+          <View className='gap-4'>
+            <SkeletonGroup.Item className='my-2.5 h-5 w-40 rounded-md' />
+            <SkeletonGroup.Item
+              className='self-center rounded-lg'
+              style={{ width: QR_SKELETON_SIZE, height: QR_SKELETON_SIZE }}
+            />
+            <SkeletonGroup.Item className='h-5 rounded-md' />
+            <View className='flex-row gap-3'>
+              <UiSkeleton.Button className='flex-1' />
+              <UiSkeleton.Button className='flex-1' />
             </View>
-          </SkeletonGroup>
-        </ScrollView>
-      </View>
+          </View>
+        </UiSkeleton>
+      </UiPage>
     )
   }
 
   if (!data) {
     return (
-      <View className='bg-background flex-1' style={{ paddingHorizontal: appPaddings.left }}>
-        <UiEmpty>
-          <UiEmptyHeader>
-            <UiEmptyTitle>{t("Couldn't derive a receive address. Try again.")}</UiEmptyTitle>
-          </UiEmptyHeader>
-          <Button onPress={() => void receiveAddress.refetch()}>{t('Try again')}</Button>
-        </UiEmpty>
-      </View>
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't derive a receive address. Try again.")}
+          onRetry={() => void receiveAddress.refetch()}
+          isRetrying={receiveAddress.isFetching}
+        />
+      </UiPage>
     )
   }
 
   return (
-    <View className='bg-background flex-1'>
-      <KeyboardAwareScrollView
-        bottomOffset={24}
-        keyboardShouldPersistTaps='handled'
-        contentInsetAdjustmentBehavior='automatic'
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          gap: 24,
-          paddingVertical: 16,
-          paddingLeft: appPaddings.left,
-          paddingRight: appPaddings.right,
-        }}
-      >
-        <UiText variant='body-medium' className='text-muted'>
-          {t('Account: {{account}} • {{network}}', {
-            account: accountGroup.name,
-            network: chain.name,
-          })}
-        </UiText>
+    <UiPage isKeyboardAware>
+      <UiText variant='body-medium' className='text-muted'>
+        {t('Account: {{account}} • {{network}}', {
+          account: accountGroup.name,
+          network: chain.name,
+        })}
+      </UiText>
 
-        <Tabs value={shownKind} onValueChange={setKind} className='gap-6'>
-          <Tabs.List>
-            <Tabs.Indicator />
-            <Tabs.Trigger value='confidential'>
-              <Tabs.Label>{t('Confidential')}</Tabs.Label>
-            </Tabs.Trigger>
-            <Tabs.Trigger value='explicit'>
-              <Tabs.Label>{t('Explicit')}</Tabs.Label>
-            </Tabs.Trigger>
+      {(() => {
+        const views = receiveAddressViews(data, t)
+        const [defaultView] = views
+
+        // One address and no Lightning: nothing to pick between.
+        if (views.length === 1 && !isLightningOn) return defaultView.content
+
+        const knownTab = [LIGHTNING_TAB, ...views.map(view => view.value)].find(
+          value => value === pickedTab,
+        )
+        const tab = knownTab ?? (isLightningOnly ? LIGHTNING_TAB : defaultView.value)
+        // Lightning turned off under the open tab falls back to the first one.
+        const shownTab = tab === LIGHTNING_TAB && !isLightningOn ? defaultView.value : tab
+
+        return (
+          <Tabs
+            value={shownTab}
+            onValueChange={next => router.setParams({ tab: next })}
+            className='gap-6'
+          >
+            <Tabs.List>
+              <Tabs.Indicator />
+              {views.map(view => (
+                <Tabs.Trigger key={view.value} value={view.value}>
+                  <Tabs.Label>{view.label}</Tabs.Label>
+                </Tabs.Trigger>
+              ))}
+              {isLightningOn && (
+                <Tabs.Trigger value={LIGHTNING_TAB}>
+                  <Tabs.Label>{t('Lightning')}</Tabs.Label>
+                </Tabs.Trigger>
+              )}
+            </Tabs.List>
+            {views.map(view => (
+              <Tabs.Content key={view.value} value={view.value}>
+                {view.content}
+              </Tabs.Content>
+            ))}
             {isLightningOn && (
-              <Tabs.Trigger value='lightning'>
-                <Tabs.Label>{t('Lightning')}</Tabs.Label>
-              </Tabs.Trigger>
+              <Tabs.Content value={LIGHTNING_TAB}>
+                <LightningPanel scope={scope} requestedAssetId={assetId} />
+              </Tabs.Content>
             )}
-          </Tabs.List>
-          <Tabs.Content value='confidential'>
-            <AddressPanel
-              label={t('Confidential address')}
-              infoLabel={t('What confidential address is for')}
-              hint={t(
-                'A private address. Only this wallet can see the amounts and assets sent here. Once a payment arrives, the next unused address takes its place.',
-              )}
-              address={data.address}
-            />
-          </Tabs.Content>
-          <Tabs.Content value='explicit'>
-            <AddressPanel
-              label={t('Explicit address')}
-              infoLabel={t('What explicit address is for')}
-              hint={t(
-                'A public address. Anyone can see the amounts and assets sent here. This address never changes.',
-              )}
-              address={data.explicit}
-            />
-          </Tabs.Content>
-          {isLightningOn && (
-            <Tabs.Content value='lightning'>
-              <LightningPanel requestedAssetId={assetId} />
-            </Tabs.Content>
-          )}
-        </Tabs>
-      </KeyboardAwareScrollView>
-    </View>
+          </Tabs>
+        )
+      })()}
+    </UiPage>
   )
 }

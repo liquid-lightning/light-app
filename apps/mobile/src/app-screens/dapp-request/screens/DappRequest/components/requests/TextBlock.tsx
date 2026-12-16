@@ -23,12 +23,15 @@ export function TextBlock({ title, isByDapp = false, children }: Props) {
       <ConfirmationSection title={title}>
         <ListGroup.Item>
           <ListGroup.ItemContent>
-            {typeof children === 'string' && (
-              <UiText variant='body-medium' className='font-mono' selectable>
-                {children}
-              </UiText>
-            )}
-            {typeof children !== 'string' && children}
+            {(() => {
+              if (typeof children !== 'string') return children
+
+              return (
+                <UiText variant='body-medium' className='font-mono' selectable>
+                  {children}
+                </UiText>
+              )
+            })()}
           </ListGroup.ItemContent>
         </ListGroup.Item>
       </ConfirmationSection>

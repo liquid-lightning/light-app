@@ -50,14 +50,12 @@ export const getLiquidBalance = createWalletMethod<
       const snapshot = await context.readPortfolioSnapshot(account.accountGroupId, account.chainId)
 
       if (snapshot) {
-        const asset = snapshot.data.assets.find(
-          entry => entry.rawAssetId === requestedAsset.rawAssetId,
-        )
+        const asset = snapshot.data.assets.find(entry => entry.assetId === requestedAsset.assetId)
 
         return {
           accountIdentifier: account.accountIdentifier,
           assetId: requestedAsset.assetId,
-          balance: asset?.amountSats ?? '0',
+          balance: asset?.amount ?? '0',
           chainId: account.chainId,
           policyAssetId: account.policyAssetId,
         }

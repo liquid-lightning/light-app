@@ -24,7 +24,8 @@ export type AssetAction = {
   isPrimary: boolean
 }
 
-// The row's order. Every destination takes the asset as `assetId`, preselected and still editable.
+// The row's order. Every destination takes the asset as `assetId`, preselected and still
+// editable; Lightning's work on the asset's network (`chainId`).
 const ORDER = [
   'send',
   'receive',
@@ -42,8 +43,9 @@ export function useAssetActions() {
 
   const describe = (
     capability: AssetCapability,
-    { rawAssetId: assetId, symbol }: HomeAsset,
+    { assetId, symbol, scopedChain }: HomeAsset,
   ): AssetAction => {
+    const chainId = scopedChain.chain.id
     const actions = {
       send: {
         icon: ArrowUpRightIcon,
@@ -60,19 +62,19 @@ export function useAssetActions() {
       topUp: {
         icon: ArrowDownToLineIcon,
         label: t('Top up'),
-        href: { pathname: '/lightning/top-up', params: { assetId } },
+        href: { pathname: '/lightning/[chainId]/top-up', params: { chainId, assetId } },
         isPrimary: false,
       },
       withdraw: {
         icon: ArrowUpFromLineIcon,
         label: t('Withdraw'),
-        href: { pathname: '/lightning/withdraw', params: { assetId } },
+        href: { pathname: '/lightning/[chainId]/withdraw', params: { chainId, assetId } },
         isPrimary: false,
       },
       openChannel: {
         icon: CableIcon,
         label: t('Open {{symbol}} channel', { symbol }),
-        href: { pathname: '/lightning/open-channel', params: { assetId } },
+        href: { pathname: '/lightning/[chainId]/open-channel', params: { chainId, assetId } },
         isPrimary: false,
       },
     } satisfies Record<AssetCapability, Omit<AssetAction, 'capability'>>

@@ -1,8 +1,10 @@
+import { accountGroupName } from '../../../../../accounts/accountGroups'
 import { createWalletMethod } from '../../../../../wallet-methods/createWalletMethod'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcInvalidParamsError,
 } from '../../../../../wallet-rpc/errors'
+import { SIGN_TRANSACTION_ACTION } from '../../../../../wallet/activityActions'
 import { liquidChainLabel } from '../../../chains/LiquidChainRecord'
 import { LIQUID_WALLET_RPC_METHODS } from '../../../domain/LiquidRpc'
 import type {
@@ -13,14 +15,11 @@ import type {
 } from '../../../domain/pset/types'
 import { parseLiquidSignPsetParams } from '../../../domain/pset/validation'
 import type { LiquidWalletAccount } from '../../backends/LiquidWalletBackend'
-import { accountNameOf, readKnownAssets, transactionReceipt } from '../../confirmationFacts'
+import { readKnownAssets, transactionReceipt } from '../../confirmationFacts'
 import { resolveDappAccount } from '../../dappAccountScope'
 import type { LiquidRpcMethodContext } from '../../LiquidRpcContext'
 import { heldCoins } from '../../signedHold'
 import { SIGN_PSET_CONFIRMATION_KIND, type SignPsetConfirmationData } from './confirmation'
-
-/** The activity label a transaction signed through this method is stored under. */
-export const LIQUID_SIGN_PSET_ACTION = 'Signed transaction'
 
 export type LiquidSignPsetContext = LiquidRpcMethodContext
 
@@ -41,7 +40,11 @@ export const signLiquidPset = createWalletMethod<
     return {
       confirmLabel: params.broadcast ? 'Sign and send' : 'Sign',
       data: {
-        account: accountNameOf(context, review.account),
+        account: accountGroupName(
+          context.keyManagerState.accountModel,
+          review.account.accountGroupId,
+          review.account.accountGroupIndex ?? 0,
+        ),
         assets: await readKnownAssets(context, review.account),
         broadcast: params.broadcast,
         kind: SIGN_PSET_CONFIRMATION_KIND,
@@ -62,8 +65,11 @@ export const signLiquidPset = createWalletMethod<
         signInputs: params.signInputs,
       },
       {
-        action: LIQUID_SIGN_PSET_ACTION,
-        holding: heldCoins(review.transaction.inputs.filter(({ owned }) => owned)),
+        action: SIGN_TRANSACTION_ACTION,
+        holding: heldCoins(
+          review.account.chainId,
+          review.transaction.inputs.filter(({ owned }) => owned),
+        ),
         origin: context.requester?.verified.origin ?? '',
       },
     ),

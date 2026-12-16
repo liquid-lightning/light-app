@@ -3,6 +3,8 @@ import type {
   KeySourceId,
 } from '../../../../accounts/account-registry/model/identifiers'
 import type { KeyManagerState, UpdateKeyManagerState } from '../../../../key-manager/types'
+import type { SignedHold } from '../../../../wallet/sentTransactions'
+import type { TransactionNote } from '../../../../wallet/types'
 import type { LiquidChainRecord } from '../../chains/LiquidChainRecord'
 import type { LiquidAssetId, LiquidAssetMetadata } from '../../domain/LiquidAsset'
 import type { LiquidChainId } from '../../domain/LiquidChain'
@@ -28,7 +30,6 @@ import type {
   LiquidSignPsetReview,
   ReviewedLiquidSignPsetParams,
 } from '../../domain/pset/types'
-import type { SignedHold, TransactionNote } from '../signedHold'
 
 export type LiquidWalletAccount = {
   accountGroupId?: AccountGroupId
@@ -158,7 +159,7 @@ export type LiquidWalletBackend = {
     account: LiquidWalletAccount,
     params: ParsedLiquidSendTransferParams,
     rawAssetId: string,
-    feeRateSatsPerKvb: number,
+    feeRateSatPerKvb: number,
   ) => Promise<LiquidTransferQuote>
   /** Builds, signs and broadcasts in one step (a dapp's send). */
   sendTransfer: (

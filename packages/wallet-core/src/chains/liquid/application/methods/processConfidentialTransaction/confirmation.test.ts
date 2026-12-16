@@ -110,12 +110,12 @@ const OFFER: ProcessCtConfirmationData = {
   broadcast: true,
   kind: PROCESS_CT_CONFIRMATION_KIND,
   network: 'Liquid Testnet',
-  speeds: [{ shown: MODEL, targetBlocks: 1 }],
+  speeds: [{ feeRateSatPerKvb: 100, shown: MODEL, speed: 'fast', targetBlocks: 1 }],
 }
 
 const payload = (shown: unknown = MODEL, extra: Record<string, unknown> = {}) => ({
   ...OFFER,
-  speeds: [{ shown, targetBlocks: 1 }],
+  speeds: [{ feeRateSatPerKvb: 100, shown, speed: 'fast', targetBlocks: 1 }],
   ...extra,
 })
 

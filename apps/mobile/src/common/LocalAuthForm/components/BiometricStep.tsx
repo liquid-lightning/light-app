@@ -75,9 +75,9 @@ export function BiometricStep({
           onPress={() => void prompt()}
           accessibilityRole='button'
           accessibilityLabel={hintOf(label)}
-          className='mb-6 rounded-3xl'
+          className='mb-6'
         >
-          <UiIconBadge icon={Icon} tone='accent' size={56} />
+          <UiIconBadge icon={Icon} tone='accent' size='xl' />
         </PressableFeedback>
 
         <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>

@@ -1,10 +1,15 @@
-import type { AccountModelState } from '../../../../../accounts/account-registry/model/account-model'
+import type { AccountRegistry } from '../../../../../accounts/account-registry/AccountRegistry'
+import { getWalletSeedMaterial } from '../../../../../key-manager/state/seed-material'
 import type { WalletNative, Logger } from '../../../../../ports'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcResourceUnavailableError,
 } from '../../../../../wallet-rpc/errors'
-import type { EnsureLiquidDescriptorWalletAccountInput } from '../../../accounts/createLiquidAccountRegistry'
+import {
+  liquidDescriptorWalletAccountAdapter,
+  type LiquidDescriptorWalletAccountContext,
+  type LiquidDescriptorWalletAccountMetadata,
+} from '../../../accounts/descriptor-wallet/liquidDescriptorWalletAccountAdapter'
 import type {
   LiquidWalletAccount,
   ResolveLiquidWalletAccountInput,
@@ -13,41 +18,30 @@ import { toLiquidAssetId } from '../../../domain/validation'
 import { createLwkBlockchainClient } from '../createLwkBlockchainClient'
 import { createLwkMnemonicFromSeedMaterial } from '../createLwkMnemonic'
 import { createLwkNetwork } from '../createLwkNetwork'
-import { getLocalRootSeedMaterial, getSeedMaterialForKeySource } from '../getLocalRootSeedMaterial'
 import type { LwkLiquidAccountImplementation } from '../types'
 
-/** The part of `createLiquidAccountRegistry`'s instance account resolution uses. */
-export type LiquidAccountRegistry = {
-  ensureDescriptorWalletAccount(input: EnsureLiquidDescriptorWalletAccountInput): {
-    accountModel: AccountModelState
-  }
-}
-
 export type ResolveLwkAccountDependencies = {
-  liquidAccountRegistry: LiquidAccountRegistry
+  /** The wallet's account registry: each account is recorded in the account model through it. */
+  accountRegistry: () => Pick<AccountRegistry, 'ensureChainAccount'>
   logger: Logger
   lwk: WalletNative
 }
 
 export async function createLwkLiquidAccount(
-  { liquidAccountRegistry, logger, lwk }: ResolveLwkAccountDependencies,
+  { accountRegistry, logger, lwk }: ResolveLwkAccountDependencies,
   input: ResolveLiquidWalletAccountInput,
 ): Promise<LiquidWalletAccount> {
-  const seedMaterial = input.keySourceId
-    ? getSeedMaterialForKeySource(input.keyManagerState, input.keySourceId)
-    : getLocalRootSeedMaterial(input.keyManagerState)
+  const seedMaterial = getWalletSeedMaterial(input.keyManagerState, input.keySourceId)
   const network = createLwkNetwork(lwk, input.chain)
   const blockchainClient = createLwkBlockchainClient(lwk, input.chain, network, logger)
-  const masterMnemonic = createLwkMnemonicFromSeedMaterial(lwk, seedMaterial)
+  const walletMnemonic = createLwkMnemonicFromSeedMaterial(lwk, seedMaterial)
 
   try {
-    const masterSigner = new lwk.Signer(masterMnemonic, network)
+    // The wallet's master signer signs every account: the descriptor's key origin carries the full
+    // `m/84'/coin'/N'` path, and all accounts share the wallet's SLIP-77 master blinding key.
+    const signer = new lwk.Signer(walletMnemonic, network)
     const accountGroupIndex = input.accountGroupIndex ?? 0
-    const signer =
-      accountGroupIndex === 0
-        ? masterSigner
-        : new lwk.Signer(masterSigner.deriveBip85Mnemonic(accountGroupIndex, 12), network)
-    const descriptor = signer.wpkhSlip77Descriptor(0)
+    const descriptor = signer.wpkhSlip77Descriptor(accountGroupIndex)
     const wollet = new lwk.Wollet(network, descriptor)
     const dwid = wollet.dwid()
     const rawPolicyAssetId = network.policyAsset()
@@ -57,9 +51,13 @@ export async function createLwkLiquidAccount(
     if (input.updateKeyManagerState) {
       await input.updateKeyManagerState(state => ({
         ...state,
-        accountModel: liquidAccountRegistry.ensureDescriptorWalletAccount({
+        accountModel: accountRegistry().ensureChainAccount<
+          LiquidDescriptorWalletAccountContext,
+          LiquidDescriptorWalletAccountMetadata
+        >({
           accountGroupId: input.accountGroupId,
           accountModel: state.accountModel,
+          accountTypeId: liquidDescriptorWalletAccountAdapter.id,
           chainId: input.chain.id,
           context: { dwid, policyAssetId, rawPolicyAssetId },
         }).accountModel,

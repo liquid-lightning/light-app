@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { loadWalletNativeHost } from '../../../../../testing/walletNativeHost'
 import type { LiquidChainRecord } from '../../../chains/LiquidChainRecord'
 import { LIQUID_TESTNET_CHAIN_ID } from '../../../domain/LiquidChain'
+import { createAssetMetadataResolver } from '../wallet/resolveAssetMetadata'
 import { createInlineScanClient } from './createInlineScanClient'
 
 const lwk = await loadWalletNativeHost()
@@ -19,7 +20,7 @@ const silent = {
 }
 
 const testnet = {
-  chainGroupId: 'liquid',
+  family: 'liquid',
   id: LIQUID_TESTNET_CHAIN_ID,
   name: 'Liquid Testnet',
   settings: {
@@ -39,9 +40,9 @@ const descriptor = new lwk.Signer(
 function client() {
   return createInlineScanClient({
     clock: { now: () => Date.now() },
-    http: { fetch },
     logger: silent,
     lwk,
+    metadataResolver: createAssetMetadataResolver({ http: { fetch }, logger: silent, lwk }),
   })
 }
 

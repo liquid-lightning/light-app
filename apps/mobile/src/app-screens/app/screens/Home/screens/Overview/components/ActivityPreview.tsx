@@ -1,4 +1,4 @@
-import type { ActivityEntry } from '@repo/wallet-core'
+import type { ActivityEntry, AssetId } from '@repo/wallet-core'
 import { Link } from 'expo-router'
 import {
   BottomSheet,
@@ -11,22 +11,24 @@ import {
 } from 'heroui-native'
 import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
-import { useWalletSelection } from '@/api/modules/wallet'
-import { ActivityRowsSkeleton } from '@/app-screens/app/screens/Home/components/ActivityRowsSkeleton'
+import type { ScopedChain } from '@/api/modules/wallet'
 import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
 import { useActivityFeed } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
-import { UiText } from '@/ui/UiText'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import UiEmptyNoData from '@/ui/UiEmpty/no-data'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
 // How many of the newest rows the preview shows.
 const PREVIEW_SIZE = 10
 const SKELETON_ROWS = 3
 
 type Props = {
+  /** The network the asset is on, with the account. */
+  scopedChain: ScopedChain
   /** The asset whose activity shows. */
-  rawAssetId: string
+  assetId: AssetId
 }
 
 /**
@@ -34,10 +36,9 @@ type Props = {
  * newest first, with how many of its rows wait in its header and "Show all"
  * leading to that asset's whole activity (which also lists what dapps hold).
  */
-export function ActivityPreview({ rawAssetId }: Props) {
+export function ActivityPreview({ scopedChain, assetId }: Props) {
   const { t } = useTranslation()
-  const { scope } = useWalletSelection()
-  const { history, pending, confirmed, showsLightning } = useActivityFeed(scope, rawAssetId)
+  const { history, pending, confirmed } = useActivityFeed(scopedChain.scope, assetId)
 
   const sheetRef = useRef<BottomSheetRef>(null)
   const [selectedEntry, setSelectedEntry] = useState<ActivityEntry | null>(null)
@@ -66,34 +67,26 @@ export function ActivityPreview({ rawAssetId }: Props) {
         </Card.Header>
         <Card.Body className='pt-3'>
           {(() => {
-            if (history.isPending) {
+            if (history.data === undefined && history.isPending) {
               return (
-                <ActivityRowsSkeleton
-                  rows={SKELETON_ROWS}
-                  accessibilityLabel={t('Loading activity')}
-                />
+                <UiSkeleton label={t('Loading activity')} className='gap-0'>
+                  <UiSkeleton.Rows rows={SKELETON_ROWS} prefix='icon' hasDescription />
+                </UiSkeleton>
               )
             }
 
             if (history.data === undefined && history.isError) {
               return (
-                <View className='items-start gap-2'>
-                  <UiText variant='body-medium' className='text-muted'>
-                    {t("Couldn't load activity")}
-                  </UiText>
-                  <Button variant='secondary' size='sm' onPress={() => void history.refetch()}>
-                    {t('Try again')}
-                  </Button>
-                </View>
+                <UiEmptyError
+                  title={t("Couldn't load activity")}
+                  onRetry={() => void history.refetch()}
+                  isRetrying={history.isFetching}
+                />
               )
             }
 
             if (newest.length === 0) {
-              return (
-                <UiText variant='body-medium' className='text-muted'>
-                  {t('Transactions with this asset show here.')}
-                </UiText>
-              )
+              return <UiEmptyNoData title={t('Transactions with this asset show here.')} />
             }
 
             return (
@@ -103,8 +96,8 @@ export function ActivityPreview({ rawAssetId }: Props) {
                     {index > 0 && <Separator />}
                     <FeedRow
                       item={item}
-                      rawAssetId={rawAssetId}
-                      showsRail={showsLightning}
+                      scope={scopedChain.scope}
+                      assetId={assetId}
                       onOpenEntry={openEntry}
                     />
                   </Fragment>
@@ -114,7 +107,7 @@ export function ActivityPreview({ rawAssetId }: Props) {
           })()}
         </Card.Body>
         <Card.Footer className='items-center pt-3'>
-          <Link href={{ pathname: '/activity', params: { assetId: rawAssetId } }} asChild>
+          <Link href={{ pathname: '/activity', params: { assetId } }} asChild>
             <Button variant='ghost' size='sm'>
               <Button.Label>{t('Show all')}</Button.Label>
             </Button>
@@ -122,7 +115,9 @@ export function ActivityPreview({ rawAssetId }: Props) {
         </Card.Footer>
       </Card>
       <BottomSheet ref={sheetRef}>
-        {selectedEntry && <EntrySheetContent entry={selectedEntry} rawAssetId={rawAssetId} />}
+        {selectedEntry && (
+          <EntrySheetContent entry={selectedEntry} scopedChain={scopedChain} assetId={assetId} />
+        )}
       </BottomSheet>
     </>
   )

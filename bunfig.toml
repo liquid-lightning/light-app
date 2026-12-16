@@ -3,3 +3,5 @@
 # duplicate-module checks) expects a flat node_modules. Bun defaults to the
 # isolated linker for workspaces, so pin the hoisted one explicitly.
 linker = "hoisted"
+# Supply-chain guard: skip versions published less than a day ago.
+minimumReleaseAge = 86400

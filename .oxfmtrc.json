@@ -23,7 +23,7 @@
       "style",
       "unknown"
     ],
-    "internalPattern": ["@/", "@assets/", "@modules/", "@db"],
+    "internalPattern": ["@/", "@assets/", "@modules/", "@db", "@config", "@public"],
     "newlinesBetween": true,
     "order": "asc",
     "ignoreCase": true

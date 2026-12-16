@@ -1,0 +1,32 @@
+{
+  "name": "@repo/appkit-injected-adapter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AppKit adapter for CAIP-25 / CAIP-27 wallets over WalletConnect and injected extensions — agnostic core plus a Liquid preset.",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/wallet-rpc": "workspace:*"
+  },
+  "devDependencies": {
+    "@reown/appkit": "2.0.0",
+    "@reown/appkit-common": "2.0.0",
+    "@reown/appkit-controllers": "2.0.0",
+    "@types/bun": "^1.4.5",
+    "@walletconnect/universal-provider": "2.23.7"
+  },
+  "peerDependencies": {
+    "@reown/appkit": "2.0.0",
+    "@reown/appkit-common": "2.0.0",
+    "@reown/appkit-controllers": "2.0.0",
+    "@walletconnect/universal-provider": "2.23.7"
+  }
+}

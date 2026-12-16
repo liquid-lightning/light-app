@@ -1,0 +1,9 @@
+{
+  "extends": "../../../tsconfig.web.json",
+  "compilerOptions": {
+    /* Node CLIs run by Bun: Node types, no DOM. */
+    "lib": ["ESNext"],
+    "types": ["node"]
+  },
+  "include": ["."]
+}

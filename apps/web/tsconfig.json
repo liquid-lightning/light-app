@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.web.json",
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo.json",
+    "types": ["vite/client"],
+
+    /* Also resolved by Vite via `resolve.tsconfigPaths`. */
+    "paths": {
+      "@/*": ["./src/*"],
+      "@config": ["./src/config.ts"],
+      "@public": ["./public"]
+    }
+  },
+  "include": ["src", "package.json"]
+}

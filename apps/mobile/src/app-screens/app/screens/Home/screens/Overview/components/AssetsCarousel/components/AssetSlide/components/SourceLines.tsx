@@ -8,9 +8,9 @@ import { View } from 'react-native'
 import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { LightningCustodyLabel } from '@/app-screens/app/components/LightningCustodyLabel'
 import { type HoldingPositionOf, positionOf } from '@/app-screens/app/screens/Home/holdings'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
-import { priceAtRate } from '@/app-screens/app/screens/Home/msat-units'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/components/AssetSlide/hooks/use-format-amount'
+import { priceAtRate } from '@/common/lightning/msat-units'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { UiText } from '@/ui/UiText'
 
 /** Where a source's read of the holding's network is. */

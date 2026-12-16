@@ -9,11 +9,11 @@ import {
   useLightningMoveLabel,
 } from '@/app-screens/app/screens/Home/hooks/use-action-label'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
-import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import { explorerTxUrl } from '@/common/chain-families'
 import { CopyCard } from '@/common/CopyCard'
 import { DetailRow } from '@/common/DetailRow'
 import { ExplorerButton } from '@/common/ExplorerButton'
+import { useActivityDates } from '@/common/use-activity-dates'
 import { assetReference } from '@/helpers/caip'
 
 type Props = {

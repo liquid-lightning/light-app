@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 
 /** What the fee balance is short for: an issued-asset send needs more than zero, a channel the service's minimum. */
 export type FeeBalancePurpose = 'send' | 'channel'

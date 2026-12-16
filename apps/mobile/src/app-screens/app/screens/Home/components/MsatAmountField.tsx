@@ -1,9 +1,6 @@
 import type { ComponentProps } from 'react'
 
-import {
-  type MsatDisplayAsset,
-  useMsatFormat,
-} from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
 
 import { AmountField } from './AmountField'
 

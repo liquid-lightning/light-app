@@ -2,8 +2,10 @@ import type { LightningBalances, LightningScope } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 
 import { lightningQueries } from '@/api/modules/lightning'
-
-import { type LightningDisplayAsset, useLightningAssets } from './use-lightning-assets'
+import {
+  type LightningDisplayAsset,
+  useLightningAssets,
+} from '@/common/lightning/use-lightning-assets'
 
 /** One asset's amounts on the node, with what showing them needs to know of the asset. */
 export type LightningAssetBalance = LightningBalances['assets'][number] & {

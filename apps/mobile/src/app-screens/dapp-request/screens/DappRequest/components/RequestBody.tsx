@@ -7,6 +7,9 @@ import {
   isDappConnectConfirmationData,
   isIdentityPublicKeyConfirmationData,
   isIdentitySharedKeyConfirmationData,
+  isLightningMakeInvoiceConfirmationData,
+  isLightningPayInvoiceConfirmationData,
+  isLightningSignMessageConfirmationData,
   isSendTransferConfirmationData,
   isSignIdentityConfirmationData,
   isSignMessageConfirmationData,
@@ -23,6 +26,9 @@ import { DappConnectRequest } from './requests/DappConnectRequest'
 import { DefaultRequest } from './requests/DefaultRequest'
 import { IdentityPublicKeyRequest } from './requests/IdentityPublicKeyRequest'
 import { IdentitySharedKeyRequest } from './requests/IdentitySharedKeyRequest'
+import { LightningMakeInvoiceRequest } from './requests/LightningMakeInvoiceRequest'
+import { LightningPayInvoiceRequest } from './requests/LightningPayInvoiceRequest'
+import { LightningSignMessageRequest } from './requests/LightningSignMessageRequest'
 import { ProcessCtRequest } from './requests/ProcessCtRequest'
 import { ProcessCtUnreadable } from './requests/ProcessCtUnreadable'
 import { SendTransferRequest } from './requests/SendTransferRequest'
@@ -82,6 +88,15 @@ export function RequestBody({ id, request }: Props) {
   }
   if (isBitcoinSendTransferConfirmationData(data)) {
     return <BitcoinSendTransferRequest id={id} request={request} data={data} />
+  }
+  if (isLightningPayInvoiceConfirmationData(data)) {
+    return <LightningPayInvoiceRequest id={id} request={request} data={data} />
+  }
+  if (isLightningMakeInvoiceConfirmationData(data)) {
+    return <LightningMakeInvoiceRequest id={id} request={request} data={data} />
+  }
+  if (isLightningSignMessageConfirmationData(data)) {
+    return <LightningSignMessageRequest id={id} request={request} data={data} />
   }
 
   return <DefaultRequest id={id} request={request} />

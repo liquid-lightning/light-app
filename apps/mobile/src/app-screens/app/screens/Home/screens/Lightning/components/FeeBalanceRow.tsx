@@ -3,11 +3,11 @@ import { Alert, Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import {
   type FeeBalancePurpose,
   useFeeBalance,
 } from '@/app-screens/app/screens/Home/screens/Lightning/hooks/use-fee-balance'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 
 import { useLightningRouteChain } from './LightningGuard'
 

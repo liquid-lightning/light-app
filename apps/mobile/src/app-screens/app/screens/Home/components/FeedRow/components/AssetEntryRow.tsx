@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next'
 
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
-import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
-import { useLightningAssets } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { useSignedMsat } from '@/app-screens/app/screens/Home/hooks/use-signed-msat'
+import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
+import { useActivityDates } from '@/common/use-activity-dates'
 import { shortId } from '@/helpers/formatters'
 
 type Props = {

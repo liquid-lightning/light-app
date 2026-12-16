@@ -2,17 +2,22 @@ import {
   type ConfirmationOutcome,
   type ConfirmationRequest,
   type DappRequester,
+  isLightningPaymentReceipt,
+  type LightningPaymentReceiptData,
   type TransactionReceiptData,
   WALLET_RPC_ERROR_REASONS,
   type WalletRpcErrorReason,
 } from '@repo/wallet-core'
-import { Alert, Button, ListGroup } from 'heroui-native'
+import { Alert, Button, ListGroup, SkeletonGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { CopyCard } from '@/common/CopyCard'
 import { dappHost } from '@/common/DappRequesterIdentity'
 import { ExplorerButton } from '@/common/ExplorerButton'
+import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { walletCore } from '@/core/wallet'
 
 import { useKnownAsset } from '../hooks/use-known-asset'
@@ -27,7 +32,13 @@ export function RequestOutcome({ id, request, outcome }: Props) {
   const close = () => walletCore.confirmations.dismiss(id)
 
   if ('receipt' in outcome) {
-    return <TransactionReceipt receipt={outcome.receipt} requester={requester} onDone={close} />
+    const { receipt } = outcome
+
+    if (isLightningPaymentReceipt(receipt)) {
+      return <LightningPaymentReceipt receipt={receipt} requester={requester} onDone={close} />
+    }
+
+    return <TransactionReceipt receipt={receipt} requester={requester} onDone={close} />
   }
 
   return (
@@ -126,6 +137,85 @@ function TransactionReceipt({
 }
 
 /**
+ * How a dapp's Lightning payment ended: paid, or still in flight, where the account's activity
+ * tells the outcome later. Amounts wait for the node's asset list only while it can name the asset.
+ */
+function LightningPaymentReceipt({
+  receipt,
+  requester,
+  onDone,
+}: {
+  receipt: LightningPaymentReceiptData
+  requester?: DappRequester
+  onDone: () => void
+}) {
+  const { t } = useTranslation()
+  const { format } = useMsatFormat()
+  const assets = useLightningAssets(receipt.scope)
+  const isComplete = receipt.status === 'complete'
+
+  return (
+    <ConfirmationLayout
+      requester={requester}
+      network={receipt.network}
+      title={isComplete ? t('Paid') : t('Payment in progress')}
+      statement={
+        isComplete
+          ? undefined
+          : t('The payment is still on its way. The account activity shows how it ends.')
+      }
+      footer={
+        <Button onPress={onDone}>
+          <Button.Label>{t('Done')}</Button.Label>
+        </Button>
+      }
+    >
+      {(() => {
+        if (!assets.find(receipt.assetId) && assets.providerAssets.isPending) {
+          return (
+            <SkeletonGroup className='gap-2' accessibilityLabel={t('Loading')}>
+              <SkeletonGroup.Item className='h-5 w-1/3 rounded-md' />
+              <SkeletonGroup.Item className='h-16 w-full rounded-3xl' />
+            </SkeletonGroup>
+          )
+        }
+
+        const asset = assets.assetOf(receipt.assetId)
+
+        return (
+          <View className='gap-4'>
+            <AssetBalanceChanges
+              changes={[
+                {
+                  id: receipt.assetId,
+                  label: asset.symbol,
+                  note: t('Payment'),
+                  amount: format(receipt.amount, asset, { sign: 'out' }),
+                },
+              ]}
+            />
+            {isComplete && (
+              <ListGroup>
+                <ConfirmationRow
+                  label={t('Fee')}
+                  value={format(receipt.fee, asset, { full: true })}
+                />
+              </ListGroup>
+            )}
+          </View>
+        )
+      })()}
+
+      <CopyCard
+        label={t('Payment hash')}
+        value={receipt.paymentHash}
+        copiedMessage={t('Payment hash copied')}
+      />
+    </ConfirmationLayout>
+  )
+}
+
+/**
  * The request did not go through. A reason the app has copy for reads in the active language;
  * any other keeps the core's own words.
  */
@@ -156,6 +246,22 @@ function ConfirmationFailure({
     ),
     [WALLET_RPC_ERROR_REASONS.UNSUPPORTED_MEMO]: t(
       "The dapp asked to attach a memo to the payment, which this wallet doesn't support.",
+    ),
+    [WALLET_RPC_ERROR_REASONS.INVALID_LIGHTNING_REQUEST]: t(
+      "The dapp's Lightning request can't be paid by this wallet.",
+    ),
+    [WALLET_RPC_ERROR_REASONS.LIGHTNING_NOT_ENABLED]: t(
+      'Lightning is off for this account. Turn it on in Settings and try again.',
+    ),
+    [WALLET_RPC_ERROR_REASONS.LIGHTNING_NOT_FOUND]: t('No such invoice or payment on this node.'),
+    [WALLET_RPC_ERROR_REASONS.LIGHTNING_OUTCOME_UNKNOWN]: t(
+      'The payment may have gone out. Check the account activity before paying again.',
+    ),
+    [WALLET_RPC_ERROR_REASONS.LIGHTNING_PAYMENT_FAILED]: t(
+      "The payment didn't go through. Nothing was paid.",
+    ),
+    [WALLET_RPC_ERROR_REASONS.LIGHTNING_UNAVAILABLE]: t(
+      "The Lightning node isn't available right now. Try again in a moment.",
     ),
   }
   const description = (reason === undefined ? undefined : copy[reason]) ?? message

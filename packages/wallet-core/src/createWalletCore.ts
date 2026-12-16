@@ -32,6 +32,7 @@ import {
 } from './key-manager/storage/keyManagerStore'
 import { createLightningAccountSecret, deriveNodeMnemonic } from './lightning/accountSecret'
 import { createLightningService, type LightningService } from './lightning/createLightningService'
+import { createLightningDapps } from './lightning/dapps/createLightningDapps'
 import { createLightningNodeRecords, createLightningNodesStore } from './lightning/nodeRecords'
 import { createEmberClient } from './lightning/providers/ember/createEmberClient'
 import type { LightningSetup } from './lightning/providers/ember/emberTypes'
@@ -290,7 +291,19 @@ export function createWalletCore({
       onchain: createOnchainHoldingsSource({ portfolio }),
     },
   })
-  const dappChains = createDappChains({ families, listChains })
+  const dappChains = createDappChains({
+    families,
+    lightning: createLightningDapps({
+      crypto,
+      enabledChain: lightning.enabledChain,
+      keyManager,
+      lightning: lightning.service,
+      logger,
+      messages: lightning.messages,
+      servesChain: lightning.servesChain,
+    }),
+    listChains,
+  })
   const dappSessionStore = createDappSessionStore({
     chains: dappChains,
     clock,

@@ -10,11 +10,11 @@ import { type ScopedChain, useWalletSelection, walletMutations } from '@/api/mod
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
-import { useActivityDates } from '@/app-screens/app/screens/Home/hooks/use-activity-dates'
 import {
   type FeedItem,
   useActivityFeed,
 } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
+import { useActivityDates } from '@/common/use-activity-dates'
 import { useAppPaddings } from '@/theme/utils'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import UiEmptyNoData from '@/ui/UiEmpty/no-data'

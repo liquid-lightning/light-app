@@ -799,6 +799,15 @@ function createEmberNode(
     sendAsset: ({ address, amount, providerAssetId }) =>
       call(async () => ({ txid: await node.sendAsset(address, providerAssetId, BigInt(amount)) })),
 
+    signMessage: message => call(async () => (await node.signMessage(message)).zbase),
+
+    checkMessage: ({ message, pubkey, signature }) =>
+      call(async () => {
+        const check = await node.checkMessage(message, signature, pubkey ?? undefined)
+
+        return { pubkey: check.pubkey, verified: check.verified }
+      }),
+
     staticBackup: () => call(async () => (await node.staticBackup()).map(bytesToHex)),
 
     swapService: () =>

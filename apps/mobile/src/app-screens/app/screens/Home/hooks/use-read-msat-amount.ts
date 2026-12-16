@@ -1,9 +1,8 @@
 import { MSAT_PER_BASE_UNIT, type Msat } from '@repo/wallet-core'
 import { useTranslation } from 'react-i18next'
 
-import type { MsatAsset } from '@/app-screens/app/screens/Home/msat-units'
-
-import { useMsatFormat } from './use-msat-format'
+import type { MsatAsset } from '@/common/lightning/msat-units'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 
 export type ReadMsatAmount = { msat: Msat; issue: null } | { msat: null; issue: string }
 

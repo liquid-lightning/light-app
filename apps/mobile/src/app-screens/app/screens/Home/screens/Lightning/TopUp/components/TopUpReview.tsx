@@ -12,11 +12,11 @@ import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations } from '@/api/modules/lightning'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useSendErrorMessage } from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
-import { baseUnitsToMsat } from '@/app-screens/app/screens/Home/msat-units'
 import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { FeeSpeedPicker, feeSpeedOptionsOf } from '@/common/FeeSpeedPicker'
+import { baseUnitsToMsat } from '@/common/lightning/msat-units'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 
 import type { InspectedTopUp } from './TopUpForm'
 

@@ -3,8 +3,8 @@ import { Card, Chip } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { shortId } from '@/helpers/formatters'
 import { UiText } from '@/ui/UiText'
 

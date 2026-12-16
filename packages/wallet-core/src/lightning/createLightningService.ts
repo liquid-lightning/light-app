@@ -307,6 +307,16 @@ export function createLightningService({
   enabledChain: (
     scope: LightningScope,
   ) => Promise<{ nativeAssetId: AssetId; nodeId: string } | null>
+  /** Whether the provider runs Lightning on `chain`, for any account. */
+  servesChain: (chain: ChainRecord) => boolean
+  /** The node-key messages the dapp methods sign and check; the app has no use for them. */
+  messages: {
+    sign: (scope: LightningScope, message: string) => Promise<string>
+    check: (
+      scope: LightningScope,
+      input: { message: string; signature: string; pubkey: string | null },
+    ) => Promise<{ verified: boolean; pubkey: string }>
+  }
 } {
   const log = logger.child({ module: 'lightning' })
   const sessions = createNodeSessions()
@@ -1546,6 +1556,10 @@ export function createLightningService({
 
       return { nativeAssetId: context.assetIds().native, nodeId: record.providerNodeId }
     },
+    messages: {
+      check: (scope, input) => withNode(scope, node => node.checkMessage(input)),
+      sign: (scope, message) => withNode(scope, node => node.signMessage(message)),
+    },
     async purgeAccount(accountGroupId) {
       sessions.dropAccount(accountGroupId)
       pending.removeAccount(accountGroupId)
@@ -1560,7 +1574,18 @@ export function createLightningService({
       ])
     },
     service,
+    servesChain: chain => servesChain(families, client, chain),
   }
+}
+
+function servesChain<F extends ChainFamily>(
+  families: LightningFamilies,
+  client: LightningProviderClient,
+  chain: ChainRecordOf<F>,
+): boolean {
+  const adapter = families[chain.family]?.lightning
+
+  return adapter !== undefined && adapter.network(chain) !== null && client.serves(chain.id)
 }
 
 /**

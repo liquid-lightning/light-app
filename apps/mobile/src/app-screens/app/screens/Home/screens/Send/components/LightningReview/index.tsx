@@ -36,19 +36,19 @@ import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
 import { parseWholeNumber, splitList, U32_MAX } from '@/app-screens/app/screens/Home/form-scalars'
+import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+import { RequestPreview } from '@/common/lightning/RequestPreview'
 import {
   type LightningDisplayAsset,
   useLightningAssets,
-} from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+} from '@/common/lightning/use-lightning-assets'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { emitter } from '@/core'
 import UiAccordionSection from '@/ui/UiAccordion/section'
 import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
 import { PaySummary, type PayWith, QUOTED_TIER } from './components/PaySummary'
-import { RequestPreview } from './components/RequestPreview'
 
 type Props = {
   request: PayableRequest

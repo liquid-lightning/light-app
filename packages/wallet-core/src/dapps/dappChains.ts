@@ -2,6 +2,7 @@ import type { AccountGroupId } from '../accounts/account-registry/model/identifi
 import type { ChainId, ChainRecord, ChainRecordOf } from '../chains/ChainRecord'
 import type { ChainFamily } from '../chains/families'
 import type { FamilyDapps } from '../chains/FamilyDapps'
+import type { LightningDapps } from '../lightning/dapps/createLightningDapps'
 import type { WalletRpcBaseContext, WalletRpcRequest } from '../wallet-rpc/types'
 
 /** What the dApp core reads of each family: its dapp side, when it serves dapps. */
@@ -35,11 +36,17 @@ export type DappChains = {
   resolve: (chainId: ChainId) => Promise<DappChain | null>
 }
 
+/**
+ * The chains dapps reach, each with its family's dapp side and, where the wallet's provider runs
+ * Lightning on the chain, the `lightning.*` methods beside the family's own.
+ */
 export function createDappChains({
   families,
+  lightning,
   listChains,
 }: {
   families: DappChainFamilies
+  lightning?: LightningDapps
   /** Every chain the wallet knows: built-in and user-added. Rejects while locked. */
   listChains: () => Promise<readonly ChainRecord[]>
 }): DappChains {
@@ -50,20 +57,38 @@ export function createDappChains({
 
     if (!dapps) return null
 
+    const name = dapps.chainName(chain)
+    const overlay = lightning?.servesChain(chain) ? lightning : undefined
+
     return {
       accountsOn: accountGroupIds => dapps.accountsOn(chain, accountGroupIds),
       chain,
-      dispatch: input => dapps.dispatch({ ...input, chain }),
-      methods: dapps.methods,
-      name: dapps.chainName(chain),
+      dispatch: input =>
+        overlay?.methods.includes(input.request.method)
+          ? overlay.dispatch({ ...input, chain, network: name })
+          : dapps.dispatch({ ...input, chain }),
+      methods: overlay ? [...dapps.methods, ...overlay.methods] : dapps.methods,
+      name,
       notifications: dapps.notifications,
       notificationsAfter: dapps.notificationsAfter,
-      readMethods: dapps.readMethods,
+      readMethods: overlay ? [...dapps.readMethods, ...overlay.readMethods] : dapps.readMethods,
     }
   }
 
   return {
-    group: family => families[family].dapps,
+    // A family's sessions hold Lightning methods only on chains that serve them, so its reads
+    // are the Lightning reads too.
+    group: family => {
+      const dapps = families[family].dapps
+
+      if (!dapps || !lightning) return dapps
+
+      return {
+        ...dapps,
+        methods: [...dapps.methods, ...lightning.methods],
+        readMethods: [...dapps.readMethods, ...lightning.readMethods],
+      }
+    },
     async resolve(chainId) {
       const chain = (await listChains()).find(candidate => candidate.id === chainId)
 

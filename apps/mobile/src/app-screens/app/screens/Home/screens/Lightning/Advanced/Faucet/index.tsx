@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
+import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 

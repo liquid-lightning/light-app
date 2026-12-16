@@ -11,7 +11,7 @@ import { LightningNodeWait } from '@/app-screens/app/components/LightningNodeWai
 import { LightningStatusChip } from '@/app-screens/app/components/LightningStatusChip'
 import { useLightningNodeStatus } from '@/app-screens/app/hooks/use-lightning-node-status'
 import { useLightningBalances } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 

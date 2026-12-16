@@ -2,10 +2,7 @@ import type { Msat } from '@repo/wallet-core'
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  type MsatDisplayAsset,
-  useMsatFormat,
-} from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
 import { UiText } from '@/ui/UiText'
 
 type Props = Omit<ComponentProps<typeof UiText>, 'children'> & {

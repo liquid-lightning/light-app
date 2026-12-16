@@ -39,6 +39,8 @@ export const WALLET_RPC_ERROR_REASONS = {
   INVALID_ASSET_ID: 'invalid_asset_id',
   INVALID_IDENTITY_PUBLIC_KEY: 'invalid_identity_public_key',
   INVALID_IDENTITY_REQUEST: 'invalid_identity_request',
+  /** The Lightning request does not fit: an amount, an asset or the invoice itself. */
+  INVALID_LIGHTNING_REQUEST: 'invalid_lightning_request',
   INVALID_LOCAL_ROOT_MATERIAL: 'invalid_local_root_material',
   INVALID_MANIFEST_REQUEST: 'invalid_manifest_request',
   INVALID_MESSAGE_SIGNING_REQUEST: 'invalid_message_signing_request',
@@ -47,6 +49,14 @@ export const WALLET_RPC_ERROR_REASONS = {
   INVALID_PSET_REQUEST: 'invalid_pset_request',
   INVALID_RAW_ASSET_ID: 'invalid_raw_asset_id',
   INVALID_TRANSFER_REQUEST: 'invalid_transfer_request',
+  /** The account has no Lightning on the chain. */
+  LIGHTNING_NOT_ENABLED: 'lightning_not_enabled',
+  LIGHTNING_NOT_FOUND: 'lightning_not_found',
+  /** A payment whose outcome is unknown: it may have gone out, so it is not tried again. */
+  LIGHTNING_OUTCOME_UNKNOWN: 'lightning_outcome_unknown',
+  LIGHTNING_PAYMENT_FAILED: 'lightning_payment_failed',
+  /** The node or its service cannot do it now (waking, unreachable, another network). */
+  LIGHTNING_UNAVAILABLE: 'lightning_unavailable',
   METHOD_NOT_FOUND: 'method_not_found',
   MISSING_LOCAL_ROOT_KEYRING: 'missing_local_root_keyring',
   NOT_IMPLEMENTED: 'not_implemented',

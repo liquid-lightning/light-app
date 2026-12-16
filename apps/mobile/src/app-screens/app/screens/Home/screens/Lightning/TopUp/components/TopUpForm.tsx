@@ -11,14 +11,14 @@ import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import {
   isInsufficientFunds,
   useSendErrorMessage,
 } from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
 import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
+import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'

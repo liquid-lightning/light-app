@@ -7,7 +7,7 @@ import {
   msatDisplayUnits,
   msatInputText,
   parseMsat,
-} from '@/app-screens/app/screens/Home/msat-units'
+} from '@/common/lightning/msat-units'
 import { useFormatUnits } from '@/common/use-format-units'
 import { HIDDEN_AMOUNT, hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { lightningDisplayUnitStore } from '@/store/modules/lightning-display-unit'

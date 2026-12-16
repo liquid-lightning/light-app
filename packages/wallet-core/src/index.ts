@@ -45,6 +45,7 @@ export { explorerPageUrl, explorerTxUrl } from './chains/explorer'
 export { ChainSettingsError, isChainSettingsError } from './chains/errors'
 export type { ChainSettingsErrorCode } from './chains/errors'
 export type { LiquidWalletRpcMethod } from '@repo/wallet-rpc'
+export { LIGHTNING_WALLET_RPC_METHODS, type LightningWalletRpcMethod } from '@repo/wallet-rpc'
 export {
   isBuiltInLiquidChainId,
   LIQUID_MAINNET_CHAIN_ID,
@@ -101,6 +102,7 @@ export { formatUnits, hostOf, parseUnits } from './shared/formatters'
 export type {
   ConfirmationDecision,
   ConfirmationOutcome,
+  ConfirmationReceipt,
   ConfirmationRequest,
 } from './wallet-rpc/confirmation'
 export type { TransactionReceiptData } from './shared/TransactionReceipt'
@@ -163,6 +165,21 @@ export {
   isIdentitySharedKeyConfirmationData,
 } from './chains/liquid/application/methods/getIdentitySharedKey/confirmation'
 export type { IdentitySharedKeyConfirmationData } from './chains/liquid/application/methods/getIdentitySharedKey/confirmation'
+export {
+  isLightningMakeInvoiceConfirmationData,
+  isLightningPaymentReceipt,
+  isLightningPayInvoiceConfirmationData,
+  isLightningSignMessageConfirmationData,
+  LIGHTNING_MAKE_INVOICE_CONFIRMATION_KIND,
+  LIGHTNING_PAY_INVOICE_CONFIRMATION_KIND,
+  LIGHTNING_SIGN_MESSAGE_CONFIRMATION_KIND,
+} from './lightning/dapps/confirmation'
+export type {
+  LightningMakeInvoiceConfirmationData,
+  LightningPaymentReceiptData,
+  LightningPayInvoiceConfirmationData,
+  LightningSignMessageConfirmationData,
+} from './lightning/dapps/confirmation'
 export type { KnownAsset } from './chains/liquid/application/confirmationFacts'
 export type { KnownAssets } from './shared/ShownAsset'
 export { fingerprintOf, readableText } from './chains/liquid/application/methods/identityFacts'

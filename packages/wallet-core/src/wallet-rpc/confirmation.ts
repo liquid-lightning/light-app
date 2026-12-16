@@ -1,4 +1,5 @@
 import type { DappRequester } from '../dapps/contract'
+import type { LightningPaymentReceiptData } from '../lightning/dapps/confirmation'
 import type { TransactionReceiptData } from '../shared/TransactionReceipt'
 import type { WalletRpcErrorReason } from './errors'
 
@@ -21,9 +22,12 @@ export type ConfirmationDecision<TResult = unknown> = {
   result?: TResult
 }
 
+/** What an approved request that completes on screen did: a transaction, or a Lightning payment. */
+export type ConfirmationReceipt = TransactionReceiptData | LightningPaymentReceiptData
+
 /** `reason` is set when the failure is a `WalletRpcError`, so the app can word known failures itself. */
 export type ConfirmationOutcome =
   | { error: string; reason?: WalletRpcErrorReason }
-  | { receipt: TransactionReceiptData }
+  | { receipt: ConfirmationReceipt }
 
-export type ConfirmationCompletion = (choice: unknown) => Promise<TransactionReceiptData>
+export type ConfirmationCompletion = (choice: unknown) => Promise<ConfirmationReceipt>

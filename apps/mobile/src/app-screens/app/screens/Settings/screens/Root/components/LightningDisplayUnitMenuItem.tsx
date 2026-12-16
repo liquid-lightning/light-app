@@ -3,7 +3,7 @@ import { ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
-import { UNKNOWN_AMOUNT } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { UNKNOWN_AMOUNT } from '@/common/lightning/use-msat-format'
 import type { TranslationKey } from '@/core/localization/resources'
 import {
   type LightningDisplayUnit,

@@ -1,9 +1,6 @@
 import type { NodeTransactionLine } from '@repo/wallet-core'
 
-import {
-  type MsatDisplayAsset,
-  useMsatFormat,
-} from '@/app-screens/app/screens/Home/hooks/use-msat-format'
+import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
 
 /**
  * A signed node amount as light-app shows it: "+1 234 sats" gained, "−1 234 sats"

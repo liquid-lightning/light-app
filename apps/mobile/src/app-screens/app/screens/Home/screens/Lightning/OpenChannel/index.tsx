@@ -34,12 +34,10 @@ import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatA
 import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
 import { parseWholeNumber } from '@/app-screens/app/screens/Home/form-scalars'
 import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
 import {
   type LightningAssetBalance,
   useLightningBalances,
 } from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
 import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
@@ -51,6 +49,8 @@ import {
 } from '@/app-screens/app/screens/Home/screens/Lightning/components/NodeFeeRatePicker'
 import { useFeeBalance } from '@/app-screens/app/screens/Home/screens/Lightning/hooks/use-fee-balance'
 import { DetailRow } from '@/common/DetailRow'
+import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'

@@ -8,13 +8,13 @@ import { z } from 'zod'
 
 import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
 import { RecipientAddressField } from '@/app-screens/app/screens/Home/components/RecipientAddressField'
-import type { LightningDisplayAsset } from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
-import { useMsatFormat } from '@/app-screens/app/screens/Home/hooks/use-msat-format'
 import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import { useReadRecipient } from '@/app-screens/app/screens/Home/hooks/use-read-recipient'
 import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
 import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { familyUi } from '@/common/chain-families'
+import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { UiPage } from '@/ui/UiPage'
 
 const valuesSchema = z.object({ address: z.string(), amount: z.string() })

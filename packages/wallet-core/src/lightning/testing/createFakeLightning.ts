@@ -675,6 +675,26 @@ export function createFakeLightning({
       async nodeAlias(nodeId) {
         return running('nodeAlias').aliases[nodeId] ?? null
       },
+      // A signature is `zbase(<node id>:<message>)`, so a check recovers the node id from it.
+      async signMessage(message) {
+        const node = running('signMessage')
+
+        return `zbase(${node.lnNodeId}:${message})`
+      },
+      async checkMessage({ message, pubkey, signature }) {
+        const node = running('checkMessage')
+        const signed = /^zbase\(([^:]+):(.*)\)$/s.exec(signature)
+        const signer = signed?.[1] ?? ''
+        const known = signer === node.lnNodeId || node.aliases[signer] !== undefined
+
+        return {
+          pubkey: signer,
+          verified:
+            signed !== null &&
+            signed[2] === message &&
+            (pubkey === null ? known : pubkey === signer),
+        }
+      },
       async routes(input) {
         running('routes')
 

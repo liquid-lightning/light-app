@@ -7,7 +7,7 @@ import { View } from 'react-native'
 import {
   type LightningDisplayAsset,
   useLightningAssets,
-} from '@/app-screens/app/screens/Home/hooks/use-lightning-assets'
+} from '@/common/lightning/use-lightning-assets'
 
 import { CreatedInvoice } from './components/CreatedInvoice'
 import { InvoiceForm } from './components/InvoiceForm'

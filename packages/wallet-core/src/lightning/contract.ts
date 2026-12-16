@@ -812,6 +812,17 @@ export interface LightningNode {
   emergencyRecoverData(): Promise<string>
   /** The node's gossip alias; null when unknown. */
   nodeAlias(nodeId: string): Promise<string | null>
+  /** Signs `message` with the node key: the zbase32 signature (`signmessage`). */
+  signMessage(message: string): Promise<string>
+  /**
+   * Checks a zbase32 `signature` of `message` (`checkmessage`): against `pubkey` (hex) when given,
+   * else against the key it recovers, verified only when the node knows that node.
+   */
+  checkMessage(input: {
+    message: string
+    signature: string
+    pubkey: string | null
+  }): Promise<{ verified: boolean; pubkey: string }>
   routes(input: RouteCheckInput): Promise<RouteCheck>
   faucet(providerAssetId: string): Promise<LightningFaucet>
   claimFaucet(providerAssetId: string): Promise<FaucetClaim>

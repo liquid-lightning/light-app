@@ -1,6 +1,7 @@
 import type { Logger } from '@repo/logger'
 
 import type { TransactionReceiptData } from '../shared/TransactionReceipt'
+import type { ConfirmationReceipt } from '../wallet-rpc/confirmation'
 import {
   WALLET_RPC_ERROR_REASONS,
   WalletRpcResourceUnavailableError,
@@ -33,7 +34,7 @@ export type CreateWalletMethodInput<
   read?: boolean
   receipt?: (
     input: WalletMethodInput<TParams, TContext, TReview> & { result: TResult },
-  ) => Promise<TransactionReceiptData> | TransactionReceiptData
+  ) => Promise<ConfirmationReceipt> | ConfirmationReceipt
   review: (input: { context: TContext; params: TParams }) => Promise<TReview> | TReview
   spends?: boolean
 }

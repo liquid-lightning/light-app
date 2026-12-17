@@ -87,16 +87,18 @@ consumers, so a component used by one screen lives in that screen's
 Run from `apps/mobile/`. Lint, format, and the whole-workspace typecheck run
 from the repository root.
 
-| Script                    | Purpose                                            |
-| ------------------------- | -------------------------------------------------- |
-| `bun run prebuild`        | Regenerate native projects and install pods        |
-| `bun run start`           | Metro, with cache cleared                          |
-| `bun run storybook`       | Metro for Storybook: the dev client opens on it    |
-| `bun run ios` / `android` | Build and run on a connected device                |
-| `bun run typecheck`       | Generate typed routes, then `tsc --noEmit`         |
-| `bun run lint:i18n`       | Locale parity and placeholder checks               |
-| `bun run test`            | Jest — installed and wired, but no tests exist yet |
-| `bun run doctor`          | `expo-doctor` dependency diagnosis                 |
+| Script                          | Purpose                                            |
+| ------------------------------- | -------------------------------------------------- |
+| `bun run prebuild`              | Regenerate native projects and install pods        |
+| `bun run start`                 | Metro, with cache cleared                          |
+| `bun run storybook`             | Metro for Storybook: the dev client opens on it    |
+| `bun run storybook:capture`     | Storybook for the screenshot run                   |
+| `bun run storybook:screenshots` | Screenshots every story on an iOS Simulator        |
+| `bun run ios` / `android`       | Build and run on a connected device                |
+| `bun run typecheck`             | Generate typed routes, then `tsc --noEmit`         |
+| `bun run lint:i18n`             | Locale parity and placeholder checks               |
+| `bun run test`                  | Jest — installed and wired, but no tests exist yet |
+| `bun run doctor`                | `expo-doctor` dependency diagnosis                 |
 
 `bun run storybook` sets `STORYBOOK_ENABLED`: Metro bundles Storybook in place of
 the app's entry, and the installed dev client opens on it. Each page has its
@@ -105,6 +107,22 @@ URL, with every layout, header and tab, its queries reading a cache the story
 fills and its device storage in memory (`src/storybook/`). Nothing reaches the
 wallet core or the device's storage. Without the variable, and in every release
 build, no Storybook code is bundled.
+
+To screenshot every story, start `bun run storybook:capture` (Storybook without
+its fullscreen button), boot one iPhone simulator with the dev client installed
+(`bunx expo run:ios --device "iPhone 18 Pro" --no-bundler` builds and installs
+it), then run `bun run storybook:screenshots`. It launches the dev client on
+Storybook, shows each story over Storybook's WebSocket channel, scrolls it to its end with
+[agent-device](https://agent-device.dev), and writes the screenshots and a
+`manifest.json` to `tmp/screens/` at the repository root; `--story <text>`
+narrows the run. Close Storybook on any other device first: every connected
+device follows the story the run selects.
+
+`bun run app-map` at the repository root opens the app map (`tools/app-map`):
+the route tree of `src/app` laid out top-down, each screen showing the
+screenshots of its page's stories. Its data is committed in
+`tools/app-map/public/data`; after a capture run, `bun run app-map:data`
+rebuilds it from the latest run in `tmp/screens/`.
 
 Local development reads `envs/local.env`; builds for `dev`, `regtest`,
 `staging`, and `production` go through EAS profiles — see

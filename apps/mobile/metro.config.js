@@ -122,8 +122,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 // With `STORYBOOK_ENABLED=true` the app's entry is swapped for Storybook's
 // (`.rnstorybook/index.tsx`); without it the config passes through untouched
 // and no Storybook code is bundled. Prop docs need the TypeScript compiler API,
-// which TypeScript 7 no longer ships, hence no `docTools`.
+// which TypeScript 7 no longer ships, hence no `docTools`. The WebSocket channel
+// on port 7007 lets a script on the computer switch stories, as the screenshot
+// run does; the app finds its host at runtime (`.rnstorybook/index.tsx`), so the
+// generated `storybook.requires.ts` names no machine's address.
 module.exports = withStorybook(config, {
   configPath: path.resolve(__dirname, '.rnstorybook'),
   docTools: false,
+  websockets: { port: 7007 },
 })

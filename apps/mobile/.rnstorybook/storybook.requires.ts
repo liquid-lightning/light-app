@@ -36,7 +36,10 @@ const annotations = [
 ];
 
 globalThis.STORIES = normalizedStories;
-
+globalThis.STORYBOOK_WEBSOCKET = {
+  port: 7007,
+  secured: false,
+};
 
 module?.hot?.accept?.();
 

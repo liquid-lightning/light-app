@@ -59,6 +59,7 @@
     "packages/wallet-native/src/index.tsx",
     "packages/wallet-native/test/generated/**",
     "apps/mobile/.rnstorybook/storybook.requires.ts",
+    "tools/app-map/public/data/**",
     "bun.lock"
   ]
 }

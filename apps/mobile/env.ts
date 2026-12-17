@@ -14,8 +14,8 @@ const RELEASE_TAG = /^\d+\.\d+\.\d+(?:-(?:canary|rc)\.\d+)?$/
 // the release workflow). Local development sets none and reads envs/local.env,
 // or envs/dev.env until you create one.
 //
-// The config is exactly that file: apart from APP_ENV, RELEASE and
-// STORYBOOK_ENABLED nothing is read from process.env, so .env files that Expo
+// The config is exactly that file: apart from APP_ENV, RELEASE, STORYBOOK_ENABLED
+// and STORYBOOK_CAPTURE nothing is read from process.env, so .env files that Expo
 // CLI loads on its own, or a stale shell variable, can never leak into a build.
 const APP_ENV = process.env.APP_ENV
 const envFile = path.resolve(
@@ -39,6 +39,8 @@ const source = {
   RELEASE: process.env.RELEASE,
   // Set by `bun run storybook` only: Metro swaps the app's entry for Storybook's (metro.config.js).
   STORYBOOK_ENABLED: process.env.STORYBOOK_ENABLED,
+  // Set by `bun run storybook:capture` only: Storybook as the screenshot run needs it.
+  STORYBOOK_CAPTURE: process.env.STORYBOOK_CAPTURE,
 }
 
 /** A PEM file's path (absolute or relative to apps/mobile), read into its contents. */
@@ -64,6 +66,8 @@ const client = z
     LIGHTNING_EMBER_CA_PEM: pemFile.optional(),
     LIGHTNING_EMBER_APP_CERT_PEM: pemFile.optional(),
     LIGHTNING_EMBER_APP_KEY_PEM: pemFile.optional(),
+    /** Storybook for the screenshot run: no fullscreen button over the screens. */
+    STORYBOOK_CAPTURE: z.stringbool().optional(),
   })
   // Release builds embed this config in the binary: ember credentials never go there.
   .refine(
@@ -95,6 +99,10 @@ const parsed = buildTime
       (env.RELEASE === undefined && (env.APP_ENV === 'dev' || env.APP_ENV === 'regtest')),
     { message: 'STORYBOOK_ENABLED is for local development only', path: ['STORYBOOK_ENABLED'] },
   )
+  .refine(env => env.STORYBOOK_CAPTURE !== true || env.STORYBOOK_ENABLED === true, {
+    message: 'STORYBOOK_CAPTURE is for a Storybook run only',
+    path: ['STORYBOOK_CAPTURE'],
+  })
   .safeParse(source)
 
 if (parsed.success === false) {

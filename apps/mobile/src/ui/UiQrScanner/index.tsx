@@ -4,18 +4,13 @@ import { type ReactNode, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, Linking, Modal, StyleSheet, View } from 'react-native'
 import { Camera, type PermissionState, useCameraPermission } from 'react-native-vision-camera'
-import {
-  type TargetBarcodeFormat,
-  useBarcodeScannerOutput,
-} from 'react-native-vision-camera-barcode-scanner'
 
 import { cn, useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
-// Stable: the scanner output is rebuilt whenever its formats change.
-const BARCODE_FORMATS: TargetBarcodeFormat[] = ['qr-code']
+import { useQrCodeOutput } from './hooks/use-qr-code-output'
 
 const subscribeToAppState = (onChange: () => void) => {
   const subscription = AppState.addEventListener('change', onChange)
@@ -136,13 +131,10 @@ function CameraScanner({ isActive, onScan, onError, children }: CameraScannerPro
     setHasFailed(true)
   }
 
-  const output = useBarcodeScannerOutput({
-    barcodeFormats: BARCODE_FORMATS,
-    onBarcodeScanned: barcodes => {
-      const value = barcodes.find(barcode => barcode.rawValue)?.rawValue
-
+  const output = useQrCodeOutput({
+    onCode: value => {
       // Frames already in flight when the camera pauses are dropped.
-      if (!isActive || !value || value === lastValue.current) return
+      if (!isActive || value === lastValue.current) return
 
       lastValue.current = value
       onScan(value)

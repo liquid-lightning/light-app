@@ -11,6 +11,8 @@
     "start": "bun run --cwd apps/mobile start",
     "storybook": "bun run --cwd apps/mobile storybook",
     "web": "bun run --cwd apps/web start",
+    "app-map": "bun run --cwd tools/app-map start",
+    "app-map:data": "bun run --cwd tools/app-map data",
     "ios": "bun run --cwd apps/mobile ios",
     "android": "bun run --cwd apps/mobile android",
     "prebuild": "bun run --cwd apps/mobile prebuild",

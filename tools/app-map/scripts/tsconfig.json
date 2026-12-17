@@ -1,0 +1,9 @@
+{
+  "extends": "../../../tsconfig.web.json",
+  "compilerOptions": {
+    /* Scripts run by Bun: Bun types, no DOM. */
+    "lib": ["ESNext"],
+    "types": ["bun"]
+  },
+  "include": ["."]
+}

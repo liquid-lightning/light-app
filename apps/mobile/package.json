@@ -7,6 +7,8 @@
     "prebuild": "expo prebuild --clean",
     "start": "expo start --clear",
     "storybook": "STORYBOOK_ENABLED=true expo start --clear",
+    "storybook:capture": "STORYBOOK_ENABLED=true STORYBOOK_CAPTURE=true expo start --clear",
+    "storybook:screenshots": "bun scripts/capture-stories.ts",
     "android": "expo run:android --device",
     "ios": "expo run:ios --device",
     "build:adhoc:ios": "eas build --profile adhoc --platform ios --local",
@@ -147,6 +149,7 @@
     "@types/readable-stream": "^4.0.25",
     "@types/three": "^0.187.0",
     "@webgpu/types": "^0.1.74",
+    "agent-device": "0.22.5",
     "babel-plugin-inline-import": "^3.0.0",
     "dotenv": "^18.0.10",
     "expo-atlas": "^0.5.0",
@@ -160,6 +163,13 @@
     "unplugin-typegpu": "^0.12.9"
   },
   "expo": {
+    "autolinking": {
+      "ios": {
+        "exclude": [
+          "react-native-vision-camera-barcode-scanner"
+        ]
+      }
+    },
     "install": {
       "exclude": [
         "jest",

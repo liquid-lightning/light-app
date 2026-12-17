@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+/* The screenshots are of the app's dark theme; React Flow follows the color scheme. */
+html {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #0a0a0a;
+  font-family: system-ui, sans-serif;
+}
+
+/* The tree's edges stay visible when the whole map is in view. */
+.react-flow {
+  --xy-edge-stroke: #52525b;
+  --xy-edge-stroke-width: 2;
+}

@@ -9,6 +9,7 @@
   "type": "module",
   "scripts": {
     "start": "bun run --cwd apps/mobile start",
+    "storybook": "bun run --cwd apps/mobile storybook",
     "web": "bun run --cwd apps/web start",
     "ios": "bun run --cwd apps/mobile ios",
     "android": "bun run --cwd apps/mobile android",

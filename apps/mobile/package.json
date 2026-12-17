@@ -6,6 +6,7 @@
   "scripts": {
     "prebuild": "expo prebuild --clean",
     "start": "expo start --clear",
+    "storybook": "STORYBOOK_ENABLED=true expo start --clear",
     "android": "expo run:android --device",
     "ios": "expo run:ios --device",
     "build:adhoc:ios": "eas build --profile adhoc --platform ios --local",
@@ -134,8 +135,10 @@
   "devDependencies": {
     "@expo/config": "^58.0.12",
     "@expo/metro-runtime": "~58.0.17",
+    "@gorhom/bottom-sheet": "^5.2.14",
     "@lingual/i18n-check": "^0.9.5",
     "@react-native/metro-config": "^0.88.2",
+    "@storybook/react-native": "^11.0.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/elliptic": "^6.4.18",
     "@types/jest": "^30.0.0",
@@ -151,6 +154,7 @@
     "jest-expo": "~58.0.16",
     "jest-junit": "^17.0.0",
     "postcss": "^8.5.33",
+    "storybook": "^11.0.6",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "unplugin-typegpu": "^0.12.9"

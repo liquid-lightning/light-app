@@ -44,8 +44,10 @@ Lightning stays off until all five are set. Config loading fails if any is set f
 
 [`env.ts`](../env.ts) picks the file — `envs/$APP_ENV.env` when `APP_ENV` is
 set, as in every release build, otherwise `envs/local.env` — and validates it
-with Zod. Apart from `APP_ENV` and `RELEASE` (the release tag) nothing is read
-from the shell, so a stray `.env` file or shell variable cannot change a build.
+with Zod. Apart from `APP_ENV`, `RELEASE` (the release tag) and
+`STORYBOOK_ENABLED` (set by `bun run storybook`, refused with a release tag or
+outside `dev` and `regtest`) nothing is read from the shell, so a stray `.env`
+file or shell variable cannot change a build.
 
 ### Adding A Variable
 

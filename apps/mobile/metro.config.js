@@ -2,6 +2,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
+const { withStorybook } = require('@storybook/react-native/withStorybook')
 const { getDefaultConfig } = require('expo/metro-config')
 const { getBundleModeMetroConfig } = require('react-native-worklets/bundleMode')
 const { withUniwindConfig } = require('uniwind/metro')
@@ -86,6 +87,16 @@ const realReactNativePath = require.resolve('react-native')
 // both names must resolve to the one WebGPU module instance — otherwise addons
 // pull in a second, WebGL-only copy of three.
 const threeWebGPUPath = require.resolve('three/webgpu')
+// In a Storybook run (`bun run storybook`) the device's storage and biometrics
+// are in-memory doubles: a story sets local auth and settings as it needs, and
+// nothing reads or writes what the wallet keeps on the device.
+const isStorybook = process.env.STORYBOOK_ENABLED === 'true'
+const storybookDoublesDir = path.resolve(__dirname, 'src/storybook/doubles')
+const storybookDoubles = {
+  'expo-local-authentication': path.join(storybookDoublesDir, 'expo-local-authentication.ts'),
+  'expo-secure-store': path.join(storybookDoublesDir, 'expo-secure-store.ts'),
+  'react-native-mmkv': path.join(storybookDoublesDir, 'react-native-mmkv.ts'),
+}
 const wrappedResolveRequest = config.resolver.resolveRequest
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
@@ -101,7 +112,18 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     return { type: 'sourceFile', filePath: threeWebGPUPath }
   }
 
+  if (isStorybook && Object.hasOwn(storybookDoubles, moduleName)) {
+    return { type: 'sourceFile', filePath: storybookDoubles[moduleName] }
+  }
+
   return (wrappedResolveRequest || context.resolveRequest)(context, moduleName, platform)
 }
 
-module.exports = config
+// With `STORYBOOK_ENABLED=true` the app's entry is swapped for Storybook's
+// (`.rnstorybook/index.tsx`); without it the config passes through untouched
+// and no Storybook code is bundled. Prop docs need the TypeScript compiler API,
+// which TypeScript 7 no longer ships, hence no `docTools`.
+module.exports = withStorybook(config, {
+  configPath: path.resolve(__dirname, '.rnstorybook'),
+  docTools: false,
+})

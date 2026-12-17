@@ -76,6 +76,7 @@ existing code is shaped the way it is.
 | Script                              | Purpose                                                         |
 | ----------------------------------- | --------------------------------------------------------------- |
 | `bun run start` / `ios` / `android` | Proxied to `apps/mobile`                                        |
+| `bun run storybook`                 | Proxied to `apps/mobile`                                        |
 | `bun run prebuild` / `doctor`       | Proxied to `apps/mobile`                                        |
 | `bun run release`                   | Menu: change entries, release notes, next tags, release builds  |
 | `bun run typecheck`                 | `tsc --noEmit` in every workspace                               |

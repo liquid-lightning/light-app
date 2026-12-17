@@ -91,11 +91,20 @@ from the repository root.
 | ------------------------- | -------------------------------------------------- |
 | `bun run prebuild`        | Regenerate native projects and install pods        |
 | `bun run start`           | Metro, with cache cleared                          |
+| `bun run storybook`       | Metro for Storybook: the dev client opens on it    |
 | `bun run ios` / `android` | Build and run on a connected device                |
 | `bun run typecheck`       | Generate typed routes, then `tsc --noEmit`         |
 | `bun run lint:i18n`       | Locale parity and placeholder checks               |
 | `bun run test`            | Jest — installed and wired, but no tests exist yet |
 | `bun run doctor`          | `expo-doctor` dependency diagnosis                 |
+
+`bun run storybook` sets `STORYBOOK_ENABLED`: Metro bundles Storybook in place of
+the app's entry, and the installed dev client opens on it. Each page has its
+stories beside it (`index.stories.tsx`); a story opens the real app at the page's
+URL, with every layout, header and tab, its queries reading a cache the story
+fills and its device storage in memory (`src/storybook/`). Nothing reaches the
+wallet core or the device's storage. Without the variable, and in every release
+build, no Storybook code is bundled.
 
 Local development reads `envs/local.env`; builds for `dev`, `regtest`,
 `staging`, and `production` go through EAS profiles — see

@@ -23,6 +23,8 @@
     "src/uniwind-types.d.ts",
     "./env.ts",
     ".expo/types/**/*.ts",
+    ".rnstorybook/**/*.ts",
+    ".rnstorybook/**/*.tsx",
     "expo-env.d.ts"
   ],
   "exclude": [

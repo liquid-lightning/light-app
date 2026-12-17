@@ -44,6 +44,7 @@ export default defineConfig({
     "packages/wallet-native/src/generated/",
     "packages/wallet-native/src/index.tsx",
     "packages/wallet-native/test/generated/",
+    "apps/mobile/.rnstorybook/storybook.requires.ts",
   ],
   overrides: [
     {

@@ -14,9 +14,9 @@ const RELEASE_TAG = /^\d+\.\d+\.\d+(?:-(?:canary|rc)\.\d+)?$/
 // the release workflow). Local development sets none and reads envs/local.env,
 // or envs/dev.env until you create one.
 //
-// The config is exactly that file: apart from APP_ENV and RELEASE nothing is
-// read from process.env, so .env files that Expo CLI loads on its own, or a
-// stale shell variable, can never leak into a build.
+// The config is exactly that file: apart from APP_ENV, RELEASE and
+// STORYBOOK_ENABLED nothing is read from process.env, so .env files that Expo
+// CLI loads on its own, or a stale shell variable, can never leak into a build.
 const APP_ENV = process.env.APP_ENV
 const envFile = path.resolve(
   __dirname,
@@ -37,6 +37,8 @@ const source = {
   ...dotenv.parse(fs.readFileSync(envFile)),
   ...(APP_ENV && { APP_ENV }),
   RELEASE: process.env.RELEASE,
+  // Set by `bun run storybook` only: Metro swaps the app's entry for Storybook's (metro.config.js).
+  STORYBOOK_ENABLED: process.env.STORYBOOK_ENABLED,
 }
 
 /** A PEM file's path (absolute or relative to apps/mobile), read into its contents. */
@@ -80,9 +82,20 @@ const buildTime = z.object({
   EXPO_ACCOUNT_OWNER: z.string().default('lukachi'), // expo account owner
   EAS_PROJECT_ID: z.string().default('40c83c51-180e-486a-bb1e-290cd69e8fe3'), // eas project id
   SCHEME: z.string().default('lightspear'), // app scheme
+  /** Bundles Storybook in place of the app: local dev-client runs only. */
+  STORYBOOK_ENABLED: z.stringbool().optional(),
 })
 
-const parsed = buildTime.and(client).safeParse(source)
+const parsed = buildTime
+  .and(client)
+  // Storybook is a development tool: a release build never bundles it.
+  .refine(
+    env =>
+      env.STORYBOOK_ENABLED !== true ||
+      (env.RELEASE === undefined && (env.APP_ENV === 'dev' || env.APP_ENV === 'regtest')),
+    { message: 'STORYBOOK_ENABLED is for local development only', path: ['STORYBOOK_ENABLED'] },
+  )
+  .safeParse(source)
 
 if (parsed.success === false) {
   console.error(

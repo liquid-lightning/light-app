@@ -1,17 +1,11 @@
 import '../../global.css'
 import '@/core/crypto/install'
-import { type Href, Stack } from 'expo-router'
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation'
-// import '@react-native/js-polyfills'
-import { HeroUINativeProvider } from 'heroui-native'
-import { useTranslation } from 'react-i18next'
-import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { useCSSVariable, useUniwind } from 'uniwind'
+import type { Href } from 'expo-router'
 
-import { APIProvider } from '@/api/client'
 import { AppToasts } from '@/app-screens/components/AppToasts'
+import { RootNavigationTheme } from '@/app-screens/components/RootNavigationTheme'
+import { RootProviders } from '@/app-screens/components/RootProviders'
+import { RootStack } from '@/app-screens/components/RootStack'
 import { StoresHydratedGuard } from '@/app-screens/components/StoresHydratedGuard'
 import WalletSessionGate from '@/app-screens/components/WalletSessionGate'
 import { dappRequestHost } from '@/app-screens/dapp-request/dapp-request-host'
@@ -21,7 +15,6 @@ import { initLogging } from '@/core/logging'
 import { localAuthStore, UserActionsInLocalAuth } from '@/store/modules/local-auth'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 import { walletConnectStore } from '@/store/modules/walletconnect'
-import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
 
 initLogging()
 
@@ -50,24 +43,15 @@ const LOCAL_AUTH_ROUTES = {
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardProvider>
-          <APIProvider>
-            <HeroUINativeProvider>
-              <StoresHydratedGuard>
-                <AppStack />
-              </StoresHydratedGuard>
-            </HeroUINativeProvider>
-          </APIProvider>
-        </KeyboardProvider>
-      </GestureHandlerRootView>
-    </SafeAreaProvider>
+    <RootProviders>
+      <StoresHydratedGuard>
+        <AppStack />
+      </StoresHydratedGuard>
+    </RootProviders>
   )
 }
 
 function AppStack() {
-  const { t } = useTranslation()
   const { hasVault, isUnlocked } = walletSessionStore.useStatus()
   const hasPendingWallet = walletSessionStore.useHasPendingWallet()
   const localAuthAction = localAuthStore.useCurrentLocalAuthAction()
@@ -94,76 +78,28 @@ function AppStack() {
     return undefined
   })()
 
-  // Native headers and bars take their light/dark style from the navigation
-  // theme's `dark` flag, so it follows the app theme rather than the default.
-  const { theme } = useUniwind()
-  const navigationTheme = theme === 'dark' ? DarkTheme : DefaultTheme
-  const background = useCSSVariable('--background')
-  const foreground = useCSSVariable('--foreground')
-  const surface = useCSSVariable('--surface')
-  const accent = useCSSVariable('--accent')
-  const border = useCSSVariable('--border')
-
   return (
-    <ThemeProvider
-      value={{
-        ...navigationTheme,
-        colors: {
-          ...navigationTheme.colors,
-          primary: String(accent),
-          background: String(background),
-          text: String(foreground),
-          card: String(surface),
-          border: String(border),
-        },
-      }}
-    >
+    <RootNavigationTheme>
       {(() => {
         // The session opens outside the navigator: no route may render
         // between a passed local auth and an open wallet.
         if (needsSessionOpen) return <WalletSessionGate />
 
         return (
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Protected guard={needsOnboarding} redirectTo={allowedRoute}>
-              <Stack.Screen name='onboarding' />
-            </Stack.Protected>
-            <Stack.Protected guard={needsLocalAuth} redirectTo={allowedRoute}>
-              <Stack.Screen name='(local-auth)' />
-            </Stack.Protected>
-            <Stack.Protected guard={!needsOnboarding && !needsLocalAuth} redirectTo={allowedRoute}>
-              <Stack.Screen name='(app)' />
-              {/* The WalletConnect scanner, over whichever tab opened it. A pairing
-                  that succeeds removes it, also from under the dapp's proposal; the
-                  scanner's openers forget the finished pairing first. */}
-              <Stack.Protected guard={!isPaired}>
-                <Stack.Screen
-                  name='connect-dapp'
-                  options={{
-                    presentation: 'modal',
-                    headerShown: true,
-                    headerShadowVisible: false,
-                    headerTitle: ({ children }) => (
-                      <UiStackHeaderTitle>{children}</UiStackHeaderTitle>
-                    ),
-                    title: t('Connect a dapp'),
-                  }}
-                />
-              </Stack.Protected>
-              {/* The selected account's dapps, over the tabs; its stack draws the headers. */}
-              <Stack.Screen name='dapps' options={{ presentation: 'modal' }} />
-              {/* A dapp's request, over whatever is on screen; swiping it down rejects.
-                  It leaves once the core has nothing on screen: a guard turning false
-                  removes the route without asking its prevent-remove. */}
-              <Stack.Protected guard={hasActiveConfirmation}>
-                <Stack.Screen name='dapp-request' options={{ presentation: 'modal' }} />
-              </Stack.Protected>
-            </Stack.Protected>
-          </Stack>
+          <RootStack
+            access={{
+              onboarding: needsOnboarding,
+              localAuth: needsLocalAuth,
+              app: !needsOnboarding && !needsLocalAuth,
+              connectDapp: !isPaired,
+              dappRequest: hasActiveConfirmation,
+            }}
+            redirectTo={allowedRoute}
+          />
         )
       })()}
 
       <AppToasts />
-    </ThemeProvider>
+    </RootNavigationTheme>
   )
 }

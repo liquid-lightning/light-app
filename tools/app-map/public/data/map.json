@@ -1,6 +1,6 @@
 {
   "capture": {
-    "generatedAt": "2026-12-17T16:33:12.913Z",
+    "generatedAt": "2026-12-18T15:10:43.063Z",
     "device": "iPhone 18 Pro"
   },
   "root": {
@@ -130,10 +130,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--default/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--default/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--default/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--default/02.webp"
                       }
                     ]
                   },
@@ -164,10 +160,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--network-syncing/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--network-syncing/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--network-syncing/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--network-syncing/02.webp"
                       }
                     ]
                   },
@@ -178,10 +170,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--network-sync-failed/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--network-sync-failed/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--network-sync-failed/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--network-sync-failed/02.webp"
                       }
                     ]
                   },
@@ -192,10 +180,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--amounts-hidden/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--amounts-hidden/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--amounts-hidden/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--amounts-hidden/02.webp"
                       }
                     ]
                   },
@@ -206,10 +190,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--connected-dapps/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--connected-dapps/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--connected-dapps/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--connected-dapps/02.webp"
                       }
                     ]
                   },
@@ -244,46 +224,104 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--activity-load-failed/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--activity-load-failed/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--activity-load-failed/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--activity-load-failed/02.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-overview--node-running",
-                    "name": "Node Running",
+                    "id": "app-screens-home-screens-overview--lightning-channel-active",
+                    "name": "Lightning Channel Active",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-running/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-running/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-active/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channel-active/01.webp"
                       },
                       {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-running/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-running/02.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-running/03.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-running/03.webp"
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-active/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channel-active/02.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-overview--node-running-in-btc",
-                    "name": "Node Running In Btc",
+                    "id": "app-screens-home-screens-overview--lightning-channel-active-in-btc",
+                    "name": "Lightning Channel Active In Btc",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-running-in-btc/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-running-in-btc/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-active-in-btc/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channel-active-in-btc/01.webp"
                       },
                       {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-running-in-btc/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-running-in-btc/02.webp"
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-active-in-btc/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channel-active-in-btc/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--lightning-channel-opening",
+                    "name": "Lightning Channel Opening",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-opening/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channel-opening/01.webp"
                       },
                       {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-running-in-btc/03.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-running-in-btc/03.webp"
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-opening/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channel-opening/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--lightning-channel-closing",
+                    "name": "Lightning Channel Closing",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-closing/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channel-closing/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-closing/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channel-closing/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--lightning-no-channel",
+                    "name": "Lightning No Channel",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-no-channel/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-no-channel/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-no-channel/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-no-channel/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--lightning-several-channels",
+                    "name": "Lightning Several Channels",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-several-channels/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-several-channels/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-several-channels/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-several-channels/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--lightning-channels-load-failed",
+                    "name": "Lightning Channels Load Failed",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channels-load-failed/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channels-load-failed/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channels-load-failed/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channels-load-failed/02.webp"
                       }
                     ]
                   },
@@ -298,10 +336,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--node-connecting/02.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--node-connecting/02.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-connecting/03.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-connecting/03.webp"
                       }
                     ]
                   },
@@ -316,10 +350,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--node-starting/02.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--node-starting/02.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-starting/03.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-starting/03.webp"
                       }
                     ]
                   },
@@ -334,10 +364,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--node-waking/02.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--node-waking/02.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-waking/03.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-waking/03.webp"
                       }
                     ]
                   },
@@ -352,10 +378,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--node-failed/02.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--node-failed/02.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-failed/03.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-failed/03.webp"
                       }
                     ]
                   },
@@ -370,10 +392,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--node-unreachable/02.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--node-unreachable/02.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--node-unreachable/03.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--node-unreachable/03.webp"
                       }
                     ]
                   }
@@ -432,10 +450,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-activity--held-transaction/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-activity--held-transaction/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-activity--held-transaction/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-activity--held-transaction/02.webp"
                       }
                     ]
                   },
@@ -446,10 +460,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-activity--pending-transfers/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-activity--pending-transfers/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-activity--pending-transfers/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-activity--pending-transfers/02.webp"
                       }
                     ]
                   },
@@ -474,10 +484,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-activity--lightning-load-failed/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-activity--lightning-load-failed/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-activity--lightning-load-failed/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-activity--lightning-load-failed/02.webp"
                       }
                     ]
                   }
@@ -556,10 +562,16 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-receive--lightning-invoice/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-receive--lightning-invoice/01.webp"
-                      },
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-receive--lightning-without-channel",
+                    "name": "Lightning Without Channel",
+                    "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-invoice/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-invoice/02.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-without-channel/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--lightning-without-channel/01.webp"
                       }
                     ]
                   },
@@ -594,20 +606,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-receive--lightning-assets-load-failed/02.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-receive--lightning-assets-load-failed/02.webp"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "app-screens-home-screens-receive--lightning-before-sync",
-                    "name": "Lightning Before Sync",
-                    "frames": [
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-before-sync/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-before-sync/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-before-sync/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-before-sync/02.webp"
                       }
                     ]
                   },
@@ -982,828 +980,6 @@
                     ]
                   },
                   {
-                    "kind": "group",
-                    "id": "(app)/(home)/lightning/[chainId]/advanced",
-                    "name": "advanced",
-                    "navigator": null,
-                    "children": [
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/advanced/index.tsx",
-                        "url": "/lightning/[chainId]/advanced",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/Overview",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-overview--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-overview--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-overview--default/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-overview--main-network",
-                            "name": "Main Network",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-overview--main-network/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-overview--main-network/01.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/advanced/faucet.tsx",
-                        "url": "/lightning/[chainId]/advanced/faucet",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/Faucet",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--default/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--issued-asset",
-                            "name": "Issued Asset",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--issued-asset/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--issued-asset/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--cooling-down",
-                            "name": "Cooling Down",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--cooling-down/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--cooling-down/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--cooling-down-days",
-                            "name": "Cooling Down Days",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--cooling-down-days/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--cooling-down-days/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--unlimited",
-                            "name": "Unlimited",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--unlimited/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--unlimited/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--nearly-empty",
-                            "name": "Nearly Empty",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--nearly-empty/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--nearly-empty/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--no-faucet",
-                            "name": "No Faucet",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--no-faucet/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--no-faucet/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--loading",
-                            "name": "Loading",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--loading/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--loading/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--load-failed",
-                            "name": "Load Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--load-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--load-failed/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-faucet--assets-load-failed",
-                            "name": "Assets Load Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-faucet--assets-load-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-faucet--assets-load-failed/01.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/advanced/history.tsx",
-                        "url": "/lightning/[chainId]/advanced/history",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/History",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-history--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-history--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-history--default/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-history--transaction-open",
-                            "name": "Transaction Open",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-history--transaction-open/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-history--transaction-open/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-history--transaction-open/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-history--transaction-open/02.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-history--unconfirmed-open",
-                            "name": "Unconfirmed Open",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-history--unconfirmed-open/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-history--unconfirmed-open/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-history--unconfirmed-open/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-history--unconfirmed-open/02.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-history--empty",
-                            "name": "Empty",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-history--empty/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-history--empty/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-history--loading",
-                            "name": "Loading",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-history--loading/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-history--loading/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-history--load-failed",
-                            "name": "Load Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-history--load-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-history--load-failed/01.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/advanced/invoices.tsx",
-                        "url": "/lightning/[chainId]/advanced/invoices",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/Invoices",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-invoices--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-invoices--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-invoices--default/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-invoices--empty",
-                            "name": "Empty",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-invoices--empty/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-invoices--empty/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-invoices--loading",
-                            "name": "Loading",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-invoices--loading/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-invoices--loading/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-invoices--load-failed",
-                            "name": "Load Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-invoices--load-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-invoices--load-failed/01.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/advanced/node.tsx",
-                        "url": "/lightning/[chainId]/advanced/node",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/NodeInfo",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-nodeinfo--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--default/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--default/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--default/02.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-nodeinfo--no-alias",
-                            "name": "No Alias",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--no-alias/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--no-alias/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--no-alias/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--no-alias/02.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-nodeinfo--loading",
-                            "name": "Loading",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--loading/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--loading/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-nodeinfo--load-failed",
-                            "name": "Load Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--load-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-nodeinfo--load-failed/01.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/advanced/route-check.tsx",
-                        "url": "/lightning/[chainId]/advanced/route-check",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/RouteCheck",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-routecheck--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-routecheck--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-routecheck--default/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-routecheck--default/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-routecheck--default/02.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/advanced/utxos.tsx",
-                        "url": "/lightning/[chainId]/advanced/utxos",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/Utxos",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-utxos--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-utxos--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-utxos--default/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-utxos--unconfirmed",
-                            "name": "Unconfirmed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-utxos--unconfirmed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-utxos--unconfirmed/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-utxos--spent",
-                            "name": "Spent",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-utxos--spent/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-utxos--spent/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-utxos--immature",
-                            "name": "Immature",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-utxos--immature/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-utxos--immature/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-utxos--empty",
-                            "name": "Empty",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-utxos--empty/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-utxos--empty/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-utxos--loading",
-                            "name": "Loading",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-utxos--loading/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-utxos--loading/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-utxos--loading/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-utxos--loading/02.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-advanced-utxos--load-failed",
-                            "name": "Load Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-advanced-utxos--load-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-advanced-utxos--load-failed/01.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "group",
-                        "id": "(app)/(home)/lightning/[chainId]/advanced/node-wallet",
-                        "name": "node-wallet",
-                        "navigator": null,
-                        "children": [
-                          {
-                            "kind": "screen",
-                            "id": "(app)/(home)/lightning/[chainId]/advanced/node-wallet/index.tsx",
-                            "url": "/lightning/[chainId]/advanced/node-wallet",
-                            "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/NodeWallet/Overview",
-                            "stories": [
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-overview--default",
-                                "name": "Default",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-overview--default/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-overview--default/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-overview--btc-unit",
-                                "name": "Btc Unit",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-overview--btc-unit/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-overview--btc-unit/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-overview--amounts-hidden",
-                                "name": "Amounts Hidden",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-overview--amounts-hidden/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-overview--amounts-hidden/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-overview--load-failed",
-                                "name": "Load Failed",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-overview--load-failed/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-overview--load-failed/01.webp"
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          {
-                            "kind": "screen",
-                            "id": "(app)/(home)/lightning/[chainId]/advanced/node-wallet/receive.tsx",
-                            "url": "/lightning/[chainId]/advanced/node-wallet/receive",
-                            "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/NodeWallet/Receive",
-                            "stories": [
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-receive--default",
-                                "name": "Default",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-receive--default/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-receive--default/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-receive--issued-asset",
-                                "name": "Issued Asset",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-receive--issued-asset/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-receive--issued-asset/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-receive--loading",
-                                "name": "Loading",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-receive--loading/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-receive--loading/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-receive--load-failed",
-                                "name": "Load Failed",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-receive--load-failed/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-receive--load-failed/01.webp"
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          {
-                            "kind": "screen",
-                            "id": "(app)/(home)/lightning/[chainId]/advanced/node-wallet/send.tsx",
-                            "url": "/lightning/[chainId]/advanced/node-wallet/send",
-                            "page": "src/app-screens/app/screens/Home/screens/Lightning/Advanced/NodeWallet/Send",
-                            "stories": [
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-send--default",
-                                "name": "Default",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--default/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--default/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-send--nothing-to-send",
-                                "name": "Nothing To Send",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--nothing-to-send/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--nothing-to-send/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-send--issued-asset",
-                                "name": "Issued Asset",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--issued-asset/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--issued-asset/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-send--no-fee-balance",
-                                "name": "No Fee Balance",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--no-fee-balance/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--no-fee-balance/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-send--loading",
-                                "name": "Loading",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--loading/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--loading/01.webp"
-                                  }
-                                ]
-                              },
-                              {
-                                "id": "app-screens-home-screens-lightning-advanced-nodewallet-send--load-failed",
-                                "name": "Load Failed",
-                                "frames": [
-                                  {
-                                    "thumb": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--load-failed/01.thumb.webp",
-                                    "full": "data/screens/app-screens-home-screens-lightning-advanced-nodewallet-send--load-failed/01.webp"
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "group",
-                    "id": "(app)/(home)/lightning/[chainId]/channels",
-                    "name": "channels",
-                    "navigator": null,
-                    "children": [
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/channels/index.tsx",
-                        "url": "/lightning/[chainId]/channels",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Channels/List",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--default/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--amounts-hidden",
-                            "name": "Amounts Hidden",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--amounts-hidden/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--amounts-hidden/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--in-btc",
-                            "name": "In Btc",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--in-btc/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--in-btc/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--empty",
-                            "name": "Empty",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--empty/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--empty/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--loading",
-                            "name": "Loading",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--loading/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--loading/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--load-failed",
-                            "name": "Load Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--load-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--load-failed/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--node-connecting",
-                            "name": "Node Connecting",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--node-connecting/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--node-connecting/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--node-starting",
-                            "name": "Node Starting",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--node-starting/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--node-starting/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--node-waking",
-                            "name": "Node Waking",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--node-waking/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--node-waking/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--node-failed",
-                            "name": "Node Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--node-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--node-failed/01.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-list--node-unreachable",
-                            "name": "Node Unreachable",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-list--node-unreachable/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-list--node-unreachable/01.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "kind": "screen",
-                        "id": "(app)/(home)/lightning/[chainId]/channels/[channelId].tsx",
-                        "url": "/lightning/[chainId]/channels/[channelId]",
-                        "page": "src/app-screens/app/screens/Home/screens/Lightning/Channels/Item",
-                        "stories": [
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-item--default",
-                            "name": "Default",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--default/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--default/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--default/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--default/02.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--default/03.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--default/03.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-item--issued-asset",
-                            "name": "Issued Asset",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--issued-asset/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--issued-asset/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--issued-asset/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--issued-asset/02.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--issued-asset/03.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--issued-asset/03.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-item--opening",
-                            "name": "Opening",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--opening/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--opening/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--opening/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--opening/02.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-item--closing",
-                            "name": "Closing",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--closing/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--closing/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--closing/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--closing/02.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-item--loading",
-                            "name": "Loading",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--loading/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--loading/01.webp"
-                              },
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--loading/02.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--loading/02.webp"
-                              }
-                            ]
-                          },
-                          {
-                            "id": "app-screens-home-screens-lightning-channels-item--load-failed",
-                            "name": "Load Failed",
-                            "frames": [
-                              {
-                                "thumb": "data/screens/app-screens-home-screens-lightning-channels-item--load-failed/01.thumb.webp",
-                                "full": "data/screens/app-screens-home-screens-lightning-channels-item--load-failed/01.webp"
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
                     "kind": "screen",
                     "id": "(app)/(home)/lightning/[chainId]/invoice/[paymentHash].tsx",
                     "url": "/lightning/[chainId]/invoice/[paymentHash]",
@@ -2168,10 +1344,6 @@
                       {
                         "thumb": "data/screens/app-screens-settings-screens-addaccount--import/02.thumb.webp",
                         "full": "data/screens/app-screens-settings-screens-addaccount--import/02.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-settings-screens-addaccount--import/03.thumb.webp",
-                        "full": "data/screens/app-screens-settings-screens-addaccount--import/03.webp"
                       }
                     ]
                   },
@@ -2236,118 +1408,6 @@
                           {
                             "thumb": "data/screens/app-screens-settings-screens-account-overview--only-account-of-wallet/01.thumb.webp",
                             "full": "data/screens/app-screens-settings-screens-account-overview--only-account-of-wallet/01.webp"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "screen",
-                    "id": "(app)/settings/account/[accountGroupId]/lightning.tsx",
-                    "url": "/settings/account/[accountGroupId]/lightning",
-                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning",
-                    "stories": [
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--off",
-                        "name": "Off",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--off/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--off/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--running",
-                        "name": "Running",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--running/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--running/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--connecting",
-                        "name": "Connecting",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--connecting/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--connecting/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--starting",
-                        "name": "Starting",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--starting/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--starting/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--node-failed",
-                        "name": "Node Failed",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--node-failed/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--node-failed/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--unreachable",
-                        "name": "Unreachable",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--unreachable/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--unreachable/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--several-networks",
-                        "name": "Several Networks",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--several-networks/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--several-networks/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--several-networks/02.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--several-networks/02.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--unavailable",
-                        "name": "Unavailable",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--unavailable/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--unavailable/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--loading",
-                        "name": "Loading",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--loading/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--loading/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-settings-screens-account-lightning--load-failed",
-                        "name": "Load Failed",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-settings-screens-account-lightning--load-failed/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-account-lightning--load-failed/01.webp"
                           }
                         ]
                       }
@@ -2458,6 +1518,1036 @@
                               {
                                 "thumb": "data/screens/app-screens-settings-screens-account-connecteddapps-item--load-failed/01.thumb.webp",
                                 "full": "data/screens/app-screens-settings-screens-account-connecteddapps-item--load-failed/01.webp"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "group",
+                    "id": "(app)/settings/account/[accountGroupId]/lightning",
+                    "name": "lightning",
+                    "navigator": null,
+                    "children": [
+                      {
+                        "kind": "screen",
+                        "id": "(app)/settings/account/[accountGroupId]/lightning/index.tsx",
+                        "url": "/settings/account/[accountGroupId]/lightning",
+                        "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Forwarder",
+                        "stories": [
+                          {
+                            "id": "app-screens-settings-screens-account-lightning-forwarder--selected-network-without",
+                            "name": "Selected Network Without",
+                            "frames": [
+                              {
+                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-forwarder--selected-network-without/01.thumb.webp",
+                                "full": "data/screens/app-screens-settings-screens-account-lightning-forwarder--selected-network-without/01.webp"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "app-screens-settings-screens-account-lightning-forwarder--loading",
+                            "name": "Loading",
+                            "frames": [
+                              {
+                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-forwarder--loading/01.thumb.webp",
+                                "full": "data/screens/app-screens-settings-screens-account-lightning-forwarder--loading/01.webp"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "app-screens-settings-screens-account-lightning-forwarder--load-failed",
+                            "name": "Load Failed",
+                            "frames": [
+                              {
+                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-forwarder--load-failed/01.thumb.webp",
+                                "full": "data/screens/app-screens-settings-screens-account-lightning-forwarder--load-failed/01.webp"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "group",
+                        "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]",
+                        "name": "[chainId]",
+                        "navigator": "Stack",
+                        "children": [
+                          {
+                            "kind": "screen",
+                            "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/index.tsx",
+                            "url": "/settings/account/[accountGroupId]/lightning/[chainId]",
+                            "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Overview",
+                            "stories": [
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--off",
+                                "name": "Off",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--off/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--off/01.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--running",
+                                "name": "Running",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--running/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--running/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--running/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--running/02.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--running/03.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--running/03.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--no-channels",
+                                "name": "No Channels",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--no-channels/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--no-channels/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--no-channels/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--no-channels/02.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--channels-loading",
+                                "name": "Channels Loading",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/02.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/03.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/03.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--channels-load-failed",
+                                "name": "Channels Load Failed",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-load-failed/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-load-failed/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-load-failed/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-load-failed/02.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--connecting",
+                                "name": "Connecting",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--connecting/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--connecting/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--connecting/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--connecting/02.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--starting",
+                                "name": "Starting",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--starting/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--starting/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--starting/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--starting/02.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--node-failed",
+                                "name": "Node Failed",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--node-failed/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--node-failed/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--node-failed/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--node-failed/02.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--unreachable",
+                                "name": "Unreachable",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--unreachable/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--unreachable/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--unreachable/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--unreachable/02.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--several-networks",
+                                "name": "Several Networks",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--several-networks/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--several-networks/01.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--several-networks/02.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--several-networks/02.webp"
+                                  },
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--several-networks/03.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--several-networks/03.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--unavailable",
+                                "name": "Unavailable",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--unavailable/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--unavailable/01.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--loading",
+                                "name": "Loading",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--loading/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--loading/01.webp"
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "app-screens-settings-screens-account-lightning-overview--load-failed",
+                                "name": "Load Failed",
+                                "frames": [
+                                  {
+                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--load-failed/01.thumb.webp",
+                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--load-failed/01.webp"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "group",
+                            "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)",
+                            "name": "(node)",
+                            "navigator": "Stack",
+                            "children": [
+                              {
+                                "kind": "group",
+                                "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced",
+                                "name": "advanced",
+                                "navigator": null,
+                                "children": [
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/index.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/Overview",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-overview--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--default/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-overview--main-network",
+                                        "name": "Main Network",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--main-network/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--main-network/01.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/faucet.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/faucet",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/Faucet",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--default/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--issued-asset",
+                                        "name": "Issued Asset",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--issued-asset/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--issued-asset/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--cooling-down",
+                                        "name": "Cooling Down",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--cooling-down/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--cooling-down/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--cooling-down-days",
+                                        "name": "Cooling Down Days",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--cooling-down-days/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--cooling-down-days/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--unlimited",
+                                        "name": "Unlimited",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--unlimited/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--unlimited/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--nearly-empty",
+                                        "name": "Nearly Empty",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--nearly-empty/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--nearly-empty/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--no-faucet",
+                                        "name": "No Faucet",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--no-faucet/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--no-faucet/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--loading",
+                                        "name": "Loading",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--loading/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--loading/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--load-failed",
+                                        "name": "Load Failed",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--load-failed/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--load-failed/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-faucet--assets-load-failed",
+                                        "name": "Assets Load Failed",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--assets-load-failed/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-faucet--assets-load-failed/01.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/history.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/history",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/History",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-history--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--default/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-history--transaction-open",
+                                        "name": "Transaction Open",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--transaction-open/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--transaction-open/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-history--unconfirmed-open",
+                                        "name": "Unconfirmed Open",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--unconfirmed-open/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--unconfirmed-open/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-history--empty",
+                                        "name": "Empty",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--empty/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--empty/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-history--loading",
+                                        "name": "Loading",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--loading/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--loading/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-history--load-failed",
+                                        "name": "Load Failed",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--load-failed/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-history--load-failed/01.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/invoices.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/invoices",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/Invoices",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-invoices--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-invoices--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-invoices--default/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-invoices--empty",
+                                        "name": "Empty",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-invoices--empty/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-invoices--empty/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-invoices--loading",
+                                        "name": "Loading",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-invoices--loading/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-invoices--loading/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-invoices--load-failed",
+                                        "name": "Load Failed",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-invoices--load-failed/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-invoices--load-failed/01.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/node.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/node",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/NodeInfo",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-nodeinfo--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--default/01.webp"
+                                          },
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--default/02.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--default/02.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias",
+                                        "name": "No Alias",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias/01.webp"
+                                          },
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias/02.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias/02.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-nodeinfo--loading",
+                                        "name": "Loading",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--loading/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--loading/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-nodeinfo--load-failed",
+                                        "name": "Load Failed",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--load-failed/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--load-failed/01.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/route-check.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/route-check",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/RouteCheck",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-routecheck--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-routecheck--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-routecheck--default/01.webp"
+                                          },
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-routecheck--default/02.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-routecheck--default/02.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/utxos.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/utxos",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/Utxos",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-utxos--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--default/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-utxos--unconfirmed",
+                                        "name": "Unconfirmed",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--unconfirmed/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--unconfirmed/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-utxos--spent",
+                                        "name": "Spent",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--spent/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--spent/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-utxos--immature",
+                                        "name": "Immature",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--immature/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--immature/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-utxos--empty",
+                                        "name": "Empty",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--empty/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--empty/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-utxos--loading",
+                                        "name": "Loading",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--loading/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--loading/01.webp"
+                                          },
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--loading/02.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--loading/02.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-utxos--load-failed",
+                                        "name": "Load Failed",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--load-failed/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-utxos--load-failed/01.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "group",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/node-wallet",
+                                    "name": "node-wallet",
+                                    "navigator": null,
+                                    "children": [
+                                      {
+                                        "kind": "screen",
+                                        "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/node-wallet/index.tsx",
+                                        "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/node-wallet",
+                                        "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/NodeWallet/Overview",
+                                        "stories": [
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--default",
+                                            "name": "Default",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--default/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--default/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--btc-unit",
+                                            "name": "Btc Unit",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--btc-unit/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--btc-unit/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--amounts-hidden",
+                                            "name": "Amounts Hidden",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--amounts-hidden/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--amounts-hidden/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--load-failed",
+                                            "name": "Load Failed",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--load-failed/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--load-failed/01.webp"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "kind": "screen",
+                                        "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/node-wallet/receive.tsx",
+                                        "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/node-wallet/receive",
+                                        "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/NodeWallet/Receive",
+                                        "stories": [
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--default",
+                                            "name": "Default",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--default/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--default/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--issued-asset",
+                                            "name": "Issued Asset",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--issued-asset/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--issued-asset/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--loading",
+                                            "name": "Loading",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--loading/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--loading/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--load-failed",
+                                            "name": "Load Failed",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--load-failed/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-receive--load-failed/01.webp"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "kind": "screen",
+                                        "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/node-wallet/send.tsx",
+                                        "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/node-wallet/send",
+                                        "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/NodeWallet/Send",
+                                        "stories": [
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-send--default",
+                                            "name": "Default",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--default/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--default/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-send--nothing-to-send",
+                                            "name": "Nothing To Send",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--nothing-to-send/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--nothing-to-send/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-send--issued-asset",
+                                            "name": "Issued Asset",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--issued-asset/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--issued-asset/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-send--no-fee-balance",
+                                            "name": "No Fee Balance",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--no-fee-balance/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--no-fee-balance/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-send--loading",
+                                            "name": "Loading",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--loading/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--loading/01.webp"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-send--load-failed",
+                                            "name": "Load Failed",
+                                            "frames": [
+                                              {
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--load-failed/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-send--load-failed/01.webp"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "screen",
+                                "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/channels/[channelId].tsx",
+                                "url": "/settings/account/[accountGroupId]/lightning/[chainId]/channels/[channelId]",
+                                "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/ChannelItem",
+                                "stories": [
+                                  {
+                                    "id": "app-screens-settings-screens-account-lightning-channelitem--default",
+                                    "name": "Default",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--default/01.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--default/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--default/02.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--default/02.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--default/03.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--default/03.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-settings-screens-account-lightning-channelitem--issued-asset",
+                                    "name": "Issued Asset",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--issued-asset/01.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--issued-asset/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--issued-asset/02.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--issued-asset/02.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--issued-asset/03.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--issued-asset/03.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-settings-screens-account-lightning-channelitem--opening",
+                                    "name": "Opening",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--opening/01.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--opening/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--opening/02.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--opening/02.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-settings-screens-account-lightning-channelitem--closing",
+                                    "name": "Closing",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--closing/01.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--closing/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--closing/02.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--closing/02.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-settings-screens-account-lightning-channelitem--loading",
+                                    "name": "Loading",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--loading/01.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--loading/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--loading/02.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--loading/02.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-settings-screens-account-lightning-channelitem--load-failed",
+                                    "name": "Load Failed",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--load-failed/01.thumb.webp",
+                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--load-failed/01.webp"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "screen",
+                                "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/invoice/[paymentHash].tsx",
+                                "url": "/settings/account/[accountGroupId]/lightning/[chainId]/invoice/[paymentHash]",
+                                "page": "src/app-screens/app/screens/Home/screens/Lightning/Invoice",
+                                "stories": [
+                                  {
+                                    "id": "app-screens-home-screens-lightning-invoice--unpaid",
+                                    "name": "Unpaid",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/01.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/02.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/02.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-home-screens-lightning-invoice--unpaid-any-amount",
+                                    "name": "Unpaid Any Amount",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/01.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/02.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/02.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-home-screens-lightning-invoice--paid",
+                                    "name": "Paid",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--paid/01.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--paid/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--paid/02.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--paid/02.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-home-screens-lightning-invoice--expired",
+                                    "name": "Expired",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--expired/01.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--expired/01.webp"
+                                      },
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--expired/02.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--expired/02.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-home-screens-lightning-invoice--loading",
+                                    "name": "Loading",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--loading/01.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--loading/01.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-home-screens-lightning-invoice--load-failed",
+                                    "name": "Load Failed",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--load-failed/01.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--load-failed/01.webp"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "id": "app-screens-home-screens-lightning-invoice--not-found",
+                                    "name": "Not Found",
+                                    "frames": [
+                                      {
+                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--not-found/01.thumb.webp",
+                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--not-found/01.webp"
+                                      }
+                                    ]
+                                  }
+                                ]
                               }
                             ]
                           }

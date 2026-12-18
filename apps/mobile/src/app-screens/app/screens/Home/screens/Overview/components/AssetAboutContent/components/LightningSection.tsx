@@ -167,8 +167,8 @@ export function LightningSection({ scopedChain: { chain, scope }, holding, onLea
               <UiListGroupPressableItem
                 onPress={() =>
                   void leaveTo({
-                    pathname: '/settings/account/[accountGroupId]/lightning',
-                    params: { accountGroupId: scope.accountGroupId },
+                    pathname: '/settings/account/[accountGroupId]/lightning/[chainId]',
+                    params: { accountGroupId: scope.accountGroupId, chainId: scope.chainId },
                   })
                 }
               >

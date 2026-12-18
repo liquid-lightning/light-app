@@ -1,1 +1,1 @@
-export { default } from '@/app-screens/app/screens/Settings/screens/Account/Lightning/Overview'
+export { default } from '@/app-screens/app/screens/Settings/screens/Account/Lightning/Forwarder'

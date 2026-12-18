@@ -1,6 +1,41 @@
-import type { LightningChannel, LightningChannels } from '@repo/wallet-core'
+import {
+  type ChainRecord,
+  type ChainsState,
+  type LightningChannel,
+  type LightningChannels,
+  type LightningScope,
+  LIQUID_NETWORK_KINDS,
+} from '@repo/wallet-core'
 
-import { lbtcAssetIdFixture, usdtAssetIdFixture } from '@/storybook/fixtures/wallet'
+import {
+  accountGroupFixture,
+  chainsFixture,
+  lbtcAssetIdFixture,
+  usdtAssetIdFixture,
+} from '@/storybook/fixtures/wallet'
+
+/** A user-added Liquid network: no Lightning service serves it. */
+export const liquidRegtestFixture: ChainRecord = {
+  family: 'liquid',
+  id: `bip122:${'cd'.repeat(16)}`,
+  name: 'Liquid Regtest',
+  settings: {
+    backend: { url: 'http://192.168.1.20:3000/api' },
+    explorerUrl: 'http://192.168.1.20:5001/',
+    network: LIQUID_NETWORK_KINDS.REGTEST,
+  },
+}
+
+/** Liquid Regtest added and selected on Home: the selected Liquid network offers no Lightning. */
+export const regtestSelectedChainsFixture: ChainsState = {
+  chains: [...chainsFixture.chains, liquidRegtestFixture],
+  selected: { ...chainsFixture.selected, liquid: liquidRegtestFixture.id },
+}
+
+export const liquidRegtestScopeFixture: LightningScope = {
+  accountGroupId: accountGroupFixture.id,
+  chainId: liquidRegtestFixture.id,
+}
 
 const swapServiceNodeId = '02f1a8c87607f415c8f22c00593002775941dea48869ce23096af27b0cfdcc0b69'
 

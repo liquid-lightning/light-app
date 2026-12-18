@@ -1,14 +1,14 @@
 import { Stack } from 'expo-router'
 
-import { AccountLightningGuard } from '@/app-screens/app/screens/Settings/screens/Account/Lightning/components/AccountLightningGuard'
+import { AccountLightningChainGuard } from '@/app-screens/app/screens/Settings/screens/Account/Lightning/components/AccountLightningChainGuard'
 import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
 
-// An account's Lightning tools work on one chain (`chainId`) for the account in
-// the URL, and need Lightning enabled there; the guard sends the branch back to
-// the account's Lightning page otherwise.
-export default function AccountLightningLayout() {
+// An account's Lightning on one network (`chainId`, one of the wallet's) for the
+// account in the URL; the guard sends the branch back to Settings, or to the
+// account's Lightning, otherwise. The node tools gate on Lightning in `(node)`.
+export default function AccountLightningChainLayout() {
   return (
-    <AccountLightningGuard>
+    <AccountLightningChainGuard>
       <Stack
         screenOptions={{
           headerBackButtonDisplayMode: 'minimal',
@@ -16,6 +16,6 @@ export default function AccountLightningLayout() {
           headerTitle: ({ children }) => <UiStackHeaderTitle>{children}</UiStackHeaderTitle>,
         }}
       />
-    </AccountLightningGuard>
+    </AccountLightningChainGuard>
   )
 }

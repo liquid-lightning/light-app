@@ -53,8 +53,8 @@ function ChannelItemPage() {
     return (
       <Redirect
         href={{
-          pathname: '/settings/account/[accountGroupId]/lightning',
-          params: { accountGroupId: scope.accountGroupId },
+          pathname: '/settings/account/[accountGroupId]/lightning/[chainId]',
+          params: { accountGroupId: scope.accountGroupId, chainId: scope.chainId },
         }}
       />
     )

@@ -9,7 +9,7 @@ import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
-import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
+import { useAccountLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
 import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import UiEmptyError from '@/ui/UiEmpty/error'
@@ -77,8 +77,8 @@ type ContentProps = {
 function AccountOverviewContent({ group, accounts }: ContentProps) {
   const { t } = useTranslation()
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
-  // Lightning shows where a network of the account has a service.
-  const lightningOffering = useLightningChains(group.id).filter(chain => chain.isAvailable)
+  // Lightning shows where a network of the wallet has a service, whichever is selected.
+  const lightningOffering = useAccountLightningChains(group.id).filter(chain => chain.isAvailable)
 
   // A recovery phrase keeps at least one account.
   const canRemoveAccount = accounts.accountGroups.some(

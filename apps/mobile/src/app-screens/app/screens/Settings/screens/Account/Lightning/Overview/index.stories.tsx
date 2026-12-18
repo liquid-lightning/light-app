@@ -1,4 +1,4 @@
-import { type LightningAvailability, LightningError } from '@repo/wallet-core'
+import { LightningError } from '@repo/wallet-core'
 import type { Meta } from '@storybook/react-native'
 import type { QueryClient } from '@tanstack/react-query'
 import type { Href } from 'expo-router'
@@ -19,20 +19,30 @@ import {
 } from '@/storybook/fixtures/lightning'
 import {
   accountGroupFixture,
-  bitcoinScopeFixture,
   liquidScopeFixture,
+  liquidTestnetFixture,
   seedSelection,
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
-import { channelsFixture } from '../fixtures'
+import {
+  channelsFixture,
+  liquidRegtestFixture,
+  liquidRegtestScopeFixture,
+  regtestSelectedChainsFixture,
+} from '../fixtures'
 
 export default {} satisfies Meta
 
-const lightningRoute: Href = {
-  pathname: '/settings/account/[accountGroupId]/lightning',
-  params: { accountGroupId: accountGroupFixture.id },
+/** The account's Lightning on `chainId`. */
+function lightningRouteOf(chainId: string): Href {
+  return {
+    pathname: '/settings/account/[accountGroupId]/lightning/[chainId]',
+    params: { accountGroupId: accountGroupFixture.id, chainId },
+  }
 }
+
+const lightningRoute = lightningRouteOf(liquidTestnetFixture.id)
 
 /** Offered and off: the custody text and Enable. */
 export const Off = appStory({
@@ -127,49 +137,40 @@ export const Unreachable = appStory({
   },
 })
 
-/** Both networks offer Lightning: one section per network. */
-export const SeveralNetworks = appStory({
-  route: lightningRoute,
-  cache: client => {
-    seedSelection(client)
-    seedLiquidLightning(client, { passive: passiveOnStatusFixture, active: activeOnStatusFixture })
-    client.setQueryData(lightningQueries.availability(bitcoinScopeFixture).queryKey, {
-      available: true,
-      isTestNetwork: true,
-    } satisfies LightningAvailability)
-    client.setQueryData(
-      lightningQueries.status(bitcoinScopeFixture, 'passive').queryKey,
-      offStatusFixture,
-    )
-  },
-})
+/**
+ * Liquid Regtest added and selected on Home, without Lightning: the picker lists every network,
+ * and Liquid Testnet's node runs with its channels.
+ */
+function seedSeveralNetworks(client: QueryClient) {
+  seedSelection(client, { chains: regtestSelectedChainsFixture })
+  seedLiquidLightning(client, { passive: passiveOnStatusFixture, active: activeOnStatusFixture })
+  client.setQueryData(
+    lightningQueries.availability(liquidRegtestScopeFixture).queryKey,
+    unavailableLightningFixture,
+  )
+  client.setQueryData(lightningQueries.assets(liquidScopeFixture).queryKey, lightningAssetsFixture)
+  client.setQueryData(lightningQueries.channels(liquidScopeFixture).queryKey, channelsFixture)
+}
 
+export const SeveralNetworks = appStory({ route: lightningRoute, cache: seedSeveralNetworks })
+
+/** Liquid Regtest picked: no service serves it, so no Enable. */
 export const Unavailable = appStory({
-  route: lightningRoute,
-  cache: client => {
-    seedSelection(client)
-    for (const scope of [liquidScopeFixture, bitcoinScopeFixture]) {
-      client.setQueryData(
-        lightningQueries.availability(scope).queryKey,
-        unavailableLightningFixture,
-      )
-    }
-  },
+  route: lightningRouteOf(liquidRegtestFixture.id),
+  cache: seedSeveralNetworks,
 })
 
-/** Whether a network offers Lightning still unknown. */
+/** Whether the network offers Lightning still unknown. */
 export const Loading = appStory({ route: lightningRoute, cache: seedSelection })
 
 export const LoadFailed = appStory({
   route: lightningRoute,
   cache: client => {
     seedSelection(client)
-    for (const scope of [liquidScopeFixture, bitcoinScopeFixture]) {
-      seedQueryError(
-        client,
-        lightningQueries.availability(scope),
-        new Error('Network request failed'),
-      )
-    }
+    seedQueryError(
+      client,
+      lightningQueries.availability(liquidScopeFixture),
+      new Error('Network request failed'),
+    )
   },
 })

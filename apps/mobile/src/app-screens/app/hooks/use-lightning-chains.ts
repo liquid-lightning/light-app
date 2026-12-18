@@ -1,4 +1,4 @@
-import type { AccountGroupId } from '@repo/wallet-core'
+import { type AccountGroupId, CHAIN_FAMILIES, type ChainRecord } from '@repo/wallet-core'
 import { useQueries } from '@tanstack/react-query'
 
 import { lightningQueries } from '@/api/modules/lightning'
@@ -7,19 +7,15 @@ import { type ScopedChain, useWalletSelection } from '@/api/modules/wallet'
 import { lightningGate } from './use-lightning'
 
 /**
- * The account's Lightning on each family's selected network, in
- * `CHAIN_FAMILIES` order: the network with the account on it, and its gate
- * (`useLightning`). Lightning is per chain: a chain offers it when a service
- * serves it, and the account enables it there. The selected account unless
- * `accountGroupId` names another (an account's settings). Renders inside the
- * wallet selection guard.
+ * The wallet's networks as Settings → Networks lists them: in `CHAIN_FAMILIES`
+ * order, then the wallet's order within a family.
  */
-export function useLightningChains(accountGroupId?: AccountGroupId) {
-  const { accountGroup, selected } = useWalletSelection()
-  const chains: ScopedChain[] = selected.map(({ chain }) => ({
-    chain,
-    scope: { accountGroupId: accountGroupId ?? accountGroup.id, chainId: chain.id },
-  }))
+export function inNetworkOrder(chains: ChainRecord[]) {
+  return CHAIN_FAMILIES.flatMap(family => chains.filter(chain => chain.family === family))
+}
+
+/** Each chain's Lightning gate (`useLightning`), in the order given. */
+function useScopedLightning(chains: ScopedChain[]) {
   const availability = useQueries({
     queries: chains.map(({ scope }) => lightningQueries.availability(scope)),
   })
@@ -38,4 +34,27 @@ export function useLightningChains(accountGroupId?: AccountGroupId) {
       ? [{ scopedChain, ...lightningGate(chainAvailability, chainStatus) }]
       : []
   })
+}
+
+/**
+ * The selected account's Lightning on each family's selected network, in
+ * `CHAIN_FAMILIES` order: the network with the account on it, and its gate
+ * (`useLightning`). Lightning is per chain: a chain offers it when a service
+ * serves it, and the account enables it there. Renders inside the wallet
+ * selection guard.
+ */
+export function useLightningChains() {
+  return useScopedLightning(useWalletSelection().selected)
+}
+
+/**
+ * An account's Lightning on every network of the wallet, whichever is
+ * selected, in `inNetworkOrder`. Renders inside the wallet selection guard.
+ */
+export function useAccountLightningChains(accountGroupId: AccountGroupId) {
+  const { chains } = useWalletSelection()
+
+  return useScopedLightning(
+    inNetworkOrder(chains).map(chain => ({ chain, scope: { accountGroupId, chainId: chain.id } })),
+  )
 }

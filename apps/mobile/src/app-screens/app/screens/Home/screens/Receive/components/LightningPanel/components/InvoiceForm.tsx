@@ -1,10 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { InvoiceOptions, LightningInvoice, LightningScope } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link } from 'expo-router'
 import {
   Alert,
-  Button,
   ControlField,
   Description,
   FieldError,
@@ -21,17 +19,17 @@ import { View } from 'react-native'
 import { z } from 'zod'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
-import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
+import { MsatAmountField } from '@/app-screens/app/components/MsatAmountField'
+import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
 import {
   DEFAULT_FINAL_CLTV,
   parseWholeNumber,
   splitList,
   U32_MAX,
-} from '@/app-screens/app/screens/Home/form-scalars'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
+} from '@/app-screens/app/form-scalars'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
+import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import UiAccordionSection from '@/ui/UiAccordion/section'
@@ -39,9 +37,9 @@ import UiButtonPending from '@/ui/UiButton/pending'
 
 type Props = {
   scope: LightningScope
-  /** Native first, never empty. */
+  /** Never empty; native first when it is one. */
   assets: readonly [LightningDisplayAsset, ...LightningDisplayAsset[]]
-  /** Selected first when it is one of `assets`; the native asset otherwise. */
+  /** Selected first when it is one of `assets`; the first of them otherwise. */
   initialAssetId: string | undefined
   onCreated: (invoice: LightningInvoice, asset: LightningDisplayAsset) => void
 }
@@ -61,10 +59,10 @@ export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props)
   const errorMessage = useLightningErrorMessage()
   const createInvoice = useMutation(lightningMutations.createInvoice(scope))
   const balances = useQuery(lightningQueries.balances(scope))
-  const [native] = assets
+  const [first] = assets
 
   const formSchema = useMemo(() => {
-    const assetOf = (assetId: string) => assets.find(asset => asset.assetId === assetId) ?? native
+    const assetOf = (assetId: string) => assets.find(asset => asset.assetId === assetId) ?? first
 
     return z
       .object({
@@ -117,7 +115,7 @@ export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props)
           issue('scids', t('Enter at least one short channel ID.'))
         }
       })
-  }, [t, readAmount, assets, native])
+  }, [t, readAmount, assets, first])
 
   const {
     control,
@@ -129,7 +127,7 @@ export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props)
     mode: 'onChange',
     defaultValues: {
       assetId:
-        assets.find(candidate => candidate.assetId === initialAssetId)?.assetId ?? native.assetId,
+        assets.find(candidate => candidate.assetId === initialAssetId)?.assetId ?? first.assetId,
       anyAmount: false,
       amount: '',
       description: '',
@@ -150,20 +148,15 @@ export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props)
     control,
     name: ['assetId', 'anyAmount', 'amount', 'preimageAuto', 'expose'],
   })
-  const asset = assets.find(candidate => candidate.assetId === assetId) ?? native
+  const asset = assets.find(candidate => candidate.assetId === assetId) ?? first
   const isPending = isSubmitting || createInvoice.isPending
 
-  // light-app warns above what the channels can take in, and offers the asset's
-  // channel when there is none to receive on (`MainTab.kt:396-401`).
+  // light-app warns above what the channels can take in (`MainTab.kt:396-401`); every asset
+  // here has a live channel.
   const canReceive = balances.data?.assets.find(row => row.assetId === asset.assetId)?.canReceive
   const askedMsat = asset.isNative && anyAmount ? null : parse(amountInput, asset)
-  const receiveWarning = (() => {
-    if (canReceive === undefined && !balances.isSuccess) return null
-    if (canReceive === undefined || BigInt(canReceive) === 0n) return 'no-channel' as const
-    if (askedMsat !== null && BigInt(askedMsat) > BigInt(canReceive)) return 'above' as const
-
-    return null
-  })()
+  const isAboveReceivable =
+    canReceive !== undefined && askedMsat !== null && BigInt(askedMsat) > BigInt(canReceive)
 
   const onSubmit = handleSubmit(async values => {
     const amount = asset.isNative && values.anyAmount ? null : parse(values.amount, asset)
@@ -464,32 +457,7 @@ export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props)
         </UiAccordionSection>
       )}
 
-      {receiveWarning === 'no-channel' && (
-        <Alert status='warning'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>
-              {t("You can't receive {{symbol}} over Lightning yet.", { symbol: asset.symbol })}
-            </Alert.Title>
-            <Alert.Description>
-              {t('Receiving needs a {{symbol}} channel.', { symbol: asset.symbol })}
-            </Alert.Description>
-          </Alert.Content>
-          <Link
-            href={{
-              pathname: '/lightning/[chainId]/open-channel',
-              params: { chainId: scope.chainId, assetId: asset.assetId },
-            }}
-            asChild
-          >
-            <Button variant='secondary' size='sm'>
-              {t('Open {{symbol}} channel', { symbol: asset.symbol })}
-            </Button>
-          </Link>
-        </Alert>
-      )}
-
-      {receiveWarning === 'above' && canReceive !== undefined && (
+      {isAboveReceivable && (
         <Alert status='warning'>
           <Alert.Indicator />
           <Alert.Content>

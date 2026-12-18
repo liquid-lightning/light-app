@@ -1,0 +1,54 @@
+import type { Meta } from '@storybook/react-native'
+import type { Href } from 'expo-router'
+
+import { lightningQueries } from '@/api/modules/lightning'
+import { appStory } from '@/storybook/app-story'
+import {
+  accountGroupFixture,
+  liquidScopeFixture,
+  liquidTestnetFixture,
+} from '@/storybook/fixtures/wallet'
+import { seedQueryError } from '@/storybook/query-cache'
+
+import { nodeInfoFixture, seedNodeRunning } from '../fixtures'
+
+export default {} satisfies Meta
+
+const route: Href = {
+  pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/node',
+  params: { accountGroupId: accountGroupFixture.id, chainId: liquidTestnetFixture.id },
+}
+
+export const Default = appStory({
+  route,
+  cache: client => {
+    seedNodeRunning(client)
+    client.setQueryData(lightningQueries.node(liquidScopeFixture).queryKey, nodeInfoFixture)
+  },
+})
+
+/** A node without an alias. */
+export const NoAlias = appStory({
+  route,
+  cache: client => {
+    seedNodeRunning(client)
+    client.setQueryData(lightningQueries.node(liquidScopeFixture).queryKey, {
+      ...nodeInfoFixture,
+      alias: null,
+    })
+  },
+})
+
+export const Loading = appStory({ route, cache: client => seedNodeRunning(client) })
+
+export const LoadFailed = appStory({
+  route,
+  cache: client => {
+    seedNodeRunning(client)
+    seedQueryError(
+      client,
+      lightningQueries.node(liquidScopeFixture),
+      new Error('The node is unreachable'),
+    )
+  },
+})

@@ -11,9 +11,9 @@ import { useTranslation } from 'react-i18next'
 
 import { clearUnresolvedPayment, refreshLightningData } from '@/api/modules/lightning'
 import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
+import { PaymentStatusChip } from '@/app-screens/app/components/LightningRecordStatusChips'
+import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
-import { PaymentStatusChip } from '@/app-screens/app/screens/Home/components/LightningRecordStatusChips'
-import { useSignedMsat } from '@/app-screens/app/screens/Home/hooks/use-signed-msat'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { useActivityDates } from '@/common/use-activity-dates'
@@ -192,8 +192,12 @@ function NodeTransactionRow({
       }
       amount={signed({ amount, transfer: isTopUp }, asset, { hideable: false })}
       href={{
-        pathname: '/lightning/[chainId]/advanced/history',
-        params: { chainId: scope.chainId, txid: transaction.txid },
+        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/history',
+        params: {
+          accountGroupId: scope.accountGroupId,
+          chainId: scope.chainId,
+          txid: transaction.txid,
+        },
       }}
     />
   )

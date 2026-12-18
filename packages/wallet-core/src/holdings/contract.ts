@@ -12,7 +12,7 @@ export const HOLDING_SOURCES = ['onchain', 'lightning'] as const
 export type HoldingSource = (typeof HOLDING_SOURCES)[number]
 
 /** What the account can do with a holding; each source offers the ones its position allows. */
-export type HoldingAction = 'send' | 'receive' | 'topUp' | 'withdraw' | 'openChannel'
+export type HoldingAction = 'send' | 'receive' | 'topUp' | 'withdraw'
 
 /** One source's read on one chain. `null` in `HoldingsChain.sources` = not used there. */
 export type HoldingsSourceState =

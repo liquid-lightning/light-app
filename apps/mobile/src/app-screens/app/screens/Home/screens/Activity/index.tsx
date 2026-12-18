@@ -6,7 +6,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
-import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
+import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { ActivityList } from '@/app-screens/app/screens/Home/screens/Activity/components/ActivityList'
 import { assetChainId } from '@/helpers/caip'
 

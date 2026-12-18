@@ -144,7 +144,13 @@ export const LightningInvoice = appStory({
   cache: seedLiquidWithLightning,
 })
 
-/** An asset only the node holds opens on the invoice. */
+/** USDt has no live channel: no Lightning tab, even when the URL names it. */
+export const LightningWithoutChannel = appStory({
+  route: receiveRoute(usdtAssetIdFixture, 'lightning'),
+  cache: seedLiquidWithLightning,
+})
+
+/** An asset only the node holds opens on the invoice; both assets with a live channel to pick from. */
 export const LightningOnlyAsset = appStory({
   route: receiveRoute(usdtAssetIdFixture),
   cache: client => {
@@ -158,6 +164,7 @@ export const LightningAssetsLoading = appStory({
   route: receiveRoute(usdtAssetIdFixture, 'lightning'),
   cache: client => {
     seedLiquidWithLightning(client)
+    seedHoldings(client, lightningOnlyHoldings)
     client.removeQueries({ queryKey: lightningQueries.assets(liquidScopeFixture).queryKey })
   },
 })
@@ -171,20 +178,6 @@ export const LightningAssetsLoadFailed = appStory({
       client,
       lightningQueries.assets(liquidScopeFixture),
       new Error('Could not reach the Lightning service'),
-    )
-  },
-})
-
-/** Lightning on, the wallet's first sync not landed: no native asset to invoice yet. */
-export const LightningBeforeSync = appStory({
-  route: lbtcLightningRoute,
-  cache: client => {
-    seedSelection(client)
-    seedLightningUnavailable(client)
-    seedLightningOn(client)
-    client.setQueryData(
-      walletQueries.receiveAddress(liquidScopeFixture).queryKey,
-      liquidAddressFixture,
     )
   },
 })

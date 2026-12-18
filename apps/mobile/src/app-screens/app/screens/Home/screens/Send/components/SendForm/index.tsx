@@ -24,14 +24,14 @@ import {
   walletMutations,
   walletQueries,
 } from '@/api/modules/wallet'
+import { AmountField } from '@/app-screens/app/components/AmountField'
+import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
+import { RecipientAddressField } from '@/app-screens/app/components/RecipientAddressField'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { AmountField } from '@/app-screens/app/screens/Home/components/AmountField'
+import { useReadRecipient } from '@/app-screens/app/hooks/use-read-recipient'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
-import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { RecipientAddressField } from '@/app-screens/app/screens/Home/components/RecipientAddressField'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
-import { useReadRecipient } from '@/app-screens/app/screens/Home/hooks/use-read-recipient'
 import {
   isInsufficientFunds,
   useSendErrorMessage,

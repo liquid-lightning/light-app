@@ -1,4 +1,9 @@
-import type { AccountHoldings, HoldingsSourceState, LightningStatus } from '@repo/wallet-core'
+import type {
+  AccountHoldings,
+  HoldingsSourceState,
+  LightningChannels,
+  LightningStatus,
+} from '@repo/wallet-core'
 import type { Meta } from '@storybook/react-native'
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -90,15 +95,31 @@ function seedWalletWithActivity(client: QueryClient) {
   seedWalletActivity(client)
 }
 
-/** Lightning on for Liquid, the node in `active` state (running by default). */
-function seedLightning(client: QueryClient, active: LightningStatus = activeOnStatusFixture) {
+const [lbtcChannelFixture] = lightningChannelsFixture.open
+
+/** The node's channels with the L-BTC one in `state` instead. */
+function withLbtcChannel(state: 'opening' | 'closing'): LightningChannels {
+  return {
+    ...lightningChannelsFixture,
+    open: lightningChannelsFixture.open.map(channel =>
+      channel.assetId === lbtcAssetIdFixture ? { ...channel, state } : channel,
+    ),
+  }
+}
+
+/**
+ * Lightning on for Liquid, the node in `active` state (running by default) with `channels`. The
+ * L-BTC slide shows the asset's Lightning chip; tapping it opens the sheet with its section.
+ */
+function seedLightning(
+  client: QueryClient,
+  active: LightningStatus = activeOnStatusFixture,
+  channels: LightningChannels = lightningChannelsFixture,
+) {
   seedWallet(client)
   seedLightningOn(client, { active })
   seedMergedActivity(client)
-  client.setQueryData(
-    lightningQueries.channels(liquidScopeFixture).queryKey,
-    lightningChannelsFixture,
-  )
+  client.setQueryData(lightningQueries.channels(liquidScopeFixture).queryKey, channels)
 }
 
 /** Lightning on for Liquid with no active read of the node landed yet. */
@@ -194,13 +215,65 @@ export const ActivityLoadFailed = appStory({
   },
 })
 
-export const NodeRunning = appStory({ route: '/', cache: client => seedLightning(client) })
+/** The node runs, one active L-BTC channel: the sheet closes it in place. */
+export const LightningChannelActive = appStory({
+  route: '/',
+  cache: client => seedLightning(client),
+})
 
-/** Lightning amounts in L-BTC rather than sat. */
-export const NodeRunningInBtc = appStory({
+/** The sheet's Lightning amounts in L-BTC rather than sat. */
+export const LightningChannelActiveInBtc = appStory({
   route: '/',
   cache: client => seedLightning(client),
   device: () => lightningDisplayUnitStore.useStore.setState({ unit: 'btc' }),
+})
+
+export const LightningChannelOpening = appStory({
+  route: '/',
+  cache: client => seedLightning(client, activeOnStatusFixture, withLbtcChannel('opening')),
+})
+
+/** Closing: still live, so neither opened again nor closed again. */
+export const LightningChannelClosing = appStory({
+  route: '/',
+  cache: client => seedLightning(client, activeOnStatusFixture, withLbtcChannel('closing')),
+})
+
+/** No live L-BTC channel: the sheet offers to open one. */
+export const LightningNoChannel = appStory({
+  route: '/',
+  cache: client =>
+    seedLightning(client, activeOnStatusFixture, {
+      ...lightningChannelsFixture,
+      open: lightningChannelsFixture.open.filter(channel => channel.assetId !== lbtcAssetIdFixture),
+    }),
+})
+
+/** Two live L-BTC channels: the sheet leads to the account's Lightning to manage them. */
+export const LightningSeveralChannels = appStory({
+  route: '/',
+  cache: client =>
+    seedLightning(client, activeOnStatusFixture, {
+      ...lightningChannelsFixture,
+      open: [
+        ...lightningChannelsFixture.open,
+        { ...lbtcChannelFixture, id: 'channel-lbtc-2', state: 'opening' },
+      ],
+    }),
+})
+
+/** The node's channels could not be read: no chip on the slide, a retry in the sheet. */
+export const LightningChannelsLoadFailed = appStory({
+  route: '/',
+  cache: client => {
+    seedLightning(client)
+    client.removeQueries({ queryKey: lightningQueries.channels(liquidScopeFixture).queryKey })
+    seedQueryError(
+      client,
+      lightningQueries.channels(liquidScopeFixture),
+      new Error('Could not reach the Lightning service'),
+    )
+  },
 })
 
 /** The first active read still runs: "Connecting…". */

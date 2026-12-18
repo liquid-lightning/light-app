@@ -332,18 +332,12 @@ export function createLightningHoldingsSource({
   })
 
   return {
-    actions: ({ amounts, hasChannel }, { onchain }) => {
-      // Each move needs something to move: a top-up the wallet's funds, a withdrawal the node's
-      // on-chain funds. light-app's "Open SYM channel": the node holds the asset on-chain but has
-      // no channel in it (`MainTab.kt:400-401`).
-      const holdsOnNode = BigInt(amounts.onNode) > 0n
-
-      return [
-        ...(BigInt(onchain?.amount ?? '0') > 0n ? (['topUp'] as const) : []),
-        ...(holdsOnNode ? (['withdraw'] as const) : []),
-        ...(holdsOnNode && !hasChannel ? (['openChannel'] as const) : []),
-      ]
-    },
+    // Each move needs something to move: a top-up the wallet's funds, a withdrawal the node's
+    // on-chain funds.
+    actions: ({ amounts }, { onchain }) => [
+      ...(BigInt(onchain?.amount ?? '0') > 0n ? (['topUp'] as const) : []),
+      ...(BigInt(amounts.onNode) > 0n ? (['withdraw'] as const) : []),
+    ],
     clear: () => {
       entries.clear()
       disabledKeys.clear()

@@ -28,26 +28,26 @@ import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
-import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
-import { parseWholeNumber } from '@/app-screens/app/screens/Home/form-scalars'
-import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
-import {
-  type LightningAssetBalance,
-  useLightningBalances,
-} from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
-import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
-import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
-import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
-import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
+import { FeeBalanceRow } from '@/app-screens/app/components/FeeBalanceRow'
+import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
+import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
+import { MoveResult } from '@/app-screens/app/components/MoveResult'
+import { MsatAmountField } from '@/app-screens/app/components/MsatAmountField'
 import {
   DEFAULT_NODE_FEE_RATE,
   NodeFeeRatePicker,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/NodeFeeRatePicker'
-import { useFeeBalance } from '@/app-screens/app/screens/Home/screens/Lightning/hooks/use-fee-balance'
+} from '@/app-screens/app/components/NodeFeeRatePicker'
+import { ReviewPage } from '@/app-screens/app/components/ReviewPage'
+import { parseWholeNumber } from '@/app-screens/app/form-scalars'
+import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
+import { useFeeBalance } from '@/app-screens/app/hooks/use-fee-balance'
+import {
+  type LightningAssetBalance,
+  useLightningBalances,
+} from '@/app-screens/app/hooks/use-lightning-balances'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
+import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
 import { DetailRow } from '@/common/DetailRow'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'

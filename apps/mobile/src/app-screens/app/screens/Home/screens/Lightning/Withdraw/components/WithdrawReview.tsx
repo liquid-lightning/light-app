@@ -6,14 +6,14 @@ import { useTranslation } from 'react-i18next'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations } from '@/api/modules/lightning'
-import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { ReviewPage } from '@/app-screens/app/screens/Home/components/ReviewPage'
-import { FeeBalanceRow } from '@/app-screens/app/screens/Home/screens/Lightning/components/FeeBalanceRow'
-import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
+import { FeeBalanceRow } from '@/app-screens/app/components/FeeBalanceRow'
+import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import {
   DEFAULT_NODE_FEE_RATE,
   NodeFeeRatePicker,
-} from '@/app-screens/app/screens/Home/screens/Lightning/components/NodeFeeRatePicker'
+} from '@/app-screens/app/components/NodeFeeRatePicker'
+import { ReviewPage } from '@/app-screens/app/components/ReviewPage'
+import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { DetailRow } from '@/common/DetailRow'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { UiText } from '@/ui/UiText'

@@ -5,7 +5,6 @@ import {
   type BottomSheetRef,
   Button,
   Card,
-  Chip,
   ListGroup,
   Separator,
   SkeletonGroup,
@@ -56,8 +55,8 @@ export function ActivityPreviewSkeleton() {
 
 /**
  * One asset's newest activity in a card: what waits first, then the rest,
- * newest first, with how many of its rows wait in its header and "Show all"
- * leading to that asset's whole activity (which also lists what dapps hold).
+ * newest first (each row shows its own state), and "Show all" leading to that
+ * asset's whole activity (which also lists what dapps hold).
  */
 export function ActivityPreview({ scopedChain, assetId }: Props) {
   const { t } = useTranslation()
@@ -76,17 +75,8 @@ export function ActivityPreview({ scopedChain, assetId }: Props) {
   return (
     <>
       <Card>
-        <Card.Header className='flex-row items-center justify-between gap-2'>
+        <Card.Header>
           <Card.Title>{t('Activity')}</Card.Title>
-          {pending.length > 0 && (
-            <Chip
-              size='sm'
-              color='warning'
-              accessibilityLabel={t('{{count}} pending', { count: pending.length })}
-            >
-              {String(pending.length)}
-            </Chip>
-          )}
         </Card.Header>
         <Card.Body className='pt-3'>
           {(() => {

@@ -145,7 +145,7 @@ export const lbtcHoldingFixture: Holding = {
   pending: [],
   failed: [],
   total: '1650000',
-  actions: ['send', 'receive', 'topUp', 'withdraw', 'openChannel'],
+  actions: ['send', 'receive', 'topUp', 'withdraw'],
 }
 
 export const usdtHoldingFixture: Holding = {

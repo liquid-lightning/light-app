@@ -5,12 +5,12 @@ import { View } from 'react-native'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
 type Props = {
-  /** Whether the slides show where their money is, so the placeholder draws those lines too. */
-  hasBreakdown: boolean
+  /** Whether the slides keep a row for a Lightning chip, so the placeholder draws one too. */
+  hasLightning: boolean
 }
 
 /** A network's slide while its wallet syncs: the token card's shape, filling the slide. */
-export function PlaceholderSlide({ hasBreakdown }: Props) {
+export function PlaceholderSlide({ hasLightning }: Props) {
   const { t } = useTranslation()
 
   return (
@@ -28,17 +28,14 @@ export function PlaceholderSlide({ hasBreakdown }: Props) {
             </View>
           </View>
         </View>
-        {/* The total, as tall as its headline line, then the breakdown's lines. */}
+        {/* The total, as tall as its headline line, then the Lightning chip's row. */}
         <View className='gap-3 pt-3'>
           <View className='h-9 justify-center'>
             <SkeletonGroup.Item className='h-7 w-2/3 rounded-md' />
           </View>
-          {hasBreakdown && (
-            <View className='gap-1'>
-              <SkeletonGroup.Item className='h-4 rounded-md' />
-              <SkeletonGroup.Item className='h-4 rounded-md' />
-              <SkeletonGroup.Item className='h-4 rounded-md' />
-              <SkeletonGroup.Item className='h-4 w-2/3 rounded-md' />
+          {hasLightning && (
+            <View className='h-6 justify-center'>
+              <SkeletonGroup.Item className='h-5 w-20 rounded-full' />
             </View>
           )}
         </View>

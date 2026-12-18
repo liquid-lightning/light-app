@@ -7,16 +7,16 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { lightningMutations } from '@/api/modules/lightning'
+import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
+import { MsatAmountField } from '@/app-screens/app/components/MsatAmountField'
+import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
 import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
-import { MsatAmountField } from '@/app-screens/app/screens/Home/components/MsatAmountField'
-import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
-import { useReadMsatAmount } from '@/app-screens/app/screens/Home/hooks/use-read-msat-amount'
 import {
   isInsufficientFunds,
   useSendErrorMessage,
 } from '@/app-screens/app/screens/Home/hooks/use-send-error-message'
-import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import UiButtonPending from '@/ui/UiButton/pending'

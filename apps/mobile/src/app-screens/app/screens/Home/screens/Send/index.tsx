@@ -6,7 +6,7 @@ import { View } from 'react-native'
 
 import { createIdempotencyKey } from '@/api/idempotency-key'
 import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
-import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
+import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { useAppPaddings } from '@/theme/utils'
 
 import { HoldingsPlaceholder } from './components/HoldingsPlaceholder'

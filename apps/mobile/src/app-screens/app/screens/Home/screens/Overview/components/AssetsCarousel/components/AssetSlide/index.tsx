@@ -1,32 +1,36 @@
-import { HOLDING_SOURCES, type Holding } from '@repo/wallet-core'
+import type { Holding } from '@repo/wallet-core'
 import { Card, PressableFeedback } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import type { ScopedChain } from '@/api/modules/wallet'
+import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
-import { showsBreakdown } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/breakdown'
-import { useFormatAmount } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/components/AssetSlide/hooks/use-format-amount'
+import { hasLightningPart } from '@/app-screens/app/screens/Home/screens/Overview/asset-lightning'
+import { AssetLightningChip } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetLightningChip'
+import { useFormatAmount } from '@/app-screens/app/screens/Home/screens/Overview/hooks/use-format-amount'
 import { isListedAsset } from '@/common/chain-families'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiText } from '@/ui/UiText'
 
-import { SourceLines } from './components/SourceLines'
-
 type Props = {
   holding: Holding
+  /** The network the asset is on, with the account. */
+  scopedChain: ScopedChain
   onPress: () => void
 }
 
 /**
- * A holding as a token card: its symbol, name and total, then where the money
- * is once another source than the wallet's own takes part, each source's lines
- * filling in as it reads.
+ * A holding as a token card: its symbol, name and total, then once Lightning is
+ * on for the network and the node takes part in the asset, the asset's
+ * Lightning in a chip. Where the money is shows in the asset's sheet.
  */
-export function AssetSlide({ holding, onPress }: Props) {
+export function AssetSlide({ holding, scopedChain, onPress }: Props) {
   const { t } = useTranslation()
   const formatAmount = useFormatAmount()
   const isHidden = hiddenAmountsStore.useStore(state => state.isHidden)
+  const isLightningOn = useLightning(scopedChain.scope).isEnabled
   const onchain = positionOf(holding, 'onchain')
   const description = (() => {
     if (onchain && !isListedAsset(onchain.asset)) {
@@ -63,11 +67,10 @@ export function AssetSlide({ holding, onPress }: Props) {
               symbol: holding.symbol,
             })}
           </UiText>
-          {showsBreakdown(holding) && (
-            <View className='gap-1'>
-              {HOLDING_SOURCES.map(source => (
-                <SourceLines key={source} source={source} holding={holding} />
-              ))}
+          {isLightningOn && hasLightningPart(holding) && (
+            // As tall as the carousel keeps for it, whichever chip shows.
+            <View className='h-6 flex-row items-center'>
+              <AssetLightningChip scope={scopedChain.scope} assetId={holding.assetId} />
             </View>
           )}
         </Card.Body>

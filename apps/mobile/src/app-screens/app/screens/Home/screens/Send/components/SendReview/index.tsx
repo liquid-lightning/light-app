@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
-import { MutationErrorAlert } from '@/app-screens/app/screens/Home/components/MutationErrorAlert'
+import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
 import {
   isOutcomeUnknown,
   useSendErrorMessage,

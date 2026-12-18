@@ -7,7 +7,6 @@ import { useSharedValue } from 'react-native-reanimated'
 import { refreshLightningData } from '@/api/modules/lightning'
 import { useWalletSelection, walletMutations, walletQueries } from '@/api/modules/wallet'
 import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
-import { showsBreakdown } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/breakdown'
 import { useAppPaddings } from '@/theme/utils'
 import { UiPage } from '@/ui/UiPage'
 
@@ -19,15 +18,15 @@ import { AssetsCarousel } from './components/AssetsCarousel'
 import { AssetsCarouselDots } from './components/AssetsCarouselDots'
 import { HeaderActions } from './components/HeaderActions'
 import { HiddenAmountsToggle } from './components/HiddenAmountsToggle'
-import { LightningNodeCard } from './components/LightningNodeCard'
 import { SyncStatus } from './components/SyncStatus'
 import { assetsSlotsOf, onchainStatesOf, selectedSlotOf, type SlotSelection } from './slots'
 
 /**
  * Home around the account's assets (plan §7.0.1): the assets carousel, every
- * family's assets on its selected network, the selected asset's actions and
- * newest activity, then each network's node once Lightning is enabled there. The selection
- * starts over on another account or network, which the header's switchers pick.
+ * family's assets on its selected network, then the selected asset's actions and
+ * newest activity. An asset's Lightning shows on its slide and in its sheet; the
+ * node's channels and tools are in the account's settings. The selection starts
+ * over on another account or network, which the header's switchers pick.
  */
 export default function Overview() {
   const { accountGroup, selected } = useWalletSelection()
@@ -63,10 +62,6 @@ function OverviewPage() {
 
   const slots = assetsSlotsOf(scopedChains, holdings)
   const selectedSlot = selectedSlotOf(slots, carouselSelection)
-  // A slide's breakdown is there once Lightning is on a network, known before the holdings.
-  const hasBreakdown =
-    lightningChains.length > 0 ||
-    slots.some(slot => slot.kind === 'holding' && showsBreakdown(slot.holding))
   // Each network's wallet sync: the amounts are no fresher than the oldest.
   const onchainStates = onchainStatesOf(scopedChains, holdings.data)
   const isSyncing =
@@ -109,7 +104,7 @@ function OverviewPage() {
                 0,
                 slots.findIndex(slot => slot === selectedSlot),
               )}
-              hasBreakdown={hasBreakdown}
+              hasLightning={lightningChains.length > 0}
               progress={carouselProgress}
               onSelect={index => setCarouselSelection({ key: slots[index]?.key, index })}
               onOpenDetails={() => void detailsRef.current?.present()}
@@ -140,20 +135,17 @@ function OverviewPage() {
             </>
           )
         })()}
-
-        {lightningChains.map(lightningChain => (
-          <LightningNodeCard
-            key={lightningChain.chain.id}
-            lightningChain={lightningChain}
-            showsNetwork={lightningChains.length > 1}
-          />
-        ))}
       </UiPage>
       <BottomSheet ref={detailsRef}>
         {selectedSlot?.kind === 'holding' && (
           <AssetAboutContent
+            // Another asset's sheet starts over, its channel close included.
+            key={selectedSlot.key}
             holding={selectedSlot.holding}
-            chain={selectedSlot.scopedChain.chain}
+            scopedChain={selectedSlot.scopedChain}
+            onLeave={async () => {
+              await detailsRef.current?.dismiss()
+            }}
           />
         )}
       </BottomSheet>

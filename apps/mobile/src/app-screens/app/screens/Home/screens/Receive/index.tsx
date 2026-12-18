@@ -6,9 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
-import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
 import { receiveAddressViews } from '@/common/chain-families'
 import { assetChainId } from '@/helpers/caip'
 import UiEmptyError from '@/ui/UiEmpty/error'
@@ -25,11 +25,12 @@ const LIGHTNING_TAB = 'lightning'
 
 /**
  * The selected account's addresses to receive the asset (`assetId`) on its
- * network, as the network's family offers them, and with Lightning on, a
- * Lightning invoice. The address serves every asset of the network; `assetId`
- * preselects what the invoice asks for, still editable. An asset the wallet
- * does not hold, only the node, opens on the invoice. An id of no selected
- * network leads back to Home.
+ * network, as the network's family offers them, and with Lightning on and a
+ * live channel in the asset, a Lightning invoice. The address serves every
+ * asset of the network; `assetId` preselects what the invoice asks for, still
+ * editable among the assets with a live channel. An asset the wallet does not
+ * hold, only the node, opens on the invoice. An id of no selected network leads
+ * back to Home.
  */
 export default function Receive() {
   const assetId = useAssetIdParam()
@@ -56,7 +57,18 @@ function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; asset
     ...walletQueries.holdings(selection),
     select: holdings => holdings.assets?.find(candidate => candidate.assetId === assetId),
   }).data
-  const isLightningOn = useLightning(scope).isEnabled
+  // Lightning receives only in an asset the node has a live channel in.
+  const channelAssetIds = useQuery({
+    ...walletQueries.holdings(selection),
+    select: holdings =>
+      (holdings.assets ?? [])
+        .filter(
+          candidate =>
+            candidate.chainId === chain.id && positionOf(candidate, 'lightning')?.hasChannel,
+        )
+        .map(candidate => candidate.assetId),
+  }).data
+  const isLightningOn = useLightning(scope).isEnabled && channelAssetIds?.includes(assetId) === true
   const views = receiveAddressViews(chain.family, t)
   const [defaultView] = views
   // One address and no Lightning: nothing to pick between.
@@ -121,7 +133,7 @@ function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; asset
           value => value === pickedTab,
         )
         const tab = knownTab ?? (isLightningOnly ? LIGHTNING_TAB : defaultView.value)
-        // Lightning turned off under the open tab falls back to the first one.
+        // Lightning off, or no live channel in the asset, under the open tab falls back to the first one.
         const shownTab = tab === LIGHTNING_TAB && !isLightningOn ? defaultView.value : tab
 
         return (
@@ -150,7 +162,11 @@ function ReceivePage({ scopedChain, assetId }: { scopedChain: ScopedChain; asset
             ))}
             {isLightningOn && (
               <Tabs.Content value={LIGHTNING_TAB}>
-                <LightningPanel scope={scope} requestedAssetId={assetId} />
+                <LightningPanel
+                  scope={scope}
+                  channelAssetIds={channelAssetIds ?? []}
+                  requestedAssetId={assetId}
+                />
               </Tabs.Content>
             )}
           </Tabs>

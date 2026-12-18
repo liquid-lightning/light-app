@@ -2,14 +2,14 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useAssetIdParam } from '@/app-screens/app/screens/Home/hooks/use-asset-id-param'
+import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
+import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
+import { MoveResult } from '@/app-screens/app/components/MoveResult'
+import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import {
   type LightningAssetBalance,
   useLightningBalances,
-} from '@/app-screens/app/screens/Home/hooks/use-lightning-balances'
-import { useLightningRouteChain } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
-import { LightningScreen } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningScreen'
-import { MoveResult } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveResult'
+} from '@/app-screens/app/hooks/use-lightning-balances'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'

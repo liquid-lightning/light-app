@@ -330,17 +330,12 @@ describe('holdings', () => {
   test('offer the moves each position allows', async () => {
     const holdings = await setup().holdings.refresh(ACCOUNT)
 
-    // Wallet funds and a Lightning part: top-up; node funds: withdraw; a live channel: no open.
+    // Wallet funds and a Lightning part: top-up; node funds: withdraw.
     expect(holdingOf(holdings, LBTC)?.actions).toEqual(['send', 'receive', 'topUp', 'withdraw'])
     // Nothing in the wallet and nothing on the node.
     expect(holdingOf(holdings, USDT)?.actions).toEqual(['send', 'receive'])
-    // On the node with only a closed channel in it.
-    expect(holdingOf(holdings, NODE_ONLY)?.actions).toEqual([
-      'send',
-      'receive',
-      'withdraw',
-      'openChannel',
-    ])
+    // On the node only.
+    expect(holdingOf(holdings, NODE_ONLY)?.actions).toEqual(['send', 'receive', 'withdraw'])
     // Only in channels.
     expect(holdingOf(holdings, UNLISTED)?.actions).toEqual(['send', 'receive'])
     // No Lightning on the chain.

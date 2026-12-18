@@ -17,16 +17,21 @@ type Created = { invoice: LightningInvoice; asset: LightningDisplayAsset }
 type Props = {
   /** The account and network whose node receives. */
   scope: LightningScope
+  /** The assets the node has a live channel in: the only ones an invoice can ask for. */
+  channelAssetIds: readonly AssetId[]
   /** Preselected once the node lists it. */
   requestedAssetId: AssetId | undefined
 }
 
-/** Receive over Lightning: create an invoice, then follow it until it is paid or expires. */
-export function LightningPanel({ scope, requestedAssetId }: Props) {
+/**
+ * Receive over Lightning in an asset the node has a live channel in: create an
+ * invoice, then follow it until it is paid or expires.
+ */
+export function LightningPanel({ scope, channelAssetIds, requestedAssetId }: Props) {
   const { t } = useTranslation()
   const assets = useLightningAssets(scope)
   const [created, setCreated] = useState<Created | null>(null)
-  const [native] = assets.all
+  const [first, ...others] = assets.all.filter(asset => channelAssetIds.includes(asset.assetId))
 
   if (created) {
     return (
@@ -39,24 +44,10 @@ export function LightningPanel({ scope, requestedAssetId }: Props) {
     )
   }
 
-  // The native asset comes with the wallet's first sync; issued assets join once the node lists them.
-  if (!native) {
-    return (
-      <Alert status='accent'>
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Description>
-            {t('Lightning invoices can be created once the balance has synced.')}
-          </Alert.Description>
-        </Alert.Content>
-      </Alert>
-    )
-  }
-
   // The form picks its asset once, so a requested issued asset waits for the node's list.
   const awaitsRequested =
     requestedAssetId !== undefined &&
-    requestedAssetId !== native.assetId &&
+    requestedAssetId !== assets.native?.assetId &&
     assets.providerAssets.isPending
 
   return (
@@ -87,10 +78,10 @@ export function LightningPanel({ scope, requestedAssetId }: Props) {
           </Button>
         </Alert>
       )}
-      {!awaitsRequested && (
+      {!awaitsRequested && first && (
         <InvoiceForm
           scope={scope}
-          assets={[native, ...assets.issued]}
+          assets={[first, ...others]}
           initialAssetId={requestedAssetId}
           onCreated={(invoice, asset) => setCreated({ invoice, asset })}
         />

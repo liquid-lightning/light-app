@@ -1,0 +1,425 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T11:03:41+00:00",
+  "title": "Design System: Liqht App",
+  "extensions": {
+    "colorMeta": {
+      "current-blue": {
+        "role": "primary",
+        "displayName": "Current Blue",
+        "canonical": "oklch(0.6204 0.195 253.83)",
+        "tonalRamp": [
+          "oklch(0.15 0.048 253.83)",
+          "oklch(0.27 0.084 253.83)",
+          "oklch(0.39 0.123 253.83)",
+          "oklch(0.51 0.162 253.83)",
+          "oklch(0.63 0.188 253.83)",
+          "oklch(0.75 0.129 253.83)",
+          "oklch(0.86 0.069 253.83)",
+          "oklch(0.95 0.024 253.83)"
+        ]
+      },
+      "eclipse": {
+        "role": "neutral",
+        "displayName": "Eclipse",
+        "canonical": "oklch(0.2103 0.0059 285.89)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 285.89)",
+          "oklch(0.27 0.004 285.89)",
+          "oklch(0.39 0.004 285.89)",
+          "oklch(0.51 0.005 285.89)",
+          "oklch(0.63 0.006 285.89)",
+          "oklch(0.75 0.005 285.89)",
+          "oklch(0.86 0.004 285.89)",
+          "oklch(0.95 0.003 285.89)"
+        ]
+      },
+      "snow": {
+        "role": "neutral",
+        "displayName": "Snow",
+        "canonical": "oklch(0.9911 0 0)"
+      },
+      "ground-day": {
+        "role": "neutral",
+        "displayName": "Ground (day)",
+        "canonical": "oklch(0.9702 0 0)"
+      },
+      "ground-night": {
+        "role": "neutral",
+        "displayName": "Ground (night)",
+        "canonical": "oklch(0.12 0.005 285.823)"
+      },
+      "surface-day": {
+        "role": "neutral",
+        "displayName": "Surface (day)",
+        "canonical": "oklch(1 0 0)"
+      },
+      "surface-raised-day": {
+        "role": "neutral",
+        "displayName": "Raised Surface (day)",
+        "canonical": "oklch(0.9524 0.0013 286.37)"
+      },
+      "surface-raised-night": {
+        "role": "neutral",
+        "displayName": "Raised Surface (night)",
+        "canonical": "oklch(0.257 0.0037 286.14)"
+      },
+      "muted-day": {
+        "role": "neutral",
+        "displayName": "Muted (day)",
+        "canonical": "oklch(0.5517 0.0138 285.94)"
+      },
+      "muted-night": {
+        "role": "neutral",
+        "displayName": "Muted (night)",
+        "canonical": "oklch(0.705 0.015 286.067)"
+      },
+      "control-day": {
+        "role": "neutral",
+        "displayName": "Control (day)",
+        "canonical": "oklch(0.94 0.001 286.375)"
+      },
+      "control-night": {
+        "role": "neutral",
+        "displayName": "Control (night)",
+        "canonical": "oklch(0.274 0.006 286.033)"
+      },
+      "segment-night": {
+        "role": "neutral",
+        "displayName": "Segment (night)",
+        "canonical": "oklch(0.3964 0.01 285.93)"
+      },
+      "hairline-day": {
+        "role": "neutral",
+        "displayName": "Hairline (day)",
+        "canonical": "oklch(0.90 0.004 286.32)"
+      },
+      "hairline-night": {
+        "role": "neutral",
+        "displayName": "Hairline (night)",
+        "canonical": "oklch(0.28 0.006 286.033)"
+      },
+      "separator-day": {
+        "role": "neutral",
+        "displayName": "Separator (day)",
+        "canonical": "oklch(0.74 0.004 286.32)"
+      },
+      "separator-night": {
+        "role": "neutral",
+        "displayName": "Separator (night)",
+        "canonical": "oklch(0.40 0.006 286.033)"
+      },
+      "settled-green": {
+        "role": "status-success",
+        "displayName": "Settled Green",
+        "canonical": "oklch(0.7329 0.1935 150.81)",
+        "tonalRamp": [
+          "oklch(0.15 0.041 150.81)",
+          "oklch(0.27 0.071 150.81)",
+          "oklch(0.39 0.104 150.81)",
+          "oklch(0.51 0.136 150.81)",
+          "oklch(0.63 0.168 150.81)",
+          "oklch(0.75 0.158 150.81)",
+          "oklch(0.86 0.132 150.81)",
+          "oklch(0.95 0.081 150.81)"
+        ]
+      },
+      "pending-amber-day": {
+        "role": "status-warning",
+        "displayName": "Pending Amber (day)",
+        "canonical": "oklch(0.7819 0.1585 72.33)",
+        "tonalRamp": [
+          "oklch(0.15 0.033 72.33)",
+          "oklch(0.27 0.057 72.33)",
+          "oklch(0.39 0.082 72.33)",
+          "oklch(0.51 0.109 72.33)",
+          "oklch(0.63 0.135 72.33)",
+          "oklch(0.75 0.129 72.33)",
+          "oklch(0.86 0.108 72.33)",
+          "oklch(0.95 0.037 72.33)"
+        ]
+      },
+      "pending-amber-night": {
+        "role": "status-warning",
+        "displayName": "Pending Amber (night)",
+        "canonical": "oklch(0.8203 0.1388 76.34)"
+      },
+      "alarm-red-day": {
+        "role": "status-danger",
+        "displayName": "Alarm Red (day)",
+        "canonical": "oklch(0.6532 0.2328 25.74)",
+        "tonalRamp": [
+          "oklch(0.15 0.061 25.74)",
+          "oklch(0.27 0.109 25.74)",
+          "oklch(0.39 0.157 25.74)",
+          "oklch(0.51 0.207 25.74)",
+          "oklch(0.63 0.224 25.74)",
+          "oklch(0.75 0.150 25.74)",
+          "oklch(0.86 0.075 25.74)",
+          "oklch(0.95 0.023 25.74)"
+        ]
+      },
+      "alarm-red-night": {
+        "role": "status-danger",
+        "displayName": "Alarm Red (night)",
+        "canonical": "oklch(0.594 0.1967 24.63)"
+      }
+    },
+    "typographyMeta": {
+      "display-large": {
+        "displayName": "Display Large",
+        "purpose": "App name on the Intro screen."
+      },
+      "display-small": {
+        "displayName": "Display Small",
+        "purpose": "Faucet amount; rare."
+      },
+      "headline-medium": {
+        "displayName": "Headline Medium",
+        "purpose": "Asset card balance (shrinks to fit)."
+      },
+      "headline-small": {
+        "displayName": "Headline Small",
+        "purpose": "Detail-screen amounts and page headings."
+      },
+      "title-large": {
+        "displayName": "Title Large",
+        "purpose": "Num pad digits and large titles."
+      },
+      "title-medium": {
+        "displayName": "Title Medium",
+        "purpose": "Sheet, card and header titles; button md labels."
+      },
+      "title-small": {
+        "displayName": "Title Small",
+        "purpose": "Activity amounts; button sm labels."
+      },
+      "body-medium": {
+        "displayName": "Body Medium",
+        "purpose": "Default secondary text, usually Muted."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Timestamps and fine print."
+      },
+      "caption2": {
+        "displayName": "Caption2",
+        "purpose": "Chip labels and captions."
+      },
+      "overline2": {
+        "displayName": "Overline2",
+        "purpose": "Uppercase Muted list section headers."
+      }
+    },
+    "shadows": [
+      {
+        "name": "surface-day",
+        "value": "0 0 0 1px rgba(0,0,0,0.04), 0 1px 2px 0 rgba(0,0,0,0.04)",
+        "purpose": "Cards, list groups, alerts, primary fields (day)."
+      },
+      {
+        "name": "surface-night",
+        "value": "0 0 0 1px rgba(255,255,255,0.14), 0 1px 2px 0 rgba(0,0,0,0.4)",
+        "purpose": "Hairline ring for cards, list groups, alerts, primary fields (night)."
+      },
+      {
+        "name": "overlay-day",
+        "value": "0 2px 8px 0 rgba(0,0,0,0.02), 0 -6px 12px 0 rgba(0,0,0,0.01), 0 14px 28px 0 rgba(0,0,0,0.03)",
+        "purpose": "Dialogs, menus, toasts (day)."
+      },
+      {
+        "name": "overlay-night",
+        "value": "inset 0 0 1px 0 rgba(255,255,255,0.2)",
+        "purpose": "Dialogs, menus, toasts (night)."
+      },
+      {
+        "name": "backdrop",
+        "value": "oklch(0% 0 0 / 20%)",
+        "purpose": "Scrim behind dialogs."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press-scale",
+        "value": "scale(0.985) 300ms cubic-bezier(0, 0, 0.58, 1)",
+        "purpose": "Buttons, pressable cards and rows; corrected by width (1-(1-0.985)*300/w)."
+      },
+      {
+        "name": "press-highlight",
+        "value": "opacity 0→1 200ms",
+        "purpose": "Button and row press tint."
+      },
+      {
+        "name": "dialog-enter",
+        "value": "scale 0.96→1, opacity 0→1, 200ms ease-out",
+        "purpose": "Dialog entrance."
+      },
+      {
+        "name": "dialog-exit",
+        "value": "scale 1→0.96, opacity 1→0, 150ms ease-in",
+        "purpose": "Dialog exit."
+      },
+      {
+        "name": "switch-track",
+        "value": "175ms cubic-bezier(0.25, 0.1, 0.25, 1)",
+        "purpose": "Switch track color."
+      },
+      {
+        "name": "stiff-spring",
+        "value": "spring(stiffness 1200, damping 120)",
+        "purpose": "Tab indicator travel."
+      },
+      {
+        "name": "thumb-spring",
+        "value": "spring(stiffness 1600, damping 120, mass 2)",
+        "purpose": "Switch thumb travel."
+      },
+      {
+        "name": "spinner",
+        "value": "rotate 360deg 909ms linear infinite",
+        "purpose": "Spinner."
+      },
+      {
+        "name": "skeleton-shimmer",
+        "value": "1500ms linear infinite",
+        "purpose": "Skeleton placeholders."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action of a screen or section (Send, Receive, Continue).",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Send</button>",
+      "css": ".ds-btn { font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 500; height: 48px; padding: 0 16px; border-radius: 24px; border: none; cursor: pointer; transition: transform 300ms ease-out, background-color 200ms; } .ds-btn:active { transform: scale(0.985); } .ds-btn:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: 2px; } .ds-btn-primary { background: oklch(0.6204 0.195 253.83); color: oklch(0.9911 0 0); } .ds-btn-primary:hover { background: color-mix(in oklab, oklch(0.6204 0.195 253.83) 90%, oklch(0.9911 0 0) 10%); }"
+    },
+    {
+      "name": "Tertiary Button",
+      "kind": "button",
+      "refersTo": "button-tertiary",
+      "description": "Neutral action on a Control fill.",
+      "html": "<button class=\"ds-btn-tertiary\">Copy</button>",
+      "css": ".ds-btn-tertiary { font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 500; height: 48px; padding: 0 16px; border-radius: 24px; border: none; background: oklch(0.274 0.006 286.033); color: oklch(0.9911 0 0); transition: transform 300ms ease-out; } .ds-btn-tertiary:hover { background: color-mix(in oklab, oklch(0.274 0.006 286.033) 96%, oklch(0.9911 0 0) 4%); } .ds-btn-tertiary:active { transform: scale(0.985); } .ds-btn-tertiary:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary choice beside a primary button (Import wallet).",
+      "html": "<button class=\"ds-btn-outline\">Import wallet</button>",
+      "css": ".ds-btn-outline { font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 500; height: 48px; padding: 0 16px; border-radius: 24px; background: transparent; color: oklch(0.9911 0 0); border: 1px solid oklch(0.28 0.006 286.033); transition: transform 300ms ease-out; } .ds-btn-outline:hover { background: color-mix(in oklab, oklch(0.274 0.006 286.033) 30%, transparent); } .ds-btn-outline:active { transform: scale(0.985); } .ds-btn-outline:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive confirm (Remove wallet, Close channel).",
+      "html": "<button class=\"ds-btn-danger\">Remove wallet</button>",
+      "css": ".ds-btn-danger { font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 500; height: 48px; padding: 0 16px; border-radius: 24px; border: none; background: oklch(0.594 0.1967 24.63); color: oklch(0.9911 0 0); transition: transform 300ms ease-out; } .ds-btn-danger:hover { background: color-mix(in oklab, oklch(0.594 0.1967 24.63) 90%, oklch(0.9911 0 0) 10%); } .ds-btn-danger:active { transform: scale(0.985); } .ds-btn-danger:focus-visible { outline: 2px solid oklch(0.594 0.1967 24.63); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Borderless 48px field with a label 6px above and a unit suffix.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Amount (sats)</span><span class=\"ds-field-box\"><input class=\"ds-field-input\" placeholder=\"0\"><span class=\"ds-field-suffix\">sats</span></span></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; } .ds-field-label { font-size: 16px; font-weight: 500; color: oklch(0.9911 0 0); } .ds-field-box { position: relative; display: flex; align-items: center; min-height: 48px; border-radius: 14px; background: oklch(0.2103 0.0059 285.89); box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 1px 2px 0 rgba(0,0,0,0.4); } .ds-field-box:hover { background: color-mix(in oklab, oklch(0.2103 0.0059 285.89) 92%, oklch(0.9911 0 0) 8%); } .ds-field-input { flex: 1; min-height: 48px; padding: 0 12px; border: none; background: transparent; color: oklch(0.9911 0 0); font: inherit; font-size: 16px; } .ds-field-input::placeholder { color: oklch(0.705 0.015 286.067); } .ds-field-input:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); border-radius: 14px; } .ds-field-suffix { padding: 0 12px; color: oklch(0.705 0.015 286.067); font-size: 16px; } .ds-field-input:active { background: transparent; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Surface container: 24px corners, 16px padding, hairline ring at night.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">L-BTC</div><div class=\"ds-card-desc\">Liquid Bitcoin</div><div class=\"ds-card-amount\">0.0165 L-BTC</div></div>",
+      "css": ".ds-card { font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; padding: 16px; border-radius: 24px; background: oklch(0.2103 0.0059 285.89); box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 1px 2px 0 rgba(0,0,0,0.4); color: oklch(0.9911 0 0); transition: transform 300ms ease-out; } .ds-card:hover { background: color-mix(in oklab, oklch(0.2103 0.0059 285.89) 92%, oklch(0.9911 0 0) 8%); } .ds-card:active { transform: scale(0.985); } .ds-card:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); } .ds-card-title { font-size: 18px; line-height: 28px; font-weight: 500; } .ds-card-desc { font-size: 16px; color: oklch(0.705 0.015 286.067); } .ds-card-amount { margin-top: 12px; font-size: 28px; line-height: 36px; font-weight: 400; }"
+    },
+    {
+      "name": "List Group",
+      "kind": "custom",
+      "refersTo": "list-row",
+      "description": "Section header plus a Surface of 16px-padded rows split by hairline separators.",
+      "html": "<div class=\"ds-lg\"><div class=\"ds-lg-head\">WALLET</div><div class=\"ds-lg-box\"><button class=\"ds-lg-row\"><span class=\"ds-lg-title\">Auto-lock</span><span class=\"ds-lg-desc\">15 mins</span><svg class=\"ds-lg-chev\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\"><path d=\"M9 18l6-6-6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><button class=\"ds-lg-row\"><span class=\"ds-lg-title\">Networks</span><svg class=\"ds-lg-chev\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\"><path d=\"M9 18l6-6-6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button></div></div>",
+      "css": ".ds-lg { font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; } .ds-lg-head { margin-bottom: 12px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.705 0.015 286.067); } .ds-lg-box { border-radius: 24px; overflow: hidden; background: oklch(0.2103 0.0059 285.89); box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 1px 2px 0 rgba(0,0,0,0.4); } .ds-lg-row { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; width: 100%; padding: 16px; border: none; background: transparent; color: oklch(0.9911 0 0); text-align: left; font: inherit; transition: transform 300ms ease-out; } .ds-lg-row + .ds-lg-row { border-top: 1px solid oklch(0.40 0.006 286.033); } .ds-lg-row:hover { background: rgba(212,212,216,0.1); } .ds-lg-row:active { transform: scale(0.985); } .ds-lg-row:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: -2px; } .ds-lg-title { font-size: 16px; line-height: 24px; font-weight: 500; } .ds-lg-desc { grid-column: 1; font-size: 14px; color: oklch(0.705 0.015 286.067); } .ds-lg-chev { grid-column: 2; grid-row: 1 / span 2; color: oklch(0.705 0.015 286.067); }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip-soft-small",
+      "description": "sm soft chip for node and channel state.",
+      "html": "<span class=\"ds-chip ds-chip-success\">Node running</span> <span class=\"ds-chip ds-chip-warning\">Connecting…</span> <span class=\"ds-chip ds-chip-danger\">Offline</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; font-size: 12px; line-height: 16px; font-weight: 500; } .ds-chip:hover { filter: brightness(1.05); } .ds-chip:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); } .ds-chip:active { filter: brightness(0.95); } .ds-chip-success { background: color-mix(in oklab, oklch(0.7329 0.1935 150.81) 15%, transparent); color: color-mix(in oklab, oklch(0.7329 0.1935 150.81) 80%, oklch(0.9911 0 0) 20%); } .ds-chip-warning { background: color-mix(in oklab, oklch(0.8203 0.1388 76.34) 15%, transparent); color: color-mix(in oklab, oklch(0.8203 0.1388 76.34) 65%, oklch(0.9911 0 0) 35%); } .ds-chip-danger { background: color-mix(in oklab, oklch(0.594 0.1967 24.63) 15%, transparent); color: color-mix(in oklab, oklch(0.594 0.1967 24.63) 80%, oklch(0.9911 0 0) 20%); }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "refersTo": "tab-track",
+      "description": "Fill track with a sliding Segment pill (Receive: Confidential / Explicit / Lightning).",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\">Confidential</button><button class=\"ds-tab\" role=\"tab\">Explicit</button><button class=\"ds-tab ds-tab-on\" role=\"tab\" aria-selected=\"true\">Lightning</button></div>",
+      "css": ".ds-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 24px; background: color-mix(in oklab, oklch(0.9911 0 0) 9%, transparent); font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; } .ds-tab { padding: 6px 12px; border: none; border-radius: 24px; background: transparent; color: oklch(0.705 0.015 286.067); font: inherit; font-size: 16px; font-weight: 500; transition: background-color 200ms, color 200ms; } .ds-tab:hover { color: oklch(0.9911 0 0); } .ds-tab:active { transform: scale(0.98); } .ds-tab:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); } .ds-tab-on { background: oklch(0.3964 0.01 285.93); color: oklch(0.9911 0 0); box-shadow: 0 1px 2px 0 rgba(0,0,0,0.1); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Instrument",
+    "overview": "The app is a calm, precise tool for moving money. The balance, the next action, and the state of a payment come first. The mechanism behind them (channels, node wallets, UTXOs) stays a step away. The surfaces are soft, rounded, and quiet. They do not compete with the numbers. One blue accent, Current Blue, marks what the user can act on. Everything else is neutral zinc in two tonal layers.\n\nThis file records the incumbent system: heroui-native 1.1.2 defaults, themed through uniwind, with a base radius of 8px. It is the starting point of the redesign, not its final look. Each change to a token or component here needs approval and is recorded in this file. Screen-level layout lives in the surface briefs, not here.\n\nBoth appearances ship. The app follows the system setting (\"Appearance: System\"). The same role tokens resolve to day and night values. The app map captures show night only, so day values need their own review.\n\n",
+    "keyCharacteristics": [
+      "Neutral zinc ground with one saturated accent (Current Blue).",
+      "Large continuous-curve radii: 24px containers, 14px fields, pill controls.",
+      "Flat tonal layering. Night mode separates layers with a hairline ring, not with shadows.",
+      "System font in two weights (regular for numbers and headlines, medium for titles and labels).",
+      "Soft status chips (15% tint) carry state: running, pending, failed.",
+      "Native chrome: system tab bar, native stack headers, native sheets and menus."
+    ],
+    "rules": [
+      {
+        "name": "The Role Token Rule",
+        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in three places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Soft Status Rule",
+        "body": "A state shows as a small soft chip (status color at 15% behind status-tinted text), with a spinner while the state is still changing. Full-strength status fills are for the destructive button only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "Numbers and headings are regular; things the user reads as a control or label are medium. Bold appears only in uppercase section headers.",
+        "section": "typography"
+      },
+      {
+        "name": "The Component Spacing Rule",
+        "body": "Spacing comes from `UiPage` and the heroui-native component defaults, not from per-screen padding classes.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Ring Rule",
+        "body": "In night mode, a container separates from the Ground by its tonal step and a 1px light ring, never by a drop shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Nested Radius Rule",
+        "body": "A container is 24px, a field inside it is 14px, and a control is a pill. No square corners anywhere.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** take color from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night stay correct.",
+      "**Do** keep containers at 24px, fields at 14px, and buttons as pills, with continuous corners.",
+      "**Do** build a screen from `UiPage` sections (24px apart) and heroui-native components (`ListGroup`, `Card`, `Alert`, `Button`, `TextField`) before writing custom layout.",
+      "**Do** show state with an sm soft `Chip`, and add a `Spinner` while the state is still changing.",
+      "**Do** put secondary text in Muted body-medium (14/20), and amounts in regular-weight headline or title roles.",
+      "**Do** use `overline2` uppercase Muted headers above list groups.",
+      "**Do** use native chrome: the system tab bar, native stack headers, native sheets and menus."
+    ],
+    "donts": [
+      "**Don't** hard-code colors. The only allowed raw values are the QR code's black on white and the Android blur fallback.",
+      "**Don't** use full-strength status fills for state; Alarm Red fill is for the destructive button only.",
+      "**Don't** add drop shadows to separate layers in night mode; use the tonal step and the hairline ring.",
+      "**Don't** add per-screen padding where `UiPage` and component defaults already give the spacing.",
+      "**Don't** mix icon sets inside app content: Lucide in content, SF Symbols only in native chrome.",
+      "**Don't** rely on `font-sans` or `font-serif` to change the face: the declared Chakra Petch and Inter files are not bundled, so both render as the system face."
+    ]
+  }
+}

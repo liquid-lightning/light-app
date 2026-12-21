@@ -6,8 +6,8 @@ import { View } from 'react-native'
 import { useAppPaddings } from '@/theme/utils'
 import { UiText } from '@/ui/UiText'
 
-// A proper noun: the brand reads the same in every locale.
-const BRAND_NAME = 'Lightspear'
+// A proper noun: the app's name reads the same in every locale.
+const APP_NAME = 'Liqht App'
 
 export default function Intro() {
   const { t } = useTranslation()
@@ -23,23 +23,23 @@ export default function Intro() {
       }}
       className='bg-background flex-1'
     >
-      <View className='my-auto items-center gap-3'>
-        <UiText variant='display-small' className='text-center'>
-          {BRAND_NAME}
-        </UiText>
-        <UiText variant='body-large' className='text-muted max-w-80 text-center'>
-          {t('The go-to Simplicity wallet for Liquid (and soon Bitcoin).')}
+      <View className='flex-1' />
+
+      <View className='gap-2'>
+        <UiText variant='display-large'>{APP_NAME}</UiText>
+        <UiText variant='title-large' className='text-muted'>
+          {t('A full core Lightning node in your pocket.')}
         </UiText>
       </View>
 
-      <View className='gap-3 pb-2'>
-        <Link href='/onboarding/create' asChild>
-          <Button size='lg'>{t('Create wallet')}</Button>
-        </Link>
+      <View className='flex-row gap-2 pt-8 pb-22'>
         <Link href='/onboarding/import' asChild>
-          <Button size='lg' variant='outline'>
+          <Button size='sm' variant='outline'>
             {t('Import wallet')}
           </Button>
+        </Link>
+        <Link href='/onboarding/create' asChild>
+          <Button size='sm'>{t('Create wallet')}</Button>
         </Link>
       </View>
     </View>

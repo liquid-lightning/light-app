@@ -24,6 +24,11 @@ export type ThreeScene = {
    * capped, so a long stall never jumps the simulation ahead.
    */
   update?: (seconds: number, deltaSeconds: number) => void
+  /**
+   * Renders the frame in place of `renderer.render(scene, camera)`, such as
+   * through a `RenderPipeline` for post-processing. Runs after `update`.
+   */
+  render?: () => void
   /** Releases what the factory allocated. Runs before the renderer is disposed. */
   dispose?: () => void
 }

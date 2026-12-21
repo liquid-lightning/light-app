@@ -262,7 +262,8 @@ export function startThreeScene(spec: ThreeSceneSpec) {
 
         try {
           scene.update?.(elapsed, delta)
-          activeRenderer.render(scene.scene, scene.camera)
+          if (scene.render) scene.render()
+          else activeRenderer.render(scene.scene, scene.camera)
           frames.show(scene)
         } catch (error) {
           fail('frame', error)

@@ -9,6 +9,8 @@ type ScrollingProps = PropsWithChildren<
     isCentered?: false
     /** Keeps the focused field and the footer above the keyboard; for pages with fields. */
     isKeyboardAware?: boolean
+    /** Space between the focused field and the keyboard, such as for actions pinned above it; 24 unless set. */
+    keyboardBottomOffset?: number
     /** The page's actions, right after the content; none when null or false. */
     footer?: ReactNode
     /** Places the footer, such as pinning it to the bottom of a growing page. */
@@ -64,6 +66,7 @@ function CenteredPage({ className, children }: CenteredProps) {
 
 function ScrollingPage({
   isKeyboardAware = false,
+  keyboardBottomOffset = 24,
   footer,
   footerClassName,
   className,
@@ -114,7 +117,7 @@ function ScrollingPage({
       {(() => {
         if (isKeyboardAware) {
           return (
-            <KeyboardAwareScrollView bottomOffset={24} {...scrollProps}>
+            <KeyboardAwareScrollView bottomOffset={keyboardBottomOffset} {...scrollProps}>
               {content}
             </KeyboardAwareScrollView>
           )

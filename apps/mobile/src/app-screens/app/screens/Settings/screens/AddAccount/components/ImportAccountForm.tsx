@@ -3,7 +3,7 @@ import { keyManagerSecretMaterial } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { Button, FieldError, Input, Label, TextField } from 'heroui-native'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -14,6 +14,7 @@ import { MAX_ACCOUNT_NAME_LENGTH } from '@/app-screens/app/account-name'
 import {
   EMPTY_PHRASE_WORDS,
   RecoveryPhraseInput,
+  type RecoveryPhraseInputHandle,
   recoveryPhraseWordsSchema,
 } from '@/common/RecoveryPhrase/RecoveryPhraseInput'
 import { emitter } from '@/core'
@@ -45,13 +46,16 @@ export function ImportAccountForm() {
     defaultValues: { name: '', words: EMPTY_PHRASE_WORDS },
   })
 
+  const phraseInputRef = useRef<RecoveryPhraseInputHandle>(null)
+
   const words = useWatch({ control, name: 'words' })
   const isPhraseEmpty = words.every(word => !word)
   const invalidPhraseMessage = errors.words?.message
 
   const clearPhrase = () => {
     resetField('words')
-    setFocus('words')
+    // Right after a reset, RHF's `setFocus` finds no ref for the field: the input's own handle focuses it.
+    phraseInputRef.current?.focus()
   }
 
   // The phrase is checked before submit, so the core's own refusal of it
@@ -107,7 +111,10 @@ export function ImportAccountForm() {
           name='words'
           render={({ field: { value, onChange, onBlur, ref } }) => (
             <RecoveryPhraseInput
-              ref={ref}
+              ref={handle => {
+                ref(handle)
+                phraseInputRef.current = handle
+              }}
               value={value}
               onValueChange={onChange}
               onBlur={onBlur}

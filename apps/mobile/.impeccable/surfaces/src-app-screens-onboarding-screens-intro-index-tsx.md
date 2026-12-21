@@ -20,4 +20,4 @@ Constraints: little text; no crypto hype (neon, coins, glow effects), no decorat
 - **FORM:** Catalog challenger "cyclorama dawn" (stagecraft-theater-lighting-cyclorama-dawn) steered by the user: first light → light under the buttons → light shaped as a large bolt → restrained (sketch R2). seed:5f5df5a160a10894
 - **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
-Motion: the light rises once (1.6s, exponential ease-out, 96px) when Intro opens and then stays still. Reduce Motion shows it in place.
+Motion: the light fades in once (2.3s, exponential ease-out) when Intro opens and then stays still; drawn as a TypeGPU scene that stops drawing at rest. Reduce Motion shows it in place.

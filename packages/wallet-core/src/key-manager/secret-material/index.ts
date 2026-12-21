@@ -26,6 +26,38 @@ function splitMnemonicWords(mnemonic: string): string[] {
   return normalized.length === 0 ? [] : normalized.split(' ')
 }
 
+/** The first index of the sorted English list whose word is not before `word`. */
+function lowerBound(word: string): number {
+  let low = 0
+  let high = wordlist.length
+
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (wordlist[middle]! < word) low = middle + 1
+    else high = middle
+  }
+
+  return low
+}
+
+/** Whether `text` can still become a word of the English list: it is one, or one starts with it. */
+function isMnemonicWordPrefix(text: string): boolean {
+  const word = text.trim().toLowerCase()
+
+  return wordlist[lowerBound(word)]?.startsWith(word) ?? false
+}
+
+/**
+ * Whether `text` is a word of the English list that starts no other word, so
+ * typing on cannot mean another one: `actual` is, `act` is not (`action`).
+ */
+function isFinalMnemonicWord(text: string): boolean {
+  const word = text.trim().toLowerCase()
+  const index = lowerBound(word)
+
+  return wordlist[index] === word && !(wordlist[index + 1]?.startsWith(word) ?? false)
+}
+
 /** A 12- or 24-word English BIP-39 phrase with a valid checksum. */
 function isValidMnemonic(mnemonic: string): boolean {
   const count = splitMnemonicWords(mnemonic).length
@@ -38,6 +70,8 @@ function isValidMnemonic(mnemonic: string): boolean {
 
 export const keyManagerSecretMaterial = {
   generateMnemonic: generateMnemonicPhrase,
+  isFinalMnemonicWord,
+  isMnemonicWordPrefix,
   isValidMnemonic,
   normalizeMnemonic,
   splitMnemonicWords,

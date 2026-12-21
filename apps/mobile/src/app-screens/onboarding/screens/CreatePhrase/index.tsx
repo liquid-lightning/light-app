@@ -1,16 +1,24 @@
 import { Link } from 'expo-router'
 import { usePreventScreenCapture } from 'expo-screen-capture'
-import { Alert, Button, Description } from 'heroui-native'
+import { Button, Description } from 'heroui-native'
+import { CopyIcon, EyeOffIcon, RefreshCwIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useGeneratedPhrase } from '@/app-screens/onboarding/components/GeneratedPhraseProvider'
 import { OnboardingPage } from '@/app-screens/onboarding/components/OnboardingPage'
+import {
+  ACTION_TRANSITION,
+  ACTION_TRANSITION_TAG,
+} from '@/app-screens/onboarding/shared-transition'
 import { PhraseWordGrid } from '@/common/RecoveryPhrase/PhraseWordGrid'
 import { useSensitiveClipboard } from '@/common/RecoveryPhrase/use-sensitive-clipboard'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
+import UiButtonForeground from '@/ui/UiButton/foreground'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import { UiText } from '@/ui/UiText'
 
 const log = logger.child({ module: 'create-phrase' })
 
@@ -30,9 +38,9 @@ export default function CreatePhrase() {
 
   const hasRevealedPhrase = revealedPhrase === phrase
 
-  const toggleVisibility = () => {
-    if (!isVisible) setRevealedPhrase(phrase)
-    setIsVisible(!isVisible)
+  const showPhrase = () => {
+    setRevealedPhrase(phrase)
+    setIsVisible(true)
   }
 
   const replacePhrase = () => {
@@ -54,11 +62,17 @@ export default function CreatePhrase() {
     }
   }
 
-  const visibilityLabel = isVisible ? t('Hide phrase') : t('Show phrase')
-
   return (
     <OnboardingPage
       title={t('Recovery phrase')}
+      description={
+        <>
+          {t('Keep this recovery phrase safe, offline if possible.')}{' '}
+          <UiText variant='body-medium' className='text-foreground'>
+            {t('Anyone with the phrase controls the funds.')}
+          </UiText>
+        </>
+      }
       footer={
         <>
           {!hasRevealedPhrase && (
@@ -66,39 +80,47 @@ export default function CreatePhrase() {
               {t('Show the phrase and write it down to continue.')}
             </Description>
           )}
-          <Link href='/onboarding/verify' asChild>
-            <Button size='lg' isDisabled={!hasRevealedPhrase}>
-              {t('I saved the phrase')}
+          {/* Secondary on purpose: writing the words down is the way; a copy is a risk. */}
+          <View className='flex-row justify-center'>
+            {isVisible && (
+              <Button
+                variant='ghost'
+                size='sm'
+                accessibilityLabel={t('Hide phrase')}
+                onPress={() => setIsVisible(false)}
+              >
+                <UiLucideIcon as={EyeOffIcon} size={16} className='text-foreground' />
+                <Button.Label>{t('Hide')}</Button.Label>
+              </Button>
+            )}
+            <Button
+              variant='ghost'
+              size='sm'
+              accessibilityLabel={t('Copy phrase')}
+              onPress={() => void copyPhrase()}
+            >
+              <UiLucideIcon as={CopyIcon} size={16} className='text-foreground' />
+              <Button.Label>{t('Copy')}</Button.Label>
             </Button>
+            <Button variant='ghost' size='sm' onPress={replacePhrase}>
+              <UiLucideIcon as={RefreshCwIcon} size={16} className='text-foreground' />
+              <Button.Label>{t('New phrase')}</Button.Label>
+            </Button>
+          </View>
+          <Link href='/onboarding/verify' asChild>
+            <UiButtonForeground
+              size='lg'
+              isDisabled={!hasRevealedPhrase}
+              sharedTransitionTag={ACTION_TRANSITION_TAG}
+              sharedTransitionStyle={ACTION_TRANSITION}
+            >
+              {t('I saved the phrase')}
+            </UiButtonForeground>
           </Link>
         </>
       }
     >
-      <Alert status='warning'>
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Description>
-            {t(
-              'Keep this recovery phrase safe, offline if possible. Anyone with the phrase controls the funds.',
-            )}
-          </Alert.Description>
-        </Alert.Content>
-      </Alert>
-
-      <PhraseWordGrid words={words} isHidden={!isVisible} />
-
-      <View className='flex-row gap-3'>
-        <Button className='flex-1' variant='secondary' onPress={toggleVisibility}>
-          {visibilityLabel}
-        </Button>
-        <Button className='flex-1' variant='secondary' onPress={() => void copyPhrase()}>
-          {t('Copy phrase')}
-        </Button>
-      </View>
-
-      <Button variant='ghost' onPress={replacePhrase}>
-        {t('New phrase')}
-      </Button>
+      <PhraseWordGrid words={words} isHidden={!isVisible} onShow={showPhrase} />
     </OnboardingPage>
   )
 }

@@ -1,6 +1,7 @@
 import { useHeaderHeight } from 'expo-router/react-navigation'
-import type { PropsWithChildren, ReactNode } from 'react'
+import { type PropsWithChildren, type ReactNode, useState } from 'react'
 import { View } from 'react-native'
+import { KeyboardStickyView } from 'react-native-keyboard-controller'
 
 import { useAppPaddings } from '@/theme/utils'
 import { UiPage } from '@/ui/UiPage'
@@ -8,41 +9,62 @@ import { UiText } from '@/ui/UiText'
 
 type Props = PropsWithChildren<{
   title: string
-  description?: string
+  /** Muted text under the title; nest a `UiText` with `text-foreground` to stress a part. */
+  description?: ReactNode
   footer: ReactNode
 }>
 
-/** The phrase steps' frame: a title, the step's content, and actions kept above the keyboard. */
+/** The phrase steps' frame: a title, the step's content, and actions at the bottom that ride up with the keyboard. */
 export function OnboardingPage({ title, description, footer, children }: Props) {
   const appPaddings = useAppPaddings()
   // The native header is translucent on iOS and lays over the content, so the
   // content starts below it (its height already includes the status bar).
   const headerHeight = useHeaderHeight()
+  // Measured, so a field the keyboard brings into view clears the actions above it.
+  const [footerHeight, setFooterHeight] = useState(0)
 
   return (
-    <UiPage
-      isKeyboardAware
-      contentInsetAdjustmentBehavior='never'
-      // The actions sit at the bottom of the screen once the content is shorter than it.
-      contentContainerStyle={{
-        flexGrow: 1,
-        paddingTop: headerHeight + 8,
-        paddingBottom: appPaddings.bottom + 8,
-      }}
-      className='grow gap-0'
-      footer={footer}
-      footerClassName='mt-auto pt-8'
-    >
-      <View className='mb-6 gap-2'>
-        <UiText variant='headline-small'>{title}</UiText>
-        {description !== undefined && (
-          <UiText variant='body-medium' className='text-muted'>
-            {description}
+    <View className='bg-background flex-1'>
+      <UiPage
+        isKeyboardAware
+        keyboardBottomOffset={footerHeight - appPaddings.bottom + 16}
+        contentInsetAdjustmentBehavior='never'
+        contentContainerStyle={{ paddingTop: headerHeight + 8 }}
+        className='gap-0'
+      >
+        <View className='mb-6 gap-2.5'>
+          {/* The brand headline of the onboarding night scene, as on Intro. */}
+          <UiText
+            role='heading'
+            className='font-display text-[28px] leading-[34px] tracking-[-0.7px]'
+          >
+            {title}
           </UiText>
-        )}
-      </View>
+          {description !== undefined && (
+            <UiText variant='body-medium' className='text-muted'>
+              {description}
+            </UiText>
+          )}
+        </View>
 
-      <View className='gap-4'>{children}</View>
-    </UiPage>
+        <View className='gap-4'>{children}</View>
+      </UiPage>
+
+      {/* Over the keyboard the safe-area padding is not needed: the actions sit just above it. */}
+      <KeyboardStickyView offset={{ opened: appPaddings.bottom }}>
+        {/* Opaque: a long form scrolls under the actions while the keyboard is up. */}
+        <View
+          onLayout={event => setFooterHeight(event.nativeEvent.layout.height)}
+          className='bg-background gap-3 pt-4'
+          style={{
+            paddingLeft: appPaddings.left,
+            paddingRight: appPaddings.right,
+            paddingBottom: appPaddings.bottom + 8,
+          }}
+        >
+          {footer}
+        </View>
+      </KeyboardStickyView>
+    </View>
   )
 }

@@ -67,7 +67,7 @@ export function RecoveryPhraseView({ phrase }: Props) {
         </Alert.Content>
       </Alert>
 
-      <PhraseWordGrid words={words} isHidden={isHidden} />
+      <PhraseWordGrid words={words} isHidden={isHidden} onShow={() => setIsHidden(false)} />
 
       <View className='flex-row gap-3'>
         <Button variant='secondary' className='flex-1' onPress={() => void copyPhrase()}>

@@ -1,7 +1,8 @@
 import { keyManagerSecretMaterial } from '@repo/wallet-core'
 import * as Clipboard from 'expo-clipboard'
 import { usePreventScreenCapture } from 'expo-screen-capture'
-import { Button, Input, type InputRef, Label, Tabs, TextField } from 'heroui-native'
+import { Button, InputGroup, type InputRef, Tabs, TextField } from 'heroui-native'
+import { ClipboardPasteIcon } from 'lucide-react-native'
 import { type Ref, useImperativeHandle, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, View } from 'react-native'
@@ -10,6 +11,8 @@ import { z } from 'zod'
 import { PHRASE_WORD_INPUT_PROPS } from '@/common/RecoveryPhrase/phrase-word-input-props'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import { UiText } from '@/ui/UiText'
 
 const log = logger.child({ module: 'recovery-phrase-input' })
 
@@ -51,14 +54,25 @@ type Props = {
   onValueChange: (words: string[]) => void
   onBlur?: () => void
   isInvalid?: boolean
+  /** Opens the keyboard on the first word as the input mounts. */
+  autoFocus?: boolean
   ref?: Ref<RecoveryPhraseInputHandle>
 }
 
 /**
- * A choice of 12 or 24 words, a "Paste phrase" action and one box per word.
- * The screen can't be captured while it is shown.
+ * A choice of 12 or 24 words, a "Paste phrase" action and one numbered box per
+ * word. A box turns invalid as soon as its text can no longer become a word,
+ * and a word that nothing longer can be moves on to the next box. The screen
+ * can't be captured while it is shown.
  */
-export function RecoveryPhraseInput({ value, onValueChange, onBlur, isInvalid, ref }: Props) {
+export function RecoveryPhraseInput({
+  value,
+  onValueChange,
+  onBlur,
+  isInvalid,
+  autoFocus,
+  ref,
+}: Props) {
   usePreventScreenCapture('recovery-phrase-input')
 
   const { t } = useTranslation()
@@ -140,51 +154,78 @@ export function RecoveryPhraseInput({ value, onValueChange, onBlur, isInvalid, r
     }
   }
 
+  const typeWord = (index: number, text: string) => {
+    if (WHITESPACE.test(text)) {
+      spreadWords(index, text)
+      return
+    }
+
+    setWord(index, text)
+    if (index < wordCount - 1 && keyManagerSecretMaterial.isFinalMnemonicWord(text)) {
+      inputRefs.current[index + 1]?.focus()
+    }
+  }
+
   return (
     <>
-      {/* Switching the length keeps the words typed so far that still fit. */}
-      <Tabs
-        value={String(wordCount)}
-        onValueChange={count =>
-          onValueChange(emptyWords(Number(count)).map((_, index) => value[index] ?? ''))
-        }
-      >
-        <Tabs.List>
-          <Tabs.Indicator />
-          {keyManagerSecretMaterial.wordCounts.map(count => (
-            <Tabs.Trigger key={count} value={String(count)}>
-              <Tabs.Label>{t('{{count}} words', { count })}</Tabs.Label>
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-      </Tabs>
+      <View className='flex-row items-center justify-between gap-3'>
+        {/* Switching the length keeps the words typed so far that still fit. */}
+        <Tabs
+          value={String(wordCount)}
+          onValueChange={count =>
+            onValueChange(emptyWords(Number(count)).map((_, index) => value[index] ?? ''))
+          }
+        >
+          <Tabs.List>
+            <Tabs.Indicator />
+            {keyManagerSecretMaterial.wordCounts.map(count => (
+              <Tabs.Trigger key={count} value={String(count)}>
+                <Tabs.Label>{t('{{count}} words', { count })}</Tabs.Label>
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </Tabs>
 
-      <Button variant='secondary' onPress={() => void pastePhrase()}>
-        {t('Paste phrase')}
-      </Button>
+        <Button variant='ghost' size='sm' onPress={() => void pastePhrase()}>
+          <UiLucideIcon as={ClipboardPasteIcon} size={16} className='text-foreground' />
+          <Button.Label>{t('Paste phrase')}</Button.Label>
+        </Button>
+      </View>
 
-      <View className='-m-1.5 flex-row flex-wrap'>
+      {/* Numbered like the phrase it was written down from. */}
+      <View className='-m-1 flex-row flex-wrap'>
         {emptyWords(wordCount).map((_, index) => {
+          const word = value[index] ?? ''
+          const number = index + 1
           const isLast = index === wordCount - 1
 
           return (
-            <View key={index} className='w-1/2 p-1.5'>
-              <TextField isInvalid={isInvalid}>
-                <Label>{t('Word {{number}}', { number: index + 1 })}</Label>
-                <Input
-                  {...PHRASE_WORD_INPUT_PROPS}
-                  ref={element => {
-                    inputRefs.current[index] = element
-                  }}
-                  value={value[index] ?? ''}
-                  onChangeText={text =>
-                    WHITESPACE.test(text) ? spreadWords(index, text) : setWord(index, text)
-                  }
-                  onBlur={onBlur}
-                  returnKeyType={isLast ? 'done' : 'next'}
-                  submitBehavior={isLast ? 'blurAndSubmit' : 'submit'}
-                  onSubmitEditing={() => inputRefs.current[index + 1]?.focus()}
-                />
+            <View key={index} className='w-1/2 p-1'>
+              <TextField
+                isInvalid={isInvalid || !keyManagerSecretMaterial.isMnemonicWordPrefix(word)}
+              >
+                <InputGroup>
+                  <InputGroup.Prefix isDecorative>
+                    <UiText variant='label-medium' className='text-muted w-5 text-right'>
+                      {number}
+                    </UiText>
+                  </InputGroup.Prefix>
+                  <InputGroup.Input
+                    {...PHRASE_WORD_INPUT_PROPS}
+                    ref={element => {
+                      inputRefs.current[index] = element
+                    }}
+                    autoFocus={autoFocus && index === 0}
+                    accessibilityLabel={t('Word {{number}}', { number })}
+                    className='font-display text-[17px]'
+                    value={word}
+                    onChangeText={text => typeWord(index, text)}
+                    onBlur={onBlur}
+                    returnKeyType={isLast ? 'done' : 'next'}
+                    submitBehavior={isLast ? 'blurAndSubmit' : 'submit'}
+                    onSubmitEditing={() => inputRefs.current[index + 1]?.focus()}
+                  />
+                </InputGroup>
               </TextField>
             </View>
           )

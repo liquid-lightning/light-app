@@ -1,17 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, FieldError } from 'heroui-native'
-import { useMemo } from 'react'
+import { EraserIcon } from 'lucide-react-native'
+import { useMemo, useRef } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 import { z } from 'zod'
 
 import { OnboardingPage } from '@/app-screens/onboarding/components/OnboardingPage'
 import {
   EMPTY_PHRASE_WORDS,
   RecoveryPhraseInput,
+  type RecoveryPhraseInputHandle,
   recoveryPhraseWordsSchema,
 } from '@/common/RecoveryPhrase/RecoveryPhraseInput'
 import { walletSessionStore } from '@/store/modules/wallet-session'
+import UiButtonForeground from '@/ui/UiButton/foreground'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 
 export default function ImportPhrase() {
   const { t } = useTranslation()
@@ -24,7 +29,6 @@ export default function ImportPhrase() {
   const {
     control,
     reset,
-    setFocus,
     handleSubmit,
     formState: { errors, isValid },
   } = useForm<z.infer<typeof formSchema>>({
@@ -33,13 +37,16 @@ export default function ImportPhrase() {
     defaultValues: { words: EMPTY_PHRASE_WORDS },
   })
 
+  const phraseInputRef = useRef<RecoveryPhraseInputHandle>(null)
+
   const words = useWatch({ control, name: 'words' })
   const isEmpty = words.every(word => !word)
   const invalidPhraseMessage = errors.words?.message
 
   const clearPhrase = () => {
     reset({ words: EMPTY_PHRASE_WORDS })
-    setFocus('words')
+    // Right after a reset, RHF's `setFocus` finds no ref for the field: the input's own handle focuses it.
+    phraseInputRef.current?.focus()
   }
 
   // The wallet is stored once local auth is set up.
@@ -55,12 +62,15 @@ export default function ImportPhrase() {
       )}
       footer={
         <>
-          <Button variant='secondary' isDisabled={isEmpty} onPress={clearPhrase}>
-            {t('Clear phrase')}
-          </Button>
-          <Button size='lg' isDisabled={!isValid} onPress={() => void onSubmit()}>
+          <View className='flex-row justify-center'>
+            <Button variant='ghost' size='sm' isDisabled={isEmpty} onPress={clearPhrase}>
+              <UiLucideIcon as={EraserIcon} size={16} className='text-foreground' />
+              <Button.Label>{t('Clear phrase')}</Button.Label>
+            </Button>
+          </View>
+          <UiButtonForeground size='lg' isDisabled={!isValid} onPress={() => void onSubmit()}>
             {t('Continue')}
-          </Button>
+          </UiButtonForeground>
         </>
       }
     >
@@ -69,7 +79,12 @@ export default function ImportPhrase() {
         name='words'
         render={({ field: { value, onChange, onBlur, ref } }) => (
           <RecoveryPhraseInput
-            ref={ref}
+            // The keyboard is up as the step opens, on the first word.
+            autoFocus
+            ref={handle => {
+              ref(handle)
+              phraseInputRef.current = handle
+            }}
             value={value}
             onValueChange={onChange}
             onBlur={onBlur}

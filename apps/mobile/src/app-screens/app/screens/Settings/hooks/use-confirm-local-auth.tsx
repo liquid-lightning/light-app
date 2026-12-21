@@ -2,7 +2,7 @@ import { BottomSheet, type BottomSheetRef } from 'heroui-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { LocalAuthForm, LocalAuthPurposes } from '@/common/LocalAuthForm'
-import ResetWalletDialog from '@/common/ResetWalletDialog'
+import ResetAppSheet from '@/common/ResetAppSheet'
 import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'
 
@@ -101,7 +101,7 @@ export function useConfirmLocalAuth() {
           )}
         </BottomSheet.Content>
       </BottomSheet>
-      <ResetWalletDialog isOpen={isResetOpen} onOpenChange={setIsResetOpen} />
+      <ResetAppSheet isOpen={isResetOpen} onOpenChange={setIsResetOpen} />
     </>
   )
 

@@ -81,6 +81,11 @@ typography:
     fontWeight: 400
     lineHeight: "16px"
     letterSpacing: "0.4px"
+  num-pad-digit:
+    fontFamily: "System (SF Pro on iOS, Roboto on Android)"
+    fontSize: "30px"
+    fontWeight: 400
+    lineHeight: "36px"
   caption2:
     fontFamily: "System (SF Pro on iOS, Roboto on Android)"
     fontSize: "12px"
@@ -174,7 +179,7 @@ components:
     backgroundColor: "{colors.surface-day}"
     rounded: "{rounded.3xl}"
   num-pad-key:
-    typography: "{typography.title-large}"
+    typography: "{typography.num-pad-digit}"
     rounded: "{rounded.xl}"
     height: "75px"
 ---
@@ -228,11 +233,11 @@ A restrained palette: tinted zinc neutrals in two tonal layers, one blue accent,
 - **Alarm Red** (day oklch(0.6532 0.2328 25.74) · night oklch(0.594 0.1967 24.63)): offline, failed, danger zone, destructive buttons, invalid fields.
 
 ### Named Rules
-**The Role Token Rule.** Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt shades with black and white over the page background, and its foils take Current Blue and Spark from their tokens.
+**The Role Token Rule.** Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt and the passcode wells shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.
 
 **The Spark Rule.** Spark is foil, never a control or a state. Pending Amber sits close to it, so Spark on a chip, badge, or text would read as a warning.
 
-**The Deboss Rule.** Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip.
+**The Deboss Rule.** Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip. The passcode wells are the one pressed control: 26px wells, 16px apart, with a floor a shade off the surface so they stay closed on the page and on a white sheet. Each digit lays a 20px drop of ink on the floor, under the walls' shadow and light (Foreground; Alarm Red and one sideways shake for a wrong entry). A lockout's countdown is pressed the same way, where the wells were: 80px Geist SemiBold figures in fixed cells, `m:ss`, a shallow press with a floor a shade below the page.
 
 **The Soft Status Rule.** A state shows as a small soft chip (status color at 15% behind status-tinted text), with a spinner while the state is still changing. Full-strength status fills are for the destructive button only.
 
@@ -245,7 +250,7 @@ The scale follows Material 3 role names in `UiText`. Headlines and amounts are r
 ### Hierarchy
 - **Display** (regular, 57/64 large, 36/44 small): the app name on the Intro screen and the faucet amount. Rare.
 - **Headline** (regular, 28/36 medium, 24/32 small): screen-level amounts (the asset card balance at 28, detail screens at 24) and page headings. headline-small is the third most used role.
-- **Title** (medium, 22/28 large, 16/24 medium, 14/20 small): sheet and card titles (16), activity amounts (14), num pad digits (22), stack header titles (16).
+- **Title** (medium, 22/28 large, 16/24 medium, 14/20 small): sheet and card titles (16), activity amounts (14), stack header titles (16).
 - **Body** (regular, 14/20 medium, 12/16 small): body-medium is the most used role (42 files), usually in Muted. body-small carries timestamps and fine print.
 - **Label** (medium, 12/16 `caption2`; bold uppercase 12/16 with wide tracking `overline2`): chip text and captions; `overline2` in Muted for list section headers ("WALLET", "ACCOUNTS").
 
@@ -317,8 +322,8 @@ A Fill track with 3px padding and 24px radius. The selected pill is the Segment 
 - **Asset card (`AssetSlide`):** a pressable Card in an edge-to-edge carousel with page dots. Header: a small initial avatar (accent-soft), the symbol as the card title, and the asset name in Muted. Body: the balance at headline-medium (28/36, shrinks to fit), then an optional Lightning status chip.
 - **Activity row (`ActivityRow`):** a 20px Muted direction icon (arrow or zap), a title with an optional amber "Pending" chip, a one-line description, and on the right the amount (title-small) above the time (body-small, Muted).
 - **Status chips (`LightningStatusChip`, `ChannelStateChip`):** sm soft chips, with a spinner while the state is still changing.
-- **Num pad (`UiNumPad`):** ghost keys 75px high with a 12px radius, 22px medium digits, 40px between keys and 16px between rows; delete is a 20px trash icon.
-- **Icon badge (`UiIconBadge`):** an accent or danger icon on a 10% tint tile (12–24px radius by size). Used on the lockscreen and in onboarding.
+- **Num pad (`UiNumPad`):** ghost keys 75px high with a 12px radius, 30/36 regular digits (larger and lighter than a title, as the system passcode pad), 40px between keys and 16px between rows; delete is a 22px backspace icon, shown only once there is a digit to delete (as the system pad). The slot left of zero holds an extra key (biometrics, or Cancel on Set passcode). On the lockscreen and the Confirm sheet the state is the pad's top row: a one-line Muted note, then the wells (or the countdown) 16px above the keys, the pad's own row gap; the title stays at the top.
+- **Icon badge (`UiIconBadge`):** an accent or danger icon on a 10% tint tile (12–24px radius by size). Used on Enable biometrics and the wallet session error.
 
 ### Iconography
 Lucide icons through `UiLucideIcon`: 20px in list prefixes and header buttons, 18px in buttons and section heads, 16px for inline toggles and chevrons, colored by role classes. SF Symbols appear only in native chrome (tab bar, iOS toolbar). A custom icon font (`app-icons.ttf`, about 90 glyphs) is bundled but not used.

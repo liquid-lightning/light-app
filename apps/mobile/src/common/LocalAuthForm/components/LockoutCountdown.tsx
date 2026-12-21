@@ -4,7 +4,7 @@ type Props = {
   /** When the lockout ends, as a `Date.now()` timestamp. */
   deadline: number
   onFinish: () => void
-  /** Renders the time left, formatted as `mm:ss`. */
+  /** Renders the time left, formatted as `m:ss`. */
   children: (time: string) => ReactNode
 }
 
@@ -32,7 +32,7 @@ export function LockoutCountdown({ deadline, onFinish, children }: Props) {
     return () => clearInterval(interval)
   }, [deadline, onFinish])
 
-  const minutes = String(Math.floor(timeLeftInSeconds / 60)).padStart(2, '0')
+  const minutes = Math.floor(timeLeftInSeconds / 60)
   const seconds = String(timeLeftInSeconds % 60).padStart(2, '0')
 
   return children(`${minutes}:${seconds}`)

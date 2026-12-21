@@ -13,7 +13,6 @@ export default function LocalAuth() {
         <Stack.Screen name='enable-biometrics' />
       </Stack.Protected>
       <Stack.Protected guard={action === UserActionsInLocalAuth.NeedToEnablePasscode}>
-        <Stack.Screen name='enable-passcode' />
         <Stack.Screen name='set-passcode' />
       </Stack.Protected>
       <Stack.Protected guard={action === UserActionsInLocalAuth.NeedToUnlock}>

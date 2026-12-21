@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletKeys, walletMutations } from '@/api/modules/wallet'
-import ResetWalletDialog from '@/common/ResetWalletDialog'
+import ResetAppSheet from '@/common/ResetAppSheet'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 import { useAppPaddings } from '@/theme/utils'
 import { UiIconBadge } from '@/ui/UiIconBadge'
@@ -82,15 +82,15 @@ export default function WalletSessionGate() {
             <>
               <GateMessage
                 message={t(
-                  "This wallet can't be opened on this device. Reset it and restore it with the recovery phrase.",
+                  "This wallet can't be opened on this phone. Reset the app, then restore the wallet with its recovery phrase.",
                 )}
               />
               <View className='pb-2'>
                 <Button size='lg' variant='danger' onPress={() => setIsResetOpen(true)}>
-                  {t('Reset wallet')}
+                  {t('Reset app')}
                 </Button>
               </View>
-              <ResetWalletDialog isOpen={isResetOpen} onOpenChange={setIsResetOpen} />
+              <ResetAppSheet isOpen={isResetOpen} onOpenChange={setIsResetOpen} />
             </>
           )
         }

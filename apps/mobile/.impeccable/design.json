@@ -194,7 +194,7 @@
       },
       "title-large": {
         "displayName": "Title Large",
-        "purpose": "Num pad digits and large titles."
+        "purpose": "Large titles."
       },
       "title-medium": {
         "displayName": "Title Medium",
@@ -211,6 +211,10 @@
       "body-small": {
         "displayName": "Body Small",
         "purpose": "Timestamps and fine print."
+      },
+      "num-pad-digit": {
+        "displayName": "Num Pad Digit",
+        "purpose": "Num pad digits: larger and lighter than a title, as the system passcode pad."
       },
       "caption2": {
         "displayName": "Caption2",
@@ -385,7 +389,7 @@
     "rules": [
       {
         "name": "The Role Token Rule",
-        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt shades with black and white over the page background, and its foils take Current Blue and Spark from their tokens.",
+        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt and the passcode wells shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.",
         "section": "colors"
       },
       {
@@ -395,7 +399,7 @@
       },
       {
         "name": "The Deboss Rule",
-        "body": "Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip.",
+        "body": "Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip. The passcode wells are the one pressed control: 26px wells, 16px apart, with a floor a shade off the surface so they stay closed on the page and on a white sheet. Each digit lays a 20px drop of ink on the floor, under the walls' shadow and light (Foreground; Alarm Red and one sideways shake for a wrong entry). A lockout's countdown is pressed the same way, where the wells were: 80px Geist SemiBold figures in fixed cells, `m:ss`, a shallow press with a floor a shade below the page.",
         "section": "colors"
       },
       {

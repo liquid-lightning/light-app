@@ -1,56 +1,54 @@
 import { Button, FieldError } from 'heroui-native'
-import { LockKeyholeIcon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { PasscodeDots } from '@/common/LocalAuthForm/PasscodeDots'
+import { AuthHeader } from '@/common/LocalAuthForm/AuthHeader'
+import { PasscodeWells } from '@/common/LocalAuthForm/PasscodeWells'
 import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
-import { localAuthStore } from '@/store/modules/local-auth'
-import { useAppPaddings } from '@/theme/utils'
-import { UiIconBadge } from '@/ui/UiIconBadge'
+import { BiometricStatuses, localAuthStore } from '@/store/modules/local-auth'
+import { cn, useAppPaddings } from '@/theme/utils'
 import UiNumPad from '@/ui/UiNumPad'
 import { UiText } from '@/ui/UiText'
 
 const log = logger.child({ module: 'set-passcode' })
 
 const PASSCODE_LENGTH = 4
+// How long a mismatch stays red before both rows clear.
+const MISMATCH_MS = 600
 
+/**
+ * The passcode setup: the new passcode and its repeat as two rows of wells.
+ * One entry runs through both rows, so the fourth digit moves on to the repeat
+ * by itself, and delete on an empty repeat goes back into the new passcode.
+ */
 export default function SetPasscode() {
   const { t } = useTranslation()
-  const enrollPasscode = localAuthStore.useSetPasscode()
-  const openWalletSession = useOpenWalletSession()
-
-  const insets = useSafeAreaInsets()
   const appPaddings = useAppPaddings()
+  const enrollPasscode = localAuthStore.useSetPasscode()
+  const disablePasscode = localAuthStore.useDisablePasscode()
+  const openWalletSession = useOpenWalletSession()
+  // Local auth is mandatory: declining the passcode is only possible while
+  // biometrics already guard the app.
+  const canCancel = localAuthStore.useLocalAuthStore(
+    state => state.biometricStatus === BiometricStatuses.Enabled,
+  )
 
-  const [passcode, setPasscode] = useState('')
-  // Holds the first entry while the user re-types it. Null means we are still
-  // on the first step.
-  const [firstEntry, setFirstEntry] = useState<string | null>(null)
+  const [entry, setEntry] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  // The red repeat, while the keys wait for both rows to clear.
+  const [isMismatchShown, setIsMismatchShown] = useState(false)
+  // The note under the rows, until the next key.
   const [hasMismatch, setHasMismatch] = useState(false)
 
-  const isConfirming = firstEntry !== null
-  const isPasscodeComplete = passcode.length === PASSCODE_LENGTH
+  const passcode = entry.slice(0, PASSCODE_LENGTH)
+  const repeat = entry.slice(PASSCODE_LENGTH)
+  const isRepeating = passcode.length === PASSCODE_LENGTH
 
-  const submit = async () => {
-    if (!isPasscodeComplete) return
-
-    if (!isConfirming) {
-      setFirstEntry(passcode)
-      setPasscode('')
-      return
-    }
-
-    if (passcode !== firstEntry) {
-      setFirstEntry(null)
-      setPasscode('')
-      setHasMismatch(true)
-      return
-    }
+  const save = async () => {
+    setIsSaving(true)
 
     try {
       await enrollPasscode(passcode)
@@ -61,94 +59,95 @@ export default function SetPasscode() {
       void emitter.emit('error', {
         message: t('Could not save your passcode. Please try again.'),
       })
+
+      setEntry('')
+    } finally {
+      setIsSaving(false)
     }
   }
 
-  const handleSetPasscode = (value: string) => {
-    if (value.length > PASSCODE_LENGTH) return
+  const handleEntry = (value: string) => {
+    if (isSaving || isMismatchShown || value.length > PASSCODE_LENGTH * 2) return
 
     setHasMismatch(false)
-    setPasscode(value)
+    setEntry(value)
+
+    if (value.length < PASSCODE_LENGTH * 2) return
+
+    if (value.slice(PASSCODE_LENGTH) === value.slice(0, PASSCODE_LENGTH)) {
+      void save()
+      return
+    }
+
+    setIsMismatchShown(true)
+    setHasMismatch(true)
+    setTimeout(() => {
+      setEntry('')
+      setIsMismatchShown(false)
+    }, MISMATCH_MS)
   }
 
-  const copy = (() => {
-    if (isConfirming) {
-      return {
-        title: t('Confirm Your Passcode'),
-        hint: t('Re-enter your passcode to confirm'),
-      }
-    }
-
-    return {
-      title: t('Create Your Passcode'),
-      hint: t('Enter a {{length}}-digit code to secure your app', { length: PASSCODE_LENGTH }),
-    }
-  })()
-
-  const buttonLabel = (() => {
-    if (!isPasscodeComplete) {
-      return t('Enter {{count}} more digit', { count: PASSCODE_LENGTH - passcode.length })
-    }
-
-    if (isConfirming) return t('Confirm Passcode')
-
-    return t('Continue')
-  })()
+  // Biometrics stay the method that guards the app. A lock during the setup
+  // leaves this the last step before the wallet opens.
+  const cancel = () => {
+    void disablePasscode().then(openWalletSession)
+  }
 
   return (
     <View
       style={{
-        paddingTop: insets.top,
-        paddingBottom: insets.bottom,
+        // Level with the onboarding titles, which sit under a native header.
+        paddingTop: appPaddings.top + 52,
+        paddingBottom: appPaddings.bottom + 8,
         paddingLeft: appPaddings.left,
         paddingRight: appPaddings.right,
       }}
       className='bg-background flex-1'
     >
-      {/* Header Section */}
-      <View className='mt-8 items-center'>
-        <UiIconBadge icon={LockKeyholeIcon} tone='accent' size='md' className='mb-5' />
+      <AuthHeader
+        title={t('Set a passcode')}
+        hint={t(
+          'It opens the wallet on this phone. Forget it, and only your recovery phrase brings the wallet back.',
+        )}
+      />
 
-        <UiText variant='headline-small' className='text-foreground mb-2 text-center'>
-          {copy.title}
-        </UiText>
+      <View className='mt-8 gap-6'>
+        <View className='gap-3'>
+          <UiText variant='title-small' className={cn(isRepeating && 'text-muted')}>
+            {t('New passcode')}
+          </UiText>
+          <PasscodeWells length={PASSCODE_LENGTH} entered={passcode.length} />
+        </View>
 
-        <UiText variant='body-small' className='text-muted text-center'>
-          {copy.hint}
-        </UiText>
-      </View>
+        <View className='gap-3'>
+          <UiText variant='title-small' className={cn(!isRepeating && 'text-muted')}>
+            {t('Repeat it')}
+          </UiText>
+          <PasscodeWells
+            length={PASSCODE_LENGTH}
+            entered={repeat.length}
+            hasError={isMismatchShown}
+          />
+        </View>
 
-      {/* Passcode Dots */}
-      <View className='mt-10 items-center'>
-        <PasscodeDots length={PASSCODE_LENGTH} entered={passcode.length} />
-
-        <FieldError isInvalid={hasMismatch} className='mt-3'>
+        <FieldError isInvalid={hasMismatch}>
           {t("Those passcodes didn't match. Start again.")}
         </FieldError>
-        {/* The dots already read the count out. */}
-        {!hasMismatch && (
-          <UiText variant='caption2' aria-hidden className='text-muted mt-3'>
-            {t('{{entered}} of {{total}} digits entered', {
-              entered: passcode.length,
-              total: PASSCODE_LENGTH,
-            })}
-          </UiText>
-        )}
       </View>
 
-      {/* NumPad Section */}
-      <View className='mt-auto'>
-        <UiNumPad
-          value={passcode}
-          onValueChange={handleSetPasscode}
-          deleteLabel={t('Delete')}
-          className='mb-6'
-        />
-
-        <Button size='lg' onPress={submit} isDisabled={!isPasscodeComplete}>
-          {buttonLabel}
-        </Button>
-      </View>
+      <UiNumPad
+        value={entry}
+        onValueChange={handleEntry}
+        deleteLabel={t('Delete')}
+        extra={
+          canCancel && (
+            <Button variant='ghost' onPress={cancel}>
+              {t('Cancel')}
+            </Button>
+          )
+        }
+        className='mt-auto'
+      />
     </View>
   )
 }

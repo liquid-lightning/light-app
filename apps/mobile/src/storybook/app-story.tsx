@@ -3,7 +3,7 @@ import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpoRoot, type Href } from 'expo-router'
 import { ctx } from 'expo-router/_ctx'
 import { resolveHref } from 'expo-router/build/link/href'
-import { type ComponentProps, createContext, use, useState } from 'react'
+import { type ComponentProps, createContext, type ReactNode, use, useState } from 'react'
 import type { StoreApi } from 'zustand'
 
 import { AppToasts } from '@/app-screens/components/AppToasts'
@@ -18,6 +18,7 @@ import { walletConnectStore } from '@/store/modules/walletconnect'
 import { createStoryQueryClient, type StoryCacheSeed } from './query-cache'
 
 const StoryQueryClientContext = createContext<QueryClient | null>(null)
+const StoryOverlayContext = createContext<ReactNode>(null)
 
 // Every branch is open: a story is the page its URL names. Which branch the app allows comes
 // from the wallet core's session, which a story has none of.
@@ -35,6 +36,7 @@ const EVERY_BRANCH: RootStackAccess = {
  */
 function StoryRootLayout() {
   const client = use(StoryQueryClientContext)
+  const overlay = use(StoryOverlayContext)
 
   if (!client) throw new Error('A story renders the app inside its query client')
 
@@ -43,6 +45,7 @@ function StoryRootLayout() {
       <QueryClientProvider client={client}>
         <RootNavigationTheme>
           <RootStack access={EVERY_BRANCH} />
+          {overlay}
           <AppToasts />
         </RootNavigationTheme>
       </QueryClientProvider>
@@ -75,12 +78,22 @@ export function resetDeviceState() {
   resetStore(walletConnectStore.useStore)
 }
 
-function StoryApp({ route, cache }: { route: Href; cache?: StoryCacheSeed }) {
+function StoryApp({
+  route,
+  cache,
+  overlay,
+}: {
+  route: Href
+  cache?: StoryCacheSeed
+  overlay?: ReactNode
+}) {
   const [client] = useState(() => createStoryQueryClient(cache))
 
   return (
     <StoryQueryClientContext value={client}>
-      <ExpoRoot context={storyRoutes} location={resolveHref(route)} />
+      <StoryOverlayContext value={overlay}>
+        <ExpoRoot context={storyRoutes} location={resolveHref(route)} />
+      </StoryOverlayContext>
     </StoryQueryClientContext>
   )
 }
@@ -88,19 +101,22 @@ function StoryApp({ route, cache }: { route: Href; cache?: StoryCacheSeed }) {
 /**
  * A story of a page: the app opened at `route`, every layout, header and tab of it as on the
  * device, its queries reading what `cache` put in the story's query cache (nothing reaches the
- * wallet core) and its stores holding what `device` set (local auth, settings).
+ * wallet core) and its stores holding what `device` set (local auth, settings). An `overlay`
+ * (a dialog the page opens) renders over the page, inside the app's providers.
  */
 export function appStory({
   route,
   cache,
   device,
+  overlay,
 }: {
   route: Href
   cache?: StoryCacheSeed
   device?: () => void
+  overlay?: ReactNode
 }): StoryObj {
   return {
     beforeEach: device,
-    render: (_args, { id }) => <StoryApp key={id} route={route} cache={cache} />,
+    render: (_args, { id }) => <StoryApp key={id} route={route} cache={cache} overlay={overlay} />,
   }
 }

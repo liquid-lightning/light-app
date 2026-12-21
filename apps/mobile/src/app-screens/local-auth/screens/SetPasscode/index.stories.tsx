@@ -1,8 +1,21 @@
 import type { Meta } from '@storybook/react-native'
 
+import { LocalAuthSetupRequests, localAuthStore } from '@/store/modules/local-auth'
 import { appStory } from '@/storybook/app-story'
 
 export default {} satisfies Meta
 
-/** The first entry, on a fresh install (no biometrics): an empty passcode and the number pad. */
+/** First run on a device without biometrics: a passcode is required, so no Cancel. */
 export const Default = appStory({ route: '/set-passcode' })
+
+/** Asked for from Settings while biometrics guard the app: it can be cancelled. */
+export const FromSettings = appStory({
+  route: '/set-passcode',
+  device: () => {
+    const state = localAuthStore.useLocalAuthStore.getState()
+
+    // An enabled method unlocks the app, as it does once set up.
+    state.setBiometricsEnabled()
+    state.requestSetup(LocalAuthSetupRequests.Passcode)
+  },
+})

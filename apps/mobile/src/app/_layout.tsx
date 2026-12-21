@@ -38,7 +38,7 @@ dappRequestHost.start()
 const LOCAL_AUTH_ROUTES = {
   [UserActionsInLocalAuth.NeedToUnlock]: '/(local-auth)/lockscreen',
   [UserActionsInLocalAuth.NeedToEnableBiometrics]: '/(local-auth)/enable-biometrics',
-  [UserActionsInLocalAuth.NeedToEnablePasscode]: '/(local-auth)/enable-passcode',
+  [UserActionsInLocalAuth.NeedToEnablePasscode]: '/(local-auth)/set-passcode',
 } as const satisfies Record<UserActionsInLocalAuth, Href>
 
 export default function RootLayout() {

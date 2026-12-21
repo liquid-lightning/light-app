@@ -1,19 +1,14 @@
-import { Button } from 'heroui-native'
-import { RotateCcwIcon } from 'lucide-react-native'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useOpenWalletSession } from '@/common/use-open-wallet-session'
 import { BiometricStatuses, localAuthStore, PasscodeStatuses } from '@/store/modules/local-auth'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiLinkButtonMuted from '@/ui/UiLinkButton/muted'
 
 import { BiometricStep } from './components/BiometricStep'
-import { LockoutStep } from './components/LockoutStep'
 import { PasscodeStep } from './components/PasscodeStep'
+import { PermanentLockStep } from './components/PermanentLockStep'
 import { LocalAuthPurposes } from './purposes'
-import { useBiometricMethod } from './use-biometric-method'
 
 export { LocalAuthPurposes }
 
@@ -32,8 +27,9 @@ type Props = {
 
 /**
  * Local auth with whichever methods the user enabled: only one of them is
- * guaranteed. Biometrics come first when enabled, the passcode is their
- * fallback or the only method; a lockout from wrong passcodes outranks both.
+ * guaranteed. With a passcode, its pad shows and biometrics, when enabled too,
+ * prompt over it at once; biometrics alone get a step of their own. A lockout
+ * from wrong passcodes outranks both, and a permanent one leaves only the reset.
  *
  * Unlocking and confirming share the form and the attempt counter. They differ
  * in what success does: an unlock opens the wallet session (the lockscreen
@@ -51,9 +47,6 @@ export function LocalAuthForm(props: Props) {
   const tryUnlockWithPasscode = localAuthStore.useTryUnlockWithPasscode()
   const tryUnlockWithBiometrics = localAuthStore.useTryUnlockWithBiometrics()
   const openWalletSession = useOpenWalletSession()
-  const { Icon: BiometricIcon, label: biometricLabel } = useBiometricMethod()
-
-  const [isUsingPasscode, setIsUsingPasscode] = useState(false)
 
   const hasPasscode = passcodeStatus === PasscodeStatuses.Enabled
   const hasBiometrics = biometricStatus === BiometricStatuses.Enabled
@@ -61,9 +54,11 @@ export function LocalAuthForm(props: Props) {
   const flow = (() => {
     if (props.purpose === LocalAuthPurposes.Unlock) {
       return {
-        title: t('Welcome Back'),
-        passcodeHint: t('Enter your passcode to unlock'),
-        biometricHintOf: (method: string) => t('Tap to unlock with {{method}}', { method }),
+        title: t('Welcome back'),
+        passcodeHint: t('Enter your passcode to unlock.'),
+        biometricHintOf: (method: string) =>
+          t('{{method}} opens the wallet on this phone.', { method }),
+        biometricActionOf: (method: string) => t('Unlock with {{method}}', { method }),
         authenticateWithPasscode: tryUnlockWithPasscode,
         authenticateWithBiometrics: tryUnlockWithBiometrics,
         // The unlocked store takes the app past the lockscreen; the wallet opens behind it.
@@ -76,7 +71,8 @@ export function LocalAuthForm(props: Props) {
     return {
       title: reason,
       passcodeHint: t("Enter your passcode to confirm it's you."),
-      biometricHintOf: (method: string) => t('Tap to confirm with {{method}}', { method }),
+      biometricHintOf: (method: string) => t("Confirm it's you with {{method}}.", { method }),
+      biometricActionOf: (method: string) => t('Confirm with {{method}}', { method }),
       authenticateWithPasscode: localAuthStore.confirmWithPasscode,
       authenticateWithBiometrics: () => localAuthStore.confirmWithBiometrics(reason),
       onAuthenticated: onConfirmed,
@@ -87,11 +83,7 @@ export function LocalAuthForm(props: Props) {
   // happens in an unlocked app, which the user can simply leave.
   const resetLink = (label: string) =>
     props.purpose === LocalAuthPurposes.Unlock && (
-      <UiLinkButtonMuted
-        onPress={props.onReset}
-        leading={<UiLucideIcon as={RotateCcwIcon} className='text-muted' size={18} />}
-        className='self-center'
-      >
+      <UiLinkButtonMuted onPress={props.onReset} className='self-center'>
         {label}
       </UiLinkButtonMuted>
     )
@@ -99,25 +91,16 @@ export function LocalAuthForm(props: Props) {
   return (
     <View className='grow'>
       {(() => {
-        if (isPermanentlyLocked || lockDeadline !== null) {
-          return (
-            <LockoutStep
-              lockDeadline={lockDeadline}
-              isPermanentlyLocked={isPermanentlyLocked}
-              onLockExpired={checkLockDeadline}
-              onReset={props.onReset}
-            />
-          )
-        }
+        if (isPermanentlyLocked) return <PermanentLockStep onReset={props.onReset} />
 
-        if (hasBiometrics && (!isUsingPasscode || !hasPasscode)) {
+        if (!hasPasscode) {
           return (
             <BiometricStep
               title={flow.title}
               hintOf={flow.biometricHintOf}
+              actionOf={flow.biometricActionOf}
               authenticate={flow.authenticateWithBiometrics}
               onAuthenticated={flow.onAuthenticated}
-              onUsePasscode={hasPasscode ? () => setIsUsingPasscode(true) : undefined}
               footer={resetLink(t("Can't authenticate? Reset app"))}
             />
           )
@@ -129,20 +112,9 @@ export function LocalAuthForm(props: Props) {
             hint={flow.passcodeHint}
             authenticate={flow.authenticateWithPasscode}
             onAuthenticated={flow.onAuthenticated}
-            biometricKey={
-              hasBiometrics && (
-                // Back to biometrics: the step remounts and prompts again.
-                <Button
-                  variant='ghost'
-                  isIconOnly
-                  onPress={() => setIsUsingPasscode(false)}
-                  accessibilityLabel={flow.biometricHintOf(biometricLabel)}
-                  className='self-center'
-                >
-                  <UiLucideIcon as={BiometricIcon} className='text-accent' size={24} />
-                </Button>
-              )
-            }
+            authenticateWithBiometrics={hasBiometrics ? flow.authenticateWithBiometrics : undefined}
+            lockDeadline={lockDeadline}
+            onLockExpired={checkLockDeadline}
             footer={resetLink(t('Forgot passcode? Reset app'))}
           />
         )

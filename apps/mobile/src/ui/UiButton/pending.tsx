@@ -4,10 +4,12 @@ import { useCSSVariable } from 'uniwind'
 
 type Variant = NonNullable<ComponentProps<typeof Button>['variant']>
 
-// Solid buttons need the spinner in their foreground colour; the rest keep its default.
+// Solid buttons need the spinner in their foreground colour, and a soft danger
+// button in its label's red; the rest keep its default.
 const SPINNER_COLOR_VARIABLES: Partial<Record<Variant, string>> = {
   primary: '--accent-foreground',
   danger: '--danger-foreground',
+  'danger-soft': '--danger',
 }
 
 // Omits per member of Button's props union, so its feedback variants stay distinct.

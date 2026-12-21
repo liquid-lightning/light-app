@@ -1,5 +1,5 @@
 import { Button } from 'heroui-native'
-import { Trash2Icon } from 'lucide-react-native'
+import { DeleteIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View, type ViewProps } from 'react-native'
 
@@ -25,14 +25,17 @@ type Props = ViewProps & {
   deleteLabel: string
   /** The key left of zero, such as a biometric key; empty when absent. */
   extra?: ReactNode
+  /** Keys that show but take no presses, such as during a lockout. */
+  isDisabled?: boolean
 }
 
-/** A number pad entering digits into `value`, with a delete key. */
+/** A number pad entering digits into `value`, with a delete key once there is a digit to delete. */
 export default function UiNumPad({
   value,
   onValueChange,
   deleteLabel,
   extra,
+  isDisabled = false,
   className,
   ...rest
 }: Props) {
@@ -41,30 +44,47 @@ export default function UiNumPad({
       {DIGIT_ROWS.map(row => (
         <View key={row.join('')} className='w-full flex-row gap-10'>
           {row.map(digit => (
-            <DigitKey key={digit} digit={digit} onPress={() => onValueChange(value + digit)} />
+            <DigitKey
+              key={digit}
+              digit={digit}
+              isDisabled={isDisabled}
+              onPress={() => onValueChange(value + digit)}
+            />
           ))}
         </View>
       ))}
       <View className='w-full flex-row gap-10'>
         <View className='h-[75] flex-1 items-center justify-center'>{extra}</View>
-        <DigitKey digit='0' onPress={() => onValueChange(`${value}0`)} />
-        <Button
-          variant='ghost'
-          accessibilityLabel={deleteLabel}
-          onPress={() => onValueChange(value.slice(0, -1))}
-          className={KEY_CLASS_NAME}
-        >
-          <UiLucideIcon as={Trash2Icon} size={20} className='text-foreground' />
-        </Button>
+        <DigitKey digit='0' isDisabled={isDisabled} onPress={() => onValueChange(`${value}0`)} />
+        {value === '' ? (
+          <View className='h-[75] flex-1' />
+        ) : (
+          <Button
+            variant='ghost'
+            isDisabled={isDisabled}
+            accessibilityLabel={deleteLabel}
+            onPress={() => onValueChange(value.slice(0, -1))}
+            className={KEY_CLASS_NAME}
+          >
+            <UiLucideIcon as={DeleteIcon} size={22} className='text-foreground' />
+          </Button>
+        )}
       </View>
     </View>
   )
 }
 
-function DigitKey({ digit, onPress }: { digit: string; onPress: () => void }) {
+type DigitKeyProps = {
+  digit: string
+  isDisabled: boolean
+  onPress: () => void
+}
+
+function DigitKey({ digit, isDisabled, onPress }: DigitKeyProps) {
   return (
-    <Button variant='ghost' onPress={onPress} className={KEY_CLASS_NAME}>
-      <UiText variant='title-large'>{digit}</UiText>
+    <Button variant='ghost' isDisabled={isDisabled} onPress={onPress} className={KEY_CLASS_NAME}>
+      {/* Large and regular, as the system passcode pad: a key, not a heading. */}
+      <UiText className='text-[30px] leading-9 font-normal'>{digit}</UiText>
     </Button>
   )
 }

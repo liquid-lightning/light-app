@@ -1,115 +1,103 @@
-import { Alert, Button, PressableFeedback } from 'heroui-native'
 import type { ReactNode } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { useUniwind } from 'uniwind'
 
-import { logger } from '@/core/logging'
 import { BiometricAuthResults } from '@/store/modules/local-auth'
-import { UiIconBadge } from '@/ui/UiIconBadge'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
+import { AuthHeader } from '../AuthHeader'
 import { useBiometricMethod } from '../use-biometric-method'
+import { useBiometricPrompt } from './use-biometric-prompt'
 
-const log = logger.child({ module: 'local-auth-form' })
+// The passcode wells' press at the key's size (The Deboss Rule): lit from the
+// top-left, so the upper-left wall falls into shadow and the lower-right edge
+// catches the light. A press sinks the key a little deeper.
+const KEY = {
+  paper: {
+    floor: 'rgba(0, 0, 0, 0.035)',
+    walls:
+      'inset 3px 5px 6px rgba(0, 0, 0, 0.22), inset -1.5px -2px 1.5px rgba(255, 255, 255, 0.95)',
+    pressed:
+      'inset 4px 7px 10px rgba(0, 0, 0, 0.3), inset -1.5px -2px 1.5px rgba(255, 255, 255, 0.95)',
+  },
+  card: {
+    floor: 'rgba(255, 255, 255, 0.015)',
+    walls: 'inset 3px 5px 6px rgba(0, 0, 0, 0.9), inset -1.5px -2px 4px rgba(255, 255, 255, 0.18)',
+    pressed: 'inset 4px 7px 10px rgba(0, 0, 0, 1), inset -1.5px -2px 4px rgba(255, 255, 255, 0.14)',
+  },
+}
 
 type Props = {
   title: string
   /** The hint under the title; receives the biometric method's name. */
   hintOf: (method: string) => string
+  /** The action's label; receives the biometric method's name. */
+  actionOf: (method: string) => string
   authenticate: () => Promise<BiometricAuthResults>
   /** Absent when success needs nothing beyond what `authenticate` did. */
   onAuthenticated?: () => void
-  /** Switches to the passcode; absent when no passcode is enabled. */
-  onUsePasscode?: () => void
-  /** Actions at the bottom. */
+  /** Actions under the key. */
   footer?: ReactNode
 }
 
-/** The biometric prompt, opened as soon as the step shows and again on demand. */
+/**
+ * Biometrics as the only method: the prompt opens as soon as the step shows,
+ * and the one key, pressed into the page where the number pad would be, opens
+ * it again.
+ */
 export function BiometricStep({
   title,
   hintOf,
+  actionOf,
   authenticate,
   onAuthenticated,
-  onUsePasscode,
   footer,
 }: Props) {
   const { t } = useTranslation()
+  const { theme } = useUniwind()
+  const press = theme === 'dark' ? KEY.card : KEY.paper
   const { Icon, label } = useBiometricMethod()
-  // How the last prompt ended without success; `null` before any.
-  const [outcome, setOutcome] = useState<BiometricAuthResults | null>(null)
-
-  const prompt = useCallback(async () => {
-    setOutcome(null)
-
-    let result: BiometricAuthResults
-
-    try {
-      result = await authenticate()
-    } catch (error) {
-      log.error('Biometric authentication failed', error)
-      result = BiometricAuthResults.Failed
-    }
-
-    if (result === BiometricAuthResults.Succeeded) {
-      onAuthenticated?.()
-      return
-    }
-
-    setOutcome(result)
-  }, [authenticate, onAuthenticated])
-
-  // The system prompt is an imperative native call: it opens once, when the step mounts.
-  const didPrompt = useRef(false)
-  useEffect(() => {
-    if (didPrompt.current) return
-    didPrompt.current = true
-    void prompt()
-  }, [prompt])
+  const { outcome, prompt } = useBiometricPrompt(authenticate, onAuthenticated)
 
   return (
     <>
-      <View className='my-auto items-center py-6'>
-        <PressableFeedback
-          onPress={() => void prompt()}
+      <AuthHeader title={title} hint={hintOf(label)} />
+
+      <View className='mt-auto items-center pt-8'>
+        {/* Holds its line while empty, as the passcode's note does. */}
+        <UiText variant='body-medium' className='text-muted mb-4 min-h-6 text-center'>
+          {outcome === BiometricAuthResults.Failed ? t('Authentication failed. Try again.') : null}
+        </UiText>
+        <Pressable
           accessibilityRole='button'
-          accessibilityLabel={hintOf(label)}
-          className='mb-6'
+          accessibilityLabel={actionOf(label)}
+          onPress={() => void prompt()}
+          className='size-[120px] items-center justify-center rounded-full'
+          style={{ backgroundColor: press.floor }}
         >
-          <UiIconBadge icon={Icon} tone='accent' size='xl' />
-        </PressableFeedback>
-
-        <UiText variant='headline-medium' className='text-foreground mb-2 text-center'>
-          {title}
+          {({ pressed }) => (
+            <>
+              <UiLucideIcon as={Icon} className='text-foreground' size={44} strokeWidth={1.5} />
+              <View
+                pointerEvents='none'
+                className='absolute inset-0 rounded-full'
+                style={{ boxShadow: pressed ? press.pressed : press.walls }}
+              />
+            </>
+          )}
+        </Pressable>
+        {/* The key's name, under it; the key itself carries it for screen readers. */}
+        <UiText
+          variant='body-large'
+          className='mt-4 font-medium'
+          importantForAccessibility='no'
+          accessibilityElementsHidden
+        >
+          {actionOf(label)}
         </UiText>
-
-        <UiText variant='body-medium' className='text-muted text-center'>
-          {hintOf(label)}
-        </UiText>
-
-        {outcome === BiometricAuthResults.Failed && (
-          <Alert status='danger' className='mt-6 self-stretch'>
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>{t('Authentication failed. Try again.')}</Alert.Title>
-            </Alert.Content>
-          </Alert>
-        )}
-      </View>
-
-      <View className='gap-3 pb-2'>
-        {outcome !== null && (
-          <Button size='lg' onPress={() => void prompt()}>
-            {t('Try Again')}
-          </Button>
-        )}
-        {onUsePasscode && (
-          <Button size='lg' variant='secondary' onPress={onUsePasscode}>
-            {t('Use Passcode Instead')}
-          </Button>
-        )}
-        {footer}
+        {footer && <View className='mt-14'>{footer}</View>}
       </View>
     </>
   )

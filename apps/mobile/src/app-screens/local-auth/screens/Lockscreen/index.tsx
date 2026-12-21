@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { LocalAuthForm, LocalAuthPurposes } from '@/common/LocalAuthForm'
-import ResetWalletDialog from '@/common/ResetWalletDialog'
+import ResetAppSheet from '@/common/ResetAppSheet'
 import { useAppPaddings } from '@/theme/utils'
 
 export default function Lockscreen() {
-  const insets = useSafeAreaInsets()
   const appPaddings = useAppPaddings()
   const [isResetOpen, setIsResetOpen] = useState(false)
 
@@ -18,14 +16,15 @@ export default function Lockscreen() {
     <View
       className='bg-background flex-1'
       style={{
-        paddingTop: insets.top,
-        paddingBottom: insets.bottom,
+        // Level with the onboarding titles, which sit under a native header.
+        paddingTop: appPaddings.top + 52,
+        paddingBottom: appPaddings.bottom + 8,
         paddingLeft: appPaddings.left,
         paddingRight: appPaddings.right,
       }}
     >
       <LocalAuthForm purpose={LocalAuthPurposes.Unlock} onReset={() => setIsResetOpen(true)} />
-      <ResetWalletDialog isOpen={isResetOpen} onOpenChange={setIsResetOpen} />
+      <ResetAppSheet isOpen={isResetOpen} onOpenChange={setIsResetOpen} />
     </View>
   )
 }

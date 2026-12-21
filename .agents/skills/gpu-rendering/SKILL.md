@@ -90,6 +90,9 @@ Use these; do not hand-roll renderers, loops, devices, or visibility logic.
   the view is narrower than the one it was tuned on.
 - Types: `ThreeSceneFactory`, `ThreeScene`, `ThreeSkiaScene`,
   `ThreeSceneContext` (`renderer`, `device`, `size` px, `pixelRatio`).
+  A `ThreeScene` may return `render()` to draw the frame itself instead of
+  `renderer.render(scene, camera)` — post-processing through a
+  `RenderPipeline`.
 - Options: `pixelRatio` (default `min(screen, 2)`), `renderer` (`antialias`
   default true, `alpha`, `samples`, `outputBufferType`, …), `frameloop`,
   `active`, `precompile` (default false — black output on Skia's device).

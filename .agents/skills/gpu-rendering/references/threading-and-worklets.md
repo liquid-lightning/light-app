@@ -97,7 +97,11 @@ each one broke something here:
 5. **Scene factories are module-level constants.** The host restarts a scene
    whenever the factory identity changes.
 6. After changing `babel.config.js`, restart Metro with `--clear`. HMR may
-   report "Unable to resolve worklet with hash" — reload fully.
+   report "Unable to resolve worklet with hash" — reload fully. Then
+   **relaunch the app cold**: the `three` runtime outlives a JS reload and
+   keeps the modules it loaded, so a newly forwarded import still fails as
+   "Tried to synchronously call a Remote Function" until the process restarts
+   (seen here with `RoomEnvironment`).
 
 ## What exists on the three.js runtime (measured)
 

@@ -163,6 +163,16 @@
         "role": "status-danger",
         "displayName": "Alarm Red (night)",
         "canonical": "oklch(0.594 0.1967 24.63)"
+      },
+      "spark-day": {
+        "role": "decorative",
+        "displayName": "Spark (day)",
+        "canonical": "oklch(0.82 0.16 92)"
+      },
+      "spark-night": {
+        "role": "decorative",
+        "displayName": "Spark (night)",
+        "canonical": "oklch(0.89 0.17 95)"
       }
     },
     "typographyMeta": {
@@ -375,7 +385,17 @@
     "rules": [
       {
         "name": "The Role Token Rule",
-        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in three places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`.",
+        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt shades with black and white over the page background, and its foils take Current Blue and Spark from their tokens.",
+        "section": "colors"
+      },
+      {
+        "name": "The Spark Rule",
+        "body": "Spark is foil, never a control or a state. Pending Amber sits close to it, so Spark on a chip, badge, or text would read as a warning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Deboss Rule",
+        "body": "Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip.",
         "section": "colors"
       },
       {

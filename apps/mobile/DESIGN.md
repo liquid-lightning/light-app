@@ -24,6 +24,8 @@ colors:
   pending-amber-night: "oklch(0.8203 0.1388 76.34)"
   alarm-red-day: "oklch(0.6532 0.2328 25.74)"
   alarm-red-night: "oklch(0.594 0.1967 24.63)"
+  spark-day: "oklch(0.82 0.16 92)"
+  spark-night: "oklch(0.89 0.17 95)"
 typography:
   display-large:
     fontFamily: "System (SF Pro on iOS, Roboto on Android)"
@@ -199,7 +201,7 @@ Both appearances ship. The app follows the system setting ("Appearance: System")
 
 ## Colors
 
-A restrained palette: tinted zinc neutrals in two tonal layers, one blue accent, and three status hues.
+A restrained palette: tinted zinc neutrals in two tonal layers, one blue accent, one decorative yellow, and three status hues.
 
 ### Primary
 - **Current Blue** (oklch(0.6204 0.195 253.83), ≈ #0485F7): the same value in day and night. Primary buttons, the selected tab bar icon, the focus outline, selected switch tracks, the text cursor, and the prefix icons of Settings rows (`text-accent`, 15 files). Its soft form fills avatar initials and soft chips; a 10% tint fills icon badges.
@@ -217,13 +219,20 @@ A restrained palette: tinted zinc neutrals in two tonal layers, one blue accent,
 - **Separator** (day oklch(0.74 0.004 286.32) · night oklch(0.40 0.006 286.033)): hairline rules between list rows.
 - **Fill** (foreground at 4.5% day, 9% night): translucent inset for tab tracks and secondary fields. It keeps the same step on Ground and on Surface.
 
+### Decorative
+- **Spark** (day oklch(0.82 0.16 92), ≈ #E9C025 · night oklch(0.89 0.17 95), ≈ #FED835; `--spark`, `bg-spark`): lightning yellow. Decoration only, as foil: the stamped tip of the Intro bolt where it leaves the screen. Never text, buttons, focus, links, or status.
+
 ### Status
 - **Settled Green** (oklch(0.7329 0.1935 150.81), ≈ #17C964): node running, channel active, payment paid, selected account check.
 - **Pending Amber** (day oklch(0.7819 0.1585 72.33) · night oklch(0.8203 0.1388 76.34)): connecting, opening, pending, routing, background-payment notes.
 - **Alarm Red** (day oklch(0.6532 0.2328 25.74) · night oklch(0.594 0.1967 24.63)): offline, failed, danger zone, destructive buttons, invalid fields.
 
 ### Named Rules
-**The Role Token Rule.** Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in three places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`.
+**The Role Token Rule.** Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt shades with black and white over the page background, and its foils take Current Blue and Spark from their tokens.
+
+**The Spark Rule.** Spark is foil, never a control or a state. Pending Amber sits close to it, so Spark on a chip, badge, or text would read as a warning.
+
+**The Deboss Rule.** Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip.
 
 **The Soft Status Rule.** A state shows as a small soft chip (status color at 15% behind status-tinted text), with a spinner while the state is still changing. Full-strength status fills are for the destructive button only.
 

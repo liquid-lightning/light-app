@@ -9,10 +9,10 @@ type ButtonPropsWithoutVariant<P = ComponentProps<typeof Button>> = P extends un
   : never
 
 /**
- * The night scene's primary action: a foreground-colored pill with a
- * background-colored label (white on the dark onboarding screens). A plain
- * text child becomes the label; compose `Button.Label` with
- * `className='text-background'` for anything else.
+ * Onboarding's primary action: a foreground-colored pill with a
+ * background-colored label, so it inverts with the theme (a white pill at
+ * night, an ink-black one by day). A plain text child becomes the label;
+ * compose `Button.Label` with `className='text-background'` for anything else.
  *
  * Disabled, the pill turns a solid muted fill instead of going translucent,
  * so nothing behind it shows through, also while it moves between screens.

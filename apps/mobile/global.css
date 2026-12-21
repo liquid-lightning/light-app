@@ -12,14 +12,24 @@
       --accent: #0066FF;
 
       --surface: #FFFFFF; */
+
+      /* Spark: lightning yellow, decoration only (DESIGN.md). Yellow ink on paper. */
+      --spark: #E9C025;
     }
     @variant dark {
       /* --background: #13161D;
       --foreground: #FFFFFF;
       --accent: #0066FF;
       --surface: #222226; */
+
+      /* Spark: lightning yellow, decoration only (DESIGN.md). Yellow light on black. */
+      --spark: #FED835;
     }
   }
+}
+
+@theme inline static {
+  --color-spark: var(--spark);
 }
 
 @theme {

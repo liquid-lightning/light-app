@@ -33,7 +33,7 @@ export function OnboardingPage({ title, description, footer, children }: Props) 
         className='gap-0'
       >
         <View className='mb-6 gap-2.5'>
-          {/* The brand headline of the onboarding night scene, as on Intro. */}
+          {/* The brand headline of onboarding, as on Intro. */}
           <UiText
             role='heading'
             className='font-display text-[28px] leading-[34px] tracking-[-0.7px]'

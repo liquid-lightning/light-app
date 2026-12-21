@@ -11,17 +11,10 @@ import {
 import UiButtonForeground from '@/ui/UiButton/foreground'
 import { UiText } from '@/ui/UiText'
 
-import { BoltLight } from './components/BoltLight'
+import { BoltPress } from './components/BoltPress'
 
 // A proper noun: the app's name reads the same in every locale.
 const APP_NAME = 'Liqht App'
-
-// Keeps the Import label readable where it crosses the brightest part of the light.
-const LABEL_ON_LIGHT = {
-  textShadowColor: 'rgba(4, 4, 5, 0.9)',
-  textShadowRadius: 12,
-  textShadowOffset: { width: 0, height: 1 },
-}
 
 export default function Intro() {
   const { t } = useTranslation()
@@ -29,7 +22,7 @@ export default function Intro() {
 
   return (
     <View className='bg-background flex-1'>
-      <BoltLight style={StyleSheet.absoluteFill} />
+      <BoltPress style={StyleSheet.absoluteFill} />
 
       <View
         style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }}
@@ -57,7 +50,7 @@ export default function Intro() {
           </Link>
           <Link href='/onboarding/import' asChild>
             <Button size='lg' variant='ghost'>
-              <Button.Label style={LABEL_ON_LIGHT}>{t('Import wallet')}</Button.Label>
+              <Button.Label>{t('Import wallet')}</Button.Label>
             </Button>
           </Link>
         </View>

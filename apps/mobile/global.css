@@ -28,6 +28,9 @@
   --font-sans: ChakraPetch-SemiBold;
   --font-serif: Inter_24pt-Regular;
   --font-mono: Inter_24pt-Regular;
+
+  --font-display: Geist-Medium;
+  --font-display-semibold: Geist-SemiBold;
 }
 
 @utility absolute-center {

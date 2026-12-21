@@ -84,7 +84,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ['expo-status-bar'],
       ['expo-localization'],
       ['expo-asset'],
-      ['expo-font'],
+      [
+        'expo-font',
+        {
+          // Geist: the display face (DESIGN.md). File names match the PostScript
+          // names, so `fontFamily: 'Geist-Medium'` resolves on iOS and Android.
+          fonts: ['./assets/fonts/Geist-Medium.ttf', './assets/fonts/Geist-SemiBold.ttf'],
+        },
+      ],
       [
         'expo-build-properties',
         {

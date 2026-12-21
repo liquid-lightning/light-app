@@ -5,6 +5,8 @@
  * the dev client installed, then run `bun run storybook:screenshots`: it launches the dev
  * client on Storybook itself. Options:
  *   --simulator <name|udid>  the simulator, when more than one iPhone is booted
+ *   --metro <url>            the Storybook Metro (default http://localhost:8081; Expo moves
+ *                            it to the next port when 8081 is taken)
  *   --story <text>           only the stories whose id contains the text
  *   --max-frames <n>         screenshots per story at most (default 8)
  *   --settle-ms <ms>         wait after a story renders (default 1200)
@@ -22,14 +24,6 @@ import { $ } from 'bun'
 import { Env } from '../env'
 
 const STORYBOOK_CHANNEL = 'http://localhost:7007'
-// The dev client opened on the local Metro, without its onboarding, floating tools button
-// or dev menu over the screens.
-const DEV_CLIENT_URL = `${Env.SCHEME}://expo-development-client/?${new URLSearchParams({
-  url: 'http://localhost:8081',
-  __expo_disable_onboarding: '1',
-  __expo_disable_fab: '1',
-  __expo_disable_auto_launch: '1',
-})}`
 // The app opens a story within seconds; the first one waits for the app to launch and load
 // its bundle, which Metro builds from scratch after a restart.
 const STORY_RENDER_TIMEOUT_MS = 30_000
@@ -63,6 +57,7 @@ type CapturedStory = {
 const { values: options } = parseArgs({
   options: {
     simulator: { type: 'string' },
+    metro: { type: 'string', default: 'http://localhost:8081' },
     story: { type: 'string' },
     'max-frames': { type: 'string', default: '8' },
     'settle-ms': { type: 'string', default: '1200' },
@@ -70,6 +65,14 @@ const { values: options } = parseArgs({
   },
 })
 
+// The dev client opened on the Storybook Metro, without its onboarding, floating tools
+// button or dev menu over the screens.
+const DEV_CLIENT_URL = `${Env.SCHEME}://expo-development-client/?${new URLSearchParams({
+  url: options.metro,
+  __expo_disable_onboarding: '1',
+  __expo_disable_fab: '1',
+  __expo_disable_auto_launch: '1',
+})}`
 const maxFrames = Number(options['max-frames'])
 const settleMs = Number(options['settle-ms'])
 const outDir = path.resolve(

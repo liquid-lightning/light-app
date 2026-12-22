@@ -98,6 +98,12 @@ function StoryApp({
   )
 }
 
+// Storybook starts a story's render (a selection, a remount) with its `beforeEach`, and calls
+// its `render` on every redraw. React Native Storybook remounts nothing by itself, so the app
+// gets a fresh mount per started render: a remount then leaves nothing of what the story
+// showed, its device state reset with it.
+let startedRenders = 0
+
 /**
  * A story of a page: the app opened at `route`, every layout, header and tab of it as on the
  * device, its queries reading what `cache` put in the story's query cache (nothing reaches the
@@ -116,7 +122,12 @@ export function appStory({
   overlay?: ReactNode
 }): StoryObj {
   return {
-    beforeEach: device,
-    render: (_args, { id }) => <StoryApp key={id} route={route} cache={cache} overlay={overlay} />,
+    beforeEach: () => {
+      startedRenders += 1
+      device?.()
+    },
+    render: (_args, { id }) => (
+      <StoryApp key={`${id}#${startedRenders}`} route={route} cache={cache} overlay={overlay} />
+    ),
   }
 }

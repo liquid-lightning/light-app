@@ -11,7 +11,10 @@ import type { ReactElement } from 'react'
 
 import { Config } from '@/config'
 
+import captureChannel from './capture-channel.json'
 import { view } from './storybook.requires'
+
+const isCapture = Config.STORYBOOK_CAPTURE === true
 
 // The screenshot run (`bun run storybook:capture`) selects stories over the channel, so it
 // shows the story alone. Storybook's own UI would otherwise take part of the screen on a
@@ -19,10 +22,12 @@ import { view } from './storybook.requires'
 const StoryOnly = ({ children }: { children: ReactElement }) => children
 
 const StorybookUI = view.getStorybookUI({
-  CustomUIComponent: Config.STORYBOOK_CAPTURE === true ? StoryOnly : undefined,
+  CustomUIComponent: isCapture ? StoryOnly : undefined,
   // Storybook's channel runs beside Metro (metro.config.js): the dev server's host reaches
   // it from a phone and a simulator alike.
   host: Constants.expoConfig?.hostUri?.split(':')[0],
+  // The screenshot run's channel is its own, apart from any other Storybook's.
+  port: isCapture ? captureChannel.port : undefined,
   storage: {
     getItem: key => AsyncStorage.getItem(key),
     setItem: (key, value) => AsyncStorage.setItem(key, value),

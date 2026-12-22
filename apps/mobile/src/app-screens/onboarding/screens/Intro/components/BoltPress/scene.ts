@@ -31,6 +31,9 @@ export type BoltPressScene = {
 // screen through the bottom, whatever the height.
 const FRAME_WIDTH = 390
 const FRAME_HEIGHT = 844
+// The bolt sits this far right of its place in the sketch, so its foil tip runs clear
+// of the "Import wallet" label; its right arm leaves through the screen's right edge.
+const BOLT_OFFSET_X = 45
 
 // Bolt: M318 360 H214 L150 640 H238 L196 900 L372 560 H282 L334 360 Z, in frame
 // units. Its horizontal edges add nothing to the blur integral below, so only
@@ -225,7 +228,7 @@ export function createScene(
     fragment: ({ uv }) => {
       'use gpu'
       const p = d.vec2f(
-        uv.x * FRAME_WIDTH,
+        uv.x * FRAME_WIDTH - BOLT_OFFSET_X,
         FRAME_HEIGHT - (1 - uv.y) * params.$.aspect * FRAME_WIDTH,
       )
       if (p.x < BOUNDS.x || p.y < BOUNDS.y || p.x > BOUNDS.z || p.y > BOUNDS.w) {

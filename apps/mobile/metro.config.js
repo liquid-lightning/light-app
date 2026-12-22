@@ -2,6 +2,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
+const { createChannelServer } = require('@storybook/react-native/node')
 const { withStorybook } = require('@storybook/react-native/withStorybook')
 const { getDefaultConfig } = require('expo/metro-config')
 const { getBundleModeMetroConfig } = require('react-native-worklets/bundleMode')
@@ -123,11 +124,25 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 // (`.rnstorybook/index.tsx`); without it the config passes through untouched
 // and no Storybook code is bundled. Prop docs need the TypeScript compiler API,
 // which TypeScript 7 no longer ships, hence no `docTools`. The WebSocket channel
-// on port 7007 lets a script on the computer switch stories, as the screenshot
-// run does; the app finds its host at runtime (`.rnstorybook/index.tsx`), so the
-// generated `storybook.requires.ts` names no machine's address.
+// on port 7007 lets a script on the computer switch stories; the app finds its
+// host at runtime (`.rnstorybook/index.tsx`), so the generated
+// `storybook.requires.ts` names no machine's address.
+const storybookConfigPath = path.resolve(__dirname, '.rnstorybook')
+
 module.exports = withStorybook(config, {
-  configPath: path.resolve(__dirname, '.rnstorybook'),
+  configPath: storybookConfigPath,
   docTools: false,
   websockets: { port: 7007 },
 })
+
+// The screenshot run (`bun run storybook:capture`) has a channel of its own, so a
+// Storybook open at the same time neither gets its story selections nor sends it
+// renders. That run turns the channel above off (`STORYBOOK_SERVER=false`) and the
+// app connects here instead (`.rnstorybook/index.tsx`); the generated file keeps
+// naming port 7007.
+if (process.env.STORYBOOK_CAPTURE === 'true') {
+  createChannelServer({
+    port: require('./.rnstorybook/capture-channel.json').port,
+    configPath: storybookConfigPath,
+  })
+}

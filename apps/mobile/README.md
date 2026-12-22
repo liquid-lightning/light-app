@@ -112,11 +112,15 @@ To screenshot every story, start `bun run storybook:capture` (Storybook without
 its fullscreen button), boot one iPhone simulator with the dev client installed
 (`bunx expo run:ios --device "iPhone 18 Pro" --no-bundler` builds and installs
 it), then run `bun run storybook:screenshots`. It launches the dev client on
-Storybook, shows each story over Storybook's WebSocket channel, scrolls it to its end with
+Storybook, shows each story over a Storybook channel of its own (port 7008, apart
+from `bun run storybook`'s), screenshots it once it is drawn, scrolls it to its end with
 [agent-device](https://agent-device.dev), and writes the screenshots and a
-`manifest.json` to `tmp/screens/` at the repository root; `--story <text>`
-narrows the run. Close Storybook on any other device first: every connected
-device follows the story the run selects.
+`manifest.json` to `tmp/screens/` at the repository root. States a story reaches
+only through input (a shown phrase, a wrong passcode) are captured too, as
+`<story id>--<state>`, from the steps in `scripts/capture-states.ts`.
+`--story <text>` (repeatable) narrows the run, `--appearance light|dark` sets the
+simulator's, and `--out` into an earlier run's directory replaces only what is
+captured again.
 
 `bun run app-map` at the repository root opens the app map (`tools/app-map`):
 the route tree of `src/app` laid out top-down, each screen showing the

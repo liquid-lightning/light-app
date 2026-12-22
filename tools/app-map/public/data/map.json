@@ -1,6 +1,6 @@
 {
   "capture": {
-    "generatedAt": "2026-12-22T15:16:40.303764Z",
+    "generatedAt": "2026-12-22T19:46:54.883608+00:00",
     "device": "iPhone 18 Pro"
   },
   "root": {
@@ -130,6 +130,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--default/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--default/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--default/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--default/02.webp"
                       }
                     ]
                   },
@@ -160,6 +164,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--loading/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--loading/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--loading/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--loading/02.webp"
                       }
                     ]
                   },
@@ -170,6 +178,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--holdings-load-failed/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--holdings-load-failed/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--holdings-load-failed/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--holdings-load-failed/02.webp"
                       }
                     ]
                   },
@@ -180,6 +192,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--network-syncing/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--network-syncing/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--network-syncing/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--network-syncing/02.webp"
                       }
                     ]
                   },
@@ -190,6 +206,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--network-sync-failed/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--network-sync-failed/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--network-sync-failed/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--network-sync-failed/02.webp"
                       }
                     ]
                   },
@@ -200,6 +220,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--amounts-hidden/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--amounts-hidden/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--amounts-hidden/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--amounts-hidden/02.webp"
                       }
                     ]
                   },
@@ -210,6 +234,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--connected-dapps/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--connected-dapps/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--connected-dapps/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--connected-dapps/02.webp"
                       }
                     ]
                   },
@@ -516,6 +544,48 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--rename-account/02.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--rename-account/02.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--rename-account/03.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--rename-account/03.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--default--asset-search",
+                    "name": "Default: asset-search",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--default--asset-search/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--default--asset-search/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--lightning-channels-none-working",
+                    "name": "Lightning Channels None Working",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channels-none-working/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channels-none-working/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channels-none-working/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channels-none-working/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--lightning-channels-loading",
+                    "name": "Lightning Channels Loading",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channels-loading/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channels-loading/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-channels-loading/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-channels-loading/02.webp"
                       }
                     ]
                   }

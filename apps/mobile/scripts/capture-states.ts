@@ -6,10 +6,17 @@
 
 /** A tap on the element an agent-device selector names; `settle` waits for the screen to go quiet after it. */
 type PressStep = { press: string; settle?: boolean }
+/**
+ * A tap on the element whose text contains this, for elements whose accessibility label
+ * also holds something that changes from run to run (a row's relative date).
+ */
+type TapTextStep = { tapText: string }
+/** Waits until an element with exactly this text shows, for an overlay that opens late. */
+type WaitStep = { waitFor: string }
 /** Text typed into the field an agent-device selector names, replacing what it holds. */
 type FillStep = { fill: string; text: string }
 
-export type CaptureStep = PressStep | FillStep
+export type CaptureStep = PressStep | TapTextStep | WaitStep | FillStep
 
 export type CaptureState = {
   name: string
@@ -51,5 +58,29 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   ],
   'app-screens-settings-screens-wallet--default': [
     { name: 'confirm', steps: [showRecoveryPhrase] },
+  ],
+  // The header's menus are native on iOS: nothing but a tap opens them.
+  'app-screens-home-screens-overview--default': [
+    { name: 'account-menu', steps: [{ press: 'label="Account"', settle: true }] },
+    { name: 'network-menu', steps: [{ press: 'label="Network"', settle: true }] },
+  ],
+  // The confirmation belongs to the sheet's Lightning section, its state and copy: a tap opens it.
+  'app-screens-home-screens-overview--asset-sheet-channel-active': [
+    {
+      name: 'close-channel-confirm',
+      steps: [{ tapText: 'Close channel' }, { waitFor: 'Close this channel?' }],
+    },
+  ],
+  // The QR scanner is left out: opening it raises the system camera prompt, which stays
+  // over every later capture.
+  'app-screens-home-screens-send--default': [
+    { name: 'asset-picker', steps: [{ press: 'role=cell label="Asset"', settle: true }] },
+  ],
+  'app-screens-home-screens-receive--confidential': [
+    {
+      name: 'address-info',
+      steps: [{ press: 'label="What confidential address is for"', settle: true }],
+    },
+    { name: 'copied-toast', steps: [{ press: 'Copy address', settle: true }] },
   ],
 }

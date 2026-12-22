@@ -1,6 +1,6 @@
 {
   "capture": {
-    "generatedAt": "2026-12-22T14:06:52.339371Z",
+    "generatedAt": "2026-12-22T15:16:40.303764Z",
     "device": "iPhone 18 Pro"
   },
   "root": {
@@ -130,6 +130,26 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--default/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--default/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--default--account-menu",
+                    "name": "Default: account-menu",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--default--account-menu/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--default--account-menu/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--default--network-menu",
+                    "name": "Default: network-menu",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--default--network-menu/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--default--network-menu/01.webp"
                       }
                     ]
                   },
@@ -394,6 +414,110 @@
                         "full": "data/screens/app-screens-home-screens-overview--node-unreachable/02.webp"
                       }
                     ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--asset-sheet",
+                    "name": "Asset Sheet",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--asset-sheet/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--asset-sheet/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--asset-sheet-channel-active",
+                    "name": "Asset Sheet Channel Active",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--asset-sheet-channel-active/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--asset-sheet-channel-active/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--asset-sheet-channel-active--close-channel-confirm",
+                    "name": "Asset Sheet Channel Active: close-channel-confirm",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--asset-sheet-channel-active--close-channel-confirm/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--asset-sheet-channel-active--close-channel-confirm/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--asset-sheet-no-channel",
+                    "name": "Asset Sheet No Channel",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--asset-sheet-no-channel/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--asset-sheet-no-channel/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--asset-sheet-several-channels",
+                    "name": "Asset Sheet Several Channels",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--asset-sheet-several-channels/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--asset-sheet-several-channels/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--asset-sheet-channels-load-failed",
+                    "name": "Asset Sheet Channels Load Failed",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--asset-sheet-channels-load-failed/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--asset-sheet-channels-load-failed/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--asset-sheet-node-starting",
+                    "name": "Asset Sheet Node Starting",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--asset-sheet-node-starting/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--asset-sheet-node-starting/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--asset-sheet-node-failed",
+                    "name": "Asset Sheet Node Failed",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--asset-sheet-node-failed/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--asset-sheet-node-failed/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--transaction-sheet",
+                    "name": "Transaction Sheet",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--transaction-sheet/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--transaction-sheet/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--rename-account",
+                    "name": "Rename Account",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--rename-account/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--rename-account/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--rename-account/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--rename-account/02.webp"
+                      }
+                    ]
                   }
                 ]
               },
@@ -454,6 +578,16 @@
                     ]
                   },
                   {
+                    "id": "app-screens-home-screens-activity--held-transaction-sheet",
+                    "name": "Held Transaction Sheet",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-activity--held-transaction-sheet/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-activity--held-transaction-sheet/01.webp"
+                      }
+                    ]
+                  },
+                  {
                     "id": "app-screens-home-screens-activity--pending-transfers",
                     "name": "Pending Transfers",
                     "frames": [
@@ -470,10 +604,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-activity--with-lightning/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-activity--with-lightning/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-activity--with-lightning/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-activity--with-lightning/02.webp"
                       }
                     ]
                   },
@@ -502,6 +632,26 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-receive--confidential/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-receive--confidential/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-receive--confidential--address-info",
+                    "name": "Confidential: address-info",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-receive--confidential--address-info/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--confidential--address-info/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-receive--confidential--copied-toast",
+                    "name": "Confidential: copied-toast",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-receive--confidential--copied-toast/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--confidential--copied-toast/01.webp"
                       }
                     ]
                   },
@@ -634,6 +784,16 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-send--default/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-send--default/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--default--asset-picker",
+                    "name": "Default: asset-picker",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--default--asset-picker/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--default--asset-picker/01.webp"
                       }
                     ]
                   },

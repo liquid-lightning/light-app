@@ -414,6 +414,10 @@ async function captureStory(simulator: Simulator, dir: string) {
 async function runStep(step: CaptureStep) {
   if ('press' in step) {
     await agentDevice(['press', step.press, ...(step.settle ? ['--settle'] : [])])
+  } else if ('tapText' in step) {
+    await agentDevice(['find', 'text', step.tapText, 'click'])
+  } else if ('waitFor' in step) {
+    await agentDevice(['wait', `text="${step.waitFor}"`, '5000'])
   } else {
     await agentDevice(['fill', step.fill, step.text])
   }

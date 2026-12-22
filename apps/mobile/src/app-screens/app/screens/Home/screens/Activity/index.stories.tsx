@@ -12,6 +12,7 @@ import {
   seedHoldings,
   seedSelection,
 } from '@/storybook/fixtures/wallet'
+import { PresentedSheet } from '@/storybook/presented-sheet'
 import { seedQueryError } from '@/storybook/query-cache'
 
 import {
@@ -23,6 +24,7 @@ import {
   seedMergedActivity,
   seedWalletActivity,
 } from '../fixtures'
+import { HeldSheetContent } from './components/HeldSheetContent'
 
 export default {} satisfies Meta
 
@@ -73,17 +75,31 @@ export const LoadFailed = appStory({
   },
 })
 
+function seedHeldTransaction(client: QueryClient) {
+  seedAsset(client)
+  client.setQueryData(
+    walletQueries.heldTransactions(liquidScopeFixture).queryKey,
+    lbtcHeldTransactionsFixture,
+  )
+  seedWalletActivity(client)
+}
+
 /** A transaction a dapp signed and did not send, listed first under "Pending". */
-export const HeldTransaction = appStory({
+export const HeldTransaction = appStory({ route, cache: seedHeldTransaction })
+
+/** The sheet a tap on the held transaction opens: what it locks, and "Release coins". */
+export const HeldTransactionSheet = appStory({
   route,
-  cache: client => {
-    seedAsset(client)
-    client.setQueryData(
-      walletQueries.heldTransactions(liquidScopeFixture).queryKey,
-      lbtcHeldTransactionsFixture,
-    )
-    seedWalletActivity(client)
-  },
+  cache: seedHeldTransaction,
+  overlay: (
+    <PresentedSheet>
+      <HeldSheetContent
+        held={lbtcHeldTransactionsFixture[0]}
+        scope={liquidScopeFixture}
+        onReleased={() => {}}
+      />
+    </PresentedSheet>
+  ),
 })
 
 /** A send from this app the scan does not list yet, and a scanned unconfirmed transaction. */

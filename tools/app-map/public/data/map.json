@@ -1,6 +1,6 @@
 {
   "capture": {
-    "generatedAt": "2026-12-18T15:10:43.063Z",
+    "generatedAt": "2026-12-22T14:06:52.339371Z",
     "device": "iPhone 18 Pro"
   },
   "root": {
@@ -2688,6 +2688,56 @@
                     ]
                   },
                   {
+                    "id": "app-screens-settings-screens-wallet--default--confirm",
+                    "name": "Default: confirm",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-settings-screens-wallet--default--confirm/01.thumb.webp",
+                        "full": "data/screens/app-screens-settings-screens-wallet--default--confirm/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-settings-screens-wallet--with-passcode",
+                    "name": "With Passcode",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-settings-screens-wallet--with-passcode/01.thumb.webp",
+                        "full": "data/screens/app-screens-settings-screens-wallet--with-passcode/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-settings-screens-wallet--with-passcode--confirm",
+                    "name": "With Passcode: confirm",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-settings-screens-wallet--with-passcode--confirm/01.thumb.webp",
+                        "full": "data/screens/app-screens-settings-screens-wallet--with-passcode--confirm/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-settings-screens-wallet--with-passcode--confirm-wrong",
+                    "name": "With Passcode: confirm-wrong",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-settings-screens-wallet--with-passcode--confirm-wrong/01.thumb.webp",
+                        "full": "data/screens/app-screens-settings-screens-wallet--with-passcode--confirm-wrong/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-settings-screens-wallet--with-passcode--confirm-tries-left",
+                    "name": "With Passcode: confirm-tries-left",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-settings-screens-wallet--with-passcode--confirm-tries-left/01.thumb.webp",
+                        "full": "data/screens/app-screens-settings-screens-wallet--with-passcode--confirm-tries-left/01.webp"
+                      }
+                    ]
+                  },
+                  {
                     "id": "app-screens-settings-screens-wallet--one-of-several",
                     "name": "One Of Several",
                     "frames": [
@@ -2759,34 +2809,6 @@
           },
           {
             "kind": "screen",
-            "id": "(local-auth)/enable-passcode.tsx",
-            "url": "/enable-passcode",
-            "page": "src/app-screens/local-auth/screens/EnablePasscode",
-            "stories": [
-              {
-                "id": "local-auth-screens-enablepasscode--default",
-                "name": "Default",
-                "frames": [
-                  {
-                    "thumb": "data/screens/local-auth-screens-enablepasscode--default/01.thumb.webp",
-                    "full": "data/screens/local-auth-screens-enablepasscode--default/01.webp"
-                  }
-                ]
-              },
-              {
-                "id": "local-auth-screens-enablepasscode--from-settings",
-                "name": "From Settings",
-                "frames": [
-                  {
-                    "thumb": "data/screens/local-auth-screens-enablepasscode--from-settings/01.thumb.webp",
-                    "full": "data/screens/local-auth-screens-enablepasscode--from-settings/01.webp"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "kind": "screen",
             "id": "(local-auth)/lockscreen.tsx",
             "url": "/lockscreen",
             "page": "src/app-screens/local-auth/screens/Lockscreen",
@@ -2798,6 +2820,36 @@
                   {
                     "thumb": "data/screens/local-auth-screens-lockscreen--passcode/01.thumb.webp",
                     "full": "data/screens/local-auth-screens-lockscreen--passcode/01.webp"
+                  }
+                ]
+              },
+              {
+                "id": "local-auth-screens-lockscreen--passcode--typing",
+                "name": "Passcode: typing",
+                "frames": [
+                  {
+                    "thumb": "data/screens/local-auth-screens-lockscreen--passcode--typing/01.thumb.webp",
+                    "full": "data/screens/local-auth-screens-lockscreen--passcode--typing/01.webp"
+                  }
+                ]
+              },
+              {
+                "id": "local-auth-screens-lockscreen--passcode--wrong",
+                "name": "Passcode: wrong",
+                "frames": [
+                  {
+                    "thumb": "data/screens/local-auth-screens-lockscreen--passcode--wrong/01.thumb.webp",
+                    "full": "data/screens/local-auth-screens-lockscreen--passcode--wrong/01.webp"
+                  }
+                ]
+              },
+              {
+                "id": "local-auth-screens-lockscreen--passcode--tries-left",
+                "name": "Passcode: tries-left",
+                "frames": [
+                  {
+                    "thumb": "data/screens/local-auth-screens-lockscreen--passcode--tries-left/01.thumb.webp",
+                    "full": "data/screens/local-auth-screens-lockscreen--passcode--tries-left/01.webp"
                   }
                 ]
               },
@@ -2842,6 +2894,16 @@
                 ]
               },
               {
+                "id": "local-auth-screens-lockscreen--reset-app",
+                "name": "Reset App",
+                "frames": [
+                  {
+                    "thumb": "data/screens/local-auth-screens-lockscreen--reset-app/01.thumb.webp",
+                    "full": "data/screens/local-auth-screens-lockscreen--reset-app/01.webp"
+                  }
+                ]
+              },
+              {
                 "id": "local-auth-screens-lockscreen--permanently-locked",
                 "name": "Permanently Locked",
                 "frames": [
@@ -2866,6 +2928,36 @@
                   {
                     "thumb": "data/screens/local-auth-screens-setpasscode--default/01.thumb.webp",
                     "full": "data/screens/local-auth-screens-setpasscode--default/01.webp"
+                  }
+                ]
+              },
+              {
+                "id": "local-auth-screens-setpasscode--default--typing",
+                "name": "Default: typing",
+                "frames": [
+                  {
+                    "thumb": "data/screens/local-auth-screens-setpasscode--default--typing/01.thumb.webp",
+                    "full": "data/screens/local-auth-screens-setpasscode--default--typing/01.webp"
+                  }
+                ]
+              },
+              {
+                "id": "local-auth-screens-setpasscode--default--mismatch",
+                "name": "Default: mismatch",
+                "frames": [
+                  {
+                    "thumb": "data/screens/local-auth-screens-setpasscode--default--mismatch/01.thumb.webp",
+                    "full": "data/screens/local-auth-screens-setpasscode--default--mismatch/01.webp"
+                  }
+                ]
+              },
+              {
+                "id": "local-auth-screens-setpasscode--from-settings",
+                "name": "From Settings",
+                "frames": [
+                  {
+                    "thumb": "data/screens/local-auth-screens-setpasscode--from-settings/01.thumb.webp",
+                    "full": "data/screens/local-auth-screens-setpasscode--from-settings/01.webp"
                   }
                 ]
               }
@@ -3034,6 +3126,16 @@
                     "full": "data/screens/onboarding-screens-createphrase--default/01.webp"
                   }
                 ]
+              },
+              {
+                "id": "onboarding-screens-createphrase--default--shown",
+                "name": "Default: shown",
+                "frames": [
+                  {
+                    "thumb": "data/screens/onboarding-screens-createphrase--default--shown/01.thumb.webp",
+                    "full": "data/screens/onboarding-screens-createphrase--default--shown/01.webp"
+                  }
+                ]
               }
             ]
           },
@@ -3050,10 +3152,16 @@
                   {
                     "thumb": "data/screens/onboarding-screens-importphrase--default/01.thumb.webp",
                     "full": "data/screens/onboarding-screens-importphrase--default/01.webp"
-                  },
+                  }
+                ]
+              },
+              {
+                "id": "onboarding-screens-importphrase--default--invalid-word",
+                "name": "Default: invalid-word",
+                "frames": [
                   {
-                    "thumb": "data/screens/onboarding-screens-importphrase--default/02.thumb.webp",
-                    "full": "data/screens/onboarding-screens-importphrase--default/02.webp"
+                    "thumb": "data/screens/onboarding-screens-importphrase--default--invalid-word/01.thumb.webp",
+                    "full": "data/screens/onboarding-screens-importphrase--default--invalid-word/01.webp"
                   }
                 ]
               }

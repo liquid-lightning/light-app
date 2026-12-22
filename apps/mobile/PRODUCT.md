@@ -86,7 +86,7 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 
 ## Evidence on Hand
 
-- App map: 223 stories on 47 screens, as iPhone 18 Pro screenshots, in `tools/app-map/public/data`.
+- App map: 235 stories on 45 screens, as iPhone 18 Pro screenshots, in `tools/app-map/public/data`.
 - Stories beside each screen (`*.stories.tsx`) with synthetic data.
 - No real user data, testimonials, metrics, or store listing. Do not invent any.
 

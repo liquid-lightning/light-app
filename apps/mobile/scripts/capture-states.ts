@@ -63,6 +63,11 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   'app-screens-home-screens-overview--default': [
     { name: 'account-menu', steps: [{ press: 'label="Account"', settle: true }] },
     { name: 'network-menu', steps: [{ press: 'label="Network"', settle: true }] },
+    // The asset above the gauge opens the list of every asset.
+    {
+      name: 'asset-search',
+      steps: [{ tapText: 'Liquid Bitcoin' }, { waitFor: 'Assets' }],
+    },
   ],
   // The confirmation belongs to the sheet's Lightning section, its state and copy: a tap opens it.
   'app-screens-home-screens-overview--asset-sheet-channel-active': [

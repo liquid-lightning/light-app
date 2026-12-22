@@ -26,6 +26,8 @@
     "@callstack/liquid-glass": "^0.8.2",
     "@dev-plugins/react-navigation": "0.4.0",
     "@dev-plugins/react-query": "^0.4.0",
+    "@dicebear/core": "11.2.1",
+    "@dicebear/styles": "11.2.1",
     "@distributedlab/tools": "^1.0.0-rc.17",
     "@expo/ui": "~58.1.2",
     "@hookform/resolvers": "^7.0.9",

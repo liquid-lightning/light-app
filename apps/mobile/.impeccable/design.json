@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T23:39:31.656434+00:00",
+  "generatedAt": "2026-12-22T18:34:38.618459+00:00",
   "title": "Design System: Liqht App",
   "extensions": {
     "colorMeta": {
@@ -231,6 +231,10 @@
       "overline2": {
         "displayName": "Overline2",
         "purpose": "Uppercase Muted list section headers."
+      },
+      "amount-display": {
+        "displayName": "Amount Display",
+        "purpose": "Geist Medium asset amount inside the Home gauge, on the ring's baseline."
       }
     },
     "shadows": [
@@ -314,7 +318,7 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Main action of a screen or section (Send, Receive, Continue).",
+      "description": "Main action of a screen or section (Continue, Confirm). On Home, the ink capsule holds Send and Receive.",
       "html": "<button class=\"ds-btn ds-btn-primary\">Send</button>",
       "css": ".ds-btn { font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 500; height: 48px; padding: 0 16px; border-radius: 24px; border: none; cursor: pointer; transition: transform 300ms ease-out, background-color 200ms; } .ds-btn:active { transform: scale(0.985); } .ds-btn:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: 2px; } .ds-btn-primary { background: oklch(0.6204 0.195 253.83); color: oklch(0.9911 0 0); } .ds-btn-primary:hover { background: color-mix(in oklab, oklch(0.6204 0.195 253.83) 90%, oklch(0.9911 0 0) 10%); }"
     },
@@ -413,6 +417,62 @@
       "description": "120px pressed key shared by the lockscreen, the Confirm sheet and Enable biometrics.",
       "html": "<button class=\"ds-bio\"><svg width=\"44\" height=\"44\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01\"/></svg></button>",
       "css": ".ds-bio { width: 120px; height: 120px; border-radius: 9999px; border: none; color: #18181b; background: rgba(0,0,0,0.035); box-shadow: inset 3px 5px 6px rgba(0,0,0,0.22), inset -1.5px -2px 1.5px rgba(255,255,255,0.95); display: flex; align-items: center; justify-content: center; } .ds-bio:hover { background: rgba(0,0,0,0.05); } .ds-bio:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: 4px; } .ds-bio:active { box-shadow: inset 4px 7px 10px rgba(0,0,0,0.3), inset -1.5px -2px 1.5px rgba(255,255,255,0.95); }"
+    },
+    {
+      "name": "Asset Gauge",
+      "kind": "custom",
+      "refersTo": "asset-gauge",
+      "description": "Half-ring pressed gauge on Home: wallet fill in Foreground at 80%, Lightning fill in Current Blue, amount in Geist Medium inside the ring.",
+      "html": "<div class=\"ds-gauge\"><svg width=\"240\" height=\"130\" viewBox=\"0 0 240 130\"><path d=\"M21 120a99 99 0 0 1 198 0\" fill=\"none\" stroke=\"rgba(0,0,0,0.06)\" stroke-width=\"18\" stroke-linecap=\"round\"/><path d=\"M21 120a99 99 0 0 1 120-96.7\" fill=\"none\" stroke=\"oklch(0.2103 0.0059 285.89)\" stroke-opacity=\"0.8\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M150 26a99 99 0 0 1 40 26\" fill=\"none\" stroke=\"oklch(0.6204 0.195 253.83)\" stroke-width=\"10\" stroke-linecap=\"round\"/></svg><div class=\"ds-gauge-amt\">0.0421<span>BTC</span></div></div>",
+      "css": ".ds-gauge { position: relative; width: 240px; } .ds-gauge-amt { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-family: 'Geist', system-ui, sans-serif; font-weight: 500; font-size: 48px; line-height: 54px; letter-spacing: -1.5px; color: oklch(0.2103 0.0059 285.89); } .ds-gauge-amt span { font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; font-size: 16px; font-weight: 400; color: oklch(0.5517 0.0138 285.94); margin-left: 4px; letter-spacing: 0.15px; }"
+    },
+    {
+      "name": "Groove",
+      "kind": "custom",
+      "refersTo": "groove",
+      "description": "Pressed 10px groove filled from the left with data segments (Current Blue for what the user can send).",
+      "html": "<div class=\"ds-groove\"><div class=\"ds-groove-fill\"></div></div>",
+      "css": ".ds-groove { width: 200px; height: 10px; border-radius: 9999px; background: rgba(0,0,0,0.05); box-shadow: inset 1px 1.5px 2px rgba(0,0,0,0.2), inset -0.5px -1px 1px rgba(255,255,255,0.95); padding: 2px; box-sizing: border-box; } .ds-groove-fill { width: 60%; height: 100%; border-radius: 9999px; background: oklch(0.6204 0.195 253.83); }"
+    },
+    {
+      "name": "Lightning Key",
+      "kind": "custom",
+      "refersTo": "lightning-key",
+      "description": "44px pressed status key on the Lightning card, the biometric key's press scaled down; Active shows a filled Current Blue zap.",
+      "html": "<div class=\"ds-lkey\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M13 2 3 14h9l-1 8 10-12h-9z\"/></svg></div>",
+      "css": ".ds-lkey { width: 44px; height: 44px; border-radius: 9999px; background: rgba(0,0,0,0.035); box-shadow: inset 1.5px 2.5px 3px rgba(0,0,0,0.2), inset -1px -1.5px 1px rgba(255,255,255,0.95); color: oklch(0.6204 0.195 253.83); display: flex; align-items: center; justify-content: center; }"
+    },
+    {
+      "name": "Ink Capsule",
+      "kind": "button",
+      "refersTo": "action-capsule",
+      "description": "Send and Receive on Home as one capsule: two large Foreground buttons edge to edge with Background labels and a 1px divider.",
+      "html": "<div class=\"ds-capsule\"><button>Send</button><span></span><button>Receive</button></div>",
+      "css": ".ds-capsule { display: flex; align-items: center; height: 56px; border-radius: 9999px; background: oklch(0.2103 0.0059 285.89); width: 320px; } .ds-capsule button { flex: 1; height: 100%; background: none; border: none; color: oklch(0.9911 0 0); font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer; } .ds-capsule button:active { transform: scale(0.985); } .ds-capsule button:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: -4px; border-radius: 9999px; } .ds-capsule span { width: 1px; height: 24px; background: color-mix(in oklab, oklch(0.9911 0 0) 25%, transparent); }"
+    },
+    {
+      "name": "Asset Trigger",
+      "kind": "custom",
+      "refersTo": "asset-trigger",
+      "description": "Asset picker above the gauge: 28px asset icon, symbol, name in Muted, chevron; opens the asset search sheet (filter tags, the selected asset checked).",
+      "html": "<button class=\"ds-trig\"><span class=\"ds-trig-av\"></span><b>BTC</b><span class=\"ds-trig-name\">Bitcoin</span>&#8964;</button>",
+      "css": ".ds-trig { display: inline-flex; align-items: center; gap: 8px; background: none; border: none; font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; color: oklch(0.2103 0.0059 285.89); cursor: pointer; } .ds-trig b { font-size: 16px; line-height: 24px; font-weight: 500; } .ds-trig-name { font-size: 16px; line-height: 24px; color: oklch(0.5517 0.0138 285.94); } .ds-trig-av { width: 28px; height: 28px; border-radius: 7.84px; background: oklch(0.94 0.001 286.375); }"
+    },
+    {
+      "name": "Window Pager",
+      "kind": "nav",
+      "refersTo": "pager-dot",
+      "description": "Window of at most five dots: current 18x6 Foreground, others 6px Muted at 40%, edge dots 4px when more slides lie beyond.",
+      "html": "<div class=\"ds-dots\"><i class=\"e\"></i><i></i><i class=\"c\"></i><i></i><i class=\"e\"></i></div>",
+      "css": ".ds-dots { display: flex; align-items: center; gap: 6px; } .ds-dots i { width: 6px; height: 6px; border-radius: 9999px; background: color-mix(in oklab, oklch(0.5517 0.0138 285.94) 40%, transparent); } .ds-dots i.e { width: 4px; height: 4px; } .ds-dots i.c { width: 18px; background: oklch(0.2103 0.0059 285.89); }"
+    },
+    {
+      "name": "Asset Icon",
+      "kind": "custom",
+      "refersTo": "avatar-generated",
+      "description": "DiceBear Rings (CC0) image in heroui's Avatar on the Control fill: a rounded square for assets with no logo.",
+      "html": "<div class=\"ds-gav\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 28 28\" fill=\"none\"><circle cx=\"14\" cy=\"14\" r=\"10\" stroke=\"#0485f7\" stroke-width=\"2\"/><circle cx=\"14\" cy=\"14\" r=\"6\" stroke=\"#52525b\" stroke-width=\"2\"/></svg></div>",
+      "css": ".ds-gav { width: 28px; height: 28px; border-radius: 7.84px; overflow: hidden; background: oklch(0.94 0.001 286.375); }"
     }
   ],
   "narrative": {
@@ -422,14 +482,14 @@
       "Neutral zinc ground with one saturated accent (Current Blue).",
       "Large continuous-curve radii: 24px containers, 14px fields, pill controls.",
       "Flat tonal layering. Night mode separates layers with a hairline ring, not with shadows.",
-      "System font in two weights (regular for numbers and headlines, medium for titles and labels); Geist for the onboarding and local auth titles and the lockout countdown.",
+      "System font in two weights (regular for numbers and headlines, medium for titles and labels); Geist for the onboarding and local auth titles, the lockout countdown, and the Home asset amount.",
       "Soft status chips (15% tint) carry state: running, pending, failed.",
       "Native chrome: system tab bar, native stack headers, native sheets and menus."
     ],
     "rules": [
       {
         "name": "The Role Token Rule",
-        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt, the passcode wells, the biometric key, and the lockout countdown shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.",
+        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in three places only: the QR code (#000000 on #ffffff, for scanner contrast), the Android fallback tint of `UiBlurCard`, and the generated avatar palette (DiceBear \"Rings\", CC0: the blues and zinc listed in `Overview/components/AssetIcon.tsx`, on the Control fill). The Intro bolt, the passcode wells, the biometric key, the lockout countdown, the asset gauge, the groove, and the Lightning key shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.",
         "section": "colors"
       },
       {
@@ -439,7 +499,7 @@
       },
       {
         "name": "The Deboss Rule",
-        "body": "Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip. The passcode wells and the biometric key are the pressed controls: 26px wells, 16px apart, with a floor a shade off the surface so they stay closed on the page and on a white sheet. Each digit lays a 20px drop of ink on the floor, under the walls' shadow and light (Foreground; Alarm Red and one sideways shake for a wrong entry). A lockout's countdown is pressed the same way, where the wells were: 80px Geist SemiBold figures in fixed cells, `m:ss`, a shallow press with a floor a shade below the page. The biometric key is one 120px round well, its 44px biometric icon in Foreground and its action under it; a press sinks it deeper.",
+        "body": "Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in pressed decoration: one foil, its color running from Current Blue to a Spark tip. A pressed shape can also hold data fills: the asset gauge and the groove, with ink (Foreground) for the wallet and Current Blue for Lightning. A data fill shows a value, never decoration. The passcode wells and the biometric key are the pressed controls: 26px wells, 16px apart, with a floor a shade off the surface so they stay closed on the page and on a white sheet. Each digit lays a 20px drop of ink on the floor, under the walls' shadow and light (Foreground; Alarm Red and one sideways shake for a wrong entry). A lockout's countdown is pressed the same way, where the wells were: 80px Geist SemiBold figures in fixed cells, `m:ss`, a shallow press with a floor a shade below the page. The biometric key is one 120px round well, its 44px biometric icon in Foreground and its action under it; a press sinks it deeper. The Lightning key on Home is the same press scaled down to 44px. Every round or pill press in views is `UiDeboss`, at three depths (shallow for the groove, medium for the wells and the Lightning key, deep for the biometric key, which a press sinks one step deeper) and on the page or a raised surface; the gauge (Skia) and the countdown (SVG) draw the same light in their own renderers.",
         "section": "colors"
       },
       {
@@ -449,7 +509,7 @@
       },
       {
         "name": "The Two Weights Rule",
-        "body": "Numbers and headings are regular; things the user reads as a control or label are medium. Bold appears only in uppercase section headers. Geist titles (medium) and the Geist countdown (semibold) are the exception, in onboarding and local auth only.",
+        "body": "Numbers and headings are regular; things the user reads as a control or label are medium. Bold appears only in uppercase section headers. Geist titles (medium) and the Geist countdown (semibold) are the exception, in onboarding and local auth only. The Home asset amount is the other exception: display numerals in Geist Medium.",
         "section": "typography"
       },
       {
@@ -478,12 +538,12 @@
       "**Do** use native chrome: the system tab bar, native stack headers, native sheets and menus."
     ],
     "donts": [
-      "**Don't** hard-code colors. The only allowed raw values are the QR code's black on white and the Android blur fallback.",
+      "**Don't** hard-code colors. The only allowed raw values are the QR code's black on white, the Android blur fallback, and the generated avatar palette.",
       "**Don't** use full-strength status fills for state; Alarm Red fill is for the destructive button only.",
       "**Don't** add drop shadows to separate layers in night mode; use the tonal step and the hairline ring.",
       "**Don't** add per-screen padding where `UiPage` and component defaults already give the spacing.",
       "**Don't** mix icon sets inside app content: Lucide in content, SF Symbols only in native chrome.",
-      "**Don't** rely on `font-sans` or `font-serif` to change the face: the declared Chakra Petch and Inter files are not bundled, so both render as the system face. Geist (`font-display`, `font-display-semibold`) is bundled and belongs to onboarding and local auth titles and the countdown."
+      "**Don't** rely on `font-sans` or `font-serif` to change the face: the declared Chakra Petch and Inter files are not bundled, so both render as the system face. Geist (`font-display`, `font-display-semibold`) is bundled and belongs to onboarding and local auth titles, the countdown, and the Home asset amount."
     ]
   }
 }

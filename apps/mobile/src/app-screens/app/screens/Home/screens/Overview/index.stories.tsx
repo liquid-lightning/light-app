@@ -262,6 +262,22 @@ const seedSeveralLbtcChannels = (client: QueryClient) =>
     ],
   })
 
+/** One L-BTC channel on its way out, another opening: the card speaks for the opening one. */
+const seedLbtcChannelsNoneWorking = (client: QueryClient) =>
+  seedLightning(client, activeOnStatusFixture, {
+    ...lightningChannelsFixture,
+    open: [
+      ...withLbtcChannel('closing').open,
+      { ...lbtcChannelFixture, id: 'channel-lbtc-2', state: 'opening' },
+    ],
+  })
+
+/** The node runs and its channels are still being read. */
+function seedChannelsLoading(client: QueryClient) {
+  seedLightning(client)
+  client.removeQueries({ queryKey: lightningQueries.channels(liquidScopeFixture).queryKey })
+}
+
 function seedChannelsLoadFailed(client: QueryClient) {
   seedLightning(client)
   client.removeQueries({ queryKey: lightningQueries.channels(liquidScopeFixture).queryKey })
@@ -284,7 +300,16 @@ export const LightningNoChannel = appStory({ route: '/', cache: seedNoLbtcChanne
 /** Two live L-BTC channels: the sheet leads to the account's Lightning to manage them. */
 export const LightningSeveralChannels = appStory({ route: '/', cache: seedSeveralLbtcChannels })
 
-/** The node's channels could not be read: no chip on the slide, a retry in the sheet. */
+/** Two L-BTC channels, neither working: the card shows the one furthest along. */
+export const LightningChannelsNoneWorking = appStory({
+  route: '/',
+  cache: seedLbtcChannelsNoneWorking,
+})
+
+/** The node's channels are still being read: the card claims no state yet. */
+export const LightningChannelsLoading = appStory({ route: '/', cache: seedChannelsLoading })
+
+/** The node's channels could not be read: "Unavailable" on the card, a retry in the sheet. */
 export const LightningChannelsLoadFailed = appStory({ route: '/', cache: seedChannelsLoadFailed })
 
 /** The first active read still runs: "Connecting…". */

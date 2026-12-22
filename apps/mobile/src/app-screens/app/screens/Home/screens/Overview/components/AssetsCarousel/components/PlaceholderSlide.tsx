@@ -1,45 +1,31 @@
-import { Card, SkeletonGroup } from 'heroui-native'
+import { SkeletonGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
+import { AssetGauge, gaugeHeightOf } from './AssetGauge'
+
 type Props = {
-  /** Whether the slides keep a row for a Lightning chip, so the placeholder draws one too. */
-  hasLightning: boolean
+  /** The gauge's width. */
+  width: number
 }
 
-/** A network's slide while its wallet syncs: the token card's shape, filling the slide. */
-export function PlaceholderSlide({ hasLightning }: Props) {
+/** A network's slide while its wallet syncs: the empty gauge, the amount's place inside it. */
+export function PlaceholderSlide({ width }: Props) {
   const { t } = useTranslation()
 
   return (
-    <Card className='flex-1'>
-      <UiSkeleton label={t('Syncing…')} className='gap-0'>
-        {/* The avatar, symbol and name, as tall as `Card.Title` over `Card.Description`. */}
-        <View className='flex-row items-center gap-3'>
-          <SkeletonGroup.Item className='size-10 rounded-full' />
-          <View className='flex-1'>
-            <View className='h-7 justify-center'>
-              <SkeletonGroup.Item className='h-4 w-16 rounded-md' />
-            </View>
-            <View className='h-6 justify-center'>
-              <SkeletonGroup.Item className='h-3 w-28 rounded-md' />
-            </View>
-          </View>
+    <View className='items-center'>
+      <View style={{ width, height: gaugeHeightOf(width) }}>
+        <AssetGauge width={width} walletShare={null} />
+        {/* As tall as the amount's line. */}
+        <View className='absolute inset-x-0 bottom-0 h-[54px] items-center justify-center'>
+          <UiSkeleton label={t('Syncing…')}>
+            <SkeletonGroup.Item className='h-9 w-40 rounded-lg' />
+          </UiSkeleton>
         </View>
-        {/* The total, as tall as its headline line, then the Lightning chip's row. */}
-        <View className='gap-3 pt-3'>
-          <View className='h-9 justify-center'>
-            <SkeletonGroup.Item className='h-7 w-2/3 rounded-md' />
-          </View>
-          {hasLightning && (
-            <View className='h-6 justify-center'>
-              <SkeletonGroup.Item className='h-5 w-20 rounded-full' />
-            </View>
-          )}
-        </View>
-      </UiSkeleton>
-    </Card>
+      </View>
+    </View>
   )
 }

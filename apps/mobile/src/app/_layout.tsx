@@ -30,6 +30,9 @@ localAttention.start()
 // dapp request page over whatever shows.
 dappRequestHost.start()
 
+// Once per process: the wallet locks after the auto-lock time in the background.
+walletSessionStore.startAutoLock()
+
 // Where a user who still owes a local-auth step lands. A screen whose guard
 // turns false redirects to its `redirectTo`, or else to the path of the
 // navigator's first allowed sibling. For `(local-auth)` that path is the group
@@ -57,8 +60,6 @@ function AppStack() {
   const localAuthAction = localAuthStore.useCurrentLocalAuthAction()
   const hasActiveConfirmation = useActiveConfirmation() !== null
   const isPaired = walletConnectStore.useStore(state => state.pairing.state === 'paired')
-
-  walletSessionStore.useAutoLock()
 
   // Onboarding produces the wallet, local auth is set up (or passed) for it,
   // and only then is the wallet stored or its session unlocked. The wallet

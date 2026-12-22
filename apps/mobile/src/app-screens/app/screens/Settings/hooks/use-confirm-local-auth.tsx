@@ -3,13 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { LocalAuthForm, LocalAuthPurposes } from '@/common/LocalAuthForm'
 import ResetAppSheet from '@/common/ResetAppSheet'
-import { logger } from '@/core/logging'
 import { localAuthStore } from '@/store/modules/local-auth'
 
-const log = logger.child({ module: 'confirm-local-auth' })
-
 type ConfirmRequest = {
-  // Remounts the form, so every request starts fresh (and prompts biometrics again).
+  // Remounts the sheet, so every request starts fresh (and prompts biometrics again).
   id: number
   reason: string
 }
@@ -39,19 +36,6 @@ export function useConfirmLocalAuth() {
     resolve?.(isConfirmed)
   }, [])
 
-  // The sheet sizes itself to its content, so it opens only once the form for
-  // this request is rendered into it. A request lives until the sheet closes.
-  useEffect(() => {
-    if (!request) return
-
-    sheetRef.current?.present().catch((error: unknown) => {
-      // Nothing was shown, so nothing can be confirmed.
-      log.error('Presenting the confirmation sheet failed', error)
-      settle(false)
-      setRequest(null)
-    })
-  }, [request, settle])
-
   // The screen can go away with the sheet open (a lock removes the app's
   // screens): the waiting action is answered `false` instead of left pending.
   useEffect(() => () => settle(false), [settle])
@@ -78,29 +62,32 @@ export function useConfirmLocalAuth() {
     setIsResetOpen(true)
   }
 
+  // A request mounts its own sheet, which presents itself once the form is in it (it sizes to
+  // its content). A request lives until the sheet closes.
   const element = (
     <>
-      <BottomSheet
-        ref={sheetRef}
-        onDidDismiss={() => {
-          settle(false)
-          setRequest(null)
-        }}
-      >
-        <BottomSheet.Content>
-          {request && (
+      {request && (
+        <BottomSheet
+          key={request.id}
+          ref={sheetRef}
+          initialDetentIndex={0}
+          onDidDismiss={() => {
+            settle(false)
+            setRequest(null)
+          }}
+        >
+          <BottomSheet.Content>
             <BottomSheet.Body>
               <LocalAuthForm
-                key={request.id}
                 purpose={LocalAuthPurposes.Confirm}
                 reason={request.reason}
                 onConfirmed={handleConfirmed}
                 onReset={handleReset}
               />
             </BottomSheet.Body>
-          )}
-        </BottomSheet.Content>
-      </BottomSheet>
+          </BottomSheet.Content>
+        </BottomSheet>
+      )}
       <ResetAppSheet isOpen={isResetOpen} onOpenChange={setIsResetOpen} />
     </>
   )

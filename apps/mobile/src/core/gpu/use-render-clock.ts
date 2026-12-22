@@ -1,5 +1,10 @@
-import { useEffect } from 'react'
-import { type SharedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated'
+import { useCallback, useEffect } from 'react'
+import {
+  type FrameInfo,
+  type SharedValue,
+  useFrameCallback,
+  useSharedValue,
+} from 'react-native-reanimated'
 
 /**
  * Milliseconds of animation time that only advance while `running`.
@@ -15,11 +20,17 @@ import { type SharedValue, useFrameCallback, useSharedValue } from 'react-native
 export function useRenderClock(running: boolean): SharedValue<number> {
   const clock = useSharedValue(0)
 
-  const frame = useFrameCallback(({ timeSincePreviousFrame }) => {
-    'worklet'
-    // `null` on the first frame after every start, so a resume adds nothing.
-    clock.value += timeSincePreviousFrame ?? 0
-  }, false)
+  // One callback for the hook's life: a new one would be registered again on every render, and
+  // each registration loses a frame of time.
+  const onFrame = useCallback(
+    ({ timeSincePreviousFrame }: FrameInfo) => {
+      'worklet'
+      // `null` on the first frame after every start, so a resume adds nothing.
+      clock.set(clock.get() + (timeSincePreviousFrame ?? 0))
+    },
+    [clock],
+  )
+  const frame = useFrameCallback(onFrame, false)
 
   useEffect(() => {
     frame.setActive(running)

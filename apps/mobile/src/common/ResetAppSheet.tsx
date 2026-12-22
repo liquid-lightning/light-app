@@ -8,7 +8,7 @@ import {
   Label,
   TextField,
 } from 'heroui-native'
-import { type RefObject, useEffect, useRef } from 'react'
+import { type RefObject, useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -16,10 +16,7 @@ import { z } from 'zod'
 
 import { walletMutations } from '@/api/modules/wallet'
 import { emitter } from '@/core'
-import { logger } from '@/core/logging'
 import UiButtonPending from '@/ui/UiButton/pending'
-
-const log = logger.child({ module: 'reset-app-sheet' })
 
 // Typed by the user, never translated: the confirmation is the same word in
 // every locale, and case matters.
@@ -30,7 +27,7 @@ const formSchema = z.object({
 })
 
 type Props = {
-  /** Setting it opens the sheet; the sheet closes itself and reports it. */
+  /** Setting it mounts the sheet, which presents itself; it closes itself and reports it. */
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void
 }
@@ -46,50 +43,40 @@ export default function ResetAppSheet({ isOpen, onOpenChange }: Props) {
   const inputRef = useRef<InputRef>(null)
   const resetWallet = useMutation(walletMutations.resetWallet())
 
-  // The sheet sizes itself to its content, so it opens only once the form is
-  // rendered into it; the form leaves with the sheet, so the typed
-  // confirmation starts empty each time. It closes only from inside (a swipe,
-  // or the reset done), and `onDidDismiss` reports it: a sheet that was never
-  // presented has nothing to dismiss, and the native side rejects the call.
-  useEffect(() => {
-    if (!isOpen) return
-
-    sheetRef.current?.present().catch((error: unknown) => {
-      log.error('Presenting the reset sheet failed', error)
-      onOpenChange(false)
-    })
-  }, [isOpen, onOpenChange])
+  // Each opening mounts the sheet with its form, so the typed confirmation starts empty; the
+  // sheet presents itself once the form is in it (it sizes to its content). It closes only from
+  // inside (a swipe, or the reset done), and `onDidDismiss` reports it.
+  if (!isOpen) return null
 
   return (
     <BottomSheet
       ref={sheetRef}
+      initialDetentIndex={0}
       // A reset under way is not abandoned halfway by a swipe.
       dismissible={!resetWallet.isPending}
       onDidPresent={() => inputRef.current?.focus()}
       onDidDismiss={() => onOpenChange(false)}
     >
       <BottomSheet.Content>
-        {isOpen && (
-          <BottomSheet.Body>
-            <ResetAppForm
-              inputRef={inputRef}
-              isPending={resetWallet.isPending}
-              onConfirm={async () => {
-                try {
-                  await resetWallet.mutateAsync()
-                } catch {
-                  // The mutation cache records the failure; this sheet only tells the user.
-                  void emitter.emit('error', { message: t("Couldn't reset the app. Try again.") })
-                  return
-                }
+        <BottomSheet.Body>
+          <ResetAppForm
+            inputRef={inputRef}
+            isPending={resetWallet.isPending}
+            onConfirm={async () => {
+              try {
+                await resetWallet.mutateAsync()
+              } catch {
+                // The mutation cache records the failure; this sheet only tells the user.
+                void emitter.emit('error', { message: t("Couldn't reset the app. Try again.") })
+                return
+              }
 
-                // Without a vault the root guard may already have taken this
-                // screen, and the sheet with it: then there is nothing to close.
-                sheetRef.current?.dismiss().catch(() => {})
-              }}
-            />
-          </BottomSheet.Body>
-        )}
+              // Without a vault the root guard may already have taken this
+              // screen, and the sheet with it: then there is nothing to close.
+              sheetRef.current?.dismiss().catch(() => {})
+            }}
+          />
+        </BottomSheet.Body>
       </BottomSheet.Content>
     </BottomSheet>
   )

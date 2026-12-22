@@ -376,7 +376,8 @@ const useCheckLockDeadline = () => {
   const resetLockDeadline = useLocalAuthStore(state => state.resetLockDeadline)
 
   return useCallback(() => {
-    if (lockDeadline !== null && lockDeadline < Date.now()) {
+    // Due at the deadline itself, the moment the countdown ends.
+    if (lockDeadline !== null && lockDeadline <= Date.now()) {
       resetLockDeadline()
     }
   }, [lockDeadline, resetLockDeadline])
@@ -490,7 +491,7 @@ async function initLocalAuth() {
 
   // Read after the awaits, as the lockout may have changed meanwhile.
   const { lockDeadline, resetLockDeadline } = useLocalAuthStore.getState()
-  if (lockDeadline !== null && lockDeadline < Date.now()) resetLockDeadline()
+  if (lockDeadline !== null && lockDeadline <= Date.now()) resetLockDeadline()
 }
 
 // ─── Routing ──────────────────────────────────────────────────────────────────

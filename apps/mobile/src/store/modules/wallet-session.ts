@@ -3,7 +3,7 @@ import {
   type WalletSessionCreateInput,
   type WalletSessionStatus,
 } from '@repo/wallet-core'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 
 import { walletCore } from '@/core/wallet'
@@ -172,30 +172,34 @@ async function forgetLocalAuthWithoutWallet() {
 // A session that never opened (local auth passed, the unlock failed) has
 // nothing for onLocked to report, so going to the background re-locks local
 // auth directly. Only `background`: a biometric prompt passes `inactive`.
-const useAutoLock = () => {
-  useEffect(() => {
-    let previous = AppState.currentState
+//
+// It watches the app for the whole process, as the lock it guards does, so it
+// starts once rather than with a component.
+let hasAutoLockStarted = false
 
-    const subscription = AppState.addEventListener('change', next => {
-      if (previous === 'active' && next !== 'active') session.touchActivity()
+const startAutoLock = () => {
+  if (hasAutoLockStarted) return
+  hasAutoLockStarted = true
 
-      if (next === 'background' && !session.getStatus().isUnlocked) {
-        localAuthStore.lockLocalAuth()
-      }
+  let previous = AppState.currentState
 
-      if (previous !== 'active' && next === 'active') void session.enforceAutoLock()
+  AppState.addEventListener('change', next => {
+    if (previous === 'active' && next !== 'active') session.touchActivity()
 
-      previous = next
-    })
+    if (next === 'background' && !session.getStatus().isUnlocked) {
+      localAuthStore.lockLocalAuth()
+    }
 
-    return () => subscription.remove()
-  }, [])
+    if (previous !== 'active' && next === 'active') void session.enforceAutoLock()
+
+    previous = next
+  })
 }
 
 export const walletSessionStore = {
   useStatus,
   useHasPendingWallet,
-  useAutoLock,
+  startAutoLock,
   stagePendingWallet,
   commitPendingWallet,
   unlock,

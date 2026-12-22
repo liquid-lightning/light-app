@@ -1,39 +1,24 @@
-import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View, type ViewProps } from 'react-native'
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated'
-import { useUniwind } from 'uniwind'
+import type { ViewProps } from 'react-native'
+import Animated, { css, useReducedMotion } from 'react-native-reanimated'
 
 import { cn } from '@/theme/utils'
-
-// Blind-debossed into the page and lit from the top-left (The Deboss Rule): the
-// upper-left wall falls into shadow and the lower-right edge catches the light.
-// The floor sits a shade off the surface, so the well stays a closed round press
-// on the page and on a white sheet alike. On paper the shadow carries the well;
-// on black card a soft lit edge and a faint sheen on the floor do.
-const WELL = {
-  paper: {
-    floor: 'rgba(0, 0, 0, 0.035)',
-    walls: 'inset 2px 3px 3px rgba(0, 0, 0, 0.26), inset -1px -1.5px 1px rgba(255, 255, 255, 0.95)',
-  },
-  card: {
-    floor: 'rgba(255, 255, 255, 0.015)',
-    walls: 'inset 2px 3px 3px rgba(0, 0, 0, 0.9), inset -1px -1.5px 3px rgba(255, 255, 255, 0.18)',
-  },
-}
+import { UiDeboss } from '@/ui/UiDeboss'
 
 // Ink settles into a well, and lifts out of it on delete.
 const INK_TRANSITION_MS = 160
 
-// A wrong entry shakes the row once, sideways, as the system passcode does.
-const SHAKE_OFFSETS = [-8, 8, -6, 6, -3, 0]
-const SHAKE_STEP_MS = 50
+// A wrong entry shakes the row once, sideways, as the system passcode does: six 50ms steps.
+const SHAKE = css.keyframes({
+  from: { transform: [{ translateX: 0 }] },
+  '17%': { transform: [{ translateX: -8 }] },
+  '33%': { transform: [{ translateX: 8 }] },
+  '50%': { transform: [{ translateX: -6 }] },
+  '67%': { transform: [{ translateX: 6 }] },
+  '83%': { transform: [{ translateX: -3 }] },
+  to: { transform: [{ translateX: 0 }] },
+})
+const SHAKE_MS = 300
 
 type Props = ViewProps & {
   /** The passcode's digit count. */
@@ -47,20 +32,9 @@ type Props = ViewProps & {
 /** A passcode entry's progress as wells pressed into the page, filled with ink per digit. */
 export function PasscodeWells({ length, entered, hasError = false, className, ...rest }: Props) {
   const { t } = useTranslation()
-  const { theme } = useUniwind()
-  const well = theme === 'dark' ? WELL.card : WELL.paper
+  // CSS animations ignore the system setting, so it is read here. The callers clear the error
+  // after the shake, so the next wrong entry starts it again.
   const isReducedMotion = useReducedMotion()
-
-  const shift = useSharedValue(0)
-  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shift.value }] }))
-
-  useEffect(() => {
-    if (!hasError || isReducedMotion) return
-
-    shift.set(
-      withSequence(...SHAKE_OFFSETS.map(offset => withTiming(offset, { duration: SHAKE_STEP_MS }))),
-    )
-  }, [hasError, isReducedMotion, shift])
 
   return (
     <Animated.View
@@ -68,17 +42,17 @@ export function PasscodeWells({ length, entered, hasError = false, className, ..
       accessible
       accessibilityLabel={t('{{entered}} of {{total}} digits entered', { entered, total: length })}
       className={cn('flex-row gap-4', className)}
-      style={shakeStyle}
+      style={{
+        animationName: hasError && !isReducedMotion ? SHAKE : 'none',
+        animationDuration: SHAKE_MS,
+        animationTimingFunction: 'ease-in-out',
+      }}
     >
       {Array.from({ length }, (_, index) => {
         const isFilled = index < entered
 
         return (
-          <View
-            key={index}
-            className='size-[26px] items-center justify-center rounded-full'
-            style={{ backgroundColor: well.floor }}
-          >
+          <UiDeboss key={index} depth='medium' className='size-[26px] items-center justify-center'>
             {/* Ink lies on the floor, so the walls' shadow and light fall over it. */}
             <Animated.View
               className={cn('size-5 rounded-full', hasError ? 'bg-danger' : 'bg-foreground')}
@@ -90,12 +64,7 @@ export function PasscodeWells({ length, entered, hasError = false, className, ..
                 transitionTimingFunction: 'ease-out',
               }}
             />
-            <View
-              pointerEvents='none'
-              className='absolute inset-0 rounded-full'
-              style={{ boxShadow: well.walls }}
-            />
-          </View>
+          </UiDeboss>
         )
       })}
     </Animated.View>

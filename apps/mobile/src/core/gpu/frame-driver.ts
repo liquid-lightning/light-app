@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useFrameCallback } from 'react-native-reanimated'
+import { useCallback, useEffect, useState } from 'react'
+import { type FrameInfo, useFrameCallback } from 'react-native-reanimated'
 import {
   createSynchronizable,
   scheduleOnRuntimeWithId,
@@ -106,12 +106,17 @@ export function useVsyncAnimationFrames(runtime: WorkletRuntime, active: boolean
     inFlight: getFlushInFlight(runtime),
   }))
 
-  const frame = useFrameCallback(({ timestamp }) => {
-    'worklet'
-    if (inFlight.getDirty()) return
-    inFlight.setBlocking(true)
-    scheduleOnRuntimeWithId(runtimeId, flushAnimationFrame, timestamp, inFlight)
-  }, false)
+  // One callback for the hook's life: a new one would be registered again on every render.
+  const onFrame = useCallback(
+    ({ timestamp }: FrameInfo) => {
+      'worklet'
+      if (inFlight.getDirty()) return
+      inFlight.setBlocking(true)
+      scheduleOnRuntimeWithId(runtimeId, flushAnimationFrame, timestamp, inFlight)
+    },
+    [inFlight, runtimeId],
+  )
+  const frame = useFrameCallback(onFrame, false)
 
   useEffect(() => {
     frame.setActive(active)

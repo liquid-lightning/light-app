@@ -89,7 +89,7 @@ export function LocalAuthForm(props: Props) {
     )
 
   return (
-    <View className='grow'>
+    <View className='readable-column grow'>
       {(() => {
         if (isPermanentlyLocked) return <PermanentLockStep onReset={props.onReset} />
 

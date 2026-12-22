@@ -104,50 +104,52 @@ export default function SetPasscode() {
       }}
       className='bg-background flex-1'
     >
-      <AuthHeader
-        title={t('Set a passcode')}
-        hint={t(
-          'It opens the wallet on this phone. Forget it, and only your recovery phrase brings the wallet back.',
-        )}
-      />
+      <View className='readable-column flex-1'>
+        <AuthHeader
+          title={t('Set a passcode')}
+          hint={t(
+            'It opens the wallet on this phone. Forget it, and only your recovery phrase brings the wallet back.',
+          )}
+        />
 
-      <View className='mt-8 gap-6'>
-        <View className='gap-3'>
-          <UiText variant='title-small' className={cn(isRepeating && 'text-muted')}>
-            {t('New passcode')}
-          </UiText>
-          <PasscodeWells length={PASSCODE_LENGTH} entered={passcode.length} />
+        <View className='mt-8 gap-6'>
+          <View className='gap-3'>
+            <UiText variant='title-small' className={cn(isRepeating && 'text-muted')}>
+              {t('New passcode')}
+            </UiText>
+            <PasscodeWells length={PASSCODE_LENGTH} entered={passcode.length} />
+          </View>
+
+          <View className='gap-3'>
+            <UiText variant='title-small' className={cn(!isRepeating && 'text-muted')}>
+              {t('Repeat it')}
+            </UiText>
+            <PasscodeWells
+              length={PASSCODE_LENGTH}
+              entered={repeat.length}
+              hasError={isMismatchShown}
+            />
+          </View>
+
+          <FieldError isInvalid={hasMismatch}>
+            {t("Those passcodes didn't match. Start again.")}
+          </FieldError>
         </View>
 
-        <View className='gap-3'>
-          <UiText variant='title-small' className={cn(!isRepeating && 'text-muted')}>
-            {t('Repeat it')}
-          </UiText>
-          <PasscodeWells
-            length={PASSCODE_LENGTH}
-            entered={repeat.length}
-            hasError={isMismatchShown}
-          />
-        </View>
-
-        <FieldError isInvalid={hasMismatch}>
-          {t("Those passcodes didn't match. Start again.")}
-        </FieldError>
+        <UiNumPad
+          value={entry}
+          onValueChange={handleEntry}
+          deleteLabel={t('Delete')}
+          extra={
+            canCancel && (
+              <Button variant='ghost' onPress={cancel}>
+                {t('Cancel')}
+              </Button>
+            )
+          }
+          className='mt-auto'
+        />
       </View>
-
-      <UiNumPad
-        value={entry}
-        onValueChange={handleEntry}
-        deleteLabel={t('Delete')}
-        extra={
-          canCancel && (
-            <Button variant='ghost' onPress={cancel}>
-              {t('Cancel')}
-            </Button>
-          )
-        }
-        className='mt-auto'
-      />
     </View>
   )
 }

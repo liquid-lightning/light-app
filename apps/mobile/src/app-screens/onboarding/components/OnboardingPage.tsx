@@ -32,22 +32,24 @@ export function OnboardingPage({ title, description, footer, children }: Props) 
         contentContainerStyle={{ paddingTop: headerHeight + 8 }}
         className='gap-0'
       >
-        <View className='mb-6 gap-2.5'>
-          {/* The brand headline of onboarding, as on Intro. */}
-          <UiText
-            role='heading'
-            className='font-display text-[28px] leading-[34px] tracking-[-0.7px]'
-          >
-            {title}
-          </UiText>
-          {description !== undefined && (
-            <UiText variant='body-medium' className='text-muted'>
-              {description}
+        <View className='readable-column'>
+          <View className='mb-6 gap-2.5'>
+            {/* The brand headline of onboarding, as on Intro. */}
+            <UiText
+              role='heading'
+              className='font-display text-[28px] leading-[34px] tracking-[-0.7px]'
+            >
+              {title}
             </UiText>
-          )}
-        </View>
+            {description !== undefined && (
+              <UiText variant='body-medium' className='text-muted'>
+                {description}
+              </UiText>
+            )}
+          </View>
 
-        <View className='gap-4'>{children}</View>
+          <View className='gap-4'>{children}</View>
+        </View>
       </UiPage>
 
       {/* Over the keyboard the safe-area padding is not needed: the actions sit just above it. */}
@@ -55,14 +57,14 @@ export function OnboardingPage({ title, description, footer, children }: Props) 
         {/* Opaque: a long form scrolls under the actions while the keyboard is up. */}
         <View
           onLayout={event => setFooterHeight(event.nativeEvent.layout.height)}
-          className='bg-background gap-3 pt-4'
+          className='bg-background pt-4'
           style={{
             paddingLeft: appPaddings.left,
             paddingRight: appPaddings.right,
             paddingBottom: appPaddings.bottom + 8,
           }}
         >
-          {footer}
+          <View className='readable-column gap-3'>{footer}</View>
         </View>
       </KeyboardStickyView>
     </View>

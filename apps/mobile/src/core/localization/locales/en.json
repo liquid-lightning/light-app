@@ -928,6 +928,7 @@
   "Withdraw {{amount}}": "Withdraw {{amount}}",
   "Withdrawal sent": "Withdrawal sent",
   "Word {{number}}": "Word {{number}}",
+  "Word {{number}} isn't a recovery phrase word. Check its spelling.": "Word {{number}} isn't a recovery phrase word. Check its spelling.",
   "Yes": "Yes",
   "Yesterday": "Yesterday",
   "Yesterday at {{time}}": "Yesterday at {{time}}",

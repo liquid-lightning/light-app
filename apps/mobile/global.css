@@ -47,6 +47,12 @@
   @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2;
 }
 
+/* One column for content and actions, centered: as wide as the widest iPhone, so a phone
+   never sees it; on iPad the page keeps phone proportions instead of stretching (DESIGN.md). */
+@utility readable-column {
+  @apply w-full max-w-[440px] self-center;
+}
+
 @utility flex-center {
   @apply flex justify-center items-center;
 }

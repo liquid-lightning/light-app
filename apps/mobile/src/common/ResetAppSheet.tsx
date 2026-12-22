@@ -120,7 +120,7 @@ function ResetAppForm({
   const isBusy = isSubmitting || isPending
 
   return (
-    <View className='gap-6'>
+    <View className='readable-column gap-6'>
       <View className='gap-2.5'>
         <BottomSheet.Title className='font-display text-[28px] leading-[34px] tracking-[-0.7px]'>
           {t('Reset app?')}

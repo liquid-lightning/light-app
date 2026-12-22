@@ -1,12 +1,12 @@
 import { AuthenticationType } from 'expo-local-authentication'
-import { FingerprintIcon, ScanFaceIcon } from 'lucide-react-native'
+import { FingerprintIcon, ScanEyeIcon, ScanFaceIcon } from 'lucide-react-native'
 
 import { localAuthStore } from '@/store/modules/local-auth'
 
 const BIOMETRIC_ICONS = {
   [AuthenticationType.FINGERPRINT]: FingerprintIcon,
   [AuthenticationType.FACIAL_RECOGNITION]: ScanFaceIcon,
-  [AuthenticationType.IRIS]: ScanFaceIcon,
+  [AuthenticationType.IRIS]: ScanEyeIcon,
 }
 
 // Product names, the same in every language.

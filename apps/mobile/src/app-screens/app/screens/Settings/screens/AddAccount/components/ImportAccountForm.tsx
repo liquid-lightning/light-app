@@ -16,6 +16,7 @@ import {
   RecoveryPhraseInput,
   type RecoveryPhraseInputHandle,
   recoveryPhraseWordsSchema,
+  useInvalidWordMessage,
 } from '@/common/RecoveryPhrase/RecoveryPhraseInput'
 import { emitter } from '@/core'
 import UiButtonPending from '@/ui/UiButton/pending'
@@ -50,7 +51,10 @@ export function ImportAccountForm() {
 
   const words = useWatch({ control, name: 'words' })
   const isPhraseEmpty = words.every(word => !word)
-  const invalidPhraseMessage = errors.words?.message
+  // One line for the phrase: a word that can't be one, until every word is in
+  // and the phrase as a whole is checked.
+  const invalidWordMessage = useInvalidWordMessage(words)
+  const phraseError = errors.words?.message ?? invalidWordMessage
 
   const clearPhrase = () => {
     resetField('words')
@@ -118,12 +122,12 @@ export function ImportAccountForm() {
               value={value}
               onValueChange={onChange}
               onBlur={onBlur}
-              isInvalid={Boolean(invalidPhraseMessage)}
+              isInvalid={Boolean(errors.words?.message)}
             />
           )}
         />
 
-        <FieldError isInvalid={Boolean(invalidPhraseMessage)}>{invalidPhraseMessage}</FieldError>
+        <FieldError isInvalid={Boolean(phraseError)}>{phraseError}</FieldError>
 
         <Button variant='secondary' isDisabled={isPhraseEmpty || isPending} onPress={clearPhrase}>
           {t('Clear phrase')}

@@ -70,32 +70,34 @@ export default function EnableBiometrics() {
       }}
       className='bg-background flex-1'
     >
-      <AuthHeader
-        title={t('Use {{method}}', { method: label })}
-        hint={t('{{method}} opens the wallet and confirms sensitive actions on this phone.', {
-          method: label,
-        })}
-      />
-
-      <View className='mt-auto items-center pt-8'>
-        {/* Holds its line while empty, as on the lockscreen, so the key sits where it does there. */}
-        <UiText variant='body-medium' className='text-muted mb-4 min-h-6 text-center'>
-          {hasFailed ? t("Couldn't turn on {{method}}. Try again.", { method: label }) : null}
-        </UiText>
-        <BiometricKey
-          action={t('Turn on {{method}}', { method: label })}
-          onPress={() => void tryToEnableBiometrics()}
+      <View className='readable-column flex-1'>
+        <AuthHeader
+          title={t('Use {{method}}', { method: label })}
+          hint={t('{{method}} opens the wallet and confirms sensitive actions on this phone.', {
+            method: label,
+          })}
         />
-        <View className='mt-14'>
-          {isRequestedFromSettings ? (
-            <UiLinkButtonMuted onPress={cancelBiometricsSetup} className='self-center'>
-              {t('Cancel')}
-            </UiLinkButtonMuted>
-          ) : (
-            <UiLinkButtonMuted onPress={switchToPasscodeSetup} className='self-center'>
-              {t('Use a passcode instead')}
-            </UiLinkButtonMuted>
-          )}
+
+        <View className='mt-auto items-center pt-8'>
+          {/* Holds its line while empty, as on the lockscreen, so the key sits where it does there. */}
+          <UiText variant='body-medium' className='text-muted mb-4 min-h-6 text-center'>
+            {hasFailed ? t("Couldn't turn on {{method}}. Try again.", { method: label }) : null}
+          </UiText>
+          <BiometricKey
+            action={t('Turn on {{method}}', { method: label })}
+            onPress={() => void tryToEnableBiometrics()}
+          />
+          <View className='mt-14'>
+            {isRequestedFromSettings ? (
+              <UiLinkButtonMuted onPress={cancelBiometricsSetup} className='self-center'>
+                {t('Cancel')}
+              </UiLinkButtonMuted>
+            ) : (
+              <UiLinkButtonMuted onPress={switchToPasscodeSetup} className='self-center'>
+                {t('Use a passcode instead')}
+              </UiLinkButtonMuted>
+            )}
+          </View>
         </View>
       </View>
     </View>

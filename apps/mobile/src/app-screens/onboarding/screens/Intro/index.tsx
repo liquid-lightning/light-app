@@ -28,31 +28,33 @@ export default function Intro() {
         style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }}
         className='flex-1 px-6'
       >
-        <UiText className='font-display-semibold text-[13px] leading-4 tracking-[4px] uppercase'>
-          {APP_NAME}
-        </UiText>
-        <UiText
-          role='heading'
-          className='font-display mt-14 max-w-75 text-[28px] leading-[34px] tracking-[-0.7px]'
-        >
-          {t('A full core Lightning node in your pocket.')}
-        </UiText>
+        <View className='readable-column flex-1'>
+          <UiText className='font-display-semibold text-[13px] leading-4 tracking-[4px] uppercase'>
+            {APP_NAME}
+          </UiText>
+          <UiText
+            role='heading'
+            className='font-display mt-14 max-w-75 text-[28px] leading-[34px] tracking-[-0.7px]'
+          >
+            {t('A full core Lightning node in your pocket.')}
+          </UiText>
 
-        <View className='mt-auto gap-1.5'>
-          <Link href='/onboarding/create' asChild>
-            <UiButtonForeground
-              size='lg'
-              sharedTransitionTag={ACTION_TRANSITION_TAG}
-              sharedTransitionStyle={ACTION_TRANSITION}
-            >
-              {t('Create wallet')}
-            </UiButtonForeground>
-          </Link>
-          <Link href='/onboarding/import' asChild>
-            <Button size='lg' variant='ghost'>
-              <Button.Label>{t('Import wallet')}</Button.Label>
-            </Button>
-          </Link>
+          <View className='mt-auto gap-1.5'>
+            <Link href='/onboarding/create' asChild>
+              <UiButtonForeground
+                size='lg'
+                sharedTransitionTag={ACTION_TRANSITION_TAG}
+                sharedTransitionStyle={ACTION_TRANSITION}
+              >
+                {t('Create wallet')}
+              </UiButtonForeground>
+            </Link>
+            <Link href='/onboarding/import' asChild>
+              <Button size='lg' variant='ghost'>
+                <Button.Label>{t('Import wallet')}</Button.Label>
+              </Button>
+            </Link>
+          </View>
         </View>
       </View>
     </View>

@@ -7,10 +7,19 @@ import '@/core/crypto/install'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { registerRootComponent } from 'expo'
 import Constants from 'expo-constants'
+import type { ReactElement } from 'react'
+
+import { Config } from '@/config'
 
 import { view } from './storybook.requires'
 
+// The screenshot run (`bun run storybook:capture`) selects stories over the channel, so it
+// shows the story alone. Storybook's own UI would otherwise take part of the screen on a
+// wide window (1000pt and up, an iPad in landscape), where it ignores the hidden setting.
+const StoryOnly = ({ children }: { children: ReactElement }) => children
+
 const StorybookUI = view.getStorybookUI({
+  CustomUIComponent: Config.STORYBOOK_CAPTURE === true ? StoryOnly : undefined,
   // Storybook's channel runs beside Metro (metro.config.js): the dev server's host reaches
   // it from a phone and a simulator alike.
   host: Constants.expoConfig?.hostUri?.split(':')[0],

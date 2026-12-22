@@ -932,6 +932,7 @@
   "Withdraw {{amount}}": "Вивести {{amount}}",
   "Withdrawal sent": "Виведення надіслано",
   "Word {{number}}": "Слово {{number}}",
+  "Word {{number}} isn't a recovery phrase word. Check its spelling.": "Слово {{number}} не є словом фрази відновлення. Перевірте написання.",
   "Yes": "Так",
   "Yesterday": "Учора",
   "Yesterday at {{time}}": "Учора о {{time}}",

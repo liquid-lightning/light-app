@@ -27,7 +27,7 @@ const PRESS = {
   card: {
     floor: 'rgba(0, 0, 0, 0.4)',
     shadow: { color: 'rgba(0, 0, 0, 0.9)', dx: 1.6, dy: 2.4, blur: 1.6 },
-    light: { color: 'rgba(255, 255, 255, 0.24)', dx: -1.2, dy: -1.8, blur: 0.8 },
+    light: { color: 'rgba(255, 255, 255, 0.24)', dx: -1.2, dy: -1.8, blur: 1.6 },
   },
 }
 

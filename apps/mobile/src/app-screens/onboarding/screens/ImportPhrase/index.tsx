@@ -13,6 +13,7 @@ import {
   RecoveryPhraseInput,
   type RecoveryPhraseInputHandle,
   recoveryPhraseWordsSchema,
+  useInvalidWordMessage,
 } from '@/common/RecoveryPhrase/RecoveryPhraseInput'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 import UiButtonForeground from '@/ui/UiButton/foreground'
@@ -41,7 +42,10 @@ export default function ImportPhrase() {
 
   const words = useWatch({ control, name: 'words' })
   const isEmpty = words.every(word => !word)
-  const invalidPhraseMessage = errors.words?.message
+  // One line for the phrase: a word that can't be one, until every word is in
+  // and the phrase as a whole is checked.
+  const invalidWordMessage = useInvalidWordMessage(words)
+  const phraseError = errors.words?.message ?? invalidWordMessage
 
   const clearPhrase = () => {
     reset({ words: EMPTY_PHRASE_WORDS })
@@ -62,6 +66,10 @@ export default function ImportPhrase() {
       )}
       footer={
         <>
+          {/* In the footer, so it shows above the keyboard while the boxes scroll under it. */}
+          <FieldError isInvalid={Boolean(phraseError)} className='text-center'>
+            {phraseError}
+          </FieldError>
           <View className='flex-row justify-center'>
             <Button variant='ghost' size='sm' isDisabled={isEmpty} onPress={clearPhrase}>
               <UiLucideIcon as={EraserIcon} size={16} className='text-foreground' />
@@ -88,12 +96,10 @@ export default function ImportPhrase() {
             value={value}
             onValueChange={onChange}
             onBlur={onBlur}
-            isInvalid={Boolean(invalidPhraseMessage)}
+            isInvalid={Boolean(errors.words?.message)}
           />
         )}
       />
-
-      <FieldError isInvalid={Boolean(invalidPhraseMessage)}>{invalidPhraseMessage}</FieldError>
     </OnboardingPage>
   )
 }

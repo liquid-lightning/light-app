@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T11:03:41+00:00",
+  "generatedAt": "2026-12-21T23:39:31.656434+00:00",
   "title": "Design System: Liqht App",
   "extensions": {
     "colorMeta": {
@@ -176,6 +176,14 @@
       }
     },
     "typographyMeta": {
+      "title-display": {
+        "displayName": "Title Display",
+        "purpose": "Geist Medium titles of onboarding and local auth pages and the Reset app sheet."
+      },
+      "countdown": {
+        "displayName": "Countdown",
+        "purpose": "Geist SemiBold pressed lockout countdown."
+      },
       "display-large": {
         "displayName": "Display Large",
         "purpose": "App name on the Intro screen."
@@ -373,6 +381,38 @@
       "description": "Fill track with a sliding Segment pill (Receive: Confidential / Explicit / Lightning).",
       "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\">Confidential</button><button class=\"ds-tab\" role=\"tab\">Explicit</button><button class=\"ds-tab ds-tab-on\" role=\"tab\" aria-selected=\"true\">Lightning</button></div>",
       "css": ".ds-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 24px; background: color-mix(in oklab, oklch(0.9911 0 0) 9%, transparent); font-family: -apple-system, 'SF Pro Text', Roboto, system-ui, sans-serif; } .ds-tab { padding: 6px 12px; border: none; border-radius: 24px; background: transparent; color: oklch(0.705 0.015 286.067); font: inherit; font-size: 16px; font-weight: 500; transition: background-color 200ms, color 200ms; } .ds-tab:hover { color: oklch(0.9911 0 0); } .ds-tab:active { transform: scale(0.98); } .ds-tab:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); } .ds-tab-on { background: oklch(0.3964 0.01 285.93); color: oklch(0.9911 0 0); box-shadow: 0 1px 2px 0 rgba(0,0,0,0.1); }"
+    },
+    {
+      "name": "Foreground Button",
+      "kind": "button",
+      "refersTo": "button-foreground",
+      "description": "Onboarding and local auth primary action: a theme-inverting Foreground pill.",
+      "html": "<button class=\"ds-btn-fg\">Continue</button>",
+      "css": ".ds-btn-fg { background: var(--foreground, #18181b); color: var(--background, #fcfcfc); height: 56px; padding: 0 20px; border: none; border-radius: 32px; font: 500 18px/28px system-ui; transition: transform 300ms ease-out; } .ds-btn-fg:hover { opacity: 0.92; } .ds-btn-fg:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: 2px; } .ds-btn-fg:active { transform: scale(0.985); } .ds-btn-fg:disabled { background: oklch(0.5517 0.0138 285.94); }"
+    },
+    {
+      "name": "Danger Soft Button",
+      "kind": "button",
+      "refersTo": "button-danger-soft",
+      "description": "Destructive action (Reset app) on a 15% Alarm Red tint.",
+      "html": "<button class=\"ds-btn-dsoft\">Reset app</button>",
+      "css": ".ds-btn-dsoft { background: color-mix(in oklch, oklch(0.6532 0.2328 25.74) 15%, transparent); color: oklch(0.6532 0.2328 25.74); height: 56px; padding: 0 20px; border: none; border-radius: 32px; font: 500 18px/28px system-ui; } .ds-btn-dsoft:hover { background: color-mix(in oklch, oklch(0.6532 0.2328 25.74) 22%, transparent); } .ds-btn-dsoft:focus-visible { outline: 2px solid oklch(0.6532 0.2328 25.74); outline-offset: 2px; } .ds-btn-dsoft:active { transform: scale(0.985); }"
+    },
+    {
+      "name": "Passcode Wells",
+      "kind": "custom",
+      "refersTo": "passcode-well",
+      "description": "26px pressed wells, 16px apart; Foreground ink per digit, Alarm Red on a wrong entry.",
+      "html": "<div class=\"ds-wells\"><span class=\"ds-well ds-well-on\"></span><span class=\"ds-well ds-well-on\"></span><span class=\"ds-well\"></span><span class=\"ds-well\"></span></div>",
+      "css": ".ds-wells { display: flex; gap: 16px; } .ds-well { width: 26px; height: 26px; border-radius: 9999px; background: rgba(0,0,0,0.035); box-shadow: inset 2px 3px 3px rgba(0,0,0,0.26), inset -1px -1.5px 1px rgba(255,255,255,0.95); display: flex; align-items: center; justify-content: center; } .ds-well-on::after { content: ''; width: 20px; height: 20px; border-radius: 9999px; background: #18181b; }"
+    },
+    {
+      "name": "Biometric Key",
+      "kind": "custom",
+      "refersTo": "biometric-key",
+      "description": "120px pressed key shared by the lockscreen, the Confirm sheet and Enable biometrics.",
+      "html": "<button class=\"ds-bio\"><svg width=\"44\" height=\"44\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01\"/></svg></button>",
+      "css": ".ds-bio { width: 120px; height: 120px; border-radius: 9999px; border: none; color: #18181b; background: rgba(0,0,0,0.035); box-shadow: inset 3px 5px 6px rgba(0,0,0,0.22), inset -1.5px -2px 1.5px rgba(255,255,255,0.95); display: flex; align-items: center; justify-content: center; } .ds-bio:hover { background: rgba(0,0,0,0.05); } .ds-bio:focus-visible { outline: 2px solid oklch(0.6204 0.195 253.83); outline-offset: 4px; } .ds-bio:active { box-shadow: inset 4px 7px 10px rgba(0,0,0,0.3), inset -1.5px -2px 1.5px rgba(255,255,255,0.95); }"
     }
   ],
   "narrative": {
@@ -382,14 +422,14 @@
       "Neutral zinc ground with one saturated accent (Current Blue).",
       "Large continuous-curve radii: 24px containers, 14px fields, pill controls.",
       "Flat tonal layering. Night mode separates layers with a hairline ring, not with shadows.",
-      "System font in two weights (regular for numbers and headlines, medium for titles and labels).",
+      "System font in two weights (regular for numbers and headlines, medium for titles and labels); Geist for the onboarding and local auth titles and the lockout countdown.",
       "Soft status chips (15% tint) carry state: running, pending, failed.",
       "Native chrome: system tab bar, native stack headers, native sheets and menus."
     ],
     "rules": [
       {
         "name": "The Role Token Rule",
-        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt and the passcode wells shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.",
+        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt, the passcode wells, the biometric key, and the lockout countdown shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.",
         "section": "colors"
       },
       {
@@ -399,7 +439,7 @@
       },
       {
         "name": "The Deboss Rule",
-        "body": "Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip. The passcode wells are the one pressed control: 26px wells, 16px apart, with a floor a shade off the surface so they stay closed on the page and on a white sheet. Each digit lays a 20px drop of ink on the floor, under the walls' shadow and light (Foreground; Alarm Red and one sideways shake for a wrong entry). A lockout's countdown is pressed the same way, where the wells were: 80px Geist SemiBold figures in fixed cells, `m:ss`, a shallow press with a floor a shade below the page.",
+        "body": "Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip. The passcode wells and the biometric key are the pressed controls: 26px wells, 16px apart, with a floor a shade off the surface so they stay closed on the page and on a white sheet. Each digit lays a 20px drop of ink on the floor, under the walls' shadow and light (Foreground; Alarm Red and one sideways shake for a wrong entry). A lockout's countdown is pressed the same way, where the wells were: 80px Geist SemiBold figures in fixed cells, `m:ss`, a shallow press with a floor a shade below the page. The biometric key is one 120px round well, its 44px biometric icon in Foreground and its action under it; a press sinks it deeper.",
         "section": "colors"
       },
       {
@@ -409,7 +449,7 @@
       },
       {
         "name": "The Two Weights Rule",
-        "body": "Numbers and headings are regular; things the user reads as a control or label are medium. Bold appears only in uppercase section headers.",
+        "body": "Numbers and headings are regular; things the user reads as a control or label are medium. Bold appears only in uppercase section headers. Geist titles (medium) and the Geist countdown (semibold) are the exception, in onboarding and local auth only.",
         "section": "typography"
       },
       {
@@ -443,7 +483,7 @@
       "**Don't** add drop shadows to separate layers in night mode; use the tonal step and the hairline ring.",
       "**Don't** add per-screen padding where `UiPage` and component defaults already give the spacing.",
       "**Don't** mix icon sets inside app content: Lucide in content, SF Symbols only in native chrome.",
-      "**Don't** rely on `font-sans` or `font-serif` to change the face: the declared Chakra Petch and Inter files are not bundled, so both render as the system face."
+      "**Don't** rely on `font-sans` or `font-serif` to change the face: the declared Chakra Petch and Inter files are not bundled, so both render as the system face. Geist (`font-display`, `font-display-semibold`) is bundled and belongs to onboarding and local auth titles and the countdown."
     ]
   }
 }

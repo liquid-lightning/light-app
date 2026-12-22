@@ -27,6 +27,16 @@ colors:
   spark-day: "oklch(0.82 0.16 92)"
   spark-night: "oklch(0.89 0.17 95)"
 typography:
+  title-display:
+    fontFamily: "Geist-Medium"
+    fontSize: "28px"
+    fontWeight: 500
+    lineHeight: "34px"
+    letterSpacing: "-0.7px"
+  countdown:
+    fontFamily: "Geist-SemiBold"
+    fontSize: "80px"
+    fontWeight: 600
   display-large:
     fontFamily: "System (SF Pro on iOS, Roboto on Android)"
     fontSize: "57px"
@@ -130,6 +140,17 @@ components:
     rounded: "{rounded.3xl}"
     height: "40px"
     padding: "0 14px"
+  button-foreground:
+    backgroundColor: "{colors.eclipse}"
+    textColor: "{colors.snow}"
+    rounded: "{rounded.4xl}"
+    height: "56px"
+    padding: "0 20px"
+  button-danger-soft:
+    textColor: "{colors.alarm-red-day}"
+    rounded: "{rounded.4xl}"
+    height: "56px"
+    padding: "0 20px"
   button-tertiary:
     backgroundColor: "{colors.control-day}"
     textColor: "{colors.eclipse}"
@@ -182,6 +203,12 @@ components:
     typography: "{typography.num-pad-digit}"
     rounded: "{rounded.xl}"
     height: "75px"
+  passcode-well:
+    rounded: "{rounded.full}"
+    size: "26px"
+  biometric-key:
+    rounded: "{rounded.full}"
+    size: "120px"
 ---
 
 # Design System: Liqht App
@@ -200,7 +227,7 @@ Both appearances ship. The app follows the system setting ("Appearance: System")
 - Neutral zinc ground with one saturated accent (Current Blue).
 - Large continuous-curve radii: 24px containers, 14px fields, pill controls.
 - Flat tonal layering. Night mode separates layers with a hairline ring, not with shadows.
-- System font in two weights (regular for numbers and headlines, medium for titles and labels).
+- System font in two weights (regular for numbers and headlines, medium for titles and labels); Geist for the onboarding and local auth titles and the lockout countdown.
 - Soft status chips (15% tint) carry state: running, pending, failed.
 - Native chrome: system tab bar, native stack headers, native sheets and menus.
 
@@ -233,21 +260,24 @@ A restrained palette: tinted zinc neutrals in two tonal layers, one blue accent,
 - **Alarm Red** (day oklch(0.6532 0.2328 25.74) · night oklch(0.594 0.1967 24.63)): offline, failed, danger zone, destructive buttons, invalid fields.
 
 ### Named Rules
-**The Role Token Rule.** Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt and the passcode wells shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.
+**The Role Token Rule.** Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in two places only: the QR code (#000000 on #ffffff, for scanner contrast) and the Android fallback tint of `UiBlurCard`. The Intro bolt, the passcode wells, the biometric key, and the lockout countdown shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.
 
 **The Spark Rule.** Spark is foil, never a control or a state. Pending Amber sits close to it, so Spark on a chip, badge, or text would read as a warning.
 
-**The Deboss Rule.** Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip. The passcode wells are the one pressed control: 26px wells, 16px apart, with a floor a shade off the surface so they stay closed on the page and on a white sheet. Each digit lays a 20px drop of ink on the floor, under the walls' shadow and light (Foreground; Alarm Red and one sideways shake for a wrong entry). A lockout's countdown is pressed the same way, where the wells were: 80px Geist SemiBold figures in fixed cells, `m:ss`, a shallow press with a floor a shade below the page.
+**The Deboss Rule.** Decoration is pressed into the page, not drawn on it: a blind deboss with no color of its own, lit from the top-left, so the walls facing the light catch it and the others fall into shadow. On paper (day) the shadow side carries the shape. On black card (night) shadows vanish, so lit edges and a faint sheen on the pressed floor carry it, with an edge a little sharper than on paper. A floor clearly lighter than the page, or a hard edge, reads as a raised piece, not a press. Foil is the only color in a pressed shape: one foil, its color running from Current Blue to a Spark tip. The passcode wells and the biometric key are the pressed controls: 26px wells, 16px apart, with a floor a shade off the surface so they stay closed on the page and on a white sheet. Each digit lays a 20px drop of ink on the floor, under the walls' shadow and light (Foreground; Alarm Red and one sideways shake for a wrong entry). A lockout's countdown is pressed the same way, where the wells were: 80px Geist SemiBold figures in fixed cells, `m:ss`, a shallow press with a floor a shade below the page. The biometric key is one 120px round well, its 44px biometric icon in Foreground and its action under it; a press sinks it deeper.
 
 **The Soft Status Rule.** A state shows as a small soft chip (status color at 15% behind status-tinted text), with a spinner while the state is still changing. Full-strength status fills are for the destructive button only.
 
 ## Typography
 
-**Display / Body / Label Fonts:** The system face (SF Pro on iOS, Roboto on Android), for every role. `global.css` declares Chakra Petch SemiBold (`--font-sans`, display to title roles) and Inter (`--font-serif` and `--font-mono`, body to label roles), but no font files are bundled, so the system face renders everywhere. Amounts and identifiers use the `font-mono` class, which also renders as the system face today.
+**Display / Body / Label Fonts:** The system face (SF Pro on iOS, Roboto on Android), for every `UiText` role. `global.css` declares Chakra Petch SemiBold (`--font-sans`, display to title roles) and Inter (`--font-serif` and `--font-mono`, body to label roles), but those files are not bundled, so the system face renders for them. Amounts and identifiers use the `font-mono` class, which also renders as the system face today.
+
+**Geist** is the one bundled face (`--font-display` Geist-Medium, `--font-display-semibold` Geist-SemiBold, files in `assets/fonts`). It is used in onboarding and local auth only: page and sheet titles (`title-display`, `font-display`), and the lockout countdown (`countdown`, Geist SemiBold). Number pad digits stay in the system face.
 
 The scale follows Material 3 role names in `UiText`. Headlines and amounts are regular weight; titles, labels, and buttons are medium. Body text carries positive tracking (0.25–0.5px).
 
 ### Hierarchy
+- **Title Display** (Geist Medium, 28/34, -0.7px): the title of every onboarding and local auth page, and of the Reset app sheet.
 - **Display** (regular, 57/64 large, 36/44 small): the app name on the Intro screen and the faucet amount. Rare.
 - **Headline** (regular, 28/36 medium, 24/32 small): screen-level amounts (the asset card balance at 28, detail screens at 24) and page headings. headline-small is the third most used role.
 - **Title** (medium, 22/28 large, 16/24 medium, 14/20 small): sheet and card titles (16), activity amounts (14), stack header titles (16).
@@ -255,11 +285,11 @@ The scale follows Material 3 role names in `UiText`. Headlines and amounts are r
 - **Label** (medium, 12/16 `caption2`; bold uppercase 12/16 with wide tracking `overline2`): chip text and captions; `overline2` in Muted for list section headers ("WALLET", "ACCOUNTS").
 
 ### Named Rules
-**The Two Weights Rule.** Numbers and headings are regular; things the user reads as a control or label are medium. Bold appears only in uppercase section headers.
+**The Two Weights Rule.** Numbers and headings are regular; things the user reads as a control or label are medium. Bold appears only in uppercase section headers. Geist titles (medium) and the Geist countdown (semibold) are the exception, in onboarding and local auth only.
 
 ## Layout
 
-A single phone column. `useAppPaddings` gives a 16px side inset and the safe-area insets top and bottom. `UiPage` (50 screens) stacks sections with a 24px gap and footers with a 12px gap, on a 16px content inset. Inside sections, gaps are 12px (the most common), 8px, 4px, and 16px. Explicit padding classes are rare (22 files): spacing comes from component defaults (16px card and row padding). The asset carousel runs edge to edge with a -16px margin. No breakpoints: iPad runs the phone layout.
+A single phone column. `useAppPaddings` gives a 16px side inset and the safe-area insets top and bottom. `UiPage` (50 screens) stacks sections with a 24px gap and footers with a 12px gap, on a 16px content inset. Inside sections, gaps are 12px (the most common), 8px, 4px, and 16px. Explicit padding classes are rare (22 files): spacing comes from component defaults (16px card and row padding). The asset carousel runs edge to edge with a -16px margin. No breakpoints: iPad runs the phone layout. In onboarding and local auth only, content and actions sit in a centered column capped at 440pt (`readable-column` in `global.css`, the width of the widest iPhone, so phones never see the cap); Home and Settings do not use it.
 
 ### Named Rules
 **The Component Spacing Rule.** Spacing comes from `UiPage` and the heroui-native component defaults, not from per-screen padding classes.
@@ -289,6 +319,8 @@ Large continuous-curve ("squircle") corners on every container and control (`bor
 Pill-shaped, medium-weight labels, with a slight press scale.
 - **Sizes:** sm 40px high (14px side padding, 6px gap, 14/20 label), md 48px (16px, 8px gap, 16/24 label, the default), lg 56px (20px, 10px gap, 18/28 label, 32px radius). Icon-only buttons are square.
 - **Variants:** primary (Current Blue fill, Snow label), secondary (Control fill, accent-tinted label), tertiary (Control fill, foreground label), outline (transparent with a 1px Hairline), ghost (transparent), danger (Alarm Red fill, Snow label), danger-soft (Alarm Red at 15%).
+- **Foreground (`UiButtonForeground`):** the primary action of onboarding and local auth, at lg: a Foreground pill with a Background label, so it inverts with the theme (ink-black by day, white at night). Disabled, it turns a solid Muted fill instead of going translucent. Each of these screens has one such pill; Current Blue primary stays for the rest of the app.
+- **Danger-soft for destructive actions:** Reset app (the Reset app sheet and a permanent lockout) uses danger-soft at lg.
 - **Press:** scales to 0.985 (corrected by width) over 300ms ease-out, and a highlight fades in over 200ms.
 - **Disabled:** 50% opacity, no touch. **Pending** (`UiSubmittingButton`, `UiButton/pending`): a small spinner in the label color, and the button is disabled.
 - **In use:** Send and Receive on Home are a pair of primary md buttons with an 18px Lucide icon, each `flex-1` in an 8px-gap row.
@@ -323,7 +355,12 @@ A Fill track with 3px padding and 24px radius. The selected pill is the Segment 
 - **Activity row (`ActivityRow`):** a 20px Muted direction icon (arrow or zap), a title with an optional amber "Pending" chip, a one-line description, and on the right the amount (title-small) above the time (body-small, Muted).
 - **Status chips (`LightningStatusChip`, `ChannelStateChip`):** sm soft chips, with a spinner while the state is still changing.
 - **Num pad (`UiNumPad`):** ghost keys 75px high with a 12px radius, 30/36 regular digits (larger and lighter than a title, as the system passcode pad), 40px between keys and 16px between rows; delete is a 22px backspace icon, shown only once there is a digit to delete (as the system pad). The slot left of zero holds an extra key (biometrics, or Cancel on Set passcode). On the lockscreen and the Confirm sheet the state is the pad's top row: a one-line Muted note, then the wells (or the countdown) 16px above the keys, the pad's own row gap; the title stays at the top.
-- **Icon badge (`UiIconBadge`):** an accent or danger icon on a 10% tint tile (12–24px radius by size). Used on Enable biometrics and the wallet session error.
+- **Icon badge (`UiIconBadge`):** an accent or danger icon on a 10% tint tile (12–24px radius by size). Used on the wallet session error.
+- **Auth page frame (`LocalAuthForm`, `AuthHeader`):** the title top-left in `title-display`, a Muted body-medium hint 10px below it, and the state on the pad's top row (see Num pad). The page sits in the 440pt `readable-column`.
+- **Passcode wells (`PasscodeWells`):** the pressed wells of The Deboss Rule, filled with Foreground ink per digit and Alarm Red ink on a wrong entry or a mismatch, with one sideways shake.
+- **Biometric key (`BiometricKey`):** the 120px pressed key of The Deboss Rule with its action under it (body-large, medium). One key serves the lockscreen, the Confirm sheet, and Enable biometrics.
+- **Pressed countdown (`PressedTime`):** during a lockout it replaces the wells, in `countdown` figures pressed into the page, announced as a timer.
+- **Reset app sheet (`ResetAppSheet`):** one bottom sheet shared by the Lockscreen, Settings, and the wallet session error: a `title-display` title, a field that enables the reset once RESET is typed, and a danger-soft pill.
 
 ### Iconography
 Lucide icons through `UiLucideIcon`: 20px in list prefixes and header buttons, 18px in buttons and section heads, 16px for inline toggles and chevrons, colored by role classes. SF Symbols appear only in native chrome (tab bar, iOS toolbar). A custom icon font (`app-icons.ttf`, about 90 glyphs) is bundled but not used.
@@ -348,4 +385,4 @@ Short and functional. The press scale is 0.985 over 300ms; highlights take 200ms
 - **Don't** add drop shadows to separate layers in night mode; use the tonal step and the hairline ring.
 - **Don't** add per-screen padding where `UiPage` and component defaults already give the spacing.
 - **Don't** mix icon sets inside app content: Lucide in content, SF Symbols only in native chrome.
-- **Don't** rely on `font-sans` or `font-serif` to change the face: the declared Chakra Petch and Inter files are not bundled, so both render as the system face.
+- **Don't** rely on `font-sans` or `font-serif` to change the face: the declared Chakra Petch and Inter files are not bundled, so both render as the system face. Geist (`font-display`, `font-display-semibold`) is bundled and belongs to onboarding and local auth titles and the countdown.

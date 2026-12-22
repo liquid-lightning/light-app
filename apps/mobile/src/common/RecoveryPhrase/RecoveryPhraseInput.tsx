@@ -44,6 +44,20 @@ export function recoveryPhraseWordsSchema(invalidMessage: string) {
     )
 }
 
+/**
+ * The message for the first word whose text can no longer become a word of a
+ * recovery phrase, naming it, so a form can say which one to check; none while
+ * every word still can. A form shows it until its whole-phrase check speaks.
+ */
+export function useInvalidWordMessage(words: string[]) {
+  const { t } = useTranslation()
+  const index = words.findIndex(word => !keyManagerSecretMaterial.isMnemonicWordPrefix(word))
+
+  return index === -1
+    ? undefined
+    : t("Word {{number}} isn't a recovery phrase word. Check its spelling.", { number: index + 1 })
+}
+
 export type RecoveryPhraseInputHandle = {
   /** Focuses the first word. */
   focus: () => void

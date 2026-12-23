@@ -1,7 +1,7 @@
 {
   "capture": {
-    "generatedAt": "2026-12-22T22:33:10.394948+00:00",
-    "device": "iPhone 18 Pro"
+    "generatedAt": "2026-12-23T18:28:31.110Z",
+    "device": "iPhone 17"
   },
   "root": {
     "kind": "group",
@@ -23,16 +23,6 @@
         "page": "src/app-screens/connect-dapp/screens/ConnectDapp",
         "stories": [
           {
-            "id": "connect-dapp-screens-connectdapp--default",
-            "name": "Default",
-            "frames": [
-              {
-                "thumb": "data/screens/connect-dapp-screens-connectdapp--default/01.thumb.webp",
-                "full": "data/screens/connect-dapp-screens-connectdapp--default/01.webp"
-              }
-            ]
-          },
-          {
             "id": "connect-dapp-screens-connectdapp--connecting",
             "name": "Connecting",
             "frames": [
@@ -49,10 +39,6 @@
               {
                 "thumb": "data/screens/connect-dapp-screens-connectdapp--pairing-failed/01.thumb.webp",
                 "full": "data/screens/connect-dapp-screens-connectdapp--pairing-failed/01.webp"
-              },
-              {
-                "thumb": "data/screens/connect-dapp-screens-connectdapp--pairing-failed/02.thumb.webp",
-                "full": "data/screens/connect-dapp-screens-connectdapp--pairing-failed/02.webp"
               }
             ]
           },
@@ -103,7 +89,306 @@
         "id": "dapp-request.tsx",
         "url": "/dapp-request",
         "page": "src/app-screens/dapp-request/screens/DappRequest",
-        "stories": []
+        "stories": [
+          {
+            "id": "dapp-request-screens-dapprequest--preparing",
+            "name": "Preparing",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--preparing/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--preparing/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--connect",
+            "name": "Connect",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--connect/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--connect/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--connect-two-networks",
+            "name": "Connect Two Networks",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--connect-two-networks/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--connect-two-networks/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--connect-impersonating",
+            "name": "Connect Impersonating",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--connect-impersonating/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--connect-impersonating/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--send",
+            "name": "Send",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--send/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--send/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--send-same-ticker",
+            "name": "Send Same Ticker",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--send-same-ticker/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--send-same-ticker/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--send-impersonating",
+            "name": "Send Impersonating",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--send-impersonating/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--send-impersonating/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--sending",
+            "name": "Sending",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--sending/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--sending/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--sign-transaction",
+            "name": "Sign Transaction",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--sign-transaction/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--sign-transaction/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--contract-action",
+            "name": "Contract Action",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--contract-action/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--contract-action/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--contract-unreadable",
+            "name": "Contract Unreadable",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--contract-unreadable/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--contract-unreadable/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--sign-message",
+            "name": "Sign Message",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--sign-message/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--sign-message/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--sign-identity",
+            "name": "Sign Identity",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--sign-identity/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--sign-identity/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--identity-public-key",
+            "name": "Identity Public Key",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--identity-public-key/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--identity-public-key/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--identity-shared-key",
+            "name": "Identity Shared Key",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--identity-shared-key/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--identity-shared-key/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--read-balance",
+            "name": "Read Balance",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--read-balance/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--read-balance/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--bitcoin-send",
+            "name": "Bitcoin Send",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--bitcoin-send/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--bitcoin-send/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--bitcoin-sign-transaction",
+            "name": "Bitcoin Sign Transaction",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--bitcoin-sign-transaction/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--bitcoin-sign-transaction/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--bitcoin-sign-message",
+            "name": "Bitcoin Sign Message",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--bitcoin-sign-message/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--bitcoin-sign-message/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--bitcoin-addresses",
+            "name": "Bitcoin Addresses",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--bitcoin-addresses/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--bitcoin-addresses/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--pay-invoice",
+            "name": "Pay Invoice",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--pay-invoice/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--pay-invoice/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--make-invoice",
+            "name": "Make Invoice",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--make-invoice/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--make-invoice/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--lightning-sign-message",
+            "name": "Lightning Sign Message",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--lightning-sign-message/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--lightning-sign-message/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--sent",
+            "name": "Sent",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--sent/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--sent/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--signed-and-returned",
+            "name": "Signed And Returned",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--signed-and-returned/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--signed-and-returned/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--invoice-paid",
+            "name": "Invoice Paid",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--invoice-paid/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--invoice-paid/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--invoice-in-progress",
+            "name": "Invoice In Progress",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--invoice-in-progress/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--invoice-in-progress/01.webp"
+              }
+            ]
+          },
+          {
+            "id": "dapp-request-screens-dapprequest--failed",
+            "name": "Failed",
+            "frames": [
+              {
+                "thumb": "data/screens/dapp-request-screens-dapprequest--failed/01.thumb.webp",
+                "full": "data/screens/dapp-request-screens-dapprequest--failed/01.webp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "screen",
+        "id": "scan.tsx",
+        "url": "/scan",
+        "page": "src/app-screens/app/screens/Home/screens/Scan",
+        "stories": [
+          {
+            "id": "app-screens-home-screens-scan--default",
+            "name": "Default",
+            "frames": [
+              {
+                "thumb": "data/screens/app-screens-home-screens-scan--default/01.thumb.webp",
+                "full": "data/screens/app-screens-home-screens-scan--default/01.webp"
+              }
+            ]
+          }
+        ]
       },
       {
         "kind": "group",
@@ -130,10 +415,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--default/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--default/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--default/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--default/02.webp"
                       }
                     ]
                   },
@@ -144,16 +425,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--default--account-menu/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--default--account-menu/01.webp"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "app-screens-home-screens-overview--default--network-menu",
-                    "name": "Default: network-menu",
-                    "frames": [
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--default--network-menu/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--default--network-menu/01.webp"
                       }
                     ]
                   },
@@ -174,10 +445,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--loading/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--loading/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--loading/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--loading/02.webp"
                       }
                     ]
                   },
@@ -188,10 +455,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--holdings-load-failed/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--holdings-load-failed/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--holdings-load-failed/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--holdings-load-failed/02.webp"
                       }
                     ]
                   },
@@ -202,10 +465,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--network-syncing/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--network-syncing/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--network-syncing/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--network-syncing/02.webp"
                       }
                     ]
                   },
@@ -216,10 +475,16 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--network-sync-failed/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--network-sync-failed/01.webp"
-                      },
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--network-resync-failed",
+                    "name": "Network Resync Failed",
+                    "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-overview--network-sync-failed/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--network-sync-failed/02.webp"
+                        "thumb": "data/screens/app-screens-home-screens-overview--network-resync-failed/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--network-resync-failed/01.webp"
                       }
                     ]
                   },
@@ -230,10 +495,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--amounts-hidden/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--amounts-hidden/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--amounts-hidden/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--amounts-hidden/02.webp"
                       }
                     ]
                   },
@@ -244,10 +505,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--connected-dapps/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--connected-dapps/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--connected-dapps/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--connected-dapps/02.webp"
                       }
                     ]
                   },
@@ -258,10 +515,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--activity-pending/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--activity-pending/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-overview--activity-pending/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--activity-pending/02.webp"
                       }
                     ]
                   },
@@ -296,6 +549,20 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--lightning-channel-active/02.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--lightning-channel-active/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--lightning-in-sats",
+                    "name": "Lightning In Sats",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-in-sats/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-in-sats/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-overview--lightning-in-sats/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--lightning-in-sats/02.webp"
                       }
                     ]
                   },
@@ -516,14 +783,26 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-overview--rename-account/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-overview--rename-account/01.webp"
-                      },
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--other-tokens",
+                    "name": "Other Tokens",
+                    "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-overview--rename-account/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--rename-account/02.webp"
-                      },
+                        "thumb": "data/screens/app-screens-home-screens-overview--other-tokens/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--other-tokens/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-overview--other-tokens--asset-search",
+                    "name": "Other Tokens: asset-search",
+                    "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-overview--rename-account/03.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-overview--rename-account/03.webp"
+                        "thumb": "data/screens/app-screens-home-screens-overview--other-tokens--asset-search/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-overview--other-tokens--asset-search/01.webp"
                       }
                     ]
                   }
@@ -550,12 +829,12 @@
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-asset--default--listed-popover",
-                    "name": "Default: listed-popover",
+                    "id": "app-screens-home-screens-asset--default--native-popover",
+                    "name": "Default: native-popover",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-asset--default--listed-popover/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--default--listed-popover/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-asset--default--native-popover/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--default--native-popover/01.webp"
                       }
                     ]
                   },
@@ -576,20 +855,6 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-asset--default--copied-toast/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-asset--default--copied-toast/01.webp"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "app-screens-home-screens-asset--about",
-                    "name": "About",
-                    "frames": [
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-asset--about/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--about/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-asset--about/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--about/02.webp"
                       }
                     ]
                   },
@@ -622,12 +887,12 @@
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-asset--lightning-tab--close-channel-confirm",
-                    "name": "Lightning Tab: close-channel-confirm",
+                    "id": "app-screens-home-screens-asset--lightning-tab--node-sheet",
+                    "name": "Lightning Tab: node-sheet",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab--close-channel-confirm/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab--close-channel-confirm/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab--node-sheet/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab--node-sheet/01.webp"
                       }
                     ]
                   },
@@ -638,6 +903,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-no-channel/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-asset--lightning-tab-no-channel/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-no-channel/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-no-channel/02.webp"
                       }
                     ]
                   },
@@ -670,16 +939,62 @@
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-asset--lightning-tab-several-channels",
-                    "name": "Lightning Tab Several Channels",
+                    "id": "app-screens-home-screens-asset--lightning-tab-operations",
+                    "name": "Lightning Tab Operations",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-several-channels/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-several-channels/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-operations/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-operations/01.webp"
                       },
                       {
-                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-several-channels/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-several-channels/02.webp"
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-operations/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-operations/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--lightning-tab-stopped",
+                    "name": "Lightning Tab Stopped",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-stopped/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-stopped/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-stopped/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-stopped/02.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--operations-activity",
+                    "name": "Operations Activity",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--operations-activity/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--operations-activity/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--operations-activity/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--operations-activity/02.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--operations-activity/03.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--operations-activity/03.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--lightning-off",
+                    "name": "Lightning Off",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-off/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-off/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-off/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-off/02.webp"
                       }
                     ]
                   },
@@ -690,6 +1005,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-node-starting/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-asset--lightning-tab-node-starting/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-node-starting/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-node-starting/02.webp"
                       }
                     ]
                   },
@@ -700,6 +1019,10 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-node-failed/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-asset--lightning-tab-node-failed/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-node-failed/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-node-failed/02.webp"
                       }
                     ]
                   },
@@ -718,12 +1041,82 @@
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-asset--issued-listed-asset",
-                    "name": "Issued Listed Asset",
+                    "id": "app-screens-home-screens-asset--lightning-tab-issued-asset--node-sheet",
+                    "name": "Lightning Tab Issued Asset: node-sheet",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-asset--issued-listed-asset/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--issued-listed-asset/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-asset--lightning-tab-issued-asset--node-sheet/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--lightning-tab-issued-asset--node-sheet/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--verified-asset",
+                    "name": "Verified Asset",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--verified-asset/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--verified-asset/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--verified-asset--verified-popover",
+                    "name": "Verified Asset: verified-popover",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--verified-asset--verified-popover/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--verified-asset--verified-popover/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--verified-asset--issuer-popover",
+                    "name": "Verified Asset: issuer-popover",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--verified-asset--issuer-popover/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--verified-asset--issuer-popover/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--listed-asset",
+                    "name": "Listed Asset",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--listed-asset/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--listed-asset/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--listed-asset--listed-popover",
+                    "name": "Listed Asset: listed-popover",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--listed-asset--listed-popover/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--listed-asset--listed-popover/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--listed-asset-hidden",
+                    "name": "Listed Asset Hidden",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--listed-asset-hidden/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--listed-asset-hidden/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--same-ticker-asset",
+                    "name": "Same Ticker Asset",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--same-ticker-asset/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--same-ticker-asset/01.webp"
                       }
                     ]
                   },
@@ -768,6 +1161,20 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-asset--activity-empty/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-asset--activity-empty/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--activity-loading",
+                    "name": "Activity Loading",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--activity-loading/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--activity-loading/01.webp"
+                      },
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--activity-loading/02.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--activity-loading/02.webp"
                       }
                     ]
                   },
@@ -824,16 +1231,32 @@
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-asset--activity-loading",
-                    "name": "Activity Loading",
+                    "id": "app-screens-home-screens-asset--unlisted-asset",
+                    "name": "Unlisted Asset",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-asset--activity-loading/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--activity-loading/01.webp"
-                      },
+                        "thumb": "data/screens/app-screens-home-screens-asset--unlisted-asset/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--unlisted-asset/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--unlisted-asset--unlisted-popover",
+                    "name": "Unlisted Asset: unlisted-popover",
+                    "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-asset--activity-loading/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-asset--activity-loading/02.webp"
+                        "thumb": "data/screens/app-screens-home-screens-asset--unlisted-asset--unlisted-popover/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--unlisted-asset--unlisted-popover/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-asset--unlisted-asset-on-home",
+                    "name": "Unlisted Asset On Home",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-asset--unlisted-asset-on-home/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-asset--unlisted-asset-on-home/01.webp"
                       }
                     ]
                   }
@@ -846,42 +1269,42 @@
                 "page": "src/app-screens/app/screens/Home/screens/Receive",
                 "stories": [
                   {
-                    "id": "app-screens-home-screens-receive--confidential",
-                    "name": "Confidential",
+                    "id": "app-screens-home-screens-receive--choose-network",
+                    "name": "Choose Network",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--confidential/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--confidential/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--choose-network/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--choose-network/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--confidential--address-info",
-                    "name": "Confidential: address-info",
+                    "id": "app-screens-home-screens-receive--choose-network-no-channel",
+                    "name": "Choose Network No Channel",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--confidential--address-info/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--confidential--address-info/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--choose-network-no-channel/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--choose-network-no-channel/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--confidential--copied-toast",
-                    "name": "Confidential: copied-toast",
+                    "id": "app-screens-home-screens-receive--address",
+                    "name": "Address",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--confidential--copied-toast/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--confidential--copied-toast/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--address/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--address/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--explicit",
-                    "name": "Explicit",
+                    "id": "app-screens-home-screens-receive--address--copied-toast",
+                    "name": "Address: copied-toast",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--explicit/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--explicit/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--address--copied-toast/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--address--copied-toast/01.webp"
                       }
                     ]
                   },
@@ -892,6 +1315,16 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-receive--bitcoin/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-receive--bitcoin/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-receive--not-synced",
+                    "name": "Not Synced",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-receive--not-synced/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--not-synced/01.webp"
                       }
                     ]
                   },
@@ -916,76 +1349,92 @@
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--address-with-lightning",
-                    "name": "Address With Lightning",
+                    "id": "app-screens-home-screens-receive--native-invoice",
+                    "name": "Native Invoice",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--address-with-lightning/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--address-with-lightning/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--native-invoice/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--native-invoice/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--lightning-invoice",
-                    "name": "Lightning Invoice",
+                    "id": "app-screens-home-screens-receive--native-invoice--expiry",
+                    "name": "Native Invoice: expiry",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-invoice/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-invoice/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--native-invoice--expiry/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--native-invoice--expiry/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--lightning-without-channel",
-                    "name": "Lightning Without Channel",
+                    "id": "app-screens-home-screens-receive--invoice",
+                    "name": "Invoice",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-without-channel/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-without-channel/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--invoice/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--invoice/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--lightning-only-asset",
-                    "name": "Lightning Only Asset",
+                    "id": "app-screens-home-screens-receive--invoice--above-limit",
+                    "name": "Invoice: above-limit",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-only-asset/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-only-asset/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--invoice--above-limit/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--invoice--above-limit/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--lightning-assets-loading",
-                    "name": "Lightning Assets Loading",
+                    "id": "app-screens-home-screens-receive--invoice--created",
+                    "name": "Invoice: created",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-assets-loading/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-assets-loading/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--invoice--created/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--invoice--created/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--lightning-assets-load-failed",
-                    "name": "Lightning Assets Load Failed",
+                    "id": "app-screens-home-screens-receive--invoice-paid",
+                    "name": "Invoice Paid",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-assets-load-failed/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-assets-load-failed/01.webp"
-                      },
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-assets-load-failed/02.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-assets-load-failed/02.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--invoice-paid/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--invoice-paid/01.webp"
                       }
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-receive--lightning-tab-while-off",
-                    "name": "Lightning Tab While Off",
+                    "id": "app-screens-home-screens-receive--invoice-paid--paid",
+                    "name": "Invoice Paid: paid",
                     "frames": [
                       {
-                        "thumb": "data/screens/app-screens-home-screens-receive--lightning-tab-while-off/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-receive--lightning-tab-while-off/01.webp"
+                        "thumb": "data/screens/app-screens-home-screens-receive--invoice-paid--paid/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--invoice-paid--paid/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-receive--invoice-expired",
+                    "name": "Invoice Expired",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-receive--invoice-expired/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--invoice-expired/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-receive--invoice-expired--expired",
+                    "name": "Invoice Expired: expired",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-receive--invoice-expired--expired/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-receive--invoice-expired--expired/01.webp"
                       }
                     ]
                   }
@@ -1018,22 +1467,142 @@
                     ]
                   },
                   {
-                    "id": "app-screens-home-screens-send--requested-asset",
-                    "name": "Requested Asset",
-                    "frames": [
-                      {
-                        "thumb": "data/screens/app-screens-home-screens-send--requested-asset/01.thumb.webp",
-                        "full": "data/screens/app-screens-home-screens-send--requested-asset/01.webp"
-                      }
-                    ]
-                  },
-                  {
                     "id": "app-screens-home-screens-send--with-lightning",
                     "name": "With Lightning",
                     "frames": [
                       {
                         "thumb": "data/screens/app-screens-home-screens-send--with-lightning/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-send--with-lightning/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--scanned-bitcoin-address",
+                    "name": "Scanned Bitcoin Address",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--scanned-bitcoin-address/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--scanned-bitcoin-address/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--unknown-address",
+                    "name": "Unknown Address",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--unknown-address/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--unknown-address/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--unknown-address--issue",
+                    "name": "Unknown Address: issue",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--unknown-address--issue/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--unknown-address--issue/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--fee-shortage",
+                    "name": "Fee Shortage",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--fee-shortage/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--fee-shortage/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--fee-shortage--short",
+                    "name": "Fee Shortage: short",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--fee-shortage--short/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--fee-shortage--short/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--outcome-unknown",
+                    "name": "Outcome Unknown",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--outcome-unknown/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--outcome-unknown/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--outcome-unknown--unknown",
+                    "name": "Outcome Unknown: unknown",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--outcome-unknown--unknown/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--outcome-unknown--unknown/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--lightning-invoice",
+                    "name": "Lightning Invoice",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--lightning-invoice/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--lightning-invoice/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--lightning-invoice--max-fee",
+                    "name": "Lightning Invoice: max-fee",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--lightning-invoice--max-fee/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--lightning-invoice--max-fee/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--lightning-invoice-expired",
+                    "name": "Lightning Invoice Expired",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--lightning-invoice-expired/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--lightning-invoice-expired/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--lightning-invoice-expired--review",
+                    "name": "Lightning Invoice Expired: review",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--lightning-invoice-expired--review/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--lightning-invoice-expired--review/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--lightning-invoice-too-large",
+                    "name": "Lightning Invoice Too Large",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--lightning-invoice-too-large/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--lightning-invoice-too-large/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--lightning-invoice-too-large--review",
+                    "name": "Lightning Invoice Too Large: review",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--lightning-invoice-too-large--review/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--lightning-invoice-too-large--review/01.webp"
                       }
                     ]
                   },
@@ -1084,6 +1653,76 @@
                       {
                         "thumb": "data/screens/app-screens-home-screens-send--no-assets/01.thumb.webp",
                         "full": "data/screens/app-screens-home-screens-send--no-assets/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--lightning-invoice--review",
+                    "name": "Lightning Invoice: review",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--lightning-invoice--review/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--lightning-invoice--review/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--to-address",
+                    "name": "To Address",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--to-address/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--to-address/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--to-address--amount",
+                    "name": "To Address: amount",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--to-address--amount/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--to-address--amount/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--to-address--not-enough",
+                    "name": "To Address: not-enough",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--to-address--not-enough/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--to-address--not-enough/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--to-address--review",
+                    "name": "To Address: review",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--to-address--review/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--to-address--review/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--to-address--fee-speed",
+                    "name": "To Address: fee-speed",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--to-address--fee-speed/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--to-address--fee-speed/01.webp"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "app-screens-home-screens-send--to-address--sent",
+                    "name": "To Address: sent",
+                    "frames": [
+                      {
+                        "thumb": "data/screens/app-screens-home-screens-send--to-address--sent/01.thumb.webp",
+                        "full": "data/screens/app-screens-home-screens-send--to-address--sent/01.webp"
                       }
                     ]
                   }
@@ -1210,32 +1849,12 @@
                         ]
                       },
                       {
-                        "id": "app-screens-home-screens-lightning-feebalance--empty",
-                        "name": "Empty",
+                        "id": "app-screens-home-screens-lightning-feebalance--not-enough",
+                        "name": "Not Enough",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-feebalance--empty/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-feebalance--empty/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-home-screens-lightning-feebalance--loading",
-                        "name": "Loading",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-feebalance--loading/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-feebalance--loading/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-home-screens-lightning-feebalance--load-failed",
-                        "name": "Load Failed",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-feebalance--load-failed/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-feebalance--load-failed/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-feebalance--not-enough/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-feebalance--not-enough/01.webp"
                           }
                         ]
                       }
@@ -1248,42 +1867,42 @@
                     "page": "src/app-screens/app/screens/Home/screens/Lightning/Move",
                     "stories": [
                       {
-                        "id": "app-screens-home-screens-lightning-move--to-lightning",
-                        "name": "To Lightning",
+                        "id": "app-screens-home-screens-lightning-move--top-up",
+                        "name": "Top Up",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-lightning/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-move--to-lightning/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-move--top-up/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-move--top-up/01.webp"
                           }
                         ]
                       },
                       {
-                        "id": "app-screens-home-screens-lightning-move--to-lightning-issued-asset",
-                        "name": "To Lightning Issued Asset",
+                        "id": "app-screens-home-screens-lightning-move--top-up-issued-asset",
+                        "name": "Top Up Issued Asset",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-lightning-issued-asset/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-move--to-lightning-issued-asset/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-move--top-up-issued-asset/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-move--top-up-issued-asset/01.webp"
                           }
                         ]
                       },
                       {
-                        "id": "app-screens-home-screens-lightning-move--to-lightning-loading",
-                        "name": "To Lightning Loading",
+                        "id": "app-screens-home-screens-lightning-move--top-up-loading",
+                        "name": "Top Up Loading",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-lightning-loading/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-move--to-lightning-loading/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-move--top-up-loading/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-move--top-up-loading/01.webp"
                           }
                         ]
                       },
                       {
-                        "id": "app-screens-home-screens-lightning-move--to-lightning-load-failed",
-                        "name": "To Lightning Load Failed",
+                        "id": "app-screens-home-screens-lightning-move--top-up-load-failed",
+                        "name": "Top Up Load Failed",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-lightning-load-failed/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-move--to-lightning-load-failed/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-move--top-up-load-failed/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-move--top-up-load-failed/01.webp"
                           }
                         ]
                       },
@@ -1298,12 +1917,32 @@
                         ]
                       },
                       {
-                        "id": "app-screens-home-screens-lightning-move--to-wallet-nothing-on-node",
-                        "name": "To Wallet Nothing On Node",
+                        "id": "app-screens-home-screens-lightning-move--to-wallet--max",
+                        "name": "To Wallet: max",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-wallet-nothing-on-node/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-move--to-wallet-nothing-on-node/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-wallet--max/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-move--to-wallet--max/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-move--to-wallet--too-much",
+                        "name": "To Wallet: too-much",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-wallet--too-much/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-move--to-wallet--too-much/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-move--to-wallet-nothing-free",
+                        "name": "To Wallet Nothing Free",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-wallet-nothing-free/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-move--to-wallet-nothing-free/01.webp"
                           }
                         ]
                       },
@@ -1318,22 +1957,12 @@
                         ]
                       },
                       {
-                        "id": "app-screens-home-screens-lightning-move--to-wallet-no-fee-balance",
-                        "name": "To Wallet No Fee Balance",
+                        "id": "app-screens-home-screens-lightning-move--to-wallet-fee-balance-short",
+                        "name": "To Wallet Fee Balance Short",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-wallet-no-fee-balance/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-move--to-wallet-no-fee-balance/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-home-screens-lightning-move--to-wallet-loading",
-                        "name": "To Wallet Loading",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-wallet-loading/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-move--to-wallet-loading/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-move--to-wallet-fee-balance-short/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-move--to-wallet-fee-balance-short/01.webp"
                           }
                         ]
                       },
@@ -1362,10 +1991,26 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--default/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-openchannel--default/01.webp"
-                          },
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-openchannel--from-wallet",
+                        "name": "From Wallet",
+                        "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--default/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--default/02.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--from-wallet/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--from-wallet/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-openchannel--from-node",
+                        "name": "From Node",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--from-node/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--from-node/01.webp"
                           }
                         ]
                       },
@@ -1380,50 +2025,26 @@
                         ]
                       },
                       {
-                        "id": "app-screens-home-screens-lightning-openchannel--fee-balance-short",
-                        "name": "Fee Balance Short",
+                        "id": "app-screens-home-screens-lightning-openchannel--not-enough",
+                        "name": "Not Enough",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--fee-balance-short/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--fee-balance-short/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--not-enough/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--not-enough/01.webp"
                           },
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--fee-balance-short/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--fee-balance-short/02.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--not-enough/02.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--not-enough/02.webp"
                           }
                         ]
                       },
                       {
-                        "id": "app-screens-home-screens-lightning-openchannel--no-swap-service",
-                        "name": "No Swap Service",
+                        "id": "app-screens-home-screens-lightning-openchannel--plan-failed",
+                        "name": "Plan Failed",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--no-swap-service/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--no-swap-service/01.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-home-screens-lightning-openchannel--swap-service-loading",
-                        "name": "Swap Service Loading",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--swap-service-loading/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--swap-service-loading/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--swap-service-loading/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--swap-service-loading/02.webp"
-                          }
-                        ]
-                      },
-                      {
-                        "id": "app-screens-home-screens-lightning-openchannel--swap-service-load-failed",
-                        "name": "Swap Service Load Failed",
-                        "frames": [
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--swap-service-load-failed/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--swap-service-load-failed/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--plan-failed/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--plan-failed/01.webp"
                           }
                         ]
                       },
@@ -1436,14 +2057,72 @@
                             "full": "data/screens/app-screens-home-screens-lightning-openchannel--loading/01.webp"
                           }
                         ]
-                      },
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "screen",
+                    "id": "(app)/(home)/lightning/[chainId]/channel/[channelId].tsx",
+                    "url": "/lightning/[chainId]/channel/[channelId]",
+                    "page": "src/app-screens/app/screens/Home/screens/Lightning/Channel",
+                    "stories": [
                       {
-                        "id": "app-screens-home-screens-lightning-openchannel--load-failed",
-                        "name": "Load Failed",
+                        "id": "app-screens-home-screens-lightning-channel--default",
+                        "name": "Default",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-openchannel--load-failed/01.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-openchannel--load-failed/01.webp"
+                            "thumb": "data/screens/app-screens-home-screens-lightning-channel--default/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-channel--default/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-channel--default--close-confirm",
+                        "name": "Default: close-confirm",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-home-screens-lightning-channel--default--close-confirm/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-channel--default--close-confirm/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-channel--peer-offline",
+                        "name": "Peer Offline",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-home-screens-lightning-channel--peer-offline/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-channel--peer-offline/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-channel--opening",
+                        "name": "Opening",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-home-screens-lightning-channel--opening/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-channel--opening/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-channel--stopped",
+                        "name": "Stopped",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-home-screens-lightning-channel--stopped/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-channel--stopped/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-home-screens-lightning-channel--closing",
+                        "name": "Closing",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-home-screens-lightning-channel--closing/01.thumb.webp",
+                            "full": "data/screens/app-screens-home-screens-lightning-channel--closing/01.webp"
                           }
                         ]
                       }
@@ -1462,10 +2141,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/02.webp"
                           }
                         ]
                       },
@@ -1476,10 +2151,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/02.webp"
                           }
                         ]
                       },
@@ -1490,10 +2161,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-invoice--paid/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-invoice--paid/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-invoice--paid/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-invoice--paid/02.webp"
                           }
                         ]
                       },
@@ -1504,10 +2171,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-invoice--expired/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-invoice--expired/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-invoice--expired/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-invoice--expired/02.webp"
                           }
                         ]
                       },
@@ -1556,10 +2219,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-payment--pending/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-payment--pending/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-payment--pending/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-payment--pending/02.webp"
                           }
                         ]
                       },
@@ -1570,10 +2229,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-payment--routing/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-payment--routing/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-payment--routing/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-payment--routing/02.webp"
                           }
                         ]
                       },
@@ -1584,10 +2239,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-payment--pending-without-amount/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-payment--pending-without-amount/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-payment--pending-without-amount/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-payment--pending-without-amount/02.webp"
                           }
                         ]
                       },
@@ -1598,10 +2249,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-payment--succeeded/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-payment--succeeded/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-payment--succeeded/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-payment--succeeded/02.webp"
                           }
                         ]
                       },
@@ -1612,10 +2259,6 @@
                           {
                             "thumb": "data/screens/app-screens-home-screens-lightning-payment--failed/01.thumb.webp",
                             "full": "data/screens/app-screens-home-screens-lightning-payment--failed/01.webp"
-                          },
-                          {
-                            "thumb": "data/screens/app-screens-home-screens-lightning-payment--failed/02.thumb.webp",
-                            "full": "data/screens/app-screens-home-screens-lightning-payment--failed/02.webp"
                           }
                         ]
                       },
@@ -2104,10 +2747,6 @@
                                   {
                                     "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/02.thumb.webp",
                                     "full": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/02.webp"
-                                  },
-                                  {
-                                    "thumb": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/03.thumb.webp",
-                                    "full": "data/screens/app-screens-settings-screens-account-lightning-overview--channels-loading/03.webp"
                                   }
                                 ]
                               },
@@ -2256,6 +2895,10 @@
                                           {
                                             "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--default/01.thumb.webp",
                                             "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--default/01.webp"
+                                          },
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--default/02.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--default/02.webp"
                                           }
                                         ]
                                       },
@@ -2266,6 +2909,62 @@
                                           {
                                             "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--main-network/01.thumb.webp",
                                             "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-overview--main-network/01.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/custom-invoice.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/custom-invoice",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/CustomInvoice",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-custominvoice--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-custominvoice--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-custominvoice--default/01.webp"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "screen",
+                                    "id": "(app)/settings/account/[accountGroupId]/lightning/[chainId]/(node)/advanced/custom-payment.tsx",
+                                    "url": "/settings/account/[accountGroupId]/lightning/[chainId]/advanced/custom-payment",
+                                    "page": "src/app-screens/app/screens/Settings/screens/Account/Lightning/Advanced/CustomPayment",
+                                    "stories": [
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-custompayment--invoice",
+                                        "name": "Invoice",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-custompayment--invoice/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-custompayment--invoice/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-custompayment--any-amount-invoice",
+                                        "name": "Any Amount Invoice",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-custompayment--any-amount-invoice/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-custompayment--any-amount-invoice/01.webp"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "id": "app-screens-settings-screens-account-lightning-advanced-custompayment--default",
+                                        "name": "Default",
+                                        "frames": [
+                                          {
+                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-custompayment--default/01.thumb.webp",
+                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-custompayment--default/01.webp"
                                           }
                                         ]
                                       }
@@ -2508,10 +3207,6 @@
                                           {
                                             "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--default/01.thumb.webp",
                                             "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--default/01.webp"
-                                          },
-                                          {
-                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--default/02.thumb.webp",
-                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--default/02.webp"
                                           }
                                         ]
                                       },
@@ -2522,10 +3217,6 @@
                                           {
                                             "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias/01.thumb.webp",
                                             "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias/01.webp"
-                                          },
-                                          {
-                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias/02.thumb.webp",
-                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodeinfo--no-alias/02.webp"
                                           }
                                         ]
                                       },
@@ -2564,10 +3255,6 @@
                                           {
                                             "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-routecheck--default/01.thumb.webp",
                                             "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-routecheck--default/01.webp"
-                                          },
-                                          {
-                                            "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-routecheck--default/02.thumb.webp",
-                                            "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-routecheck--default/02.webp"
                                           }
                                         ]
                                       }
@@ -2678,12 +3365,12 @@
                                             ]
                                           },
                                           {
-                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--btc-unit",
-                                            "name": "Btc Unit",
+                                            "id": "app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--sat-unit",
+                                            "name": "Sat Unit",
                                             "frames": [
                                               {
-                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--btc-unit/01.thumb.webp",
-                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--btc-unit/01.webp"
+                                                "thumb": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--sat-unit/01.thumb.webp",
+                                                "full": "data/screens/app-screens-settings-screens-account-lightning-advanced-nodewallet-overview--sat-unit/01.webp"
                                               }
                                             ]
                                           },
@@ -2906,10 +3593,6 @@
                                       {
                                         "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--loading/01.thumb.webp",
                                         "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--loading/01.webp"
-                                      },
-                                      {
-                                        "thumb": "data/screens/app-screens-settings-screens-account-lightning-channelitem--loading/02.thumb.webp",
-                                        "full": "data/screens/app-screens-settings-screens-account-lightning-channelitem--loading/02.webp"
                                       }
                                     ]
                                   },
@@ -2938,10 +3621,6 @@
                                       {
                                         "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/01.thumb.webp",
                                         "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/01.webp"
-                                      },
-                                      {
-                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/02.thumb.webp",
-                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid/02.webp"
                                       }
                                     ]
                                   },
@@ -2952,10 +3631,6 @@
                                       {
                                         "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/01.thumb.webp",
                                         "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/01.webp"
-                                      },
-                                      {
-                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/02.thumb.webp",
-                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--unpaid-any-amount/02.webp"
                                       }
                                     ]
                                   },
@@ -2966,10 +3641,6 @@
                                       {
                                         "thumb": "data/screens/app-screens-home-screens-lightning-invoice--paid/01.thumb.webp",
                                         "full": "data/screens/app-screens-home-screens-lightning-invoice--paid/01.webp"
-                                      },
-                                      {
-                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--paid/02.thumb.webp",
-                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--paid/02.webp"
                                       }
                                     ]
                                   },
@@ -2980,10 +3651,6 @@
                                       {
                                         "thumb": "data/screens/app-screens-home-screens-lightning-invoice--expired/01.thumb.webp",
                                         "full": "data/screens/app-screens-home-screens-lightning-invoice--expired/01.webp"
-                                      },
-                                      {
-                                        "thumb": "data/screens/app-screens-home-screens-lightning-invoice--expired/02.thumb.webp",
-                                        "full": "data/screens/app-screens-home-screens-lightning-invoice--expired/02.webp"
                                       }
                                     ]
                                   },
@@ -3040,12 +3707,22 @@
                     "page": "src/app-screens/app/screens/Settings/screens/Networks/List",
                     "stories": [
                       {
-                        "id": "app-screens-settings-screens-networks-list--default",
-                        "name": "Default",
+                        "id": "app-screens-settings-screens-networks-list--mainnet",
+                        "name": "Mainnet",
                         "frames": [
                           {
-                            "thumb": "data/screens/app-screens-settings-screens-networks-list--default/01.thumb.webp",
-                            "full": "data/screens/app-screens-settings-screens-networks-list--default/01.webp"
+                            "thumb": "data/screens/app-screens-settings-screens-networks-list--mainnet/01.thumb.webp",
+                            "full": "data/screens/app-screens-settings-screens-networks-list--mainnet/01.webp"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "app-screens-settings-screens-networks-list--testnet",
+                        "name": "Testnet",
+                        "frames": [
+                          {
+                            "thumb": "data/screens/app-screens-settings-screens-networks-list--testnet/01.thumb.webp",
+                            "full": "data/screens/app-screens-settings-screens-networks-list--testnet/01.webp"
                           }
                         ]
                       }
@@ -3364,22 +4041,22 @@
                 ]
               },
               {
-                "id": "local-auth-screens-lockscreen--reset-app",
-                "name": "Reset App",
-                "frames": [
-                  {
-                    "thumb": "data/screens/local-auth-screens-lockscreen--reset-app/01.thumb.webp",
-                    "full": "data/screens/local-auth-screens-lockscreen--reset-app/01.webp"
-                  }
-                ]
-              },
-              {
                 "id": "local-auth-screens-lockscreen--permanently-locked",
                 "name": "Permanently Locked",
                 "frames": [
                   {
                     "thumb": "data/screens/local-auth-screens-lockscreen--permanently-locked/01.thumb.webp",
                     "full": "data/screens/local-auth-screens-lockscreen--permanently-locked/01.webp"
+                  }
+                ]
+              },
+              {
+                "id": "local-auth-screens-lockscreen--reset-app",
+                "name": "Reset App",
+                "frames": [
+                  {
+                    "thumb": "data/screens/local-auth-screens-lockscreen--reset-app/01.thumb.webp",
+                    "full": "data/screens/local-auth-screens-lockscreen--reset-app/01.webp"
                   }
                 ]
               }
@@ -3506,10 +4183,6 @@
                   {
                     "thumb": "data/screens/dapps-screens-item--default/02.thumb.webp",
                     "full": "data/screens/dapps-screens-item--default/02.webp"
-                  },
-                  {
-                    "thumb": "data/screens/dapps-screens-item--default/03.thumb.webp",
-                    "full": "data/screens/dapps-screens-item--default/03.webp"
                   }
                 ]
               },

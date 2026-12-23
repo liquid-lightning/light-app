@@ -52,6 +52,7 @@ the road (the network), and shows which one it took.
 | In our list                                      | Seal, networks inside                             | Home and the token list                      |
 | Named by its network's registry, not in our list | Name, network, issuer's domain, no seal           | Home; a copy of a known ticker: Other tokens |
 | Unknown                                          | Short ID, a warning, raw units (decimals unknown) | Other tokens                                 |
+| Any of these, spent to the last unit             | As before, with a zero total and its history      | Other tokens, never "new"                    |
 
 - An unlisted token that arrives on its own goes to Other tokens; Home only notes "+1 new token". A
   token the person added goes to Home at once.

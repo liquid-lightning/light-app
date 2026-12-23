@@ -227,7 +227,10 @@ function LightningPaymentReceipt({
         {request.requester !== undefined && <RequestedByRow requester={request.requester} />}
         <DetailRow label={t('Network')} value={receipt.network} />
         {isComplete && (
-          <DetailRow label={t('Fee')} value={format(receipt.fee, asset, { full: true })} />
+          <DetailRow
+            label={t('Fee')}
+            value={format(receipt.fee, asset, { full: true, hideable: false })}
+          />
         )}
         <CopyFactRow
           label={t('Payment hash')}

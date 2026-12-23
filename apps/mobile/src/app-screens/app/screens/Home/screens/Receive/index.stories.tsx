@@ -1,4 +1,4 @@
-import type { AssetId, LightningInvoice, ReceiveAddress } from '@repo/wallet-core'
+import type { AccountHoldings, AssetId, LightningInvoice, ReceiveAddress } from '@repo/wallet-core'
 import type { Meta } from '@storybook/react-native'
 import type { QueryClient } from '@tanstack/react-query'
 import type { Href } from 'expo-router'
@@ -14,6 +14,7 @@ import {
   holdingsFixture,
   lbtcAssetIdFixture,
   liquidScopeFixture,
+  liquidTestnetFixture,
   seedHoldings,
   seedSelection,
   usdtAssetIdFixture,
@@ -104,6 +105,15 @@ export const NotSynced = appStory({
   },
 })
 
+/** From Home, before its first sync landed: the network's address, whatever comes to it. */
+export const UnreadNetwork = appStory({
+  route: { pathname: '/receive', params: { chainId: liquidTestnetFixture.id } },
+  cache: client => {
+    seedLiquid(client)
+    seedHoldings(client, { ...holdingsFixture, assets: null })
+  },
+})
+
 export const Loading = appStory({
   route: receiveRoute(usdtAssetIdFixture, 'address'),
   cache: client => {
@@ -134,29 +144,50 @@ const invoiceFixture: LightningInvoice = {
   description: null,
 }
 
-/** The invoice's form; Create invoice settles with `invoice`. */
-function invoiceStory(invoice: LightningInvoice) {
+/** The holdings once the channel is full: USDt has no room left to receive. */
+const fullChannelHoldings: AccountHoldings = {
+  ...splitHoldingsFixture,
+  assets:
+    splitHoldingsFixture.assets?.map(holding => ({
+      ...holding,
+      positions: holding.positions.map(position =>
+        position.source === 'lightning'
+          ? { ...position, amounts: { ...position.amounts, canReceive: '0' } }
+          : position,
+      ),
+    })) ?? null,
+}
+
+/**
+ * The invoice's form; Create invoice settles with `invoice`, and `holdings` land with it: what
+ * the payment itself changes must not take the invoice away.
+ */
+function invoiceStory(invoice: LightningInvoice, holdings = splitHoldingsFixture) {
   return appStory({
     route: receiveRoute(usdtAssetIdFixture, 'lightning'),
     cache: client => {
       seedLiquidWithLightning(client)
-      seedMutation(
-        client,
-        lightningMutations.createInvoice(liquidScopeFixture),
-        async () => invoice,
-      )
+      seedMutation(client, lightningMutations.createInvoice(liquidScopeFixture), async () => {
+        seedHoldings(client, holdings)
+
+        return invoice
+      })
     },
   })
 }
 
 export const Invoice = invoiceStory(invoiceFixture)
 
-export const InvoicePaid = invoiceStory({
-  ...invoiceFixture,
-  status: 'paid',
-  received: invoiceFixture.amount,
-  paidAt: FIXTURE_NOW,
-})
+/** Paid for all the room there was. */
+export const InvoicePaid = invoiceStory(
+  {
+    ...invoiceFixture,
+    status: 'paid',
+    received: invoiceFixture.amount,
+    paidAt: FIXTURE_NOW,
+  },
+  fullChannelHoldings,
+)
 
 export const InvoiceExpired = invoiceStory({ ...invoiceFixture, status: 'expired' })
 

@@ -398,6 +398,23 @@ describe('holdings', () => {
     })
   })
 
+  test('keep the last Lightning amounts while the node is failed', async () => {
+    const context = setup()
+
+    await context.holdings.refresh(ACCOUNT)
+    context.node.status = async () => ({ code: 'unreachable', state: 'failed' })
+
+    const holdings = await context.holdings.refresh(ACCOUNT)
+
+    expect(holdings.chains[0]?.sources.lightning).toMatchObject({
+      error: 'unreachable',
+      state: 'ready',
+    })
+    expect(holdingOf(holdings, LBTC)).toMatchObject({ failed: [], total: '4500' })
+    // Held by the node only: it would be gone from the wallet altogether.
+    expect(holdingOf(holdings, NODE_ONLY)?.total).toBe('5')
+  })
+
   test('keep the last Lightning read when a refresh fails', async () => {
     const context = setup()
 

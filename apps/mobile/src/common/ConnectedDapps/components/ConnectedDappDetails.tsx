@@ -147,7 +147,10 @@ function ConnectedDappItemContent({ group, dapps, sessionId, listHref }: Content
           <UiText variant='caption2' className='text-muted text-center' numberOfLines={1}>
             {dapp.chains.map(chain => chain.name).join(', ')}
           </UiText>
-          <DappVerification requester={dapp.requester} className='text-center' />
+          {/* heroui's Chip aligns itself to the start, whatever its parent centers. */}
+          <View className='self-center'>
+            <DappVerification requester={dapp.requester} className='text-center' />
+          </View>
         </View>
 
         {familyPolicies.map(policy => (

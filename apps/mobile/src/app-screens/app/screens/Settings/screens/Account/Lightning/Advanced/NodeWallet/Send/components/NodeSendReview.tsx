@@ -50,7 +50,7 @@ export function NodeSendReview({ asset, review, move, onBack, onSent }: Props) {
   return (
     <ReviewPage
       chain={chain}
-      title={t('Send {{amount}}', { amount: format(sent, asset) })}
+      title={t('Send {{amount}}', { amount: format(sent, asset, { hideable: false }) })}
       confirmLabel={t('Send on-chain')}
       pendingLabel={t('Broadcasting…')}
       onConfirm={() =>

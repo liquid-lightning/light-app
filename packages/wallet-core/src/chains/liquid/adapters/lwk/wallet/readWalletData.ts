@@ -1,6 +1,10 @@
 import type { WalletTxOutLike, WolletLike } from '@repo/wallet-native'
 
-import type { LiquidActivityEntry } from '../../../application/backends/LiquidWalletBackend'
+import type {
+  LiquidActivityEntry,
+  LiquidUtxoSnapshot,
+} from '../../../application/backends/LiquidWalletBackend'
+import { sumByAsset } from './readOwnedWalletUtxos'
 
 /** What a transfer can spend of `rawAssetId`: LWK's confidential balance and the explicit coins. */
 export function readWalletBalanceForAsset(wollet: WolletLike, rawAssetId: string): string {
@@ -10,6 +14,25 @@ export function readWalletBalanceForAsset(wollet: WolletLike, rawAssetId: string
     .filter(secrets => secrets.asset() === rawAssetId)
     .reduce((sum, secrets) => sum + secrets.value(), wollet.balance().get(rawAssetId) ?? 0n)
     .toString()
+}
+
+/**
+ * The wallet's balance per asset, one it spent to the last unit included at zero: its history is
+ * still the wallet's, and only this list names it.
+ */
+export function readAssetBalances(
+  wollet: WolletLike,
+  utxos: LiquidUtxoSnapshot[],
+): Map<string, bigint> {
+  const balances = sumByAsset(utxos)
+
+  for (const { changes } of readWalletActivity(wollet, null)) {
+    for (const { rawAssetId } of changes) {
+      if (!balances.has(rawAssetId)) balances.set(rawAssetId, 0n)
+    }
+  }
+
+  return balances
 }
 
 export function readWalletActivity(

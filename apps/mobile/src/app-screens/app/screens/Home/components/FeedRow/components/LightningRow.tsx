@@ -198,7 +198,7 @@ function NodeTransactionRow({
           ? t('Node on-chain · Confirming…')
           : t('Node on-chain · {{when}}', { when: dates.time(at) })
       }
-      amount={signed({ amount, transfer: isTopUp }, asset, { hideable: false })}
+      amount={signed({ amount, transfer: isTopUp }, asset)}
       href={{
         pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/history',
         params: {

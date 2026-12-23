@@ -86,6 +86,60 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
       name: 'asset-search',
       steps: [{ tapText: 'Liquid Bitcoin' }, { waitFor: 'Other tokens' }],
     },
+    {
+      name: 'search-by-id',
+      steps: [
+        { tapText: 'Liquid Bitcoin' },
+        { waitFor: 'Assets' },
+        { fill: 'label="Search assets"', text: '4d8e1c5b' },
+      ],
+    },
+    {
+      name: 'search-empty',
+      steps: [
+        { tapText: 'Liquid Bitcoin' },
+        { waitFor: 'Assets' },
+        { fill: 'label="Search assets"', text: 'dogecoin' },
+      ],
+    },
+  ],
+  // The spent token stays listed at zero; the hidden one only shows once asked for.
+  'app-screens-home-screens-overview--spent-and-hidden-tokens': [
+    {
+      name: 'hidden-shown',
+      steps: [
+        { tapText: 'Liquid Bitcoin' },
+        { waitFor: 'Assets' },
+        // Narrowed, so the button is in view.
+        { fill: 'label="Search assets"', text: 'axion' },
+        { press: 'label="Show hidden: 1"', settle: true },
+      ],
+    },
+    {
+      name: 'spent',
+      steps: [
+        { tapText: 'Liquid Bitcoin' },
+        { waitFor: 'Assets' },
+        { fill: 'label="Search assets"', text: 'usdt' },
+      ],
+    },
+  ],
+  // The code in view is an address: the scanner hands it over to Send, with Home under it.
+  'app-screens-home-screens-scan--address-from-home': [
+    { name: 'scanned', steps: [{ press: 'label="Scan"' }, { waitFor: 'Send BTC' }] },
+  ],
+  // An unknown outcome can be cleared, once its consequence is confirmed.
+  'app-screens-home-screens-asset--unresolved-offer': [
+    {
+      name: 'clear-confirm',
+      steps: [{ tapText: 'Podcast tip' }, { waitFor: 'Clear this payment?' }],
+    },
+  ],
+  'dapps-screens-item--unverified': [
+    {
+      name: 'disconnect-confirm',
+      steps: [{ tapText: 'Disconnect' }, { waitFor: 'Disconnect market.example.org?' }],
+    },
   ],
   // Each fact chip explains itself in a popover; the copy button beside the name copies the ID.
   'app-screens-home-screens-asset--default': [
@@ -151,8 +205,6 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
       steps: [{ tapText: 'Release coins' }, { waitFor: 'Release the coins?' }],
     },
   ],
-  // The QR scanner is left out: opening it raises the system camera prompt, which stays
-  // over every later capture.
   'app-screens-home-screens-send--default': [
     { name: 'asset-picker', steps: [{ tapText: 'Liquid Bitcoin' }, { waitFor: 'Assets' }] },
   ],
@@ -182,6 +234,18 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   'app-screens-home-screens-send--lightning-invoice-too-large': [
     { name: 'review', steps: [CONTINUE] },
   ],
+  'app-screens-home-screens-send--lightning-invoice-balances-hidden': [
+    { name: 'review', steps: [CONTINUE] },
+    { name: 'with-token', steps: [CONTINUE, { tapText: 'Through the swap service' }] },
+  ],
+  'app-screens-home-screens-send--lightning-invoice-any-amount': [
+    { name: 'review', steps: [CONTINUE] },
+  ],
+  'app-screens-home-screens-send--lightning-offer': [{ name: 'review', steps: [CONTINUE] }],
+  'app-screens-home-screens-send--lightning-offer-any-amount': [
+    { name: 'review', steps: [CONTINUE] },
+  ],
+  'app-screens-home-screens-send--lightning-token-invoice': [{ name: 'review', steps: [CONTINUE] }],
   'app-screens-home-screens-receive--address': [
     { name: 'copied-toast', steps: [{ press: 'label="Copy"', settle: true }] },
   ],

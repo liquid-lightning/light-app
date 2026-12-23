@@ -302,10 +302,16 @@ function PayForm({
       leaveBy(() => router.replace(next))
     })()
 
-  const payLabel =
-    payWith.kind === 'swap' || payAmount === null
-      ? t('Pay')
-      : t('Pay {{amount}}', { amount: format(payAmount, requestAsset) })
+  const payLabel = (() => {
+    if (spent.amount === null) return t('Pay')
+
+    const amount = format(spent.amount, spent.asset, { hideable: false })
+
+    // A swap's price moves until it is made.
+    return payWith.kind === 'swap'
+      ? t('Pay ≈ {{amount}}', { amount })
+      : t('Pay {{amount}}', { amount })
+  })()
 
   return (
     <ActionPage

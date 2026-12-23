@@ -290,6 +290,18 @@ export const unlistedHoldingFixture = foreignHolding({
   issuerDomain: null,
 })
 
+/** USDt spent to the last unit: the wallet keeps listing it for its history. */
+export const spentHoldingFixture: Holding = {
+  ...usdtHoldingFixture,
+  positions: usdtHoldingFixture.positions.map(position =>
+    position.source === 'onchain'
+      ? { ...position, amount: '0', asset: { ...position.asset, amount: '0' } }
+      : position,
+  ),
+  total: '0',
+  actions: ['send', 'receive'],
+}
+
 const readySource = {
   state: 'ready',
   syncedAt: FIXTURE_NOW,

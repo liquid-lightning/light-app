@@ -10,8 +10,8 @@ import type { LiquidChainRecord } from '../../../chains/LiquidChainRecord'
 import { LIQUID_NATIVE_ASSET } from '../../../domain/LiquidAsset'
 import { createLwkBlockchainClient } from '../createLwkBlockchainClient'
 import { createLwkNetwork } from '../createLwkNetwork'
-import { readOwnedWalletUtxos, sumByAsset } from '../wallet/readOwnedWalletUtxos'
-import { readWalletActivity } from '../wallet/readWalletData'
+import { readOwnedWalletUtxos } from '../wallet/readOwnedWalletUtxos'
+import { readAssetBalances, readWalletActivity } from '../wallet/readWalletData'
 import type { AssetMetadata, AssetMetadataResolver } from '../wallet/resolveAssetMetadata'
 
 export type LiquidScanInput = {
@@ -111,7 +111,7 @@ export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidSc
       const assets = await buildAssetBalances(
         metadataResolver,
         network,
-        sumByAsset(utxos),
+        readAssetBalances(wollet, utxos),
         network.policyAsset(),
       )
 

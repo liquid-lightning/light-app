@@ -1,28 +1,76 @@
-import type { Holding } from '@repo/wallet-core'
+import type { ChainId, Holding } from '@repo/wallet-core'
 import { Link } from 'expo-router'
-import { Button, SkeletonGroup } from 'heroui-native'
-import { Fragment } from 'react'
+import { Button } from 'heroui-native'
+import { ArrowDownLeftIcon, ArrowUpRightIcon, type LucideIcon } from 'lucide-react-native'
+import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useAssetActions } from '@/app-screens/app/screens/Home/hooks/use-asset-actions'
+import { cn } from '@/theme/utils'
 import UiButtonForeground from '@/ui/UiButton/foreground'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-import { UiSkeleton } from '@/ui/UiSkeleton'
 
-// A large button's height (`size='lg'`), as the foreground pill of onboarding and local auth.
-const HEIGHT = 56
+/** The capsule's outline: its buttons fill it edge to edge. */
+function Capsule({ children }: { children: ReactNode }) {
+  return (
+    <View
+      className='bg-foreground flex-row items-center overflow-hidden rounded-full'
+      style={{ borderCurve: 'continuous' }}
+    >
+      {children}
+    </View>
+  )
+}
 
-type Props = { holding: Holding }
+/** The hairline between two of its buttons. */
+function CapsuleDivider() {
+  return <View className='bg-background/25 h-6 w-px' />
+}
 
-/** The actions while their holding is not read yet: the capsule's shape. */
-export function AssetActionsSkeleton() {
+type LabelProps = {
+  icon: LucideIcon
+  label: string
+  /** Its button is disabled: the label fades, the capsule stays one piece. */
+  isDimmed?: boolean
+}
+
+function CapsuleLabel({ icon, label, isDimmed = false }: LabelProps) {
+  const dimmed = isDimmed && 'opacity-40'
+
+  return (
+    <>
+      <UiLucideIcon as={icon} size={18} className={cn('text-background', dimmed)} />
+      <Button.Label numberOfLines={1} className={cn(dimmed)}>
+        {label}
+      </Button.Label>
+    </>
+  )
+}
+
+/**
+ * The actions of a network not read yet, which may take a while or keep failing: nothing to send
+ * is known, while its address is, so it can already receive.
+ */
+export function UnreadNetworkActions({ chainId }: { chainId: ChainId }) {
   const { t } = useTranslation()
 
   return (
-    <UiSkeleton label={t('Syncing…')}>
-      <SkeletonGroup.Item className='w-full rounded-full' style={{ height: HEIGHT }} />
-    </UiSkeleton>
+    <Capsule>
+      <UiButtonForeground
+        size='lg'
+        className='disabled:bg-foreground flex-1 rounded-none'
+        isDisabled
+      >
+        <CapsuleLabel icon={ArrowUpRightIcon} label={t('Send')} isDimmed />
+      </UiButtonForeground>
+      <CapsuleDivider />
+      <Link href={{ pathname: '/receive', params: { chainId } }} asChild>
+        <UiButtonForeground size='lg' className='flex-1 rounded-none'>
+          <CapsuleLabel icon={ArrowDownLeftIcon} label={t('Receive')} />
+        </UiButtonForeground>
+      </Link>
+    </Capsule>
   )
 }
 
@@ -31,27 +79,22 @@ export function AssetActionsSkeleton() {
  * side by side in one pill, so it inverts with the theme (ink by day, white at night). Its
  * Lightning moves live on its Lightning page.
  */
-export function AssetActions({ holding }: Props) {
+export function AssetActions({ holding }: { holding: Holding }) {
   const actionsOf = useAssetActions()
   const primary = actionsOf(holding).filter(action => action.isPrimary)
 
   return (
-    // The capsule's outline: the buttons fill it edge to edge, a hairline between them.
-    <View
-      className='bg-foreground flex-row items-center overflow-hidden rounded-full'
-      style={{ borderCurve: 'continuous' }}
-    >
+    <Capsule>
       {primary.map((action, index) => (
         <Fragment key={action.id}>
-          {index > 0 && <View className='bg-background/25 h-6 w-px' />}
+          {index > 0 && <CapsuleDivider />}
           <Link href={action.href} asChild>
             <UiButtonForeground size='lg' className='flex-1 rounded-none'>
-              <UiLucideIcon as={action.icon} size={18} className='text-background' />
-              <Button.Label numberOfLines={1}>{action.label}</Button.Label>
+              <CapsuleLabel icon={action.icon} label={action.label} />
             </UiButtonForeground>
           </Link>
         </Fragment>
       ))}
-    </View>
+    </Capsule>
   )
 }

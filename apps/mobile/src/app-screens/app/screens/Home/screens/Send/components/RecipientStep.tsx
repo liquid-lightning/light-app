@@ -15,7 +15,7 @@ import { recipientText, RecipientTextArea } from '@/app-screens/app/components/R
 import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
 import { AssetSelect } from '@/app-screens/app/screens/Home/components/AssetSelect'
 import { AssetTrigger } from '@/app-screens/app/screens/Home/components/AssetTrigger'
-import { positionOf } from '@/app-screens/app/screens/Home/holdings'
+import { isOnlyOnLightning } from '@/app-screens/app/screens/Home/holdings'
 import { useAssetOption } from '@/app-screens/app/screens/Home/hooks/use-asset-option'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
 import { useReadTarget } from '@/app-screens/app/screens/Home/hooks/use-read-target'
@@ -102,7 +102,7 @@ export function RecipientStep({
   useEffect(() => continueOnMount(), [])
 
   const placeholder = (() => {
-    if (!positionOf(holding, 'onchain')) return t('Lightning invoice')
+    if (isOnlyOnLightning(holding)) return t('Lightning invoice')
 
     return isLightningOn ? t('Address or Lightning invoice') : t('Address')
   })()

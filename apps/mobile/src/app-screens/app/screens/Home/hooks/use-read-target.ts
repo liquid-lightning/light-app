@@ -7,7 +7,7 @@ import { type ScopedChain, useWalletSelection } from '@/api/modules/wallet'
 import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useReadRecipient } from '@/app-screens/app/hooks/use-read-recipient'
-import { positionOf } from '@/app-screens/app/screens/Home/holdings'
+import { isEmptied, isOnlyOnLightning, positionOf } from '@/app-screens/app/screens/Home/holdings'
 
 /** Where a send goes, as the recipient's text names it, or what is wrong with it. */
 export type TargetReading =
@@ -103,7 +103,7 @@ export function useReadTarget(assets: readonly Holding[]) {
     const asked =
       assetId === undefined
         ? (picked ?? assets.find(({ chainId, isNative }) => isNative && chainId === chain.id))
-        : assets.find(candidate => candidate.assetId === assetId)
+        : assets.find(candidate => candidate.assetId === assetId && !isEmptied(candidate))
 
     if (!asked) {
       return failed(
@@ -113,7 +113,7 @@ export function useReadTarget(assets: readonly Holding[]) {
       )
     }
     // An address takes what the wallet itself holds.
-    if (!positionOf(asked, 'onchain')) {
+    if (!positionOf(asked, 'onchain') || isOnlyOnLightning(asked)) {
       return failed(
         t('{{symbol}} is only on Lightning. Enter a Lightning invoice.', { symbol: asked.symbol }),
       )

@@ -32,9 +32,9 @@ import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { shortId } from '@/helpers/formatters'
 import { UiDebossIcon } from '@/ui/UiDebossIcon'
 import UiLinkButtonAccent from '@/ui/UiLinkButton/accent'
-import { UiText } from '@/ui/UiText'
 
 import type { ChainTarget } from '../chain-target'
+import { ElsewhereNote } from './ElsewhereNote'
 
 export type AmountDraft = {
   /** In base units; none until typed. */
@@ -157,8 +157,6 @@ export function AmountStep({ target, draft, onBack, onInspected }: Props) {
     )
   }
 
-  const elsewhere = (BigInt(holding.total) - BigInt(asset.amount)).toString()
-
   return (
     <>
       <Stack.Screen
@@ -226,13 +224,7 @@ export function AmountStep({ target, draft, onBack, onInspected }: Props) {
             isPending={inspect.isPending}
             isSubmitDisabled={!isValid || isBusy}
           >
-            {elsewhere !== '0' && (
-              <UiText variant='body-small' className='text-muted'>
-                {t('Your other {{amount}} are in Lightning.', {
-                  amount: format(baseUnitsToMsat(elsewhere), display),
-                })}
-              </UiText>
-            )}
+            <ElsewhereNote holding={holding} />
             {isFeeShort && (
               <Alert status='danger'>
                 <Alert.Indicator />

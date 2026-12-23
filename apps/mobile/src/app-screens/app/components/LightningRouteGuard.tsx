@@ -22,18 +22,16 @@ export function useLightningRouteChain() {
 }
 
 type Props = PropsWithChildren<{
-  /** The network and account the branch's URL names, already trusted. */
+  /** The network and account the page's URL names, already trusted. */
   lightningChain: ScopedChain
-  /** Where the branch goes when Lightning is off or not offered there. */
+  /** Where the page goes when Lightning is off or not offered there. */
   exitHref: Href
 }>
 
 /**
- * The gate every Lightning route branch shares once its URL is resolved:
- * Lightning stays invisible (back to `exitHref`) unless the account enabled it
- * on the network. The children (the branch's navigator, with its own headers)
- * render once it is; until then the branch takes its parent's header, so the
- * way back stays.
+ * The gate every Lightning route shares once its URL is resolved: Lightning
+ * stays invisible (back to `exitHref`) unless the account enabled it on the
+ * network. The page renders once it is.
  */
 export function LightningRouteGuard({ lightningChain, exitHref, children }: Props) {
   const { t } = useTranslation()
@@ -41,12 +39,7 @@ export function LightningRouteGuard({ lightningChain, exitHref, children }: Prop
   const errorMessage = useLightningErrorMessage()
 
   if (lightning.isEnabled) {
-    return (
-      <LightningChainContext value={lightningChain}>
-        <Stack.Screen options={{ headerShown: false }} />
-        {children}
-      </LightningChainContext>
-    )
+    return <LightningChainContext value={lightningChain}>{children}</LightningChainContext>
   }
 
   // Not read yet, or the read failed: neither shown nor hidden yet.
@@ -67,7 +60,7 @@ export function LightningRouteGuard({ lightningChain, exitHref, children }: Prop
   return <Redirect href={exitHref} />
 }
 
-/** The branch while its guard reads: the parent's header, and a spinner or what failed. */
+/** The page while its guard reads: a spinner or what failed. */
 export function LightningRouteFallback({ children }: { children?: ReactNode }) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
@@ -77,7 +70,7 @@ export function LightningRouteFallback({ children }: { children?: ReactNode }) {
       className='bg-background flex-1 justify-center'
       style={{ paddingHorizontal: appPaddings.left }}
     >
-      <Stack.Screen options={{ headerShown: true, title: t('Lightning') }} />
+      <Stack.Screen options={{ title: t('Lightning') }} />
       {children ?? <Spinner size='lg' className='self-center' />}
     </View>
   )

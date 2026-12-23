@@ -1,4 +1,10 @@
-import { isLightningError, type LightningPaymentDetail, type PayInput } from '@repo/wallet-core'
+import {
+  isLightningError,
+  isLightningOutcomeUnknown,
+  type LightningPaymentDetail,
+  type PayableRequest,
+  type PayInput,
+} from '@repo/wallet-core'
 import { useMutationState, useQuery } from '@tanstack/react-query'
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router'
 import { Button } from 'heroui-native'
@@ -19,7 +25,6 @@ import { UNKNOWN_AMOUNT, useMsatFormat } from '@/common/lightning/use-msat-forma
 import { MoneyHead, MoneyHeadSkeleton, MoneyMark } from '@/common/MoneyHead'
 import { useActivityDates } from '@/common/use-activity-dates'
 import UiAccordionSection from '@/ui/UiAccordion/section'
-import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
@@ -34,7 +39,6 @@ export default function LightningPayment() {
   const { paymentHash } = useLocalSearchParams<'/lightning/[chainId]/payment/[paymentHash]'>()
   const { scope } = useLightningRouteChain()
   const payment = useQuery(lightningQueries.payment(scope, paymentHash))
-  const errorMessage = useLightningErrorMessage()
   // The Pay that opened this page: the core records the payment only once the
   // node runs, so until then the tracker follows the call itself.
   const pay = useMutationState({
@@ -69,12 +73,7 @@ export default function LightningPayment() {
 
         if (pay?.status === 'error' && (payment.isPending || isUnrecorded)) {
           return (
-            <UiPage isKeyboardAware>
-              <UiEmptyError
-                title={t("Couldn't pay")}
-                description={errorMessage.ofError(pay.error, t('Try again in a moment.'))}
-              />
-            </UiPage>
+            <UnstartedPayment request={(pay.variables as PayInput).request} error={pay.error} />
           )
         }
 
@@ -101,6 +100,73 @@ function PaymentSkeleton() {
       <UiSkeleton.List rows={3} hasSeparators />
       <UiSkeleton.Line className='w-20' />
     </>
+  )
+}
+
+/** The page's way out, and before it the way to pay the request again, when that is safe. */
+function PaymentActions({ assetId, retried }: { assetId?: string; retried: string | null }) {
+  const { t } = useTranslation()
+
+  const leave = () => {
+    if (router.canGoBack()) router.back()
+    else router.replace('/')
+  }
+
+  return (
+    <>
+      {retried !== null && (
+        <Link href={{ pathname: '/send', params: { assetId, recipient: retried } }} replace asChild>
+          <Button size='lg'>{t('Try again')}</Button>
+        </Link>
+      )}
+      <Button size='lg' variant='tertiary' onPress={leave}>
+        {t('Done')}
+      </Button>
+    </>
+  )
+}
+
+/** The pay call failed before the node recorded a payment: why, and what to do next. */
+function UnstartedPayment({ request, error }: { request: PayableRequest; error: unknown }) {
+  const { t } = useTranslation()
+  const { scope } = useLightningRouteChain()
+  const { native, find } = useLightningAssets(scope)
+  const { format, unitLabel } = useMsatFormat()
+  const errorMessage = useLightningErrorMessage()
+  const asset = request.kind === 'asset-invoice' ? find(request.assetId) : native
+  const isUnknown = isLightningOutcomeUnknown(error)
+  const requestText = request.kind === 'asset-invoice' ? request.wrapped : request.request
+
+  const head = isUnknown
+    ? {
+        mark: <MoneyMark icon={ZapIcon} />,
+        label: t('The payment may have gone out'),
+        description: t('Check Activity before you pay again.'),
+      }
+    : {
+        mark: <MoneyMark icon={XIcon} tone='danger' />,
+        label: t('Payment failed'),
+        description: errorMessage.ofError(
+          error,
+          t("The payment didn't go through. Nothing was paid."),
+        ),
+      }
+
+  return (
+    <ActionPage
+      actions={<PaymentActions assetId={asset?.assetId} retried={isUnknown ? null : requestText} />}
+    >
+      <MoneyHead
+        {...head}
+        {...(asset &&
+          request.amount !== null && {
+            amount: {
+              value: format(request.amount, asset, { bare: true, hideable: false }),
+              unit: unitLabel(asset),
+            },
+          })}
+      />
+    </ActionPage>
   )
 }
 
@@ -141,33 +207,10 @@ function PaymentView({ payment, refetch }: ViewProps) {
     },
   }[status]
 
-  const leave = () => {
-    if (router.canGoBack()) router.back()
-    else router.replace('/')
-  }
-
   return (
     <ActionPage
       onRefresh={refetch}
-      actions={
-        <>
-          {retried !== null && asset && (
-            <Link
-              href={{
-                pathname: '/send',
-                params: { assetId: asset.assetId, recipient: retried },
-              }}
-              replace
-              asChild
-            >
-              <Button size='lg'>{t('Try again')}</Button>
-            </Link>
-          )}
-          <Button size='lg' variant='tertiary' onPress={leave}>
-            {t('Done')}
-          </Button>
-        </>
-      }
+      actions={<PaymentActions assetId={asset?.assetId} retried={retried} />}
     >
       <MoneyHead
         mark={head.mark}
@@ -176,7 +219,7 @@ function PaymentView({ payment, refetch }: ViewProps) {
         {...(asset &&
           payment.amount !== null && {
             amount: {
-              value: format(payment.amount, asset, { bare: true }),
+              value: format(payment.amount, asset, { bare: true, hideable: false }),
               unit: unitLabel(asset),
             },
           })}
@@ -189,7 +232,9 @@ function PaymentView({ payment, refetch }: ViewProps) {
         {status === 'complete' && (
           <DetailRow
             label={t('Fee')}
-            value={asset ? format(payment.fee, asset, { full: true }) : UNKNOWN_AMOUNT}
+            value={
+              asset ? format(payment.fee, asset, { full: true, hideable: false }) : UNKNOWN_AMOUNT
+            }
           />
         )}
         <CopyFactRow

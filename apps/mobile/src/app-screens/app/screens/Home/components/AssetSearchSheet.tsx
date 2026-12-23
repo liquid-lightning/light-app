@@ -17,6 +17,7 @@ import { ScrollView, type ScrollViewInstance, View } from 'react-native'
 
 import type { AssetPlace } from '@/app-screens/app/screens/Home/hooks/use-asset-places'
 import { AssetIcon } from '@/common/AssetIcon'
+import { assetReference } from '@/helpers/caip'
 import { cn } from '@/theme/utils'
 import UiEmptyNoData from '@/ui/UiEmpty/no-data'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
@@ -67,14 +68,21 @@ type Props = {
   onDismissed?: () => void
 }
 
-const matches = ({ name, symbol }: AssetOption, query: string) => {
+// Fewer characters are in nearly every asset ID, by chance.
+const MIN_ID_QUERY = 4
+
+const matches = ({ assetId, name, symbol }: AssetOption, query: string) => {
   const needle = query.trim().toLowerCase()
 
-  return symbol.toLowerCase().includes(needle) || name.toLowerCase().includes(needle)
+  return (
+    symbol.toLowerCase().includes(needle) ||
+    name.toLowerCase().includes(needle) ||
+    (needle.length >= MIN_ID_QUERY && assetReference(assetId).toLowerCase().includes(needle))
+  )
 }
 
 /**
- * The app's one list of assets to pick from: searched by symbol or name, narrowed to a network
+ * The app's one list of assets to pick from: searched by symbol, name or asset ID, narrowed to a network
  * or to those with Lightning, each with how much of it there is. Tokens anyone could have sent
  * come apart under "Other tokens", the hidden ones only once asked for.
  */

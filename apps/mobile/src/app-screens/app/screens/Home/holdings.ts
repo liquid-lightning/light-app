@@ -12,6 +12,25 @@ export function positionOf<S extends HoldingSource>(holding: Holding, source: S)
   )
 }
 
+/** The account has it, none of it in the wallet itself: an address can't be paid with it. */
+export function isOnlyOnLightning(holding: Holding) {
+  const inWallet = positionOf(holding, 'onchain')?.amount ?? '0'
+
+  return inWallet === '0' && holding.total !== '0'
+}
+
+/**
+ * A token the account had and spent to the last unit: listed for its history. A live channel in it
+ * still takes payments, so it is not one.
+ */
+export function isEmptied(holding: Holding) {
+  return (
+    !holding.isNative &&
+    holding.total === '0' &&
+    positionOf(holding, 'lightning')?.hasChannel !== true
+  )
+}
+
 /** The holding's asset, as amounts of it are typed and shown. */
 export function displayAssetOf(holding: Holding): LightningDisplayAsset {
   const { assetId, decimals, isNative, name, symbol } = holding

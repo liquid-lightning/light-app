@@ -1,6 +1,6 @@
 import { isWalletConnectUri } from '@repo/walletconnect-transport'
 import { useQuery } from '@tanstack/react-query'
-import { router, useIsFocused } from 'expo-router'
+import { type Href, router, useIsFocused } from 'expo-router'
 import { Alert, Button, Spinner } from 'heroui-native'
 import { ClipboardPasteIcon } from 'lucide-react-native'
 import { useRef, useState } from 'react'
@@ -73,15 +73,22 @@ function Scanner() {
         return
       }
 
-      router.back()
-      router.push({
+      const send: Href = {
         pathname: '/send',
         params: {
           recipient: text,
           continues: 'true',
           ...(target.rail === 'chain' && { assetId: target.holding.assetId }),
         },
-      })
+      }
+
+      // Opened by a link, the scanner has nothing under it to go back to.
+      if (router.canGoBack()) {
+        router.back()
+        router.push(send)
+      } else {
+        router.replace(send, { withAnchor: true })
+      }
     } catch (error) {
       log.error('Reading a scanned code failed', error)
       setIssue(t("Couldn't read the code. Try again."))
@@ -95,10 +102,14 @@ function Scanner() {
     <UiQrScanner.Screen
       permission={permission}
       isActive={isFocused}
+      isPaused={isReading}
       hint={t('Address, Lightning invoice or dapp')}
       onScan={code => void take(code)}
       onError={error => log.error('Scanning a QR code failed', error)}
-      onClose={() => router.back()}
+      onClose={() => {
+        if (router.canGoBack()) router.back()
+        else router.replace('/')
+      }}
     >
       {issue !== null && (
         <Alert status='warning'>

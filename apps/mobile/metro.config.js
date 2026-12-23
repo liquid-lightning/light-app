@@ -88,15 +88,16 @@ const realReactNativePath = require.resolve('react-native')
 // both names must resolve to the one WebGPU module instance — otherwise addons
 // pull in a second, WebGL-only copy of three.
 const threeWebGPUPath = require.resolve('three/webgpu')
-// In a Storybook run (`bun run storybook`) the device's storage and biometrics
-// are in-memory doubles: a story sets local auth and settings as it needs, and
-// nothing reads or writes what the wallet keeps on the device.
+// In a Storybook run (`bun run storybook`) the device's storage, biometrics and camera
+// are in-memory doubles: a story sets local auth, settings and what the camera sees as it
+// needs, and nothing reads or writes what the wallet keeps on the device.
 const isStorybook = process.env.STORYBOOK_ENABLED === 'true'
 const storybookDoublesDir = path.resolve(__dirname, 'src/storybook/doubles')
 const storybookDoubles = {
   'expo-local-authentication': path.join(storybookDoublesDir, 'expo-local-authentication.ts'),
   'expo-secure-store': path.join(storybookDoublesDir, 'expo-secure-store.ts'),
   'react-native-mmkv': path.join(storybookDoublesDir, 'react-native-mmkv.ts'),
+  'react-native-vision-camera': path.join(storybookDoublesDir, 'react-native-vision-camera.tsx'),
 }
 const wrappedResolveRequest = config.resolver.resolveRequest
 

@@ -60,7 +60,8 @@ export function HeldDetails({ held, scopedChain, assetId, isReleasing, onRelease
             : t('{{action}} · {{host}}', { action, host })
         }
         amount={
-          shown ? amounts.amountParts(shown.amount, shown.assetId, true) : { value: '0', unit: '' }
+          // What it locks, neither gained nor spent yet: no sign, as in its row.
+          shown ? amounts.amountParts(shown.amount, shown.assetId, false) : { value: '0', unit: '' }
         }
         status={{ label: t('Signed, not sent'), color: 'warning' }}
         date={dates.date(held.at)}

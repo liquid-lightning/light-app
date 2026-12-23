@@ -3,6 +3,7 @@ import {
   FEE_SPEEDS,
   LIQUID_FEE_SPEED_BLOCKS,
   type PayableRequest,
+  type PaymentQuote,
   type PaymentRequestResult,
   type SendTransferResult,
   type TransferReview,
@@ -16,6 +17,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { lightningQueries } from '@/api/modules/lightning'
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
 import { assetReference } from '@/helpers/caip'
+import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { appStory } from '@/storybook/app-story'
 import { seedLightningOn } from '@/storybook/fixtures/lightning'
 import {
@@ -129,16 +131,44 @@ const invoiceFixture: PayableRequest = {
   paymentHash: '7c2e91a4b5d6c7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e04bd',
 }
 
-/** An L-BTC Lightning invoice, filled in. */
-function invoiceStory(request: PayableRequest) {
+// What USDt costs in L-BTC, and the other way round: 1 USDt ≈ 1,000 sat.
+const lbtcInUsdtQuote: PaymentQuote = {
+  fromAssetId: usdtAssetIdFixture,
+  ratePpm: '100000000000',
+  feeBase: '0',
+  tiers: [{ name: 'medium', ratePpm: '100500000000', fromAmount: '4020000000000' }],
+}
+const usdtInLbtcQuote: PaymentQuote = {
+  fromAssetId: lbtcAssetIdFixture,
+  ratePpm: '10',
+  feeBase: '1000',
+  tiers: [{ name: 'medium', ratePpm: '10', fromAmount: '12501000' }],
+}
+
+/** A Lightning request, filled in; paying it with the other asset is priced. */
+function invoiceStory(request: PayableRequest, device?: () => void) {
+  const recipient = request.kind === 'asset-invoice' ? request.wrapped : request.request
+
   return appStory({
-    route: { pathname: '/send', params: { assetId: lbtcAssetIdFixture, recipient: bolt11 } },
+    route: { pathname: '/send', params: { assetId: lbtcAssetIdFixture, recipient } },
+    device,
     cache: client => {
       seedFormWithLightning(client)
       client.setQueryData(
-        lightningQueries.paymentInput(liquidScopeFixture, bolt11).queryKey,
+        lightningQueries.paymentInput(liquidScopeFixture, recipient).queryKey,
         request,
       )
+      client.setQueryData(
+        lightningQueries.quote(liquidScopeFixture, { request, fromAssetId: usdtAssetIdFixture })
+          .queryKey,
+        lbtcInUsdtQuote,
+      )
+      for (const fromAssetId of [null, lbtcAssetIdFixture]) {
+        client.setQueryData(
+          lightningQueries.quote(liquidScopeFixture, { request, fromAssetId }).queryKey,
+          usdtInLbtcQuote,
+        )
+      }
     },
   })
 }
@@ -154,6 +184,25 @@ export const WithLightning = appStory({
 
 /** To an address: the amount, its review and the receipt. */
 export const ToAddress = sendStory()
+
+/** L-BTC to an address with some of it in Lightning and on the node: what the wallet can't send. */
+export const NativeToAddress = appStory({
+  route: {
+    pathname: '/send',
+    params: { assetId: lbtcAssetIdFixture, recipient: address, continues: 'true' },
+  },
+  cache: client => {
+    seedFormWithLightning(client)
+    client.setQueryData(lightningQueries.paymentInput(liquidScopeFixture, address).queryKey, {
+      kind: 'address',
+      address,
+    })
+    client.setQueryData(walletQueries.paymentInput(liquidScopeFixture, address).queryKey, {
+      status: 'valid',
+      request: reviewFixture.recipient,
+    })
+  },
+})
 
 const signetAddress = 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx'
 
@@ -208,6 +257,39 @@ export const LightningInvoiceExpired = invoiceStory({
 
 /** More than the channels can send. */
 export const LightningInvoiceTooLarge = invoiceStory({ ...invoiceFixture, amount: '500000000' })
+
+/** Balances hidden: what is about to be paid shows all the same, whatever pays it. */
+export const LightningInvoiceBalancesHidden = invoiceStory(invoiceFixture, () =>
+  hiddenAmountsStore.useStore.setState({ isHidden: true }),
+)
+
+/** The invoice names no amount: the payer types it. */
+export const LightningInvoiceAnyAmount = invoiceStory({ ...invoiceFixture, amount: null })
+
+const offerFixture: PayableRequest = {
+  kind: 'bolt12',
+  what: 'offer',
+  request:
+    'lno1qgsyxjtl6luzd9t3pr62xr7eemp6awnejusgf6gw45q75vcfqqqqqqq2p32x2um5ypmx2cm5dae8x93pqthvwfzadd',
+  amount: '15000000',
+  description: 'Podcast tip',
+  issuer: 'podcast.example',
+}
+
+/** A BOLT12 offer: who issued it, and no expiry. */
+export const LightningOffer = invoiceStory(offerFixture)
+
+export const LightningOfferAnyAmount = invoiceStory({ ...offerFixture, amount: null })
+
+/** An invoice priced in USDt: Automatic, or either asset. */
+export const LightningTokenInvoice = invoiceStory({
+  kind: 'asset-invoice',
+  wrapped: 'lnasset1qusdt25pjq8xz7pp58ad3e0p7e9w0h7d4m3q6u2v5s3c9l0k2j4h6g8f0d2s4a6z8x0c2q',
+  bolt11,
+  assetId: usdtAssetIdFixture,
+  amount: '1250000000000',
+  paymentHash: '7c2e91a4b5d6c7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e04bd',
+})
 
 export const Loading = appStory({ route: '/send', cache: seedSelection })
 

@@ -261,7 +261,8 @@ function Sources({
 }) {
   const { t } = useTranslation()
   const { format } = useMsatFormat()
-  const bare = (msat: Msat) => format(msat, asset, { bare: true })
+  // What the opening takes and gives is read before it is confirmed, so it does not hide.
+  const bare = (msat: Msat) => format(msat, asset, { bare: true, hideable: false })
 
   const rows = [
     ...(plan.fromNode !== '0'
@@ -303,7 +304,7 @@ function Sources({
               plan.feeBalance.from === 'node'
                 ? t('From your node, to pay network fees')
                 : t('From your wallet, to pay network fees'),
-            value: format(plan.feeBalance.amount, native),
+            value: format(plan.feeBalance.amount, native, { hideable: false }),
           },
         ]
       : []),
@@ -335,7 +336,7 @@ function Sources({
           {plan.fee === null
             ? steps
             : t('{{steps}} · network fees about {{fee}}', {
-                fee: format(plan.fee, native, { bare: asset.isNative }),
+                fee: format(plan.fee, native, { bare: asset.isNative, hideable: false }),
                 steps,
               })}
         </UiText>

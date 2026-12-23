@@ -37,7 +37,9 @@ export function RouteCheckResult({ result, requested, nativeAsset }: Props) {
           })}
         </UiText>
         <UiText variant='body-medium' className='text-accent'>
-          {t('{{fee}} fee', { fee: format(fee.toString(), nativeAsset, { full: true }) })}
+          {t('{{fee}} fee', {
+            fee: format(fee.toString(), nativeAsset, { full: true, hideable: false }),
+          })}
         </UiText>
       </View>
       {result.routes.map((route, routeIndex) => (
@@ -51,7 +53,9 @@ export function RouteCheckResult({ result, requested, nativeAsset }: Props) {
                   delay: route.path[0]?.delay ?? 0,
                 })}
               </UiText>
-              <UiText variant='body-medium'>{format(route.amount, nativeAsset)}</UiText>
+              <UiText variant='body-medium'>
+                {format(route.amount, nativeAsset, { hideable: false })}
+              </UiText>
             </View>
             {route.path.map((hop, hopIndex) => {
               const next = route.path[hopIndex + 1]
@@ -70,7 +74,7 @@ export function RouteCheckResult({ result, requested, nativeAsset }: Props) {
                     {hop.shortChannelIdDir || (hop.nodeId ? shortId(hop.nodeId, 8, 7) : '—')}
                   </UiText>
                   <UiText variant='body-small' className='text-muted'>
-                    {format(hopFee, nativeAsset, { full: true })}
+                    {format(hopFee, nativeAsset, { full: true, hideable: false })}
                   </UiText>
                 </View>
               )

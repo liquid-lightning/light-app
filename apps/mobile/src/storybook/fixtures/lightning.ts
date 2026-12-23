@@ -64,7 +64,7 @@ export const usdtLightningAssetFixture: LightningAsset = {
   precision: 8,
   isNative: false,
   // 1 USDt ≈ 1,000 sat.
-  price: { fromAssetId: lbtcAssetIdFixture, ratePpm: '10000', feeBase: '1000' },
+  price: { fromAssetId: lbtcAssetIdFixture, ratePpm: '10', feeBase: '1000' },
 }
 
 export const lightningAssetsFixture: LightningAsset[] = [

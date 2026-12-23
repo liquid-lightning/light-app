@@ -29,7 +29,11 @@ export function MoveNote({ text, steps, fee, feeAsset, extra, error }: Props) {
         {[
           text,
           t('{{count}} step', { count: steps }),
-          ...(fee === null ? [] : [t('network fee about {{fee}}', { fee: format(fee, feeAsset) })]),
+          ...(fee === null
+            ? []
+            : [
+                t('network fee about {{fee}}', { fee: format(fee, feeAsset, { hideable: false }) }),
+              ]),
         ].join(' · ')}
       </UiText>
       {extra !== undefined && (

@@ -90,7 +90,8 @@ function CloseChannelForm({
   const input = { channelId: channel.id, toWallet }
   const operationId = useIdempotencyKey(input)
 
-  const feeOf = (msat: string | null | undefined) => (msat && native ? format(msat, native) : null)
+  const feeOf = (msat: string | null | undefined) =>
+    msat && native ? format(msat, native, { hideable: false }) : null
   const withdrawFee = feeOf(review?.withdrawFee)
   const feeBalanceTopUp = feeOf(review?.feeBalanceTopUp?.amount)
 
@@ -110,7 +111,7 @@ function CloseChannelForm({
           {t(
             "You won't be able to use this channel anymore. {{amount}} will go to your node, minus the network fee.",
             {
-              amount: format(channel.ours, asset),
+              amount: format(channel.ours, asset, { hideable: false }),
             },
           )}
         </BottomSheet.Description>

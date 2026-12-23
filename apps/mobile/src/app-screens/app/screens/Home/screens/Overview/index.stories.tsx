@@ -25,9 +25,13 @@ import {
   lbtcHoldingFixture,
   liquidScopeFixture,
   liquidTestnetFixture,
+  listedHoldingFixture,
+  sameTickerHoldingFixture,
   seedHoldings,
   seedSelection,
   selectionFixture,
+  spentHoldingFixture,
+  unlistedHoldingFixture,
   usdtHoldingFixture,
   withOtherTokensFixture,
 } from '@/storybook/fixtures/wallet'
@@ -202,6 +206,26 @@ export const OtherTokens = appStory({
   route: '/',
   cache: client => seedWallet(client, withOtherTokensFixture),
   device: () => assetChoicesStore.useStore.setState({ choices: {}, seenIds: [] }),
+})
+
+/** USDt spent to the last unit and the registry token hidden: both only in the asset list. */
+export const SpentAndHiddenTokens = appStory({
+  route: '/',
+  cache: client => {
+    seedWallet(client, {
+      ...withOtherTokensFixture,
+      assets:
+        withOtherTokensFixture.assets?.map(holding =>
+          holding.assetId === spentHoldingFixture.assetId ? spentHoldingFixture : holding,
+        ) ?? null,
+    })
+    seedWalletActivity(client)
+  },
+  device: () =>
+    assetChoicesStore.useStore.setState({
+      choices: { [listedHoldingFixture.assetId]: 'hidden' },
+      seenIds: [sameTickerHoldingFixture.assetId, unlistedHoldingFixture.assetId],
+    }),
 })
 
 export const AmountsHidden = appStory({

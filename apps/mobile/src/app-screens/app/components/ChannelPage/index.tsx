@@ -227,7 +227,7 @@ function ChannelDetail({ scope, channel, operation, name, asset, native, nodeFac
       {operation?.kind === 'open-channel' && !channel && isOpened && (
         <Note
           text={t('This channel is closed. Its {{amount}} went back to your node.', {
-            amount: format(operation.amount, asset),
+            amount: format(operation.amount, asset, { hideable: false }),
           })}
         />
       )}
@@ -320,7 +320,9 @@ function Facts({
         <DetailRow
           key='back'
           label={isDone ? t('Came back') : t('Coming back')}
-          value={t('about {{amount}}', { amount: format(operation.amount, asset) })}
+          value={t('about {{amount}}', {
+            amount: format(operation.amount, asset, { hideable: false }),
+          })}
         />,
       ]
     }
@@ -332,7 +334,7 @@ function Facts({
         <DetailRow
           key='source'
           label={topUp ? t('From your wallet') : t('From your node')}
-          value={format(topUp?.amount ?? operation.amount, asset)}
+          value={format(topUp?.amount ?? operation.amount, asset, { hideable: false })}
         />,
       ]
     }

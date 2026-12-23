@@ -18,6 +18,7 @@ import { activeOnStatusFixture, seedLightningOn } from '@/storybook/fixtures/lig
 import {
   bitcoinScopeFixture,
   btcAssetIdFixture,
+  FIXTURE_NOW,
   holdingsFixture,
   lbtcAssetIdFixture,
   liquidScopeFixture,
@@ -25,6 +26,7 @@ import {
   sameTickerHoldingFixture,
   seedHoldings,
   seedSelection,
+  spentHoldingFixture,
   unlistedHoldingFixture,
   usdtAssetIdFixture,
   usdtHoldingFixture,
@@ -50,6 +52,7 @@ import {
   seedWalletActivity,
   stoppedOperationFixture,
   unpaidInvoiceFixture,
+  unresolvedBolt12PageFixture,
   usdtNodeReviewFixture,
   withLbtcChannel,
 } from '../fixtures'
@@ -169,6 +172,15 @@ export const OperationsActivity = appStory({
   },
 })
 
+/** An offer paid whose outcome is unknown, waiting under "Pending"; a press offers to clear it. */
+export const UnresolvedOffer = appStory({
+  route,
+  cache: client => {
+    seedLightningNode(client)
+    seedMergedActivity(client, unresolvedBolt12PageFixture)
+  },
+})
+
 /** Lightning offered and not turned on: its card over the activity, no tabs. */
 export const LightningOff = appStory({
   route,
@@ -231,6 +243,41 @@ export const VerifiedAsset = appStory({
   cache: client => {
     seedAsset(client)
     seedWalletActivity(client, { assetId: usdtAssetIdFixture, page: emptyActivityPageFixture })
+  },
+})
+
+/** All of it sent: its page stays for its history. */
+export const SpentAsset = appStory({
+  route: routeOf(usdtAssetIdFixture),
+  cache: client => {
+    seedAsset(client)
+    seedHoldings(client, {
+      ...holdingsFixture,
+      assets:
+        holdingsFixture.assets?.map(holding =>
+          holding.assetId === usdtAssetIdFixture ? spentHoldingFixture : holding,
+        ) ?? null,
+    })
+    seedWalletActivity(client, {
+      assetId: usdtAssetIdFixture,
+      page: {
+        items: [
+          {
+            changes: [{ amount: '-2500000000', assetId: usdtAssetIdFixture }],
+            fee: '26',
+            timestamp: FIXTURE_NOW / 1000 - 3600,
+            txid: 'a7c3f1e9b5d2846f0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6071',
+          },
+          {
+            changes: [{ amount: '2500000000', assetId: usdtAssetIdFixture }],
+            fee: '0',
+            timestamp: FIXTURE_NOW / 1000 - 3 * 86_400,
+            txid: 'b8d4a2fac6e3957a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f607182',
+          },
+        ],
+        nextCursor: null,
+      },
+    })
   },
 })
 

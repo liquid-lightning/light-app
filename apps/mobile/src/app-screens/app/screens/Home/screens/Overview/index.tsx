@@ -15,7 +15,7 @@ import {
 import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
 import {
   AssetActions,
-  AssetActionsSkeleton,
+  UnreadNetworkActions,
 } from '@/app-screens/app/screens/Home/components/AssetActions'
 import { AssetSearchSheet } from '@/app-screens/app/screens/Home/components/AssetSearchSheet'
 import { AssetTrigger } from '@/app-screens/app/screens/Home/components/AssetTrigger'
@@ -151,12 +151,15 @@ function OverviewPage() {
         </View>
 
         {(() => {
-          // A network still syncing, or failed to, has no asset to act on yet.
-          if (selectedSlot?.kind !== 'holding') {
+          if (!selectedSlot) return null
+
+          // A network still syncing, or failed to, has no asset to send yet; its address is known.
+          if (selectedSlot.kind !== 'holding') {
             return (
               <>
-                <AssetActionsSkeleton />
-                <ActivityPreviewSkeleton />
+                <UnreadNetworkActions chainId={selectedSlot.scopedChain.chain.id} />
+                {/* Of a failed one nothing is on its way: the slide says it is tried again. */}
+                {selectedSlot.kind === 'placeholder' && <ActivityPreviewSkeleton />}
               </>
             )
           }

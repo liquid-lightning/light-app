@@ -135,14 +135,17 @@ function EnabledFaucet({
   return (
     <View className='gap-6'>
       <View className='items-center gap-1'>
-        <UiText variant='display-small'>{format(faucet.amount, asset)}</UiText>
+        <UiText variant='display-small'>{format(faucet.amount, asset, { hideable: false })}</UiText>
         <UiText variant='caption2' className='text-muted'>
           {t('per claim')}
         </UiText>
       </View>
 
       <ListGroup>
-        <DetailRow label={t('Faucet balance')} value={format(faucet.balance, asset)} />
+        <DetailRow
+          label={t('Faucet balance')}
+          value={format(faucet.balance, asset, { hideable: false })}
+        />
         <DetailRow
           label={t('Claims')}
           value={faucet.unlimited ? t('unlimited for this node') : intervalText}
@@ -159,7 +162,9 @@ function EnabledFaucet({
             <Alert.Indicator />
             <Alert.Content>
               <Alert.Title>
-                {t('Sent {{amount}} ✓', { amount: format(claimed.amount, asset) })}
+                {t('Sent {{amount}} ✓', {
+                  amount: format(claimed.amount, asset, { hideable: false }),
+                })}
               </Alert.Title>
             </Alert.Content>
           </Alert>
@@ -208,7 +213,9 @@ function EnabledFaucet({
               {(() => {
                 if (isTooLittle) return t('Not enough in the faucet')
 
-                return t('Get {{amount}}', { amount: format(faucet.amount, asset) })
+                return t('Get {{amount}}', {
+                  amount: format(faucet.amount, asset, { hideable: false }),
+                })
               })()}
             </UiButtonPending>
           </View>

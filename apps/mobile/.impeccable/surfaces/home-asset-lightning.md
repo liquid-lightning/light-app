@@ -188,10 +188,7 @@ All in `apps/mobile/.impeccable/mocks/decision/sheets/`, `-pair.png` = light | d
 | Home pill states (E2, built) | `f-states.png` |
 
 ## Still open after the build
-- **Open (explicit) L-BTC coins cannot be spent.** The node pays only unconfidential addresses, so L-BTC moved node → wallet arrives as open coins. The wallet counts them in the balance, but Send fails with `InsufficientFunds`: LWK's `utxos()` skips them. By the code, coins received on Receive's Explicit address are caught the same way. Fix: pass `explicit_utxos()` to `add_external_utxos()` in `packages/wallet-native/rust/crates/liquid/src/tx_builder.rs`, rebuild the native module, prove it on testnet. Do not release "Close and move to wallet" (on by default) before it.
-- **Receive and Send are not designed yet.** Only the room warning (§8) was added to Receive.
 - The new screens were checked in Storybook on iOS only: not on a device with a live node, not on Android.
-- The app map is not recaptured.
 
 ## Other open work in the Home zone (not part of this spec)
 Tracked in `tmp/lightning-operations-brief.md` § "Elsewhere, still open": Overview 4–7 (overview across coins, testnet marker on Home, account avatar and DiceBear picker, contrast fixes); activity rows show a txid as "From:"; three copy claims that are not true (recovery phrase and Lightning keys, the channel reserve "kept", the fee balance outside the total); Send's on-chain amount ignores the display unit; a live check of animations; the final cleanup, one recapture, the app map.

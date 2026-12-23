@@ -54,7 +54,7 @@ export function MoveToWallet({ asset, native }: Props) {
     if (data?.reserve) return t('The reserve stays on your node.')
     if (data?.feeBalanceTopUp) {
       return t('{{amount}} goes to the fee balance first, to pay for it.', {
-        amount: format(data.feeBalanceTopUp.amount, native),
+        amount: format(data.feeBalanceTopUp.amount, native, { hideable: false }),
       })
     }
 

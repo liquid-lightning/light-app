@@ -4,6 +4,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { Href } from 'expo-router'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
+import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { appStory } from '@/storybook/app-story'
 import { seedLightningOn } from '@/storybook/fixtures/lightning'
 import {
@@ -63,9 +64,10 @@ function seedNode(client: QueryClient) {
   seedLightningOn(client)
 }
 
-function paymentStory(payment: LightningPaymentDetail) {
+function paymentStory(payment: LightningPaymentDetail, device?: () => void) {
   return appStory({
     route,
+    device,
     cache: client => {
       seedNode(client)
       client.setQueryData(
@@ -89,14 +91,21 @@ export const PendingWithoutAmount = paymentStory({
   sent: null,
 })
 
-export const Succeeded = paymentStory({
+const succeededPaymentFixture: LightningPaymentDetail = {
   ...pendingPaymentFixture,
   status: 'complete',
   fee: '2500',
   preimage: '9c1e5a7b3d2f4e6a8c0b1d3f5e7a9c2b4d6f8e0a1c3e5b7d9f2a4c6e8b0d1f3a',
   parts: 2,
   completedAt: FIXTURE_NOW - 55_000,
-})
+}
+
+export const Succeeded = paymentStory(succeededPaymentFixture)
+
+/** Balances hidden: what was paid is no balance, so it shows, as in the activity. */
+export const SucceededBalancesHidden = paymentStory(succeededPaymentFixture, () =>
+  hiddenAmountsStore.useStore.setState({ isHidden: true }),
+)
 
 export const Failed = paymentStory({
   ...pendingPaymentFixture,

@@ -65,6 +65,15 @@ const keyOf = ({ accountGroupId, chainId }: WalletScope) => `${accountGroupId}::
 
 const PPM = 1_000_000n
 
+/** What shows once a read failed over `shown`: amounts that landed before stay, with the failure. */
+const failedOver = (
+  { positions, state }: SourceRead<'lightning'>,
+  error: string,
+): SourceRead<'lightning'> =>
+  state.state === 'ready'
+    ? { positions, state: { ...state, error } }
+    : { positions: [], state: { error, state: 'error' } }
+
 /**
  * The node's amounts per asset: the native asset first and always, as light-app's pager
  * (`MainTab.kt:296`), then every other asset in the provider's order. Each counts everything the
@@ -127,7 +136,8 @@ function positionsOf(
 /**
  * The account's Lightning node on chains where the account enabled Lightning, over the Lightning
  * service. A read wakes the node, as showing Lightning in the foreground does, and reads its
- * amounts only once it runs; until then the source is loading. A failed node is an error.
+ * amounts only once it runs; until then the source is loading. A failed node is an error, over the
+ * amounts last read when there are any: the money is still there.
  */
 export function createLightningHoldingsSource({
   clock,
@@ -156,14 +166,15 @@ export function createLightningHoldingsSource({
     ((status.state === 'starting' || status.state === 'waking') &&
       clock.now() - status.since < COMING_UP_MAX_MS)
 
-  const readNode = async (scope: LightningScope, nativeAssetId: AssetId): Promise<Landed> => {
+  const readNode = async (
+    scope: LightningScope,
+    nativeAssetId: AssetId,
+    entry: Entry,
+  ): Promise<Landed> => {
     const status = await lightning.status(scope, 'active')
 
     if (status.state === 'failed') {
-      return {
-        read: { positions: [], state: { error: status.code, state: 'error' } },
-        staleAfter: REFRESH_MS,
-      }
+      return { read: failedOver(entry.read, status.code), staleAfter: REFRESH_MS }
     }
 
     if (status.state !== 'on') {
@@ -195,19 +206,12 @@ export function createLightningHoldingsSource({
       let landed: Landed
 
       try {
-        landed = await readNode(scope, nativeAssetId)
+        landed = await readNode(scope, nativeAssetId, entry)
       } catch (error) {
         log.warn('Reading Lightning holdings failed', { chainId: scope.chainId, error })
 
-        const { positions, state } = entry.read
-        const message = error instanceof Error ? error.message : String(error)
-
-        // A read that landed before stays shown, as a failed refetch keeps its data.
         landed = {
-          read:
-            state.state === 'ready'
-              ? { positions, state: { ...state, error: message } }
-              : { positions: [], state: { error: message, state: 'error' } },
+          read: failedOver(entry.read, error instanceof Error ? error.message : String(error)),
           staleAfter: RETRY_AFTER_FAILURE_MS,
         }
       } finally {

@@ -53,9 +53,7 @@ export function AssetEntryRow({ entry, node, scope, assetId }: Props) {
   const description = (() => {
     if (nodeLine) {
       return t('Lightning node {{amount}}', {
-        amount: signed({ amount: nodeLine.amount, transfer: false }, assetOf(assetId), {
-          hideable: false,
-        }),
+        amount: signed({ amount: nodeLine.amount, transfer: false }, assetOf(assetId)),
       })
     }
 

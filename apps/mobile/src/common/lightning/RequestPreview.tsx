@@ -36,7 +36,7 @@ export function RequestPreview({
   const dates = useActivityDates()
 
   const amountText = (amount: string | null) =>
-    amount === null ? t('Any amount') : format(amount, requestAsset)
+    amount === null ? t('Any amount') : format(amount, requestAsset, { hideable: false })
 
   switch (request.kind) {
     case 'bolt11':
@@ -66,9 +66,7 @@ export function RequestPreview({
     case 'asset-invoice':
       return (
         <DetailList>
-          {showsAmount && (
-            <DetailRow label={t('Invoice')} value={format(request.amount, requestAsset)} />
-          )}
+          {showsAmount && <DetailRow label={t('Invoice')} value={amountText(request.amount)} />}
           <DetailRow label={t('Asset')} value={requestAsset.name} />
         </DetailList>
       )

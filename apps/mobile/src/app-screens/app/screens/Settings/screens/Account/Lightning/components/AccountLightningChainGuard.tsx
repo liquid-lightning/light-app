@@ -1,11 +1,12 @@
 import type { AccountGroupId } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
+import { Redirect } from 'expo-router'
 import { createContext, type PropsWithChildren, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { type ScopedChain, walletQueries } from '@/api/modules/wallet'
 import { LightningRouteFallback } from '@/app-screens/app/components/LightningRouteGuard'
+import { useScreenParam } from '@/app-screens/app/hooks/use-screen-param'
 import UiEmptyError from '@/ui/UiEmpty/error'
 
 const AccountLightningChainContext = createContext<ScopedChain | null>(null)
@@ -22,7 +23,7 @@ export function useAccountLightningChain() {
 }
 
 /**
- * The guard of an account's Lightning on one network: the branch works for
+ * The guard of an account's Lightning on one network: the page works for
  * the account its URL names (`accountGroupId`, one of this wallet's; otherwise
  * back to Settings) on the network it names (`chainId`, one of the wallet's;
  * otherwise back to the account's Lightning, which picks one). Whether the
@@ -30,8 +31,7 @@ export function useAccountLightningChain() {
  */
 export function AccountLightningChainGuard({ children }: PropsWithChildren) {
   const { t } = useTranslation()
-  // The branch's layout has no route of its own to type the params by.
-  const { accountGroupId } = useLocalSearchParams<{ accountGroupId?: string | string[] }>()
+  const accountGroupId = useScreenParam('accountGroupId')
   const accounts = useQuery(walletQueries.accounts())
   // The id comes from the URL: only an account of this wallet is trusted.
   const account = accounts.data?.accountGroups.find(group => group.id === accountGroupId)
@@ -60,7 +60,7 @@ function WalletChainGuard({
   children,
 }: PropsWithChildren<{ accountGroupId: AccountGroupId }>) {
   const { t } = useTranslation()
-  const { chainId } = useLocalSearchParams<{ chainId?: string | string[] }>()
+  const chainId = useScreenParam('chainId')
   const chains = useQuery(walletQueries.chains())
   // The id comes from the URL: only a network of this wallet is trusted.
   const chain = chains.data?.chains.find(candidate => candidate.id === chainId)
@@ -90,10 +90,8 @@ function WalletChainGuard({
     )
   }
 
-  // The branch's navigator draws its own headers.
   return (
     <AccountLightningChainContext value={{ chain, scope: { accountGroupId, chainId: chain.id } }}>
-      <Stack.Screen options={{ headerShown: false }} />
       {children}
     </AccountLightningChainContext>
   )

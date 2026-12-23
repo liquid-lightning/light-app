@@ -41,11 +41,14 @@ type Props = {
 export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props) {
   const { t } = useTranslation()
   const { format } = useMsatFormat()
+  // What it costs is read before it is confirmed, so none of it hides with the balances.
+  const shown = (msat: Msat, asset: LightningDisplayAsset) =>
+    format(msat, asset, { hideable: false })
   const quoted = quote?.data
   const quotedAsset = quoted && find(quoted.fromAssetId)
   const tier = quoted?.tiers.find(candidate => candidate.name === QUOTED_TIER)
 
-  // 1 whole requested asset in the paying asset (light-app `formatRate`); a price, never masked.
+  // 1 whole requested asset in the paying asset (light-app `formatRate`).
   const priceOf = (quote: PaymentQuote, from: LightningDisplayAsset) => {
     const price = format(priceAtRate(requestAsset, quote.ratePpm), from, {
       full: true,
@@ -59,7 +62,7 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
     return t('1 {{symbol}} = {{price}} + {{fee}} fee', {
       symbol: requestAsset.symbol,
       price,
-      fee: format(quote.feeBase, from),
+      fee: shown(quote.feeBase, from),
     })
   }
 
@@ -71,14 +74,14 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
         )}
         {(() => {
           if (payWith.kind === 'direct') {
-            return <DetailRow label={t('You pay')} value={format(amount, requestAsset)} />
+            return <DetailRow label={t('You pay')} value={shown(amount, requestAsset)} />
           }
 
           if (payWith.kind === 'automatic') {
             return (
               <DetailRow
                 label={t('You pay')}
-                value={t('{{amount}} directly', { amount: format(amount, requestAsset) })}
+                value={t('{{amount}} directly', { amount: shown(amount, requestAsset) })}
               />
             )
           }
@@ -87,7 +90,7 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
             return (
               <DetailRow
                 label={t('You pay')}
-                value={t('≈ {{amount}}', { amount: format(tier.fromAmount, payWith.asset) })}
+                value={t('≈ {{amount}}', { amount: shown(tier.fromAmount, payWith.asset) })}
               />
             )
           }
@@ -116,7 +119,7 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
           return (
             <UiText variant='body-small' className='text-muted'>
               {t("or ≈ {{amount}} via swap if you don't hold enough {{symbol}}.", {
-                amount: format(tier.fromAmount, quotedAsset),
+                amount: shown(tier.fromAmount, quotedAsset),
                 symbol: requestAsset.symbol,
               })}
             </UiText>
@@ -133,7 +136,7 @@ export function PaySummary({ amount, requestAsset, payWith, quote, find }: Props
             <UiText variant='body-small' className='text-muted'>
               {t(
                 'At most {{amount}} including routing fees, swapped to {{symbol}} by the swap service.',
-                { amount: format(most.toString(), payWith.asset), symbol: requestAsset.symbol },
+                { amount: shown(most.toString(), payWith.asset), symbol: requestAsset.symbol },
               )}
             </UiText>
           )

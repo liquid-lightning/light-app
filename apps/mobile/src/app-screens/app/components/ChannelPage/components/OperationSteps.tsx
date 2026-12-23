@@ -95,7 +95,9 @@ function StepRow({
           : t('Confirmed · {{txid}}', { txid: shortId(step.txid, 6, 4) })
       case 'waiting':
         return step.fee !== null && native
-          ? t('Next · network fee about {{fee}}', { fee: format(step.fee, native) })
+          ? t('Next · network fee about {{fee}}', {
+              fee: format(step.fee, native, { hideable: false }),
+            })
           : t('Next')
       case 'failed': {
         const reason = text.failureReason(operation)
@@ -104,7 +106,7 @@ function StepRow({
 
         return isOnNode
           ? t('{{reason}} Your {{amount}} is on your node.', {
-              amount: format(operation.amount, asset),
+              amount: format(operation.amount, asset, { hideable: false }),
               reason,
             })
           : reason

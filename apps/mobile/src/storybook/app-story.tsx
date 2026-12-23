@@ -16,6 +16,7 @@ import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { localAuthStore } from '@/store/modules/local-auth'
 import { walletConnectStore } from '@/store/modules/walletconnect'
 
+import { cameraDouble } from './doubles/react-native-vision-camera'
 import { showConfirmation } from './fixtures/confirmation'
 import { createStoryQueryClient, type StoryCacheSeed } from './query-cache'
 
@@ -79,6 +80,7 @@ export function resetDeviceState() {
   resetStore(displayUnitStore.useStore)
   resetStore(walletConnectStore.useStore)
   resetStore(assetChoicesStore.useStore)
+  resetStore(cameraDouble.useStore)
   showConfirmation(null)
 }
 

@@ -79,7 +79,10 @@ export function PaymentOutcome({ paid: { result, amount }, native, onRetry }: Pr
       />
       <DetailList>
         {result.status === 'complete' && (
-          <DetailRow label={t('Fee')} value={format(result.fee, native, { full: true })} />
+          <DetailRow
+            label={t('Fee')}
+            value={format(result.fee, native, { full: true, hideable: false })}
+          />
         )}
         <CopyFactRow
           label={t('Payment hash')}

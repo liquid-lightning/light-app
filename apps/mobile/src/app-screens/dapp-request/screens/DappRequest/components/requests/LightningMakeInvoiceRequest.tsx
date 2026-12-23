@@ -32,7 +32,8 @@ export function LightningMakeInvoiceRequest({ id, request, data }: Props) {
   if (!listed && assets.providerAssets.isPending) return <PreparingRequest />
 
   const asset = listed ?? assets.assetOf(data.assetId)
-  const amount = data.amount === null ? t('Any amount') : format(data.amount, asset)
+  const amount =
+    data.amount === null ? t('Any amount') : format(data.amount, asset, { hideable: false })
 
   return (
     <ConfirmationPage

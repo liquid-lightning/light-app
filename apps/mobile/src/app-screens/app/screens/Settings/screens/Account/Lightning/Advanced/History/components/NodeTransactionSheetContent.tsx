@@ -47,7 +47,7 @@ export function NodeTransactionSheetContent({ entry, nativeAssetId, tip }: Props
       <DetailRow
         key={`${utxo.txid}:${utxo.vout}:${index}`}
         label={`#${index} ${utxo.address ?? shortId(utxo.txid, 8, 0)}`}
-        value={format(utxo.amount, nativeAsset)}
+        value={format(utxo.amount, nativeAsset, { hideable: false })}
       />
     ))
 
@@ -68,7 +68,10 @@ export function NodeTransactionSheetContent({ entry, nativeAssetId, tip }: Props
         <ListGroup>
           <DetailRow label={t('Confirmations')} value={confirmations} />
           {BigInt(entry.fee) > 0n && (
-            <DetailRow label={t('Fee')} value={format(entry.fee, nativeAsset, { full: true })} />
+            <DetailRow
+              label={t('Fee')}
+              value={format(entry.fee, nativeAsset, { full: true, hideable: false })}
+            />
           )}
         </ListGroup>
 

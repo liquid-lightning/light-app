@@ -49,7 +49,7 @@ function PayInvoice({ id, request, data, asset }: Props & { asset: LightningDisp
   return (
     <ConfirmationPage
       request={request}
-      title={t('Pay {{amount}}', { amount: format(data.amount, asset) })}
+      title={t('Pay {{amount}}', { amount: format(data.amount, asset, { hideable: false }) })}
       signer={t('Paying from {{account}}', { account: data.account })}
       confirmLabel={t('Pay')}
       onConfirm={() => respond()}

@@ -95,7 +95,8 @@ export const lbtcHeldTransactionsFixture: HeldTransaction[] = [
     action: 'Swap',
     origin: 'https://sideswap.io',
     at: FIXTURE_NOW - 10 * 60_000,
-    holding: [{ amount: '-300000', assetId: lbtcAssetIdFixture }],
+    // What its inputs hold, as the core sums them: never negative.
+    holding: [{ amount: '300000', assetId: lbtcAssetIdFixture }],
     txid: 'f6c8b1d7acdd9e5d4b0f7a6c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e',
   },
 ]
@@ -154,6 +155,30 @@ export const lbtcMergedActivityPageFixture: MergedActivityPage = {
       entry,
       node: null,
     })),
+  ],
+  nextCursor: null,
+}
+
+/** An offer paid whose outcome the node never told, over the merged L-BTC feed. */
+export const unresolvedBolt12PageFixture: MergedActivityPage = {
+  items: [
+    {
+      source: 'lightning',
+      item: {
+        kind: 'bolt12-payment',
+        at: FIXTURE_NOW - 2 * 60_000,
+        payment: {
+          request:
+            'lno1qgsyxjtl6luzd9t3pr62xr7eemp6awnejusgf6gw45q75vcfqqqqqqq2p32x2um5ypmx2cm5dae8x93',
+          status: 'unknown',
+          assetId: lbtcAssetIdFixture,
+          amount: '15000000',
+          description: 'Podcast tip',
+          createdAt: FIXTURE_NOW - 2 * 60_000,
+        },
+      },
+    },
+    ...lbtcMergedActivityPageFixture.items,
   ],
   nextCursor: null,
 }
@@ -488,7 +513,7 @@ export const splitUsdtHoldingFixture: Holding = {
       },
       custody: 'service',
       hasChannel: true,
-      price: { ratePpm: '10000', worth: '40000000000' },
+      price: { ratePpm: '10', worth: '40000000' },
     },
   ],
   total: '10000000000',

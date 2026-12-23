@@ -21,7 +21,10 @@ export const UNKNOWN_AMOUNT = '—'
 type FormatOptions = {
   /** Keeps sub-sat precision, for fees. */
   full?: boolean
-  /** False shows it even while amounts are hidden: activity, which the wallet never masks. */
+  /**
+   * False shows it even while balances are hidden: what the user is about to confirm, and what
+   * already happened. Only what there is, and what can move of it, hides.
+   */
   hideable?: boolean
   /** Without its unit, where the page already names it. */
   bare?: boolean
@@ -32,8 +35,8 @@ type FormatOptions = {
 /**
  * Lightning amounts (msat strings) in the display unit the user picked:
  * the native asset in whole coins or sats, an issued asset in its whole units.
- * Shown amounts are grouped with the language's separators and masked while
- * amounts are hidden; amount fields read and prefill in the same unit.
+ * Shown amounts are grouped with the language's separators, balances masked while
+ * the user hides them; amount fields read and prefill in the same unit.
  */
 export function useMsatFormat() {
   const { t } = useTranslation()

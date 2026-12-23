@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import { readWalletActivity } from './readWalletData'
+import { readAssetBalances, readWalletActivity } from './readWalletData'
 
 const LBTC = 'aa'.repeat(32)
 const TOKEN = 'cc'.repeat(32)
+const OTHER = 'dd'.repeat(32)
 
 const owned = (asset: string, value: bigint, explicit: boolean) => ({
   unblinded: () => ({
@@ -83,6 +84,21 @@ describe('activity for coins that are not blinded', () => {
     )
 
     expect(activity).toEqual([])
+  })
+})
+
+describe('the wallet’s balance per asset', () => {
+  test('keeps an asset spent to the last unit at zero, whichever way it came', () => {
+    const balances = readAssetBalances(
+      wollet([
+        walletTx('f', { balance: [[TOKEN, 21n]] }),
+        walletTx('g', { balance: [[TOKEN, -21n]], outputs: [owned(OTHER, 500n, true)] }),
+        walletTx('h', { inputs: [owned(OTHER, 500n, true)] }),
+      ]),
+      [{ amountSats: '700', rawAssetId: LBTC }] as never,
+    )
+
+    expect(Object.fromEntries(balances)).toEqual({ [LBTC]: 700n, [OTHER]: 0n, [TOKEN]: 0n })
   })
 })
 

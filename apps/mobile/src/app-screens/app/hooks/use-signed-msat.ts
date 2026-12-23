@@ -4,8 +4,8 @@ import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msa
 
 /**
  * A signed node amount as light-app shows it: "+1 234 sats" gained, "−1 234 sats"
- * spent, no sign for a move between the node's own wallets. `hideable` false
- * shows it while amounts are hidden, as activity rows do.
+ * spent, no sign for a move between the node's own wallets. It already happened,
+ * so it shows while balances are hidden.
  */
 export function useSignedMsat() {
   const { format } = useMsatFormat()
@@ -13,7 +13,6 @@ export function useSignedMsat() {
   return (
     { amount, transfer }: Pick<NodeTransactionLine, 'amount' | 'transfer'>,
     asset: MsatDisplayAsset,
-    { hideable = true }: { hideable?: boolean } = {},
   ) => {
     const isOut = amount.startsWith('-')
     const sign = (() => {
@@ -22,6 +21,6 @@ export function useSignedMsat() {
       return isOut ? 'out' : 'in'
     })()
 
-    return format(isOut ? amount.slice(1) : amount, asset, { hideable, sign })
+    return format(isOut ? amount.slice(1) : amount, asset, { hideable: false, sign })
   }
 }

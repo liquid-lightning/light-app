@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { createIdempotencyKey } from '@/api/idempotency-key'
 import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
-import { positionOf } from '@/app-screens/app/screens/Home/holdings'
+import { isEmptied, positionOf } from '@/app-screens/app/screens/Home/holdings'
 
 import type { ChainTarget } from './chain-target'
 import { type AmountDraft, AmountStep } from './components/AmountStep'
@@ -33,8 +33,11 @@ const NO_AMOUNT: AmountDraft = { amount: undefined, sendAll: false }
 export default function Send() {
   const requestedAssetId = useAssetIdParam()
   const holdings = useQuery(walletQueries.holdings(useWalletSelection()))
-  // Each network lists its native asset first.
-  const [firstAsset, ...otherAssets] = holdings.data?.assets ?? []
+  // Each network lists its native asset first; a token already spent has nothing to send, unless
+  // the person came from its page.
+  const [firstAsset, ...otherAssets] = (holdings.data?.assets ?? []).filter(
+    holding => !isEmptied(holding) || holding.assetId === requestedAssetId,
+  )
 
   // Until a source read the account's assets there is nothing to send, only how the reads go.
   if (!firstAsset) return <HoldingsPlaceholder holdings={holdings} />

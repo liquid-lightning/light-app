@@ -2,7 +2,7 @@ import * as Slot from '@rn-primitives/slot'
 import { StatusBar } from 'expo-status-bar'
 import { Button, CloseButton } from 'heroui-native'
 import { ScanLineIcon } from 'lucide-react-native'
-import { type ReactElement, type ReactNode, useRef, useState, useSyncExternalStore } from 'react'
+import { type ReactElement, type ReactNode, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, Linking, Modal, StyleSheet, View } from 'react-native'
 import { Camera, type PermissionState, useCameraPermission } from 'react-native-vision-camera'
@@ -13,6 +13,7 @@ import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/U
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
+import { createCodeGate } from './code-gate'
 import { useQrCodeOutput } from './hooks/use-qr-code-output'
 
 const subscribeToAppState = (onChange: () => void) => {
@@ -27,10 +28,9 @@ type Props = {
   permission: PermissionState
   /** Whether the camera may run; it also pauses while the app is in the background. */
   isActive: boolean
-  /**
-   * A QR code's text, once per distinct value: the code last reported is
-   * ignored until another one is scanned. Remount with a `key` to forget it.
-   */
+  /** The camera runs on, its codes ignored: the caller still works on the last one. */
+  isPaused?: boolean
+  /** A QR code's text, once while it stays in view; one shown again is reported again. */
   onScan: (value: string) => void
   /**
    * A failure the scanner shows in its place, or one of the permission request
@@ -43,13 +43,26 @@ type Props = {
 }
 
 /** A QR scanner filling its container, or the camera permission or failure state in its place. */
-function QrScanner({ permission, isActive, onScan, onError, children, className }: Props) {
+function QrScanner({
+  permission,
+  isActive,
+  isPaused,
+  onScan,
+  onError,
+  children,
+  className,
+}: Props) {
   return (
     <View className={cn('overflow-hidden', className)}>
       {(() => {
         if (permission.hasPermission) {
           return (
-            <CameraScanner isActive={isActive} onScan={onScan} onError={onError}>
+            <CameraScanner
+              isActive={isActive}
+              isPaused={isPaused}
+              onScan={onScan}
+              onError={onError}
+            >
               {children}
             </CameraScanner>
           )
@@ -120,14 +133,19 @@ function CameraAccessOff({ onError }: Pick<Props, 'onError'>) {
   )
 }
 
-type CameraScannerProps = Pick<Props, 'isActive' | 'onScan' | 'onError' | 'children'>
+type CameraScannerProps = Pick<Props, 'isActive' | 'isPaused' | 'onScan' | 'onError' | 'children'>
 
-function CameraScanner({ isActive, onScan, onError, children }: CameraScannerProps) {
+function CameraScanner({
+  isActive,
+  isPaused = false,
+  onScan,
+  onError,
+  children,
+}: CameraScannerProps) {
   const { t } = useTranslation()
   const isAppActive = useSyncExternalStore(subscribeToAppState, isAppStateActive)
   const [hasFailed, setHasFailed] = useState(false)
-  // Frames keep arriving while a code stays in view; each value counts once.
-  const lastValue = useRef<string | undefined>(undefined)
+  const [gate] = useState(createCodeGate)
 
   const fail = (error: Error) => {
     onError(error)
@@ -137,10 +155,7 @@ function CameraScanner({ isActive, onScan, onError, children }: CameraScannerPro
   const output = useQrCodeOutput({
     onCode: value => {
       // Frames already in flight when the camera pauses are dropped.
-      if (!isActive || value === lastValue.current) return
-
-      lastValue.current = value
-      onScan(value)
+      if (gate.passes(value, Date.now(), !isActive || isPaused)) onScan(value)
     },
     onError: fail,
   })
@@ -172,7 +187,7 @@ function CameraScanner({ isActive, onScan, onError, children }: CameraScannerPro
 // The square the code is held in.
 const FRAME_SIZE = 260
 
-type ScreenProps = Pick<Props, 'permission' | 'isActive' | 'onScan' | 'onError'> & {
+type ScreenProps = Pick<Props, 'permission' | 'isActive' | 'isPaused' | 'onScan' | 'onError'> & {
   onClose: () => void
   /** What the scanner takes, under its title. */
   hint?: string
@@ -187,6 +202,7 @@ type ScreenProps = Pick<Props, 'permission' | 'isActive' | 'onScan' | 'onError'>
 function ScannerScreen({
   permission,
   isActive,
+  isPaused,
   onScan,
   onError,
   onClose,
@@ -201,6 +217,7 @@ function ScannerScreen({
       <QrScanner
         permission={permission}
         isActive={isActive}
+        isPaused={isPaused}
         onScan={onScan}
         onError={onError}
         className='flex-1'

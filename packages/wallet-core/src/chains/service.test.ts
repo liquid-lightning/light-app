@@ -82,8 +82,8 @@ function setup(backends: Record<string, Backend>) {
 
       return state
     },
-    setUnlockedSelectedChainId: async (family, chainId) => {
-      state = { ...state, selectedChainIds: { ...state.selectedChainIds, [family]: chainId } }
+    setUnlockedSelection: async selection => {
+      state = { ...state, ...selection }
 
       return state
     },
@@ -118,7 +118,7 @@ function setup(backends: Record<string, Backend>) {
     }
   }
 
-  return { chains, changed, custom, requested, stored: () => state.chains }
+  return { chains, changed, custom, requested, store: chainStore, stored: () => state.chains }
 }
 
 describe('adding a network', () => {
@@ -255,31 +255,51 @@ describe('the selected network', () => {
     })
   })
 
-  test("is set for the picked network's family only, which hears of it", async () => {
+  const MAIN = { bitcoin: BITCOIN_MAINNET_CHAIN_ID, liquid: LIQUID_MAINNET_CHAIN_ID }
+  const TEST = { bitcoin: BITCOIN_SIGNET_CHAIN_ID, liquid: LIQUID_TESTNET_CHAIN_ID }
+
+  test('moves every family between the main and the test networks together', async () => {
     const { chains, changed } = setup({})
 
-    expect((await chains.setSelected({ chainId: LIQUID_TESTNET_CHAIN_ID })).selected).toEqual({
-      bitcoin: BITCOIN_MAINNET_CHAIN_ID,
-      liquid: LIQUID_TESTNET_CHAIN_ID,
-    })
-    expect((await chains.setSelected({ chainId: BITCOIN_SIGNET_CHAIN_ID })).selected).toEqual({
-      bitcoin: BITCOIN_SIGNET_CHAIN_ID,
-      liquid: LIQUID_TESTNET_CHAIN_ID,
-    })
+    expect((await chains.setSelected({ chainId: LIQUID_TESTNET_CHAIN_ID })).selected).toEqual(TEST)
+    expect((await chains.setSelected({ chainId: BITCOIN_MAINNET_CHAIN_ID })).selected).toEqual(MAIN)
     expect(changed).toEqual([
       { chainId: LIQUID_TESTNET_CHAIN_ID },
-      { chainId: BITCOIN_SIGNET_CHAIN_ID },
+      { chainId: BITCOIN_MAINNET_CHAIN_ID },
     ])
   })
 
-  test("falls back to the family's first built-in network when the selected one is removed", async () => {
+  test('comes back to the test network a family last had', async () => {
     const { chains, custom } = setup({ 'https://node.example': CUSTOM_GENESIS })
     const { chainId } = await chains.addChain({ chain: custom('https://node.example') })
 
     await chains.setSelected({ chainId })
-    expect((await chains.removeChain({ chainId })).selected).toEqual({
-      bitcoin: BITCOIN_MAINNET_CHAIN_ID,
-      liquid: LIQUID_MAINNET_CHAIN_ID,
+    expect(await chains.setTestNetworks({ isTest: false })).toMatchObject({
+      isTest: false,
+      selected: MAIN,
     })
+    expect(await chains.setTestNetworks({ isTest: true })).toMatchObject({
+      isTest: true,
+      selected: { ...TEST, liquid: chainId },
+    })
+  })
+
+  test('puts a store that mixed real and test networks on the test ones', async () => {
+    const { chains, store } = setup({})
+
+    // As written before the families were switched together.
+    await store.setUnlockedSelection({
+      selectedChainIds: { liquid: LIQUID_TESTNET_CHAIN_ID },
+      testChainIds: {},
+    })
+    expect((await chains.getState()).selected).toEqual(TEST)
+  })
+
+  test('stays on the test networks when the selected one is removed', async () => {
+    const { chains, custom } = setup({ 'https://node.example': CUSTOM_GENESIS })
+    const { chainId } = await chains.addChain({ chain: custom('https://node.example') })
+
+    await chains.setSelected({ chainId })
+    expect((await chains.removeChain({ chainId })).selected).toEqual(TEST)
   })
 })

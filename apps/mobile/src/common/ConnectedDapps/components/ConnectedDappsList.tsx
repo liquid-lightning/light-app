@@ -4,18 +4,15 @@ import { ListGroup, Separator } from 'heroui-native'
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { dappHost, dappName } from '@/common/DappRequesterIdentity'
+import { dappName } from '@/common/DappRequesterIdentity'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
-import UiButtonPending from '@/ui/UiButton/pending'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import UiEmptyNoData from '@/ui/UiEmpty/no-data'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
 import { useConnectedDapps } from '../hooks/use-connected-dapps'
-import { useDisconnectDapp } from '../hooks/use-disconnect-dapp'
 
-const DISCONNECT_ACTION = 'disconnect'
 const SKELETON_ROWS = 3
 
 type ConnectedDappsListProps = {
@@ -28,7 +25,7 @@ type ConnectedDappsListProps = {
   renderState: (state: ReactNode) => ReactNode
 }
 
-/** The dapps connected to one account, each with its disconnect, or why there are none. */
+/** The dapps connected to one account, each opening its page, or why there are none. */
 export function ConnectedDappsList({
   accountGroupId,
   dappHref,
@@ -62,10 +59,10 @@ export function ConnectedDappsList({
     )
   }
 
-  return renderRows(<DappRows accountGroupId={accountGroupId} dapps={dapps} dappHref={dappHref} />)
+  return renderRows(<DappRows dapps={dapps} dappHref={dappHref} />)
 }
 
-/** Rows shaped like `DappRows`: avatar, name and counts, and the disconnect. */
+/** Rows shaped like `DappRows`: avatar, name and counts. */
 function DappRowsSkeleton() {
   const { t } = useTranslation()
 
@@ -77,21 +74,16 @@ function DappRowsSkeleton() {
 }
 
 function DappRows({
-  accountGroupId,
   dapps,
   dappHref,
 }: {
-  accountGroupId: AccountGroupId
   dapps: ConnectedDappView[]
   dappHref: (sessionId: string) => Href
 }) {
   const { t } = useTranslation()
-  const { disconnect, disconnectingId } = useDisconnectDapp(accountGroupId)
 
   return dapps.map((dapp, index) => {
-    const isDisconnecting = disconnectingId === dapp.sessionId
     const name = dappName(dapp.requester, t)
-    const host = dappHost(dapp.requester) ?? name
     const methodCount = new Set(
       dapp.chains.flatMap(chain => chain.methods.map(method => method.id)),
     ).size
@@ -100,16 +92,7 @@ function DappRows({
       <Fragment key={dapp.sessionId}>
         {index > 0 && <Separator />}
         <Link href={dappHref(dapp.sessionId)} asChild>
-          <UiListGroupPressableItem
-            // The nested "Disconnect" button is not reachable by a screen reader
-            // inside the row, so the row offers the same action.
-            accessibilityActions={[
-              { name: DISCONNECT_ACTION, label: t('Disconnect {{host}}', { host }) },
-            ]}
-            onAccessibilityAction={event => {
-              if (event.nativeEvent.actionName === DISCONNECT_ACTION) disconnect(dapp.sessionId)
-            }}
-          >
+          <UiListGroupPressableItem>
             <ListGroup.ItemPrefix>
               <UiAvatarInitial size='sm' name={name} />
             </ListGroup.ItemPrefix>
@@ -122,18 +105,7 @@ function DappRows({
                 })}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <UiButtonPending
-                variant='danger-soft'
-                size='sm'
-                accessibilityLabel={t('Disconnect {{host}}', { host })}
-                isPending={isDisconnecting}
-                pendingLabel={t('Disconnecting…')}
-                onPress={() => disconnect(dapp.sessionId)}
-              >
-                {t('Disconnect')}
-              </UiButtonPending>
-            </ListGroup.ItemSuffix>
+            <ListGroup.ItemSuffix />
           </UiListGroupPressableItem>
         </Link>
       </Fragment>

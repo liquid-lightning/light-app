@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { lightningQueries } from '@/api/modules/lightning'
 import { walletQueries } from '@/api/modules/wallet'
 import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
+import { assetChoicesStore } from '@/store/modules/asset-choices'
 import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { appStory } from '@/storybook/app-story'
@@ -28,6 +29,7 @@ import {
   seedSelection,
   selectionFixture,
   usdtHoldingFixture,
+  withOtherTokensFixture,
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
@@ -51,6 +53,7 @@ const readySource: HoldingsSourceState = {
   state: 'ready',
   syncedAt: FIXTURE_NOW,
   isRefreshing: false,
+  error: null,
 }
 
 /** Liquid read, Bitcoin's first sync still running. */
@@ -85,6 +88,26 @@ const bitcoinFailedHoldings: AccountHoldings = {
       },
     },
   ],
+}
+
+/** Liquid's last sync failed over the amounts read an hour before. */
+const liquidResyncFailedHoldings: AccountHoldings = {
+  ...holdingsFixture,
+  chains: holdingsFixture.chains.map(chain =>
+    chain.family === 'liquid'
+      ? {
+          ...chain,
+          sources: {
+            onchain: {
+              ...readySource,
+              syncedAt: FIXTURE_NOW - 3_600_000,
+              error: 'The waterfalls server did not answer',
+            },
+            lightning: null,
+          },
+        }
+      : chain,
+  ),
 }
 
 /** The account, its holdings and no connected dapp, Lightning not offered. */
@@ -163,6 +186,22 @@ export const NetworkSyncFailed = appStory({
     seedWallet(client, bitcoinFailedHoldings)
     seedWalletActivity(client)
   },
+})
+
+/** Amounts from an hour ago stay shown while their network's sync fails. */
+export const NetworkResyncFailed = appStory({
+  route: '/',
+  cache: client => seedWallet(client, liquidResyncFailedHoldings),
+})
+
+/**
+ * A registry token on Home with the known ones; a copy of USDt's ticker and an unlisted token
+ * counted beside the asset, listed under "Other tokens".
+ */
+export const OtherTokens = appStory({
+  route: '/',
+  cache: client => seedWallet(client, withOtherTokensFixture),
+  device: () => assetChoicesStore.useStore.setState({ choices: {}, seenIds: [] }),
 })
 
 export const AmountsHidden = appStory({

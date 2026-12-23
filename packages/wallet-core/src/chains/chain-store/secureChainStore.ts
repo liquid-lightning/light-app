@@ -2,7 +2,6 @@ import type { Clock } from '../../ports'
 import type { SecureJsonStore } from '../../vault/json-store/SecureJsonStore'
 import type { SecureVaultStorage } from '../../vault/types'
 import type { ChainId, ChainRecord } from '../ChainRecord'
-import type { ChainFamily } from '../families'
 import {
   createEmptyChainStoreState,
   parseChainStoreState,
@@ -35,9 +34,8 @@ export type SecureChainStore = {
     chain: ChainRecord,
     storage?: SecureVaultStorage,
   ) => Promise<ChainStoreState>
-  setUnlockedSelectedChainId: (
-    family: ChainFamily,
-    chainId: ChainId,
+  setUnlockedSelection: (
+    selection: Pick<ChainStoreState, 'selectedChainIds' | 'testChainIds'>,
     storage?: SecureVaultStorage,
   ) => Promise<ChainStoreState>
 }
@@ -85,13 +83,7 @@ export function createSecureChainStore({
       ),
     setUnlockedChainRecord: (chain, storage) =>
       update(state => ({ ...state, chains: { ...state.chains, [chain.id]: chain } }), storage),
-    setUnlockedSelectedChainId: (family, chainId, storage) =>
-      update(
-        state => ({
-          ...state,
-          selectedChainIds: { ...state.selectedChainIds, [family]: chainId },
-        }),
-        storage,
-      ),
+    setUnlockedSelection: (selection, storage) =>
+      update(state => ({ ...state, ...selection }), storage),
   }
 }

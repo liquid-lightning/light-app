@@ -1,9 +1,12 @@
 import {
+  type PortfolioAsset,
   TransactionRefusedError,
   WALLET_RPC_ERROR_REASONS,
   WalletRpcError,
 } from '@repo/wallet-core'
 import { useTranslation } from 'react-i18next'
+
+import { assetReference } from '@/helpers/caip'
 
 /** The wallet call a failure came from: the same core error reads differently per step. */
 export type SendOperation = 'inspect' | 'max' | 'send'
@@ -11,6 +14,19 @@ export type SendOperation = 'inspect' | 'max' | 'send'
 /** The balance does not cover the amount and the fee: a problem of the amount field. */
 export function isInsufficientFunds(error: unknown) {
   return error instanceof WalletRpcError && 'missingSats' in error.data
+}
+
+/**
+ * The token itself is enough, the native asset for the network fee is not: the core names the
+ * asset that is short. A native transfer pays its fee out of the same balance, so it never is.
+ */
+export function isFeeShortage(error: unknown, sent: Pick<PortfolioAsset, 'assetId' | 'isNative'>) {
+  return (
+    !sent.isNative &&
+    error instanceof WalletRpcError &&
+    'missingSats' in error.data &&
+    error.data.assetId !== assetReference(sent.assetId)
+  )
 }
 
 /**

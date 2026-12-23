@@ -9,7 +9,7 @@ type Props = Omit<ComponentProps<typeof Avatar>, 'alt' | 'children'> & {
 /** An avatar showing the first letter of a name. */
 export default function UiAvatarInitial({ name, ...rest }: Props) {
   return (
-    <Avatar {...rest} alt={name}>
+    <Avatar color='default' {...rest} alt={name}>
       <Avatar.Fallback>{name.charAt(0).toUpperCase()}</Avatar.Fallback>
     </Avatar>
   )

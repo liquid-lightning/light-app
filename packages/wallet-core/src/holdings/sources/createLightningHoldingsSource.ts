@@ -179,7 +179,7 @@ export function createLightningHoldingsSource({
     return {
       read: {
         positions: positionsOf(nativeAssetId, status.custody, providerAssets, balances, channels),
-        state: { isRefreshing: false, state: 'ready', syncedAt: clock.now() },
+        state: { error: null, isRefreshing: false, state: 'ready', syncedAt: clock.now() },
       },
       staleAfter: REFRESH_MS,
     }
@@ -199,18 +199,15 @@ export function createLightningHoldingsSource({
       } catch (error) {
         log.warn('Reading Lightning holdings failed', { chainId: scope.chainId, error })
 
+        const { positions, state } = entry.read
+        const message = error instanceof Error ? error.message : String(error)
+
         // A read that landed before stays shown, as a failed refetch keeps its data.
         landed = {
           read:
-            entry.read.state.state === 'ready'
-              ? entry.read
-              : {
-                  positions: [],
-                  state: {
-                    error: error instanceof Error ? error.message : String(error),
-                    state: 'error',
-                  },
-                },
+            state.state === 'ready'
+              ? { positions, state: { ...state, error: message } }
+              : { positions: [], state: { error: message, state: 'error' } },
           staleAfter: RETRY_AFTER_FAILURE_MS,
         }
       } finally {
@@ -228,7 +225,7 @@ export function createLightningHoldingsSource({
         entry.awaitingNode = true
       } else {
         // A failed read resolves to the shown one; only a new ready read is kept.
-        if (read !== entry.read && read.state.state === 'ready') {
+        if (read.state.state === 'ready' && read.state.error === null) {
           void lastReads.save(scope, {
             nodeId: entry.nodeId,
             positions: read.positions,
@@ -305,7 +302,12 @@ export function createLightningHoldingsSource({
         kept?.nodeId === nodeId
           ? {
               positions: kept.positions,
-              state: { isRefreshing: false, state: 'ready', syncedAt: kept.syncedAt },
+              state: {
+                error: null,
+                isRefreshing: false,
+                state: 'ready',
+                syncedAt: kept.syncedAt,
+              },
             }
           : LOADING,
       staleAt: 0,

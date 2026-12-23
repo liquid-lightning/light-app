@@ -88,7 +88,7 @@ function StepRow({
   const description = (() => {
     switch (step.status) {
       case 'sent':
-        return t('Waiting for the network, about 2 min')
+        return t('Waiting for confirmation')
       case 'done':
         return step.txid === null
           ? t('Confirmed')

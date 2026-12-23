@@ -1,21 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Msat, NodeMoveInput } from '@repo/wallet-core'
 import { useDebouncedValue } from '@tanstack/react-pacer'
-import { PressableFeedback } from 'heroui-native'
 import { type ReactNode, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 import { z } from 'zod'
 
+import { AmountEntry } from '@/app-screens/app/components/AmountEntry'
 import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
 import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
+import { AssetLabel } from '@/app-screens/app/screens/Home/components/AssetLabel'
+import { AvailableAmount } from '@/app-screens/app/screens/Home/components/AvailableAmount'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
-import { UiText } from '@/ui/UiText'
-
-import { AmountEntry } from './AmountEntry'
-import { AssetLabel } from './AssetSelect'
 
 // Long enough that typing an amount reads one review, not one per digit.
 const REVIEW_DEBOUNCE_MS = 300
@@ -105,30 +102,17 @@ export function MoveForm({
           assetSlot={<AssetLabel asset={asset} />}
           availableSlot={
             available !== undefined && (
-              <View className='flex-row items-center gap-1'>
-                <UiText variant='body-small' className='text-muted shrink' numberOfLines={1}>
-                  {availableLabel}{' '}
-                  <UiText variant='body-small' className='text-foreground font-medium'>
-                    {format(available, asset, { bare: true })}
-                  </UiText>
-                  {canTakeMax && ' ·'}
-                </UiText>
-                {canTakeMax && (
-                  <PressableFeedback
-                    accessibilityRole='button'
-                    hitSlop={12}
-                    isDisabled={isPending}
-                    onPress={() => {
-                      setValue('amount', toInputText(available, asset), { shouldValidate: true })
-                      setIsAll(true)
-                    }}
-                  >
-                    <UiText variant='body-small' className='text-foreground font-medium'>
-                      {t('Max')}
-                    </UiText>
-                  </PressableFeedback>
-                )}
-              </View>
+              <AvailableAmount
+                label={availableLabel}
+                amount={format(available, asset, { bare: true })}
+                isDisabled={isPending}
+                {...(canTakeMax && {
+                  onMax: () => {
+                    setValue('amount', toInputText(available, asset), { shouldValidate: true })
+                    setIsAll(true)
+                  },
+                })}
+              />
             )
           }
           value={value}

@@ -1,28 +1,26 @@
-import type { AccountHoldings, AssetId, Holding, ReceiveAddress } from '@repo/wallet-core'
+import type { AssetId, LightningInvoice, ReceiveAddress } from '@repo/wallet-core'
 import type { Meta } from '@storybook/react-native'
 import type { QueryClient } from '@tanstack/react-query'
 import type { Href } from 'expo-router'
 
-import { lightningQueries } from '@/api/modules/lightning'
+import { lightningMutations } from '@/api/modules/lightning'
 import { walletQueries } from '@/api/modules/wallet'
 import { appStory } from '@/storybook/app-story'
 import { seedLightningOn } from '@/storybook/fixtures/lightning'
 import {
   bitcoinScopeFixture,
   btcAssetIdFixture,
-  btcHoldingFixture,
+  FIXTURE_NOW,
   holdingsFixture,
   lbtcAssetIdFixture,
-  lbtcHoldingFixture,
   liquidScopeFixture,
   seedHoldings,
   seedSelection,
   usdtAssetIdFixture,
-  usdtHoldingFixture,
 } from '@/storybook/fixtures/wallet'
-import { seedQueryError } from '@/storybook/query-cache'
+import { seedMutation, seedQueryError } from '@/storybook/query-cache'
 
-import { seedLightningUnavailable } from '../fixtures'
+import { seedLightningUnavailable, splitHoldingsFixture, unpaidInvoiceFixture } from '../fixtures'
 
 export default {} satisfies Meta
 
@@ -41,46 +39,15 @@ const bitcoinAddressFixture: ReceiveAddress = {
   details: {},
 }
 
-/** USDt held only on the node: the wallet read the network and holds none. */
-const lightningOnlyUsdtFixture: Holding = {
-  ...usdtHoldingFixture,
-  positions: [
-    {
-      source: 'lightning',
-      amount: '1500000000',
-      amounts: {
-        inChannels: '1500000000000',
-        moving: '0',
-        onNode: '0',
-        onNodeConfirmed: '0',
-        canSend: '1500000000000',
-        canReceive: '3500000000000',
-      },
-      custody: 'service',
-      hasChannel: true,
-      price: { ratePpm: '10000', worth: '15000000000' },
-    },
-  ],
-  total: '1500000000',
+/** The receive page of `assetId`, on the network `via` names when given. */
+function receiveRoute(assetId: AssetId, via?: 'address' | 'lightning'): Href {
+  return { pathname: '/receive', params: via ? { assetId, via } : { assetId } }
 }
-
-const lightningOnlyHoldings: AccountHoldings = {
-  ...holdingsFixture,
-  assets: [lbtcHoldingFixture, lightningOnlyUsdtFixture, btcHoldingFixture],
-}
-
-/** The receive page of `assetId`, on `tab` when given. */
-function receiveRoute(assetId: AssetId, tab?: string): Href {
-  return { pathname: '/receive', params: tab ? { assetId, tab } : { assetId } }
-}
-
-const lbtcRoute = receiveRoute(lbtcAssetIdFixture)
-const lbtcLightningRoute = receiveRoute(lbtcAssetIdFixture, 'lightning')
 
 /** The Liquid address and holdings, Lightning not offered. */
 function seedLiquid(client: QueryClient) {
   seedSelection(client)
-  seedHoldings(client)
+  seedHoldings(client, splitHoldingsFixture)
   seedLightningUnavailable(client)
   client.setQueryData(
     walletQueries.receiveAddress(liquidScopeFixture).queryKey,
@@ -94,14 +61,27 @@ function seedLiquidWithLightning(client: QueryClient) {
   seedLightningOn(client)
 }
 
-export const Confidential = appStory({ route: lbtcRoute, cache: seedLiquid })
-
-export const Explicit = appStory({
-  route: receiveRoute(lbtcAssetIdFixture, 'explicit'),
-  cache: seedLiquid,
+/** Two ways to receive: which one. */
+export const ChooseNetwork = appStory({
+  route: receiveRoute(usdtAssetIdFixture),
+  cache: seedLiquidWithLightning,
 })
 
-/** One address and no Lightning: no tabs. */
+/** USDt has no channel yet: Lightning leads to opening one. */
+export const ChooseNetworkNoChannel = appStory({
+  route: receiveRoute(usdtAssetIdFixture),
+  cache: client => {
+    seedLiquidWithLightning(client)
+    seedHoldings(client)
+  },
+})
+
+export const Address = appStory({
+  route: receiveRoute(usdtAssetIdFixture, 'address'),
+  cache: seedLiquidWithLightning,
+})
+
+/** One network: its address at once. */
 export const Bitcoin = appStory({
   route: receiveRoute(btcAssetIdFixture),
   cache: client => {
@@ -115,18 +95,29 @@ export const Bitcoin = appStory({
   },
 })
 
+/** No network read yet: the address shows without the asset's name. */
+export const NotSynced = appStory({
+  route: receiveRoute(lbtcAssetIdFixture),
+  cache: client => {
+    seedLiquid(client)
+    seedHoldings(client, { ...holdingsFixture, assets: null })
+  },
+})
+
 export const Loading = appStory({
-  route: lbtcRoute,
+  route: receiveRoute(usdtAssetIdFixture, 'address'),
   cache: client => {
     seedSelection(client)
+    seedHoldings(client)
     seedLightningUnavailable(client)
   },
 })
 
 export const LoadFailed = appStory({
-  route: lbtcRoute,
+  route: receiveRoute(usdtAssetIdFixture, 'address'),
   cache: client => {
     seedSelection(client)
+    seedHoldings(client)
     seedLightningUnavailable(client)
     seedQueryError(
       client,
@@ -136,51 +127,41 @@ export const LoadFailed = appStory({
   },
 })
 
-/** Lightning on, the address tab open: a Lightning tab beside the address views. */
-export const AddressWithLightning = appStory({ route: lbtcRoute, cache: seedLiquidWithLightning })
+const invoiceFixture: LightningInvoice = {
+  ...unpaidInvoiceFixture,
+  assetId: usdtAssetIdFixture,
+  amount: '1000000000000',
+  description: null,
+}
 
-export const LightningInvoice = appStory({
-  route: lbtcLightningRoute,
+/** The invoice's form; Create invoice settles with `invoice`. */
+function invoiceStory(invoice: LightningInvoice) {
+  return appStory({
+    route: receiveRoute(usdtAssetIdFixture, 'lightning'),
+    cache: client => {
+      seedLiquidWithLightning(client)
+      seedMutation(
+        client,
+        lightningMutations.createInvoice(liquidScopeFixture),
+        async () => invoice,
+      )
+    },
+  })
+}
+
+export const Invoice = invoiceStory(invoiceFixture)
+
+export const InvoicePaid = invoiceStory({
+  ...invoiceFixture,
+  status: 'paid',
+  received: invoiceFixture.amount,
+  paidAt: FIXTURE_NOW,
+})
+
+export const InvoiceExpired = invoiceStory({ ...invoiceFixture, status: 'expired' })
+
+/** The native asset: any amount, and how long the invoice can be paid. */
+export const NativeInvoice = appStory({
+  route: receiveRoute(lbtcAssetIdFixture, 'lightning'),
   cache: seedLiquidWithLightning,
 })
-
-/** USDt has no live channel: no Lightning tab, even when the URL names it. */
-export const LightningWithoutChannel = appStory({
-  route: receiveRoute(usdtAssetIdFixture, 'lightning'),
-  cache: seedLiquidWithLightning,
-})
-
-/** An asset only the node holds opens on the invoice; both assets with a live channel to pick from. */
-export const LightningOnlyAsset = appStory({
-  route: receiveRoute(usdtAssetIdFixture),
-  cache: client => {
-    seedLiquidWithLightning(client)
-    seedHoldings(client, lightningOnlyHoldings)
-  },
-})
-
-/** The node's assets still loading while an issued asset is requested: the form waits for them. */
-export const LightningAssetsLoading = appStory({
-  route: receiveRoute(usdtAssetIdFixture, 'lightning'),
-  cache: client => {
-    seedLiquidWithLightning(client)
-    seedHoldings(client, lightningOnlyHoldings)
-    client.removeQueries({ queryKey: lightningQueries.assets(liquidScopeFixture).queryKey })
-  },
-})
-
-export const LightningAssetsLoadFailed = appStory({
-  route: lbtcLightningRoute,
-  cache: client => {
-    seedLiquidWithLightning(client)
-    client.removeQueries({ queryKey: lightningQueries.assets(liquidScopeFixture).queryKey })
-    seedQueryError(
-      client,
-      lightningQueries.assets(liquidScopeFixture),
-      new Error('Could not reach the Lightning service'),
-    )
-  },
-})
-
-/** The URL names the Lightning tab, Lightning is off: the first address view shows. */
-export const LightningTabWhileOff = appStory({ route: lbtcLightningRoute, cache: seedLiquid })

@@ -47,9 +47,9 @@ export function LightningTab({ scopedChain, holding }: Props) {
           <View className='flex-row items-center gap-3'>
             <StatusKey tone='danger' />
             <View className='flex-1 gap-0.5'>
-              <UiText variant='title-small'>{t("Can't reach Lightning")}</UiText>
+              <UiText variant='title-small'>{node.failure}</UiText>
               <UiText variant='body-small' className='text-muted'>
-                {t('Payments and moves wait until it answers.')}
+                {t("You can't send or receive over Lightning right now.")}
               </UiText>
             </View>
             <Button
@@ -115,7 +115,7 @@ export function LightningTab({ scopedChain, holding }: Props) {
             asChild
           >
             <Button>
-              <UiLucideIcon as={PlusIcon} size={18} className='text-accent-foreground' />
+              <UiLucideIcon as={PlusIcon} size={18} className='text-background' />
               <Button.Label>{t('Open a channel')}</Button.Label>
             </Button>
           </Link>

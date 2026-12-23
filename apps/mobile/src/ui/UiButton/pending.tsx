@@ -7,7 +7,7 @@ type Variant = NonNullable<ComponentProps<typeof Button>['variant']>
 // Solid buttons need the spinner in their foreground colour, and a soft danger
 // button in its label's red; the rest keep its default.
 const SPINNER_COLOR_VARIABLES: Partial<Record<Variant, string>> = {
-  primary: '--accent-foreground',
+  primary: '--background',
   danger: '--danger-foreground',
   'danger-soft': '--danger',
 }
@@ -38,7 +38,7 @@ export default function UiButtonPending({
   ...rest
 }: Props) {
   const colorVariable = SPINNER_COLOR_VARIABLES[variant]
-  const spinnerColor = useCSSVariable(colorVariable ?? '--accent-foreground')
+  const spinnerColor = useCSSVariable(colorVariable ?? '--background')
 
   const label = (() => {
     if (isPending && pendingLabel !== undefined) return pendingLabel

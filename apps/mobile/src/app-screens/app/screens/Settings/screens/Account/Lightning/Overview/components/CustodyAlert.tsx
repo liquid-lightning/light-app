@@ -7,7 +7,7 @@ export function CustodyAlert() {
   const { t } = useTranslation()
 
   const lines = [
-    t('The Lightning part is held by the service. The operator can spend it.'),
+    t('The service holds your Lightning balance. Its operator can spend it.'),
     t('If the service loses your node, channel funds may not come back.'),
     t('Your wallet keys never leave this phone.'),
     t('Your recovery phrase brings Lightning back while the service keeps your node.'),

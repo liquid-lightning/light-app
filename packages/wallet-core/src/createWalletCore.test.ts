@@ -2,7 +2,11 @@ import { describe, expect, test } from 'bun:test'
 
 import type { Logger } from '@repo/logger'
 import type { NetworkLike, TransactionLike, UpdateLike, WolletLike } from '@repo/wallet-native'
-import { BITCOIN_MAINNET_CHAIN_ID, LIQUID_REGTEST_CHAIN_ID } from '@repo/wallet-rpc'
+import {
+  BITCOIN_MAINNET_CHAIN_ID,
+  BITCOIN_SIGNET_CHAIN_ID,
+  LIQUID_REGTEST_CHAIN_ID,
+} from '@repo/wallet-rpc'
 
 import { pendingTransfersStorageKey } from './accounts/pending-transfers/pendingTransfersStore'
 import { createCustomLiquidChainRecord } from './chains/liquid/chains/createBuiltInLiquidChains'
@@ -221,7 +225,7 @@ describe('a wallet driven only through createWalletCore', () => {
     expect(selectedAccountGroupId).toBe(accountGroups[0]!.id)
 
     expect((await selectRegtest(core)).selected).toEqual({
-      bitcoin: BITCOIN_MAINNET_CHAIN_ID,
+      bitcoin: BITCOIN_SIGNET_CHAIN_ID,
       liquid: LIQUID_REGTEST_CHAIN_ID,
     })
 

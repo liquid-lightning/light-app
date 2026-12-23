@@ -2,6 +2,7 @@ import { type AccountGroupRecord, type ConnectedDappView } from '@repo/wallet-co
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { type Href, Redirect, router, Stack } from 'expo-router'
 import {
+  Button,
   Chip,
   ControlField,
   Description,
@@ -11,16 +12,16 @@ import {
   SkeletonGroup,
 } from 'heroui-native'
 import { EyeIcon, PenLineIcon } from 'lucide-react-native'
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletMutations, walletQueries } from '@/api/modules/wallet'
+import { DangerConfirmDialog } from '@/common/DangerConfirmDialog'
 import { dappHost, dappName, DappVerification } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 import { emitter } from '@/core'
 import UiAvatarInitial from '@/ui/UiAvatar/initial'
-import UiButtonPending from '@/ui/UiButton/pending'
 import UiControlFieldListItem from '@/ui/UiControlField/list-item'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
@@ -110,6 +111,7 @@ function ConnectedDappItemContent({ group, dapps, sessionId, listHref }: Content
   const { t } = useTranslation()
   const { disconnect, disconnectingId, disconnectedId } = useDisconnectDapp(group.id)
   const presentation = useWalletMethodPresentation()
+  const [isConfirming, setIsConfirming] = useState(false)
 
   const dapp = dapps.find(
     candidate => candidate.sessionId === sessionId && candidate.accountGroupIds.includes(group.id),
@@ -162,16 +164,27 @@ function ConnectedDappItemContent({ group, dapps, sessionId, listHref }: Content
           </View>
         ))}
 
-        <UiButtonPending
-          variant='danger'
+        <Button
+          variant='danger-soft'
           accessibilityLabel={t('Disconnect {{host}}', { host: host ?? name })}
-          isPending={isDisconnecting}
-          pendingLabel={t('Disconnecting…')}
-          onPress={() => disconnect(dapp.sessionId, () => router.back())}
+          onPress={() => setIsConfirming(true)}
         >
           {t('Disconnect')}
-        </UiButtonPending>
+        </Button>
       </UiPage>
+      <DangerConfirmDialog
+        isOpen={isConfirming}
+        onOpenChange={setIsConfirming}
+        title={t('Disconnect {{host}}?', { host: host ?? name })}
+        description={t(
+          'The dapp no longer sees {{account}}. To use it again, connect it from the dapp.',
+          { account: group.name },
+        )}
+        confirmLabel={t('Disconnect')}
+        pendingLabel={t('Disconnecting…')}
+        isPending={isDisconnecting}
+        onConfirm={() => disconnect(dapp.sessionId, () => router.back())}
+      />
     </>
   )
 }

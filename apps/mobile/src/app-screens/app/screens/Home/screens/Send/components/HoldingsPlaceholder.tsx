@@ -1,50 +1,56 @@
 import type { AccountHoldings } from '@repo/wallet-core'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { Alert, Spinner } from 'heroui-native'
+import { SkeletonGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { UiText } from '@/ui/UiText'
+import { AssetTrigger } from '@/app-screens/app/screens/Home/components/AssetTrigger'
+import UiEmptyError from '@/ui/UiEmpty/error'
+import UiEmptyNoData from '@/ui/UiEmpty/no-data'
+import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
-type Props = {
-  holdings: UseQueryResult<AccountHoldings>
-  /** Shown once the holdings have neither a read running nor a failure. */
-  emptyText: string
-}
+type Props = { holdings: UseQueryResult<AccountHoldings> }
 
-/** What stands in for the account's assets to send before any source has read them. */
-export function HoldingsPlaceholder({ holdings, emptyText }: Props) {
+/** Send before there is an asset to send: still syncing, failed to, or nothing held. */
+export function HoldingsPlaceholder({ holdings }: Props) {
   const { t } = useTranslation()
   const { data } = holdings
   const states = (data?.chains ?? []).flatMap(chain => Object.values(chain.sources))
   const hasNoRead = data?.assets === null
 
+  // Shaped like the recipient step it becomes.
   if (holdings.isPending || (hasNoRead && states.some(state => state?.state === 'loading'))) {
     return (
-      <View className='flex-row items-center justify-center gap-2 py-4'>
-        <Spinner size='sm' />
-        <UiText variant='body-medium' className='text-muted'>
-          {t('Syncing…')}
-        </UiText>
-      </View>
-    )
-  }
-
-  // Every source failed; the holdings poll faster then, so retrying is automatic.
-  if (holdings.isError || hasNoRead) {
-    return (
-      <Alert status='warning'>
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Title>{t("Couldn't sync. Retrying…")}</Alert.Title>
-        </Alert.Content>
-      </Alert>
+      <UiPage className='gap-5'>
+        <AssetTrigger holding={undefined} />
+        <UiSkeleton label={t('Syncing…')} className='gap-3'>
+          <UiSkeleton.Line className='w-28' />
+          <SkeletonGroup.Item className='h-32 rounded-2xl' />
+          <View className='flex-row gap-3'>
+            <UiSkeleton.Button className='flex-1' />
+            <UiSkeleton.Button className='flex-1' />
+          </View>
+        </UiSkeleton>
+      </UiPage>
     )
   }
 
   return (
-    <UiText variant='body-medium' className='text-muted py-4 text-center'>
-      {emptyText}
-    </UiText>
+    <UiPage isCentered>
+      {(() => {
+        // Every source failed; the holdings poll faster then, so retrying is automatic.
+        if (holdings.isError || hasNoRead) {
+          return <UiEmptyError title={t("Couldn't sync. Retrying…")} />
+        }
+
+        return (
+          <UiEmptyNoData
+            title={t('No tokens to send yet')}
+            description={t('Tokens you receive will show up here.')}
+          />
+        )
+      })()}
+    </UiPage>
   )
 }

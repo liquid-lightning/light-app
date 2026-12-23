@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import type { ScopedChain } from '@/api/modules/wallet'
-import { AssetIcon } from '@/app-screens/app/screens/Home/components/AssetIcon'
+import { AssetIcon } from '@/common/AssetIcon'
 import { shownAssetId } from '@/common/chain-families'
 import { useCopyToClipboard } from '@/common/use-copy-to-clipboard'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'

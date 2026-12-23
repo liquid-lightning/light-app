@@ -1,7 +1,9 @@
 import type {
+  AccountHoldings,
   ActivityPage,
   ConnectedDappView,
   HeldTransaction,
+  Holding,
   LightningAvailability,
   LightningChannels,
   LightningInvoice,
@@ -20,11 +22,15 @@ import { walletQueries } from '@/api/modules/wallet'
 import {
   accountGroupFixture,
   bitcoinScopeFixture,
+  btcHoldingFixture,
   FIXTURE_NOW,
+  holdingsFixture,
   lbtcAssetIdFixture,
+  lbtcHoldingFixture,
   liquidScopeFixture,
   liquidTestnetFixture,
   usdtAssetIdFixture,
+  usdtHoldingFixture,
 } from '@/storybook/fixtures/wallet'
 
 const HOUR_S = 3600
@@ -449,4 +455,47 @@ export function seedMergedActivity(client: QueryClient, page = lbtcMergedActivit
     pageParams: [null],
   })
   client.setQueryData(walletQueries.pendingTransfers(liquidScopeFixture).queryKey, [])
+}
+
+/** USDt in both places: 60 in the wallet, 40 in a Lightning channel. */
+export const splitUsdtHoldingFixture: Holding = {
+  ...usdtHoldingFixture,
+  positions: [
+    {
+      source: 'onchain',
+      amount: '6000000000',
+      asset: {
+        amount: '6000000000',
+        assetId: usdtAssetIdFixture,
+        decimals: 8,
+        isNative: false,
+        name: 'Tether USD',
+        symbol: 'USDt',
+        family: 'liquid',
+        details: { isNative: false, issuerDomain: 'tether.to', verified: true },
+      },
+    },
+    {
+      source: 'lightning',
+      amount: '4000000000',
+      amounts: {
+        inChannels: '4000000000000',
+        moving: '0',
+        onNode: '0',
+        onNodeConfirmed: '0',
+        canSend: '3920000000000',
+        canReceive: '1470000000000',
+      },
+      custody: 'service',
+      hasChannel: true,
+      price: { ratePpm: '10000', worth: '40000000000' },
+    },
+  ],
+  total: '10000000000',
+}
+
+/** The account's holdings with USDt in both places. */
+export const splitHoldingsFixture: AccountHoldings = {
+  ...holdingsFixture,
+  assets: [lbtcHoldingFixture, splitUsdtHoldingFixture, btcHoldingFixture],
 }

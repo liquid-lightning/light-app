@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Redirect } from 'expo-router'
-import { Button, SkeletonGroup } from 'heroui-native'
+import { Button } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -11,6 +11,7 @@ import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AddressPanel } from '@/common/AddressPanel'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
+import { QrSharePanelSkeleton } from '@/common/QrSharePanel'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
@@ -49,12 +50,7 @@ function AddressSkeleton() {
   return (
     <View className='gap-4'>
       <UiSkeleton.Line className='w-1/2' />
-      <SkeletonGroup.Item className='size-[252px] self-center rounded-xl' />
-      <UiSkeleton.Line className='w-3/4 self-center' />
-      <View className='flex-row gap-3'>
-        <UiSkeleton.Button className='flex-1' />
-        <UiSkeleton.Button className='flex-1' />
-      </View>
+      <QrSharePanelSkeleton />
     </View>
   )
 }

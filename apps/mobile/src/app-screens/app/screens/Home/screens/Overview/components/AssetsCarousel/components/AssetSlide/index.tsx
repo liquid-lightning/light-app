@@ -150,8 +150,8 @@ function SlideBody({
     }
     if (isLive && channelAmounts) {
       parts.push(
-        t('Yours to pay {{amount}}', { amount: formatPart(channelAmounts.send.toString()) }),
-        t('Room to be paid {{amount}}', { amount: formatPart(channelAmounts.receive.toString()) }),
+        t('Can send {{amount}}', { amount: formatPart(channelAmounts.send.toString()) }),
+        t('Can receive {{amount}}', { amount: formatPart(channelAmounts.receive.toString()) }),
       )
     }
     if (lightningState?.sentence) parts.push(lightningState.sentence)
@@ -211,12 +211,12 @@ function SlideBody({
                           style={{ height: LEGEND_LINE_HEIGHT }}
                         >
                           <ChannelFigure
-                            label={t('Yours to pay')}
+                            label={t('Can send')}
                             value={formatPart(channelAmounts.send.toString())}
                             swatch={<View className='bg-accent h-[3px] w-3.5 rounded-full' />}
                           />
                           <ChannelFigure
-                            label={t('Room')}
+                            label={t('Can receive')}
                             value={formatPart(channelAmounts.receive.toString())}
                             swatch={
                               <View className='w-3.5 flex-row justify-between'>

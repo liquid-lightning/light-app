@@ -9,30 +9,15 @@ type ButtonPropsWithoutVariant<P = ComponentProps<typeof Button>> = P extends un
   : never
 
 /**
- * Onboarding's primary action: a foreground-colored pill with a
- * background-colored label, so it inverts with the theme (a white pill at
- * night, an ink-black one by day). A plain text child becomes the label;
- * compose `Button.Label` with `className='text-background'` for anything else.
- *
- * Disabled, the pill turns a solid muted fill instead of going translucent,
- * so nothing behind it shows through, also while it moves between screens.
+ * The main button where something can show through it, or it moves between screens (onboarding,
+ * Home's capsule): disabled, it turns a solid muted fill instead of going translucent.
  */
-export default function UiButtonForeground({
-  className,
-  children,
-  ...rest
-}: ButtonPropsWithoutVariant) {
+export default function UiButtonForeground({ className, ...rest }: ButtonPropsWithoutVariant) {
   return (
     <Button
       {...rest}
       variant='primary'
-      className={cn('bg-foreground disabled:bg-muted disabled:opacity-100', className)}
-    >
-      {typeof children === 'string' ? (
-        <Button.Label className='text-background'>{children}</Button.Label>
-      ) : (
-        children
-      )}
-    </Button>
+      className={cn('disabled:bg-muted disabled:opacity-100', className)}
+    />
   )
 }

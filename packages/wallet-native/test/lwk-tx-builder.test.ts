@@ -149,6 +149,80 @@ describe('wallet/sendTransfer/index.ts', () => {
     expect(pending!.type()).toBe('outgoing')
   })
 
+  /** The funded wallet after it moved `amount` L-BTC to its own unconfidential address. */
+  const withExplicitCoin = async (amount: bigint) => {
+    const wallet = fundedRegtestWallet()
+    const own = wallet.wollet.address(3).address().toUnconfidential()
+    const pset = await buildTransfer(wallet, { amount, recipient: own })
+    wallet.wollet.applyTransaction(
+      await (await wallet.wollet.finalize(await wallet.signer.sign(pset))).extractTx(),
+    )
+    return wallet
+  }
+
+  const explicitTotal = (wallet: FundedWallet) =>
+    wallet.wollet.explicitUtxos().reduce((sum, utxo) => sum + utxo.unblinded().value(), 0n)
+
+  test('an explicit coin is outside the balance and is spent only when it is added', async () => {
+    const wallet = await withExplicitCoin(60_000n)
+    const recipient = foreignAddress(wallet.network)
+    const confidential = wallet.wollet.balance().get(REGTEST_POLICY_ASSET)!
+
+    expect(explicitTotal(wallet)).toBe(60_000n)
+    expect(confidential).toBeLessThan(40_000n)
+
+    // More than the confidential coins hold.
+    const short = await rejection(buildTransfer(wallet, { amount: 50_000n, recipient }))
+    expect(LwkError.InsufficientFunds.instanceOf(short)).toBe(true)
+
+    const pset = await new TxBuilder(wallet.network)
+      .addExternalUtxos(wallet.wollet.explicitUtxos())
+      .addLbtcRecipient(recipient, 50_000n)
+      .finish(wallet.wollet)
+    const fee = feeOf(pset)
+    wallet.wollet.applyTransaction(
+      await (await wallet.wollet.finalize(await wallet.signer.sign(pset))).extractTx(),
+    )
+
+    // Spent whole, its rest back as a confidential coin.
+    expect(explicitTotal(wallet)).toBe(0n)
+    expect(wallet.wollet.balance().get(REGTEST_POLICY_ASSET)).toBe(
+      confidential + 60_000n - 50_000n - fee,
+    )
+  })
+
+  test('sending all takes explicit and confidential coins together', async () => {
+    const wallet = await withExplicitCoin(60_000n)
+    const all = wallet.wollet.balance().get(REGTEST_POLICY_ASSET)! + 60_000n
+    const pset = await new TxBuilder(wallet.network)
+      .addExternalUtxos(wallet.wollet.explicitUtxos())
+      .drainLbtcWallet()
+      .drainLbtcTo(foreignAddress(wallet.network))
+      .finish(wallet.wollet)
+    const paid = pset.outputs().filter(output => output.scriptPubkey().bytes().length > 0)
+
+    expect(paid.map(output => output.amount())).toEqual([all - feeOf(pset)])
+
+    const tx = await (await wallet.wollet.finalize(await wallet.signer.sign(pset))).extractTx()
+    wallet.wollet.applyTransaction(tx)
+    expect(explicitTotal(wallet)).toBe(0n)
+    expect(wallet.wollet.balance().get(REGTEST_POLICY_ASSET) ?? 0n).toBe(0n)
+  })
+
+  test('explicit coins alone can pay, and chosen coins replace the selection', async () => {
+    const wallet = await withExplicitCoin(60_000n)
+    const explicit = wallet.wollet.explicitUtxos()
+    const pset = await new TxBuilder(wallet.network)
+      .setWalletUtxos([])
+      .addExternalUtxos(explicit)
+      .addLbtcRecipient(foreignAddress(wallet.network), 1000n)
+      .finish(wallet.wollet)
+
+    expect(pset.inputs()).toHaveLength(1)
+    const tx = await (await wallet.wollet.finalize(await wallet.signer.sign(pset))).extractTx()
+    expect(tx.outputs().some(output => output.isPartiallyBlinded())).toBe(true)
+  })
+
   // sendTransfer tells a shortfall apart from other build failures; the error
   // variant carries what is missing, so no error text is matched.
   test('reports a shortfall as InsufficientFunds with the missing asset and amount', async () => {

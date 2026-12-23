@@ -6,21 +6,22 @@ import type {
 } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { type Href, Redirect, Stack } from 'expo-router'
-import { Button, Card, ListGroup, Separator, SkeletonGroup } from 'heroui-native'
+import { Button, Card, SkeletonGroup } from 'heroui-native'
 import { ArrowUpRightIcon, InfoIcon, RefreshCwIcon } from 'lucide-react-native'
-import { Fragment, type ReactNode, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
 import { ChannelGlass } from '@/app-screens/app/components/ChannelGlass'
 import { ChannelStateChip } from '@/app-screens/app/components/ChannelStateChip'
-import { CopyFactRow } from '@/app-screens/app/components/CopyFactRow'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
 import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
 import { channelRowsOf } from '@/app-screens/app/hooks/use-channel-rows'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { CopyFactRow } from '@/common/CopyFactRow'
+import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
@@ -190,16 +191,16 @@ function ChannelDetail({ scope, channel, operation, name, asset, native, nodeFac
       )}
 
       {isUsable && !isClosing && !channel.peerConnected && (
-        <Note text={t('Payments over this channel wait for its peer to come back.')} />
+        <Note text={t("This channel is offline. You can't use it to send or receive right now.")} />
       )}
       {active?.status === 'running' && (
         <Note
           text={
             isClosing
               ? t(
-                  'Payments over it have stopped. If you close the app, it goes on when you open it again.',
+                  'You can no longer pay through this channel. You can close the app: closing the channel will continue when you open it again.',
                 )
-              : t('If you close the app, it goes on when you open it again.')
+              : t('You can close the app. This will continue when you open it again.')
           }
         />
       )}
@@ -345,7 +346,7 @@ function Facts({
       channel.ourReserve !== null && (
         <DetailRow
           key='reserve'
-          label={t('Its reserve')}
+          label={t('Channel reserve')}
           value={format(channel.ourReserve, asset)}
         />
       ),
@@ -360,18 +361,5 @@ function Facts({
     ]
   })()
 
-  const shown = facts.filter(fact => fact !== null && fact !== false)
-
-  if (shown.length === 0) return null
-
-  return (
-    <ListGroup>
-      {shown.map((fact, index) => (
-        <Fragment key={fact.key}>
-          {index > 0 && <Separator />}
-          {fact}
-        </Fragment>
-      ))}
-    </ListGroup>
-  )
+  return <DetailList>{facts}</DetailList>
 }

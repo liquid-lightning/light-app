@@ -40,7 +40,7 @@ export function ProcessCtRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
   const { isBusy } = useConfirmationEntry()
-  const assetOf = useKnownAsset(data.assets)
+  const assetOf = useKnownAsset(data.assets, request.chain)
   const notes = usePsetNotes()
   const [chosen, setChosen] = useState<FeeSpeed>(DEFAULT_FEE_SPEED)
 
@@ -54,9 +54,10 @@ export function ProcessCtRequest({ id, request, data }: Props) {
     const asset = assetOf(effect.asset.value)
 
     return {
-      id: asset.id,
+      id: asset.assetId,
       label: asset.label,
-      note: asset.note,
+      note: asset.warning,
+      isWarning: true,
       amount: asset.amount(effect.sats.value, true),
     }
   })
@@ -142,7 +143,6 @@ export function ProcessCtRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={readable(shown.action.value)}
       statement={
         shown.summary !== undefined && (

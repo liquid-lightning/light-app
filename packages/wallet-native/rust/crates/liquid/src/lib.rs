@@ -21,8 +21,8 @@ mod wollet;
 // where it is defined, so these imports are only for sibling modules.
 use asset::{AssetBlindingFactor, AssetId, ValueBlindingFactor};
 use blockdata::{
-    Address, BlockHeader, OutPoint, Script, Transaction, TxOutSecrets, Txid, WalletTx,
-    WalletTxOut,
+    Address, BlockHeader, ExternalUtxo, OutPoint, Script, Transaction, TxOutSecrets, Txid,
+    WalletTx, WalletTxOut,
 };
 use error::LwkError;
 use network::Network;

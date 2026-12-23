@@ -18,7 +18,7 @@ type RootProps = {
   children: ReactNode
 }
 
-/** A single collapsible section of a page, such as "Advanced options" or "Details". */
+/** A single collapsible section of a page, such as "Details". */
 function UiAccordionSection({
   defaultOpen = false,
   isOpen,

@@ -9,12 +9,10 @@ import { View } from 'react-native'
 import { lightningQueries } from '@/api/modules/lightning'
 import type { ScopedChain } from '@/api/modules/wallet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
-import { UiDeboss } from '@/ui/UiDeboss'
+import { UiDebossIcon } from '@/ui/UiDebossIcon'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiText } from '@/ui/UiText'
-
-const MARK_SIZE = 32
 
 type Props = {
   scopedChain: ScopedChain
@@ -70,7 +68,7 @@ export function LightningTools({ scopedChain: { chain, scope }, holding, isRunni
       <View className='flex-row gap-2 px-1'>
         <UiLucideIcon as={ShieldIcon} size={16} className='text-muted mt-0.5' />
         <UiText variant='body-small' className='text-muted flex-1'>
-          {t('The Lightning part is held by the service. The operator can spend it.')}{' '}
+          {t('The service holds your Lightning balance. Its operator can spend it.')}{' '}
           <Link
             href={{ pathname: '/settings/account/[accountGroupId]/lightning/[chainId]', params }}
             asChild
@@ -100,14 +98,7 @@ function ToolRow({
     <Link href={href} asChild>
       <UiListGroupPressableItem>
         <ListGroup.ItemPrefix>
-          <UiDeboss
-            depth='shallow'
-            on='raised'
-            className='items-center justify-center'
-            style={{ width: MARK_SIZE, height: MARK_SIZE }}
-          >
-            <UiLucideIcon as={icon} size={16} className='text-foreground' />
-          </UiDeboss>
+          <UiDebossIcon icon={icon} size='sm' />
         </ListGroup.ItemPrefix>
         <ListGroup.ItemContent>
           <ListGroup.ItemTitle>{title}</ListGroup.ItemTitle>

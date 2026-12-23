@@ -28,7 +28,7 @@ type Output = BitcoinSignPsbtConfirmationData['transaction']['outputs'][number]
 export function BitcoinSignPsbtRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
-  const btc = useBitcoinAmount()
+  const btc = useBitcoinAmount(request.chain)
 
   const { fee, inputs, netAmount, outputs } = data.transaction
   const signs = new Set(data.signInputs)
@@ -51,7 +51,6 @@ export function BitcoinSignPsbtRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Sign a transaction')}
       statement={t('The dapp built this transaction.')}
       signer={t('Signing with {{account}}', { account: data.account })}
@@ -64,7 +63,7 @@ export function BitcoinSignPsbtRequest({ id, request, data }: Props) {
             ? []
             : [
                 {
-                  id: BITCOIN_NATIVE_ASSET.symbol,
+                  id: btc.assetId,
                   label: BITCOIN_NATIVE_ASSET.symbol,
                   amount: btc.amount(netAmount, true),
                 },

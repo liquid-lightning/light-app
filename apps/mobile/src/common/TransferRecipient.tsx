@@ -3,18 +3,18 @@ import { ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { AddressText } from '@/common/AddressText'
 import { FamilyRecipientDetails } from '@/common/chain-families'
 import { UiText } from '@/ui/UiText'
 
-// The address's ends, which people compare, stand out.
-const ADDRESS_EDGE = 8
-
 type Props = { recipient: Recipient }
 
-/** Where a transfer goes: the full address, and what its family says about it. */
+/**
+ * Where a transfer goes, and what its family says about it. The address is whole, not shortened:
+ * one made to look alike matches at both ends.
+ */
 export function TransferRecipient({ recipient }: Props) {
   const { t } = useTranslation()
-  const { address } = recipient
 
   return (
     <>
@@ -23,17 +23,7 @@ export function TransferRecipient({ recipient }: Props) {
         <ListGroup>
           <ListGroup.Item>
             <ListGroup.ItemContent>
-              <UiText variant='body-medium' selectable>
-                <UiText variant='body-medium' className='font-bold'>
-                  {address.slice(0, ADDRESS_EDGE)}
-                </UiText>
-                <UiText variant='body-medium' className='text-muted'>
-                  {address.slice(ADDRESS_EDGE, -ADDRESS_EDGE)}
-                </UiText>
-                <UiText variant='body-medium' className='font-bold'>
-                  {address.slice(-ADDRESS_EDGE)}
-                </UiText>
-              </UiText>
+              <AddressText address={recipient.address} />
             </ListGroup.ItemContent>
           </ListGroup.Item>
         </ListGroup>

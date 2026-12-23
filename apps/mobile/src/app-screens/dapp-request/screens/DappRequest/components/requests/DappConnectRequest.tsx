@@ -12,12 +12,12 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
-import { dappClaimedHost, dappHost, dappName } from '@/common/DappRequesterIdentity'
+import { dappHost, dappName } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 import UiControlFieldListItem from '@/ui/UiControlField/list-item'
 
 import { ConfirmationPage } from '../ConfirmationPage'
-import { ConfirmationNote, ConfirmationSection } from '../ConfirmationParts'
+import { ConfirmationSection } from '../ConfirmationParts'
 
 type Props = { id: string; request: ConfirmationRequest; data: DappConnectConfirmationData }
 
@@ -86,8 +86,7 @@ export function DappConnectRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      warnsOfMismatch
-      network={data.chains.map(chain => chain.name).join(', ')}
+      networks={data.chains.map(({ chainId, name }) => ({ id: chainId, name }))}
       title={t('Connect to {{host}}', { host })}
       statement={t(
         'The dapp sees the accounts you choose. Every payment and signature still needs approval.',
@@ -96,14 +95,6 @@ export function DappConnectRequest({ id, request, data }: Props) {
       canConfirm={grantedAccounts.size > 0}
       onConfirm={connect}
     >
-      {data.requester.verified.validation === 'INVALID' && (
-        <ConfirmationNote tone='warning'>
-          {t(
-            'This dapp claims to be {{claimed}} but is {{host}}. It may be impersonating another site. Connect only if you trust {{host}}.',
-            { claimed: dappClaimedHost(data.requester), host },
-          )}
-        </ConfirmationNote>
-      )}
       <ConfirmationSection title={t('Accounts')}>
         {data.accounts.length === 0 && (
           <ListGroup.Item>
@@ -131,7 +122,11 @@ export function DappConnectRequest({ id, request, data }: Props) {
                 <Label className='flex-1'>
                   <Label.Text numberOfLines={1}>{account.name}</Label.Text>
                 </Label>
-                {tag !== undefined && <Chip size='sm'>{tag}</Chip>}
+                {tag !== undefined && (
+                  <Chip size='sm' variant='soft' color='default'>
+                    {tag}
+                  </Chip>
+                )}
               </UiControlFieldListItem>
             </Fragment>
           )

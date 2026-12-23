@@ -1,5 +1,5 @@
 import { type DappRequester, hostOf } from '@repo/wallet-core'
-import { Chip } from 'heroui-native'
+import { Alert, Chip } from 'heroui-native'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
@@ -23,9 +23,31 @@ export function dappName(requester: DappRequester, t: TFunction): string {
   return requester.metadata.name.trim() || dappHost(requester) || t('Unknown dapp')
 }
 
+/** What `INVALID` means, over anything the dapp asks for; nothing for any other dapp. */
+export function ImpersonationNotice({ requester }: { requester: DappRequester }) {
+  const { t } = useTranslation()
+
+  if (requester.verified.validation !== 'INVALID') return null
+
+  return (
+    <Alert status='danger'>
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>
+          {t('This dapp claims to be {{claimed}} but is {{host}}', {
+            claimed: dappClaimedHost(requester),
+            host: hostOf(requester.verified.origin) ?? requester.verified.origin,
+          })}
+        </Alert.Title>
+        <Alert.Description>{t('It may be impersonating another site.')}</Alert.Description>
+      </Alert.Content>
+    </Alert>
+  )
+}
+
 type Props = {
   requester: DappRequester
-  /** Leaves out the `INVALID` warning where the page states it prominently itself. */
+  /** Leaves out the `INVALID` warning where the page states it itself (`ImpersonationNotice`). */
   hidesInvalid?: boolean
   className?: string
 }

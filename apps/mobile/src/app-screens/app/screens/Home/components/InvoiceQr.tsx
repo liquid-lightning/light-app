@@ -8,8 +8,7 @@ type Props = {
 }
 
 /**
- * An invoice to be paid: its QR code (the denser uppercased form), its text,
- * and ways to pass it on. The caller shows it only while the invoice is unpaid.
+ * An invoice to be paid: its QR code (the denser uppercased form) and ways to pass it on. The caller shows it only while the invoice is unpaid.
  */
 export function InvoiceQr({ invoice }: Props) {
   const { t } = useTranslation()
@@ -19,7 +18,6 @@ export function InvoiceQr({ invoice }: Props) {
       value={invoice.shareText}
       qrValue={invoice.qrText}
       qrLabel={t('QR code of this invoice')}
-      copyLabel={t('Copy invoice')}
       copiedMessage={t('Invoice copied')}
       shareFailedMessage={t("Couldn't share the invoice.")}
       isLong

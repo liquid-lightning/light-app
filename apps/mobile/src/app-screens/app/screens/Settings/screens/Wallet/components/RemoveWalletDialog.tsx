@@ -4,7 +4,7 @@ import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
 import { walletMutations } from '@/api/modules/wallet'
-import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
+import { DangerConfirmDialog } from '@/common/DangerConfirmDialog'
 import { emitter } from '@/core'
 
 type Props = {

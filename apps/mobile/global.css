@@ -43,6 +43,22 @@
   --font-display-semibold: Geist-SemiBold;
 }
 
+/* The main button is ink: it inverts with the theme. The accent is left to Lightning, links and
+   selection, so a secondary button's label is ink too (DESIGN.md, Buttons). */
+@layer components {
+  .button__root--variant-primary {
+    background-color: var(--color-foreground);
+  }
+
+  .button__label--variant-primary {
+    color: var(--color-background);
+  }
+
+  .button__label--variant-secondary {
+    color: var(--color-default-foreground);
+  }
+}
+
 @utility absolute-center {
   @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2;
 }

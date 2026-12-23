@@ -5,18 +5,18 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ScopedChain } from '@/api/modules/wallet'
-import { CopyFactRow } from '@/app-screens/app/components/CopyFactRow'
-import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
+import { TransactionHead } from '@/app-screens/app/screens/Home/components/TransactionHead'
 import { useActionLabel } from '@/app-screens/app/screens/Home/hooks/use-action-label'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
 import { CopyCard } from '@/common/CopyCard'
+import { CopyFactRow } from '@/common/CopyFactRow'
+import { DangerConfirmDialog } from '@/common/DangerConfirmDialog'
+import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
 import { useActivityDates } from '@/common/use-activity-dates'
 import { assetReference } from '@/helpers/caip'
 import UiListGroupPressableItemDanger from '@/ui/UiListGroup/pressable-item-danger'
 import { UiPage } from '@/ui/UiPage'
-
-import { TransactionHead } from './TransactionHead'
 
 type Props = {
   held: HeldTransaction
@@ -66,7 +66,7 @@ export function HeldDetails({ held, scopedChain, assetId, isReleasing, onRelease
         date={dates.date(held.at)}
       />
 
-      <ListGroup>
+      <DetailList>
         <DetailRow label={t('Dapp')} value={held.origin} />
         <DetailRow label={t('Network')} value={scopedChain.chain.name} />
         {otherHoldings.map(entry => (
@@ -81,7 +81,7 @@ export function HeldDetails({ held, scopedChain, assetId, isReleasing, onRelease
           value={held.txid}
           copiedMessage={t('Transaction ID copied')}
         />
-      </ListGroup>
+      </DetailList>
 
       {unlistedAssetIds.map(unlistedAssetId => (
         <CopyCard

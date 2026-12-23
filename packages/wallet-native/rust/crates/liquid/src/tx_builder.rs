@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use lwk_wollet::UnvalidatedRecipient;
 
-use super::{Address, AssetId, LwkError, Network, Pset, Wollet};
+use super::{Address, AssetId, ExternalUtxo, LwkError, Network, OutPoint, Pset, Wollet};
 use wallet_native_runtime as runtime;
 
 /// Builds a wallet transaction (coin selection, change, fee) as a PSET.
@@ -58,7 +58,29 @@ impl TxBuilder {
         self.next(|builder| Ok(builder.fee_rate(rate)))
     }
 
-    /// Spends every L-BTC output of the wallet.
+    /// Spends every one of `utxos`, whatever the recipients need; what is left
+    /// of their assets comes back as change.
+    pub fn add_external_utxos(
+        &self,
+        utxos: Vec<Arc<ExternalUtxo>>,
+    ) -> Result<Arc<Self>, LwkError> {
+        let utxos = utxos.iter().map(|utxo| utxo.inner.clone()).collect();
+        self.next(|builder| builder.add_external_utxos(utxos))
+    }
+
+    /// Spends exactly these confidential outputs of the wallet, instead of the
+    /// ones LWK selects.
+    pub fn set_wallet_utxos(&self, outpoints: Vec<Arc<OutPoint>>) -> Result<Arc<Self>, LwkError> {
+        let outpoints = outpoints.iter().map(|outpoint| outpoint.inner).collect();
+        self.next(|builder| Ok(builder.set_wallet_utxos(outpoints)))
+    }
+
+    /// Burns `satoshi` of `asset`.
+    pub fn add_burn(&self, satoshi: u64, asset: AssetId) -> Result<Arc<Self>, LwkError> {
+        self.next(|builder| builder.add_burn(satoshi, asset.into()))
+    }
+
+    /// Spends every confidential L-BTC output of the wallet.
     pub fn drain_lbtc_wallet(&self) -> Result<Arc<Self>, LwkError> {
         self.next(|builder| Ok(builder.drain_lbtc_wallet()))
     }
@@ -104,8 +126,8 @@ impl TxBuilder {
         self.next(|builder| builder.add_explicit_recipient(&address.inner, satoshi, asset.into()))
     }
 
-    /// Selects coins from `wollet`, adds change and fee, and returns the
-    /// unsigned, blinded PSET. Consumes the builder.
+    /// Selects confidential coins from `wollet`, adds change and fee, and returns
+    /// the unsigned, blinded PSET. Consumes the builder.
     ///
     /// Fails with `LwkError::InsufficientFunds` when the wallet cannot pay the
     /// recipients and the fee.

@@ -21,7 +21,6 @@ export function IdentityPublicKeyRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Share an identity key')}
       statement={t(
         "The dapp asks for the public key of its identity. Sharing the key moves no funds and doesn't sign anything.",

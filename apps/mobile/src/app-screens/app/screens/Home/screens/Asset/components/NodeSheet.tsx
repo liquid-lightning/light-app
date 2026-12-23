@@ -1,14 +1,7 @@
 import type { Holding } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { type Href, router } from 'expo-router'
-import {
-  BottomSheet,
-  type BottomSheetRef,
-  Button,
-  LinkButton,
-  ListGroup,
-  Separator,
-} from 'heroui-native'
+import { BottomSheet, type BottomSheetRef, Button, ListGroup, Separator } from 'heroui-native'
 import { ArrowDownLeftIcon, ArrowUpRightIcon, ServerIcon } from 'lucide-react-native'
 import { Fragment, type ReactNode, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,12 +15,11 @@ import { splitOf } from '@/app-screens/app/screens/Home/asset-lightning'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
-import { UiDeboss } from '@/ui/UiDeboss'
+import { UiDebossIcon } from '@/ui/UiDebossIcon'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiLinkButtonAccent from '@/ui/UiLinkButton/accent'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
-
-const MARK_SIZE = 40
 
 type Props = {
   /** Setting it mounts the sheet, which presents itself; it closes itself and reports it. */
@@ -115,7 +107,7 @@ function NodeMoney({
           {
             key: 'free',
             title: t('Free'),
-            description: t('Yours to move or open a channel with'),
+            description: t('Can be moved or used to open a channel'),
             value: format(review.data.free, asset),
           },
         ]
@@ -142,7 +134,7 @@ function NodeMoney({
             }),
             value: format(review.data.feeBalance, native),
             action: (
-              <LinkButton
+              <UiLinkButtonAccent
                 size='sm'
                 onPress={() =>
                   onLeave({
@@ -151,8 +143,8 @@ function NodeMoney({
                   })
                 }
               >
-                <LinkButton.Label className='text-accent'>{t('Top up')}</LinkButton.Label>
-              </LinkButton>
+                {t('Top up')}
+              </UiLinkButtonAccent>
             ),
           },
         ]
@@ -162,20 +154,13 @@ function NodeMoney({
   return (
     <View className='gap-5'>
       <View className='flex-row items-center gap-3'>
-        <UiDeboss
-          depth='medium'
-          on='raised'
-          className='items-center justify-center'
-          style={{ width: MARK_SIZE, height: MARK_SIZE }}
-        >
-          <UiLucideIcon as={ServerIcon} size={20} className='text-foreground' />
-        </UiDeboss>
+        <UiDebossIcon icon={ServerIcon} />
         <View className='flex-1 gap-0.5'>
           <BottomSheet.Title>
             {t('On your node · {{amount}}', { amount: format(node, asset) })}
           </BottomSheet.Title>
           <BottomSheet.Description>
-            {t('On-chain, at the Lightning service. Channels open from here.')}
+            {t('On-chain funds on your Lightning node. They are used to open channels.')}
           </BottomSheet.Description>
         </View>
       </View>

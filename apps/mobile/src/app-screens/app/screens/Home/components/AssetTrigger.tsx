@@ -1,0 +1,114 @@
+import type { Holding } from '@repo/wallet-core'
+import { Chip, PressableFeedback, SkeletonGroup } from 'heroui-native'
+import { ChevronDownIcon } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
+
+import { positionOf } from '@/app-screens/app/screens/Home/holdings'
+import { AssetIcon } from '@/common/AssetIcon'
+import { isListedAsset } from '@/common/chain-families'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import { UiSkeleton } from '@/ui/UiSkeleton'
+import { UiText } from '@/ui/UiText'
+
+// As tall as the avatar with room for a press.
+const HEIGHT = 40
+
+type Props = {
+  /** Undefined while its network still syncs, which shows its place. */
+  holding: Holding | undefined
+  /** Stands in for a holding that could not be read: its network's name. */
+  failedName?: string
+  /** How many tokens arrived that the list has not shown yet. */
+  newCount?: number
+  /** Opens the list of every asset; the asset alone unless set. */
+  onPress?: () => void
+  isDisabled?: boolean
+}
+
+/**
+ * The selected asset, centred: its icon, symbol and name, with a chevron; the whole row opens
+ * the list of every asset.
+ */
+export function AssetTrigger({
+  holding,
+  failedName,
+  newCount = 0,
+  onPress,
+  isDisabled = false,
+}: Props) {
+  const { t } = useTranslation()
+
+  const content = (() => {
+    if (holding) {
+      const onchain = positionOf(holding, 'onchain')
+      const name =
+        onchain && !isListedAsset(onchain.asset)
+          ? t('{{name}}, raw units', { name: holding.name })
+          : holding.name
+
+      return (
+        <>
+          <AssetIcon assetId={holding.assetId} size={28} />
+          <UiText variant='title-medium' numberOfLines={1}>
+            {holding.symbol}
+          </UiText>
+          <UiText variant='body-large' className='text-muted shrink' numberOfLines={1}>
+            {name}
+          </UiText>
+        </>
+      )
+    }
+
+    if (failedName !== undefined) {
+      return (
+        <UiText variant='title-medium' numberOfLines={1}>
+          {failedName}
+        </UiText>
+      )
+    }
+
+    return (
+      <UiSkeleton label={t('Syncing…')} className='flex-row items-center gap-2'>
+        <SkeletonGroup.Item className='size-7 rounded-lg' />
+        <SkeletonGroup.Item className='h-4 w-32 rounded-md' />
+      </UiSkeleton>
+    )
+  })()
+
+  return (
+    <View className='items-center'>
+      {(() => {
+        if (!onPress) {
+          return (
+            <View
+              className='max-w-full flex-row items-center gap-2 px-2'
+              style={{ height: HEIGHT }}
+            >
+              {content}
+            </View>
+          )
+        }
+
+        return (
+          <PressableFeedback
+            onPress={onPress}
+            isDisabled={isDisabled}
+            accessibilityRole='button'
+            accessibilityHint={t('Shows every asset')}
+            className='max-w-full flex-row items-center gap-2 rounded-full px-2'
+            style={{ height: HEIGHT }}
+          >
+            {content}
+            {newCount > 0 && (
+              <Chip size='sm' variant='secondary' color='default'>
+                {t('{{total}} new', { total: newCount })}
+              </Chip>
+            )}
+            <UiLucideIcon as={ChevronDownIcon} size={18} className='text-muted' />
+          </PressableFeedback>
+        )
+      })()}
+    </View>
+  )
+}

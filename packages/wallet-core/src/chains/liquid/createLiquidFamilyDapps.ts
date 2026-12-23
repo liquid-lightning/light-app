@@ -8,7 +8,6 @@ import type { LiquidRpcRouter } from './application/createLiquidRpcRouter'
 import { type LIQUID_FAMILY, liquidChainLabel } from './chains/LiquidChainRecord'
 import {
   LIQUID_ACCOUNTS_CHANGED_EVENT,
-  LIQUID_CHAIN_CHANGED_EVENT,
   LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT,
   LIQUID_WALLET_EVENTS,
 } from './domain/LiquidRpc'
@@ -56,16 +55,9 @@ export function createLiquidFamilyDapps({
     notifications: LIQUID_WALLET_EVENTS,
 
     // As the Jetty extension sends them: the addresses (EIP-1193 style), then the descriptor
-    // change with no payload after an account change and with the chain after a chain change;
-    // a lock or unlock changes no account, so no descriptor change follows it.
-    notificationsAfter(change, chainId) {
-      if (change.event === 'chainChanged') {
-        return [
-          { method: LIQUID_CHAIN_CHANGED_EVENT, params: chainId },
-          { method: LIQUID_WALLET_DESCRIPTOR_CHANGED_EVENT, params: { chainId } },
-        ]
-      }
-
+    // change with no payload; a lock or unlock changes no account, so none follows it.
+    // `chainChanged` stays among `notifications`, which a dapp may require, and is never sent.
+    notificationsAfter(change) {
       const addresses = change.accounts.flatMap(accountId => {
         const address = parseCaip10AccountId(accountId)?.address
 

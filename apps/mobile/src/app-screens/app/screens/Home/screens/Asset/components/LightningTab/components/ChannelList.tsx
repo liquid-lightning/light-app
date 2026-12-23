@@ -99,22 +99,22 @@ function RowState({ row, holding }: { row: ChannelRow; holding: Holding }) {
   const line = (() => {
     switch (phase) {
       case 'active':
-        return t('Yours {{ours}} · room {{room}}', {
-          ours: amountOf(channel?.spendable ?? '0'),
-          room: amountOf(channel?.receivable ?? '0'),
+        return t('Can send {{send}} · can receive {{receive}}', {
+          send: amountOf(channel?.spendable ?? '0'),
+          receive: amountOf(channel?.receivable ?? '0'),
         })
       case 'offline':
-        return t('Payments over this channel wait for it.')
+        return t("Can't send or receive right now")
       case 'stopped': {
         const failed = operation?.steps.find(({ status }) => status === 'failed')
 
-        return failed ? text.failure(failed.kind) : t("A step didn't go through.")
+        return failed ? text.failure(failed.kind) : t('The last step failed.')
       }
       case 'opening':
       case 'closing':
         if (operation) return text.progress(operation, amount)
 
-        return t('{{amount}} · waiting for the network', { amount })
+        return t('{{amount}} · waiting for confirmation', { amount })
     }
   })()
 

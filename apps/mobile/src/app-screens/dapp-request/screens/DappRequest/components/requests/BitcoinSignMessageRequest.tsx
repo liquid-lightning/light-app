@@ -21,7 +21,6 @@ export function BitcoinSignMessageRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Sign a message')}
       statement={t('Proves control of an address in this account. Signing moves no funds.')}
       signer={t('Signing with {{account}}', { account: data.account })}

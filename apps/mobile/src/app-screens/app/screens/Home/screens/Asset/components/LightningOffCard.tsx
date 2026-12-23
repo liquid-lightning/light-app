@@ -34,7 +34,7 @@ export function LightningOffCard({
         </View>
         <UiText variant='body-medium' className='text-muted'>
           {t(
-            'Pay and be paid instantly in {{symbol}}. The Lightning part is held by the service: the operator can spend it.',
+            'Send and receive {{symbol}} instantly. The service holds your Lightning balance, and its operator can spend it.',
             { symbol: holding.symbol },
           )}
         </UiText>

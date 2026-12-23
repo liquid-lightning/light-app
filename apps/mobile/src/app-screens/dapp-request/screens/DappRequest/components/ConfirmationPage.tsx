@@ -9,15 +9,14 @@ import UiButtonPending from '@/ui/UiButton/pending'
 import { UiText } from '@/ui/UiText'
 
 import { useConfirmationEntry } from '../confirmation-entry'
-import { ConfirmationLayout } from './ConfirmationLayout'
+import { ConfirmationLayout, type ShownNetwork } from './ConfirmationLayout'
 
 type Props = {
   request: ConfirmationRequest
-  /** The page body warns of a `mismatch` requester itself; see `ConfirmationLayout`. */
-  warnsOfMismatch?: boolean
+  /** The networks asked for, where the request names no one network of its own. */
+  networks?: readonly ShownNetwork[]
   title: string
   statement?: ReactNode
-  network?: string
   signer?: string
   confirmLabel: string
   canConfirm?: boolean
@@ -29,14 +28,14 @@ type Props = {
 /**
  * A request under review: the requester, what it asks, its details, and the
  * Reject and confirm actions. Rejecting dismisses the confirmation; while an
- * approved request completes, both actions wait.
+ * approved request completes, both actions wait. For a dapp that is not the
+ * site it claims to be, Reject is the main action.
  */
 export function ConfirmationPage({
   request,
-  warnsOfMismatch,
+  networks = request.chain && [request.chain],
   title,
   statement,
-  network,
   signer,
   confirmLabel,
   canConfirm = true,
@@ -47,12 +46,13 @@ export function ConfirmationPage({
   const { id, isBusy } = useConfirmationEntry()
   // A label the core sets is its own copy, shown as given.
   const rejectLabel = request.rejectLabel ?? t('Reject')
+  const isImpersonating = request.requester?.verified.validation === 'INVALID'
+  const reject = () => walletCore.confirmations.dismiss(id)
 
   return (
     <ConfirmationLayout
       requester={request.requester}
-      warnsOfMismatch={warnsOfMismatch}
-      network={network}
+      networks={networks}
       title={title}
       statement={statement}
       footer={
@@ -62,24 +62,50 @@ export function ConfirmationPage({
               {signer}
             </UiText>
           )}
-          <View className='flex-row gap-3'>
-            <Button
-              variant='secondary'
-              className='flex-1'
-              isDisabled={isBusy}
-              onPress={() => walletCore.confirmations.dismiss(id)}
-            >
-              <Button.Label>{rejectLabel}</Button.Label>
-            </Button>
-            <UiButtonPending
-              className='flex-1'
-              isPending={isBusy}
-              isDisabled={!canConfirm}
-              onPress={onConfirm}
-            >
-              {confirmLabel}
-            </UiButtonPending>
-          </View>
+          {(() => {
+            if (isImpersonating) {
+              return (
+                <View className='gap-2'>
+                  <Button size='lg' isDisabled={isBusy} onPress={reject}>
+                    {rejectLabel}
+                  </Button>
+                  <UiButtonPending
+                    variant='ghost'
+                    isPending={isBusy}
+                    isDisabled={!canConfirm}
+                    onPress={onConfirm}
+                  >
+                    <UiText className='text-danger'>
+                      {t('{{action}} anyway', { action: confirmLabel })}
+                    </UiText>
+                  </UiButtonPending>
+                </View>
+              )
+            }
+
+            return (
+              <View className='flex-row gap-3'>
+                <Button
+                  variant='tertiary'
+                  size='lg'
+                  className='flex-1'
+                  isDisabled={isBusy}
+                  onPress={reject}
+                >
+                  {rejectLabel}
+                </Button>
+                <UiButtonPending
+                  size='lg'
+                  className='flex-1'
+                  isPending={isBusy}
+                  isDisabled={!canConfirm}
+                  onPress={onConfirm}
+                >
+                  {confirmLabel}
+                </UiButtonPending>
+              </View>
+            )
+          })()}
         </>
       }
     >

@@ -55,11 +55,11 @@ export function useOperationText() {
       const failed = steps.find(({ status }) => status === 'failed')
       const fallback =
         failed?.kind === 'top-up'
-          ? t("The send from your wallet didn't go through.")
-          : t('The Lightning service turned it down.')
+          ? t('The transfer from your wallet failed.')
+          : t('The Lightning service rejected the request.')
 
       // The answer never came and the transaction was never found.
-      if (stopCode === 'transport') return t("The network doesn't show it was sent.")
+      if (stopCode === 'transport') return t("We couldn't find this transaction on the network.")
 
       return stopCode === null ? fallback : errorMessage.ofCode(stopCode, fallback)
     },

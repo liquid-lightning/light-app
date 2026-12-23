@@ -24,7 +24,7 @@ export function BitcoinSendTransferRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
   const { isBusy } = useConfirmationEntry()
-  const btc = useBitcoinAmount()
+  const btc = useBitcoinAmount(request.chain)
   const [speed, setSpeed] = useState<FeeSpeed>(DEFAULT_FEE_SPEED)
 
   const { quotes } = data
@@ -35,7 +35,6 @@ export function BitcoinSendTransferRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Send {{amount}}', { amount: btc.amountWithLabel(data.amount) })}
       signer={t('Signing with {{account}}', { account: data.account })}
       confirmLabel={t('Send')}
@@ -44,7 +43,7 @@ export function BitcoinSendTransferRequest({ id, request, data }: Props) {
       <AssetBalanceChanges
         changes={[
           {
-            id: BITCOIN_NATIVE_ASSET.symbol,
+            id: btc.assetId,
             label: BITCOIN_NATIVE_ASSET.symbol,
             note: t('Payment and fee'),
             amount: btc.amount(String(-spent), true),

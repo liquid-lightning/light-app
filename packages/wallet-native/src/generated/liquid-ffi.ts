@@ -352,6 +352,16 @@ const DEFINITIONS = {
       ret: FfiType.Void,
       hasRustCallStatus: true,
     },
+    "uniffi_wallet_native_liquid_fn_clone_externalutxo": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: true,
+    },
+    "uniffi_wallet_native_liquid_fn_free_externalutxo": {
+      args: [FfiType.Handle],
+      ret: FfiType.Void,
+      hasRustCallStatus: true,
+    },
     "uniffi_wallet_native_liquid_fn_clone_issuance": {
       args: [FfiType.Handle],
       ret: FfiType.Handle,
@@ -822,6 +832,16 @@ const DEFINITIONS = {
       ret: FfiType.Handle,
       hasRustCallStatus: true,
     },
+    "uniffi_wallet_native_liquid_fn_method_externalutxo_outpoint": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: true,
+    },
+    "uniffi_wallet_native_liquid_fn_method_externalutxo_unblinded": {
+      args: [FfiType.Handle],
+      ret: FfiType.Handle,
+      hasRustCallStatus: true,
+    },
     "uniffi_wallet_native_liquid_fn_method_issuance_asset": {
       args: [FfiType.Handle],
       ret: FfiType.RustBuffer,
@@ -1207,8 +1227,18 @@ const DEFINITIONS = {
       ret: FfiType.Handle,
       hasRustCallStatus: true,
     },
+    "uniffi_wallet_native_liquid_fn_method_txbuilder_add_burn": {
+      args: [FfiType.Handle, FfiType.UInt64, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: true,
+    },
     "uniffi_wallet_native_liquid_fn_method_txbuilder_add_explicit_recipient": {
       args: [FfiType.Handle, FfiType.Handle, FfiType.UInt64, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: true,
+    },
+    "uniffi_wallet_native_liquid_fn_method_txbuilder_add_external_utxos": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
       ret: FfiType.Handle,
       hasRustCallStatus: true,
     },
@@ -1246,6 +1276,11 @@ const DEFINITIONS = {
       args: [FfiType.Handle, FfiType.Handle],
       ret: FfiType.Handle,
       hasRustCallStatus: false,
+    },
+    "uniffi_wallet_native_liquid_fn_method_txbuilder_set_wallet_utxos": {
+      args: [FfiType.Handle, FfiType.RustBuffer],
+      ret: FfiType.Handle,
+      hasRustCallStatus: true,
     },
     "uniffi_wallet_native_liquid_fn_method_txout_asset": {
       args: [FfiType.Handle],
@@ -1537,6 +1572,11 @@ const DEFINITIONS = {
       ret: FfiType.RustBuffer,
       hasRustCallStatus: true,
     },
+    "uniffi_wallet_native_liquid_fn_method_wollet_explicit_utxos": {
+      args: [FfiType.Handle],
+      ret: FfiType.RustBuffer,
+      hasRustCallStatus: true,
+    },
     "uniffi_wallet_native_liquid_fn_method_wollet_finalize": {
       args: [FfiType.Handle, FfiType.Handle],
       ret: FfiType.Handle,
@@ -1738,6 +1778,16 @@ const DEFINITIONS = {
       hasRustCallStatus: false,
     },
     "uniffi_wallet_native_liquid_checksum_method_esploraclientbuilder_timeout": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_wallet_native_liquid_checksum_method_externalutxo_outpoint": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_wallet_native_liquid_checksum_method_externalutxo_unblinded": {
       args: [],
       ret: FfiType.UInt16,
       hasRustCallStatus: false,
@@ -2082,7 +2132,17 @@ const DEFINITIONS = {
       ret: FfiType.UInt16,
       hasRustCallStatus: false,
     },
+    "uniffi_wallet_native_liquid_checksum_method_txbuilder_add_burn": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
     "uniffi_wallet_native_liquid_checksum_method_txbuilder_add_explicit_recipient": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_wallet_native_liquid_checksum_method_txbuilder_add_external_utxos": {
       args: [],
       ret: FfiType.UInt16,
       hasRustCallStatus: false,
@@ -2118,6 +2178,11 @@ const DEFINITIONS = {
       hasRustCallStatus: false,
     },
     "uniffi_wallet_native_liquid_checksum_method_txbuilder_finish": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
+    "uniffi_wallet_native_liquid_checksum_method_txbuilder_set_wallet_utxos": {
       args: [],
       ret: FfiType.UInt16,
       hasRustCallStatus: false,
@@ -2392,6 +2457,11 @@ const DEFINITIONS = {
       ret: FfiType.UInt16,
       hasRustCallStatus: false,
     },
+    "uniffi_wallet_native_liquid_checksum_method_wollet_explicit_utxos": {
+      args: [],
+      ret: FfiType.UInt16,
+      hasRustCallStatus: false,
+    },
     "uniffi_wallet_native_liquid_checksum_method_wollet_finalize": {
       args: [],
       ret: FfiType.UInt16,
@@ -2519,6 +2589,8 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_fn_free_esploraclient(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
     uniffi_wallet_native_liquid_fn_clone_esploraclientbuilder(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_free_esploraclientbuilder(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
+    uniffi_wallet_native_liquid_fn_clone_externalutxo(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
+    uniffi_wallet_native_liquid_fn_free_externalutxo(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
     uniffi_wallet_native_liquid_fn_clone_issuance(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_free_issuance(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): void;
     uniffi_wallet_native_liquid_fn_clone_mnemonic(ptr: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
@@ -2613,6 +2685,8 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_fn_method_esploraclientbuilder_concurrency(uniffiSelf: bigint, concurrency: number, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_esploraclientbuilder_header(uniffiSelf: bigint, key: Uint8Array, value: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_esploraclientbuilder_timeout(uniffiSelf: bigint, seconds: number, uniffi_out_err: UniffiRustCallStatus): bigint;
+    uniffi_wallet_native_liquid_fn_method_externalutxo_outpoint(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
+    uniffi_wallet_native_liquid_fn_method_externalutxo_unblinded(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_issuance_asset(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     uniffi_wallet_native_liquid_fn_method_issuance_asset_satoshi(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     uniffi_wallet_native_liquid_fn_method_issuance_is_issuance(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): number;
@@ -2690,7 +2764,9 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_fn_method_transaction_txid(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_transaction_uniffi_trait_display(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     uniffi_wallet_native_liquid_fn_constructor_txbuilder_new(network: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
+    uniffi_wallet_native_liquid_fn_method_txbuilder_add_burn(uniffiSelf: bigint, satoshi: bigint, asset: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_txbuilder_add_explicit_recipient(uniffiSelf: bigint, address: bigint, satoshi: bigint, asset: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
+    uniffi_wallet_native_liquid_fn_method_txbuilder_add_external_utxos(uniffiSelf: bigint, utxos: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_txbuilder_add_lbtc_recipient(uniffiSelf: bigint, address: bigint, satoshi: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_txbuilder_add_recipient(uniffiSelf: bigint, address: bigint, satoshi: bigint, asset: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_txbuilder_drain_lbtc_to(uniffiSelf: bigint, address: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
@@ -2698,6 +2774,7 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_fn_method_txbuilder_drain_lbtc_wallet(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_txbuilder_fee_rate(uniffiSelf: bigint, rate: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_txbuilder_finish(uniffiSelf: bigint, wollet: bigint): bigint;
+    uniffi_wallet_native_liquid_fn_method_txbuilder_set_wallet_utxos(uniffiSelf: bigint, outpoints: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_txout_asset(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     uniffi_wallet_native_liquid_fn_method_txout_is_fee(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): number;
     uniffi_wallet_native_liquid_fn_method_txout_is_partially_blinded(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): number;
@@ -2756,6 +2833,7 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_fn_method_wollet_balance(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     uniffi_wallet_native_liquid_fn_method_wollet_change(uniffiSelf: bigint, index: Uint8Array, uniffi_out_err: UniffiRustCallStatus): bigint;
     uniffi_wallet_native_liquid_fn_method_wollet_dwid(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
+    uniffi_wallet_native_liquid_fn_method_wollet_explicit_utxos(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): Uint8Array;
     uniffi_wallet_native_liquid_fn_method_wollet_finalize(uniffiSelf: bigint, pset: bigint): bigint;
     uniffi_wallet_native_liquid_fn_method_wollet_pset_details(uniffiSelf: bigint, pset: bigint): bigint;
     uniffi_wallet_native_liquid_fn_method_wollet_tip(uniffiSelf: bigint, uniffi_out_err: UniffiRustCallStatus): bigint;
@@ -2797,6 +2875,8 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_checksum_method_esploraclientbuilder_concurrency(): number;
     uniffi_wallet_native_liquid_checksum_method_esploraclientbuilder_header(): number;
     uniffi_wallet_native_liquid_checksum_method_esploraclientbuilder_timeout(): number;
+    uniffi_wallet_native_liquid_checksum_method_externalutxo_outpoint(): number;
+    uniffi_wallet_native_liquid_checksum_method_externalutxo_unblinded(): number;
     uniffi_wallet_native_liquid_checksum_method_issuance_asset(): number;
     uniffi_wallet_native_liquid_checksum_method_issuance_asset_satoshi(): number;
     uniffi_wallet_native_liquid_checksum_method_issuance_is_issuance(): number;
@@ -2865,7 +2945,9 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_checksum_method_transaction_to_bytes(): number;
     uniffi_wallet_native_liquid_checksum_method_transaction_txid(): number;
     uniffi_wallet_native_liquid_checksum_constructor_txbuilder_new(): number;
+    uniffi_wallet_native_liquid_checksum_method_txbuilder_add_burn(): number;
     uniffi_wallet_native_liquid_checksum_method_txbuilder_add_explicit_recipient(): number;
+    uniffi_wallet_native_liquid_checksum_method_txbuilder_add_external_utxos(): number;
     uniffi_wallet_native_liquid_checksum_method_txbuilder_add_lbtc_recipient(): number;
     uniffi_wallet_native_liquid_checksum_method_txbuilder_add_recipient(): number;
     uniffi_wallet_native_liquid_checksum_method_txbuilder_drain_lbtc_to(): number;
@@ -2873,6 +2955,7 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_checksum_method_txbuilder_drain_lbtc_wallet(): number;
     uniffi_wallet_native_liquid_checksum_method_txbuilder_fee_rate(): number;
     uniffi_wallet_native_liquid_checksum_method_txbuilder_finish(): number;
+    uniffi_wallet_native_liquid_checksum_method_txbuilder_set_wallet_utxos(): number;
     uniffi_wallet_native_liquid_checksum_method_txout_asset(): number;
     uniffi_wallet_native_liquid_checksum_method_txout_is_fee(): number;
     uniffi_wallet_native_liquid_checksum_method_txout_is_partially_blinded(): number;
@@ -2927,6 +3010,7 @@ interface NativeModuleInterface {
     uniffi_wallet_native_liquid_checksum_method_wollet_balance(): number;
     uniffi_wallet_native_liquid_checksum_method_wollet_change(): number;
     uniffi_wallet_native_liquid_checksum_method_wollet_dwid(): number;
+    uniffi_wallet_native_liquid_checksum_method_wollet_explicit_utxos(): number;
     uniffi_wallet_native_liquid_checksum_method_wollet_finalize(): number;
     uniffi_wallet_native_liquid_checksum_method_wollet_pset_details(): number;
     uniffi_wallet_native_liquid_checksum_method_wollet_tip(): number;

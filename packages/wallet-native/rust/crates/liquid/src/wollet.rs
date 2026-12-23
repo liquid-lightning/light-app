@@ -6,8 +6,8 @@ use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 
 use super::{
-    Address, AssetId, DerivationPath, LwkError, Network, Pset, PsetDetails, Transaction,
-    WalletTx, WalletTxOut,
+    Address, AssetId, DerivationPath, ExternalUtxo, LwkError, Network, Pset, PsetDetails,
+    Transaction, WalletTx, WalletTxOut,
 };
 use wallet_native_runtime as runtime;
 
@@ -212,7 +212,8 @@ impl Wollet {
         self.update(|wollet| wollet.apply_transaction(tx.inner.clone()).map(drop))
     }
 
-    /// The balance per asset (hex asset id to satoshi).
+    /// The confidential balance per asset (hex asset id to satoshi); explicit
+    /// coins are in `explicit_utxos`.
     pub fn balance(&self) -> Result<HashMap<AssetId, u64>, LwkError> {
         self.read(|wollet| {
             Ok(wollet
@@ -235,7 +236,20 @@ impl Wollet {
         })
     }
 
-    /// The unspent outputs of the wallet.
+    /// The unspent outputs of the wallet that are explicit (unblinded). LWK
+    /// leaves them out of `utxos`, `balance` and its own coin selection; a
+    /// transaction spends them through `TxBuilder::add_external_utxos`.
+    pub fn explicit_utxos(&self) -> Result<Vec<Arc<ExternalUtxo>>, LwkError> {
+        self.read(|wollet| {
+            Ok(wollet
+                .explicit_utxos()?
+                .into_iter()
+                .map(|utxo| Arc::new(utxo.into()))
+                .collect())
+        })
+    }
+
+    /// The unspent confidential outputs of the wallet.
     pub fn utxos(&self) -> Result<Vec<Arc<WalletTxOut>>, LwkError> {
         self.read(|wollet| {
             Ok(wollet
@@ -314,6 +328,7 @@ mod tests {
         assert!(wollet.balance().unwrap().values().all(|sats| *sats == 0));
         assert!(wollet.transactions().unwrap().is_empty());
         assert!(wollet.utxos().unwrap().is_empty());
+        assert!(wollet.explicit_utxos().unwrap().is_empty());
         assert!(!wollet.dwid().unwrap().is_empty());
     }
 

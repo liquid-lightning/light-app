@@ -51,7 +51,7 @@ export function MoveToWallet({ asset, native }: Props) {
   }
 
   const extra = (() => {
-    if (data?.reserve) return t('The reserve stays.')
+    if (data?.reserve) return t('The reserve stays on your node.')
     if (data?.feeBalanceTopUp) {
       return t('{{amount}} goes to the fee balance first, to pay for it.', {
         amount: format(data.feeBalanceTopUp.amount, native),

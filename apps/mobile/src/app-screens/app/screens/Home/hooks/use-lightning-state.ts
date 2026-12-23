@@ -61,7 +61,7 @@ export function useLightningState(scope: LightningScope, assetId: AssetId, symbo
         tone: 'danger',
         label: t('Offline'),
         figures: 'empty',
-        sentence: t("Can't reach Lightning. Payments and moves wait until it answers."),
+        sentence: node.failure,
       }
     }
 
@@ -137,7 +137,7 @@ export function useLightningState(scope: LightningScope, assetId: AssetId, symbo
           tone: 'danger',
           label: t('Peer offline'),
           figures: 'stale',
-          sentence: t('Payments over your channel wait for its peer.'),
+          sentence: t("Your channel is offline. You can't use it to send or receive right now."),
         }
       case 'stopped':
         return {
@@ -145,7 +145,7 @@ export function useLightningState(scope: LightningScope, assetId: AssetId, symbo
           tone: 'danger',
           label: t('Stopped'),
           figures: 'empty',
-          sentence: t("A step didn't go through. Open Lightning to try it again."),
+          sentence: t('The last step failed. Open Lightning to try again.'),
         }
       case 'opening':
         return {
@@ -154,7 +154,7 @@ export function useLightningState(scope: LightningScope, assetId: AssetId, symbo
           label: t('Opening'),
           isChanging: true,
           figures: 'pending',
-          sentence: t('Opening your channel. Ready in a few minutes.'),
+          sentence: t('Opening your channel.'),
         }
       case 'closing':
         return {
@@ -163,7 +163,7 @@ export function useLightningState(scope: LightningScope, assetId: AssetId, symbo
           label: t('Closing'),
           isChanging: true,
           figures: 'empty',
-          sentence: t('Closing your channel. Its money is on its way back.'),
+          sentence: t('Closing your channel.'),
         }
     }
   })()

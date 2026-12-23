@@ -1,7 +1,10 @@
+import { TriangleAlertIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 
 import { useNow } from '@/app-screens/app/hooks/use-now'
 import { formatDateDiff } from '@/helpers/formatters'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 // Below this age a sync reads as "just now" rather than a count of seconds.
@@ -14,19 +17,26 @@ type Props = {
   isSyncing: boolean
   /** Each network's last sync, kept from before the unlock included; null until its first. */
   syncedAts: (number | null)[]
+  /** The networks whose last sync failed; the wallet keeps retrying them. */
+  failedNames: string[]
 }
 
 /**
  * How the wallet syncs go, from the oldest network's last sync: "Updated … · Syncing…" while one
- * runs over amounts already shown, "Syncing…" alone while none has any, else "Updated …".
+ * runs over amounts already shown, "Syncing…" alone while none has any, else "Updated …". A
+ * failed network's name comes before any of these: its amounts may be behind.
  */
-export function SyncStatus({ isSyncing, syncedAts }: Props) {
+export function SyncStatus({ isSyncing, syncedAts, failedNames }: Props) {
   const { t } = useTranslation()
   const now = useNow(TICK_MS)
   const synced = syncedAts.filter(syncedAt => syncedAt !== null)
   const syncedAt = synced.length > 0 ? Math.min(...synced) : null
 
   const status = (() => {
+    if (failedNames.length > 0) {
+      return t("Couldn't sync {{network}}. Retrying…", { network: failedNames.join(', ') })
+    }
+
     if (syncedAt === null) return isSyncing ? t('Syncing…') : null
 
     const isJustNow = now - syncedAt < JUST_NOW_MS
@@ -37,9 +47,6 @@ export function SyncStatus({ isSyncing, syncedAts }: Props) {
         : t('Updated {{time}} · Syncing…', { time: formatDateDiff(new Date(syncedAt)) })
     }
 
-    // A network failed to sync and no sync runs: its slide says so.
-    if (synced.length < syncedAts.length) return null
-
     return isJustNow
       ? t('Updated just now')
       : t('Updated {{time}}', { time: formatDateDiff(new Date(syncedAt)) })
@@ -48,8 +55,13 @@ export function SyncStatus({ isSyncing, syncedAts }: Props) {
   if (status === null) return null
 
   return (
-    <UiText variant='body-small' className='text-muted'>
-      {status}
-    </UiText>
+    <View className='shrink flex-row items-center gap-1.5'>
+      {failedNames.length > 0 && (
+        <UiLucideIcon as={TriangleAlertIcon} size={14} className='text-warning' />
+      )}
+      <UiText variant='body-small' className='text-muted shrink' numberOfLines={1}>
+        {status}
+      </UiText>
+    </View>
   )
 }

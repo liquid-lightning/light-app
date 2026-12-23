@@ -1,14 +1,13 @@
-import { FieldError, Label, TextArea, TextField } from 'heroui-native'
+import { FieldError, Label, TextField } from 'heroui-native'
 import type { ComponentProps, ReactNode } from 'react'
 import { View } from 'react-native'
 
 import { logger } from '@/core/logging'
 import { UiQrScanner } from '@/ui/UiQrScanner'
 
-const log = logger.child({ module: 'qr-scanner' })
+import { recipientText, RecipientTextArea } from './RecipientTextArea'
 
-// An address has no whitespace; any a paste or a scan brings along is dropped.
-const withoutWhitespace = (text: string) => text.replace(/\s/gu, '')
+const log = logger.child({ module: 'qr-scanner' })
 
 type Props = {
   value: string
@@ -20,7 +19,7 @@ type Props = {
   label: string
   placeholder: string
   isDisabled: boolean
-  ref?: ComponentProps<typeof TextArea>['ref']
+  ref?: ComponentProps<typeof RecipientTextArea>['ref']
   /** `Description`s under the field: how the form reads what was typed. */
   children?: ReactNode
 }
@@ -44,21 +43,16 @@ export function RecipientAddressField({
         <Label>{label}</Label>
         <UiQrScanner.Button
           isDisabled={isDisabled}
-          onScan={scanned => onScan(withoutWhitespace(scanned))}
+          onScan={scanned => onScan(recipientText(scanned))}
           onError={error => log.error('Scanning a QR code failed', error)}
         />
       </View>
-      <TextArea
+      <RecipientTextArea
         ref={ref}
         value={value}
-        onChangeText={text => onChange(withoutWhitespace(text))}
+        onChangeText={onChange}
         onBlur={onBlur}
         placeholder={placeholder}
-        autoCapitalize='none'
-        autoCorrect={false}
-        spellCheck={false}
-        submitBehavior='blurAndSubmit'
-        returnKeyType='done'
       />
       {children}
       <FieldError>{error}</FieldError>

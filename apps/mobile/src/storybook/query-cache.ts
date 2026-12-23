@@ -1,6 +1,8 @@
 import {
   type DefaultedQueryObserverOptions,
   type DefaultError,
+  hashKey,
+  type MutationKey,
   type MutationOptions,
   type QueryKey,
   QueryClient,
@@ -17,10 +19,17 @@ function neverSettles(): Promise<never> {
 
 /**
  * The query client of one story. Nothing it holds comes from the wallet core: a query shows
- * what the story seeded or stays loading, and a mutation stays pending. Seeded data never goes
+ * what the story seeded or stays loading, and a mutation stays pending unless the story seeded
+ * its outcome (`seedMutation`). Seeded data never goes
  * stale, polls or refetches, so a story keeps the state it was written for.
  */
 class StoryQueryClient extends QueryClient {
+  private readonly outcomes = new Map<string, () => Promise<unknown>>()
+
+  seedOutcome(mutationKey: MutationKey, outcome: () => Promise<unknown>) {
+    this.outcomes.set(hashKey(mutationKey), outcome)
+  }
+
   override defaultQueryOptions<
     TQueryFnData = unknown,
     TError = DefaultError,
@@ -49,8 +58,24 @@ class StoryQueryClient extends QueryClient {
   override defaultMutationOptions<T extends MutationOptions<unknown, unknown, unknown, unknown>>(
     options?: T,
   ): T {
-    return { ...super.defaultMutationOptions(options), mutationFn: neverSettles }
+    const defaulted = super.defaultMutationOptions(options)
+    const outcome = defaulted?.mutationKey && this.outcomes.get(hashKey(defaulted.mutationKey))
+
+    return { ...defaulted, mutationFn: outcome ?? neverSettles }
   }
+}
+
+/** Settles a mutation's runs with `outcome`, for a story of what follows it. */
+export function seedMutation(
+  client: QueryClient,
+  { mutationKey }: { mutationKey?: MutationKey },
+  outcome: () => Promise<unknown>,
+) {
+  if (!(client instanceof StoryQueryClient) || !mutationKey) {
+    throw new Error('A story seeds the mutations its own client runs, by their key')
+  }
+
+  client.seedOutcome(mutationKey, outcome)
 }
 
 /** Puts a failed read under `queryKey`, as the query would hold after `error`. */

@@ -1,6 +1,6 @@
 import { explorerPageUrl, explorerTxUrl } from '@repo/wallet-core'
+import { WavesIcon } from 'lucide-react-native'
 
-import { AddressPanel } from '@/common/AddressPanel'
 import type { ChainFamilyUi } from '@/common/chain-families/chain-family-ui'
 import { assetReference } from '@/helpers/caip'
 
@@ -8,42 +8,12 @@ import { LiquidFeeDetails } from './components/LiquidFeeDetails'
 import { LiquidRecipientDetails } from './components/LiquidRecipientDetails'
 import { liquidDappMethods } from './dapp-methods'
 import { isListedLiquidAsset } from './is-listed-liquid-asset'
+import { knownLiquidAssets } from './known-assets'
 import { LiquidNetworkForm } from './LiquidNetworkForm'
-import { liquidNetworkKindLabels } from './network-kind-labels'
 
 export const liquidUi: ChainFamilyUi<'liquid'> = {
   name: 'Liquid',
-  // Confidential (the default) and explicit.
-  receiveAddressViews: t => [
-    {
-      value: 'confidential',
-      label: t('Confidential'),
-      render: address => (
-        <AddressPanel
-          label={t('Confidential address')}
-          infoLabel={t('What confidential address is for')}
-          hint={t(
-            'A private address. Only this wallet can see the amounts and assets sent here. Once a payment arrives, the next unused address takes its place.',
-          )}
-          address={address.address}
-        />
-      ),
-    },
-    {
-      value: 'explicit',
-      label: t('Explicit'),
-      render: address => (
-        <AddressPanel
-          label={t('Explicit address')}
-          infoLabel={t('What explicit address is for')}
-          hint={t(
-            'A public address. Anyone can see the amounts and assets sent here. This address never changes.',
-          )}
-          address={address.details.explicitAddress}
-        />
-      ),
-    },
-  ],
+  Icon: WavesIcon,
   RecipientDetails: LiquidRecipientDetails,
   FeeDetails: LiquidFeeDetails,
   explorer: {
@@ -55,8 +25,10 @@ export const liquidUi: ChainFamilyUi<'liquid'> = {
   shownAssetId: assetReference,
   // The registry's entity: the domain its issuer proved it controls.
   assetIssuer: asset => asset.details.issuerDomain,
+  knownAssets: knownLiquidAssets,
+  nativeSymbol: 'L-BTC',
   isListedAsset: isListedLiquidAsset,
   NetworkForm: LiquidNetworkForm,
-  networkKindLabel: (chain, t) => liquidNetworkKindLabels(t)[chain.settings.network],
+  serverUrl: chain => chain.settings.backend.url,
   dappMethods: liquidDappMethods,
 }

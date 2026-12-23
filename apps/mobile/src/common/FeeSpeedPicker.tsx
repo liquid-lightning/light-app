@@ -36,16 +36,22 @@ type Props = {
 const isFeeSpeed = (value: string): value is FeeSpeed =>
   (FEE_SPEEDS as readonly string[]).includes(value)
 
-/** The fee speeds the transfer was quoted at, with the selected one's fee. */
-export function FeeSpeedPicker({ value, options, isDisabled, onChange }: Props) {
+/** What each fee speed is called. */
+export function useFeeSpeedNames() {
   const { t } = useTranslation()
-  const formatUnits = useFormatUnits()
 
-  const names = {
+  return {
     slow: t('Slow'),
     normal: t('Normal'),
     fast: t('Fast'),
   } satisfies Record<FeeSpeed, string>
+}
+
+/** The fee speeds the transfer was quoted at, with the selected one's fee. */
+export function FeeSpeedPicker({ value, options, isDisabled, onChange }: Props) {
+  const { t } = useTranslation()
+  const formatUnits = useFormatUnits()
+  const names = useFeeSpeedNames()
 
   const optionAt = (speed: FeeSpeed) => options.find(option => option.speed === speed)
   const selectedFee = optionAt(value)?.fee

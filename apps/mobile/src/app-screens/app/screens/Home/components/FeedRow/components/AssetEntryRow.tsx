@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { Chip } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
+import { useWalletSelection } from '@/api/modules/wallet'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
 import {
@@ -13,7 +14,6 @@ import {
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useActivityDates } from '@/common/use-activity-dates'
-import { shortId } from '@/helpers/formatters'
 
 type Props = {
   entry: ActivityEntry
@@ -39,8 +39,7 @@ export function AssetEntryRow({ entry, node, scope, assetId }: Props) {
 
   const amount = entry.changes.find(change => change.assetId === assetId)?.amount ?? '0'
   const isSent = amount.startsWith('-')
-  // The first six and last four characters, as the extension shortens a txid.
-  const txid = shortId(entry.txid, 6, 4)
+  const network = useWalletSelection().chains.find(chain => chain.id === scope.chainId)
   const nodeLine = node?.assetId === assetId ? node : undefined
 
   const title = (() => {
@@ -60,7 +59,8 @@ export function AssetEntryRow({ entry, node, scope, assetId }: Props) {
       })
     }
 
-    return isSent ? t('To: {{txid}}', { txid }) : t('From: {{txid}}', { txid })
+    // The wallet knows the transaction, not who is on its other side.
+    return network?.name ?? ''
   })()
 
   return (

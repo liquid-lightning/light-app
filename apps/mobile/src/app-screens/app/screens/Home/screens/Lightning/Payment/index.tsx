@@ -1,24 +1,27 @@
 import { isLightningError, type LightningPaymentDetail, type PayInput } from '@repo/wallet-core'
 import { useMutationState, useQuery } from '@tanstack/react-query'
-import { Stack, useLocalSearchParams } from 'expo-router'
-import { Alert, ListGroup, SkeletonGroup, Spinner } from 'heroui-native'
+import { Link, router, Stack, useLocalSearchParams } from 'expo-router'
+import { Button } from 'heroui-native'
+import { CheckIcon, XIcon, ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
 import { lightningKeys, lightningQueries } from '@/api/modules/lightning'
+import { ActionPage } from '@/app-screens/app/components/ActionPage'
 import { PaymentStatusChip } from '@/app-screens/app/components/LightningRecordStatusChips'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
-import { CopyCard } from '@/common/CopyCard'
+import { CopyFactRow } from '@/common/CopyFactRow'
+import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { UNKNOWN_AMOUNT, useMsatFormat } from '@/common/lightning/use-msat-format'
+import { MoneyHead, MoneyHeadSkeleton, MoneyMark } from '@/common/MoneyHead'
 import { useActivityDates } from '@/common/use-activity-dates'
+import UiAccordionSection from '@/ui/UiAccordion/section'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
-import { UiText } from '@/ui/UiText'
 
 /**
  * One Lightning payment: light-app's payment detail and tracker
@@ -90,14 +93,13 @@ export default function LightningPayment() {
   )
 }
 
-/** The payment's page while it loads: its headline, its details and its identifiers. */
+/** The payment's page while it loads: its head, its facts and the folded details. */
 function PaymentSkeleton() {
   return (
     <>
-      <SkeletonGroup.Item className='h-8 w-40 self-center rounded-lg' />
-      <UiSkeleton.List rows={6} />
-      <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
-      <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
+      <MoneyHeadSkeleton hasStatus hasDescription />
+      <UiSkeleton.List rows={3} hasSeparators />
+      <UiSkeleton.Line className='w-20' />
     </>
   )
 }
@@ -111,93 +113,125 @@ function PaymentView({ payment, refetch }: ViewProps) {
   const { t } = useTranslation()
   const { scope } = useLightningRouteChain()
   const assets = useLightningAssets(scope)
-  const { format } = useMsatFormat()
+  const { format, unitLabel } = useMsatFormat()
   const dates = useActivityDates()
 
+  const { status } = payment
   const asset = assets.find(payment.assetId)
-  const isPending = payment.status === 'pending'
   const description = payment.description?.trim()
   const invoice = payment.bolt11 ?? payment.bolt12
+  // The node reports an asset payment's inner invoice, which alone can't be paid again.
+  const retried = status === 'failed' && asset?.isNative ? payment.bolt11 : null
 
-  const headline = (() => {
-    if (asset && payment.amount !== null) return format(payment.amount, asset, { sign: 'out' })
+  const head = {
+    pending: {
+      mark: <MoneyMark icon={ZapIcon} isPending />,
+      label: t('Payment in progress'),
+      text: t('The payment runs in the background. You can keep using the app.'),
+    },
+    complete: {
+      mark: <MoneyMark icon={CheckIcon} tone='success' />,
+      label: t('You paid'),
+      text: dates.date(payment.completedAt ?? payment.createdAt),
+    },
+    failed: {
+      mark: <MoneyMark icon={XIcon} tone='danger' />,
+      label: t('Payment failed'),
+      text: t("The payment didn't go through. Nothing was paid."),
+    },
+  }[status]
 
-    // light-app's tracker names the state when the amount is not known yet.
-    // "Routing…" while this phone's pay call runs (light-app's PAYING).
-    const states = {
-      pending: payment.routing ? t('Routing…') : t('Pending — still in flight'),
-      complete: t('Paid'),
-      failed: t('Failed'),
-    }
-
-    return states[payment.status]
-  })()
+  const leave = () => {
+    if (router.canGoBack()) router.back()
+    else router.replace('/')
+  }
 
   return (
-    <UiPage isKeyboardAware onRefresh={refetch}>
-      <View className='items-center gap-2'>
-        {payment.routing && <Spinner accessibilityLabel={t('Routing…')} />}
-        <UiText variant='headline-small' className='text-center' numberOfLines={1}>
-          {headline}
-        </UiText>
-        {/* With the amount as the headline, the routing state shows here. */}
-        {payment.routing && asset && payment.amount !== null && (
-          <UiText variant='body-small' className='text-muted text-center'>
-            {t('Routing…')}
-          </UiText>
-        )}
-      </View>
+    <ActionPage
+      onRefresh={refetch}
+      actions={
+        <>
+          {retried !== null && asset && (
+            <Link
+              href={{
+                pathname: '/send',
+                params: { assetId: asset.assetId, recipient: retried },
+              }}
+              replace
+              asChild
+            >
+              <Button size='lg'>{t('Try again')}</Button>
+            </Link>
+          )}
+          <Button size='lg' variant='tertiary' onPress={leave}>
+            {t('Done')}
+          </Button>
+        </>
+      }
+    >
+      <MoneyHead
+        mark={head.mark}
+        label={head.label}
+        description={head.text}
+        {...(asset &&
+          payment.amount !== null && {
+            amount: {
+              value: format(payment.amount, asset, { bare: true }),
+              unit: unitLabel(asset),
+            },
+          })}
+      >
+        <PaymentStatusChip status={status} />
+      </MoneyHead>
 
-      {isPending && (
-        <Alert status='warning'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>
-              {t('Payment runs in the background — keep using the app while it routes.')}
-            </Alert.Title>
-          </Alert.Content>
-        </Alert>
-      )}
-
-      <ListGroup>
-        <DetailRow label={t('Status')}>
-          <PaymentStatusChip status={payment.status} />
-        </DetailRow>
+      <DetailList>
         <DetailRow label={t('Description')} value={description || '—'} />
-        {asset && <DetailRow label={t('Asset')} value={asset.symbol} />}
-        <DetailRow
-          label={t('Fee')}
-          value={asset ? format(payment.fee, asset, { full: true }) : UNKNOWN_AMOUNT}
-        />
-        <DetailRow label={t('Created')} value={dates.date(payment.createdAt)} />
-        {payment.completedAt !== null && (
-          <DetailRow label={t('Completed')} value={dates.date(payment.completedAt)} />
+        {status === 'complete' && (
+          <DetailRow
+            label={t('Fee')}
+            value={asset ? format(payment.fee, asset, { full: true }) : UNKNOWN_AMOUNT}
+          />
         )}
-        {payment.parts !== null && <DetailRow label={t('Parts')} value={String(payment.parts)} />}
-      </ListGroup>
+        <CopyFactRow
+          label={t('Payment hash')}
+          value={payment.paymentHash}
+          copiedMessage={t('Payment hash copied')}
+        />
+      </DetailList>
 
-      {payment.destination !== null && (
-        <CopyCard
-          label={t('Destination')}
-          value={payment.destination}
-          copiedMessage={t('Destination copied')}
-        />
-      )}
-      <CopyCard
-        label={t('Payment hash')}
-        value={payment.paymentHash}
-        copiedMessage={t('Payment hash copied')}
-      />
-      {payment.preimage !== null && (
-        <CopyCard
-          label={t('Preimage')}
-          value={payment.preimage}
-          copiedMessage={t('Preimage copied')}
-        />
-      )}
-      {invoice !== null && (
-        <CopyCard label={t('Invoice')} value={invoice} copiedMessage={t('Invoice copied')} />
-      )}
-    </UiPage>
+      <UiAccordionSection>
+        <UiAccordionSection.Trigger title={t('Details')} />
+        <UiAccordionSection.Content>
+          <DetailList>
+            {asset && <DetailRow label={t('Asset')} value={asset.symbol} />}
+            <DetailRow label={t('Created')} value={dates.date(payment.createdAt)} />
+            {payment.parts !== null && (
+              <DetailRow label={t('Parts')} value={String(payment.parts)} />
+            )}
+            {payment.destination !== null && (
+              <CopyFactRow
+                label={t('Destination')}
+                value={payment.destination}
+                copiedMessage={t('Destination copied')}
+              />
+            )}
+            {payment.preimage !== null && (
+              <CopyFactRow
+                label={t('Preimage')}
+                value={payment.preimage}
+                copiedMessage={t('Preimage copied')}
+              />
+            )}
+            {invoice !== null && (
+              <CopyFactRow
+                label={t('Invoice')}
+                value={invoice}
+                copiedMessage={t('Invoice copied')}
+              />
+            )}
+          </DetailList>
+        </UiAccordionSection.Content>
+      </UiAccordionSection>
+    </ActionPage>
   )
 }

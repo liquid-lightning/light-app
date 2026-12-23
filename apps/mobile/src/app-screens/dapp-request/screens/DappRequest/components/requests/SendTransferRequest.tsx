@@ -31,7 +31,7 @@ export function SendTransferRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
   const { isBusy } = useConfirmationEntry()
-  const assetOf = useKnownAsset(data.assets)
+  const assetOf = useKnownAsset(data.assets, request.chain)
   const [speed, setSpeed] = useState<FeeSpeed>(DEFAULT_FEE_SPEED)
 
   const { quotes, recipientAddress, recipientConfidential } = data.review
@@ -42,9 +42,10 @@ export function SendTransferRequest({ id, request, data }: Props) {
   const fee = BigInt(quote.feeSats)
 
   const changeOf = (shown: ShownAsset, units: bigint, purpose: string) => ({
-    id: shown.id,
+    id: shown.assetId,
     label: shown.label,
-    note: purpose,
+    note: shown.warning ?? purpose,
+    isWarning: shown.warning !== undefined,
     amount: shown.amount(String(units), true),
   })
 
@@ -56,7 +57,6 @@ export function SendTransferRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Send {{amount}}', { amount: asset.amountWithLabel(quote.amount) })}
       statement={
         recipientConfidential ? t('To a confidential address.') : t('To an explicit address.')

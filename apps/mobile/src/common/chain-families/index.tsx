@@ -1,14 +1,14 @@
-import type {
-  AssetId,
-  ChainFamily,
-  ChainRecord,
-  FamilyDetails,
-  PortfolioAsset,
+import {
+  hostOf,
+  type AssetId,
+  type ChainFamily,
+  type ChainRecord,
+  type FamilyDetails,
+  type PortfolioAsset,
 } from '@repo/wallet-core'
-import type { TFunction } from 'i18next'
 
 import { bitcoinUi } from './bitcoin'
-import type { ChainFamilyUi, ReceiveAddressViews } from './chain-family-ui'
+import type { ChainFamilyUi } from './chain-family-ui'
 import { liquidUi } from './liquid'
 
 export type { DappMethodCopy } from './chain-family-ui'
@@ -49,22 +49,45 @@ export function assetIssuer(asset: PortfolioAsset) {
   return familyUi(asset.family).assetIssuer(asset)
 }
 
+/** Whether the app itself vouches for an issued asset, by its id. */
+export function isKnownAsset(family: ChainFamily, assetId: AssetId) {
+  return familyUi(family).knownAssets.some(known => known.assetId === assetId)
+}
+
+/**
+ * Whether an asset bears an issued known asset's ticker without being it. A dapp request does not
+ * say which asset is the network's own, so its coin's ticker is not compared.
+ */
+export function copiesKnownAsset(family: ChainFamily, assetId: AssetId, symbol: string) {
+  const { knownAssets } = familyUi(family)
+
+  return (
+    !isKnownAsset(family, assetId) &&
+    knownAssets.some(known => known.symbol.toLowerCase() === symbol.trim().toLowerCase())
+  )
+}
+
+const knownSymbols = new Set(
+  Object.values(chainFamilyUi).flatMap(({ knownAssets, nativeSymbol }) =>
+    [nativeSymbol, ...knownAssets.map(({ symbol }) => symbol)].map(symbol => symbol.toLowerCase()),
+  ),
+)
+
+/** Whether `symbol` is a known asset's or a network's own coin's, however it is cased. */
+export function isKnownSymbol(symbol: string) {
+  return knownSymbols.has(symbol.trim().toLowerCase())
+}
+
 /** Whether an asset's decimals and symbol are trustworthy (its family's registry lists it). */
 export function isListedAsset(asset: PortfolioAsset) {
   return familyUi(asset.family).isListedAsset(asset)
 }
 
-/** What kind of network of its family `chain` is. */
-export function networkKindLabel(chain: ChainRecord, t: TFunction) {
-  return familyUi(chain.family).networkKindLabel(chain, t)
-}
+/** The host of the server the wallet reads `chain` from. */
+export function chainServerHost(chain: ChainRecord) {
+  const url = familyUi(chain.family).serverUrl(chain)
 
-/** Receive: the address kinds of `family`, the default first; known before its address is. */
-export function receiveAddressViews(
-  family: ChainFamily,
-  t: TFunction,
-): ReceiveAddressViews<ChainFamily> {
-  return familyUi(family).receiveAddressViews(t)
+  return hostOf(url) ?? url
 }
 
 /** What a recipient means for the sender, as its family tells it. */

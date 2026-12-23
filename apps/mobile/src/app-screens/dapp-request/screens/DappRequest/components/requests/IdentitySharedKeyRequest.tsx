@@ -26,7 +26,6 @@ export function IdentitySharedKeyRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Derive a shared key')}
       statement={t(
         'The dapp asks for a key shared between its identity and another party. The key lets the dapp read what that party encrypts for this identity. Deriving the key moves no funds.',

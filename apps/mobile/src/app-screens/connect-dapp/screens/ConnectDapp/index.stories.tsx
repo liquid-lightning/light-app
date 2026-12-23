@@ -12,10 +12,7 @@ function walletConnectReady() {
   walletConnectStore.useStore.setState({ status: 'ready' })
 }
 
-/** Opened from Home: the scanner (or the camera's permission state) and an empty link field. */
-export const Default = appStory({ route: '/connect-dapp', device: walletConnectReady })
-
-/** Opened by a WalletConnect deep link, whose pairing is under way. */
+/** Opened by a scanned or a deep link, whose pairing is under way. */
 export const Connecting = appStory({
   route: { pathname: '/connect-dapp', params: { uri: PAIRING_URI } },
   device: () =>
@@ -45,7 +42,7 @@ export const LinkedInvalid = appStory({
 })
 
 export const Starting = appStory({
-  route: '/connect-dapp',
+  route: { pathname: '/connect-dapp', params: { uri: PAIRING_URI } },
   device: () => walletConnectStore.useStore.setState({ status: 'starting' }),
 })
 

@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Facts come from the code, stories, and copy of `apps/mobile` (Dec 2026). Lines marked *(inferred)* are not confirmed by the owner.
+Facts come from the code, stories, and copy of `apps/mobile` (Dec 2026). Lines marked _(inferred)_ are not confirmed by the owner.
 
 ## Platform
 
@@ -12,17 +12,17 @@ One shared brand layer (heroui-native, themed) on iOS and Android. Structure and
 
 ## Users
 
-People who hold Liquid and Bitcoin assets themselves and want to pay and get paid over Lightning from a phone, without running a node. *(inferred)*
+People who hold Liquid and Bitcoin assets themselves and want to pay and get paid over Lightning from a phone, without running a node. _(inferred)_
 
 - Everyday job: see balances, send, receive, pay a Lightning invoice, and check what happened.
 - Occasional job: move money between the wallet and Lightning (top up, withdraw), open or close a channel, and approve requests from web dapps.
-- Expert job: inspect and operate the node (channels, node wallet, UTXOs, history, route check, faucet on test networks). This is a small group of users, and the tools stay available to them. *(inferred)*
+- Expert job: inspect and operate the node (channels, node wallet, UTXOs, history, route check, faucet on test networks). This is a small group of users, and the tools stay available to them. _(inferred)_
 
 ## Product Purpose
 
 A self-custodial multi-chain wallet with a hosted Lightning node per account and network, plus a WalletConnect bridge for dapps. Intro claim: "A full core Lightning node in your pocket."
 
-Success: a user sends, receives, and pays over Lightning without needing to understand channels, node state, or fee balances, and never loses money through a confusing step. *(inferred)*
+Success: a user sends, receives, and pays over Lightning without needing to understand channels, node state, or fee balances, and never loses money through a confusing step. _(inferred)_
 
 ## Positioning
 
@@ -35,13 +35,16 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 - Phone in hand, often in a short session: pay, receive, check status.
 - A Lightning payment can run in the background ("keep using the app while it routes"). The node can be asleep or waking, so many screens show a short waiting state.
 - Dapp requests arrive from a web page over WalletConnect (QR, pasted link, or `wc:` / `lightspear://` deep link), including while the app is locked.
-- Mainnet and test networks (Liquid Testnet, Bitcoin Signet, custom regtest) sit side by side. One network is selected per chain family.
+- The wallet shows either the main networks or the test ones (Liquid Testnet, Bitcoin Signet, custom regtest), never both. On the test ones, one network is selected per chain family, and Home carries a Testnet mark. A dapp's request names its own network, whichever the wallet shows.
+- One scanner on Home reads an address, a Lightning invoice or a WalletConnect link.
+- Anyone can send a Liquid token. Home shows native coins, assets the app or the network's registry names, assets on Lightning and what the person chose. A token that copies a known ticker and one no registry names wait under Other tokens.
 
 ## Capabilities and Constraints
 
 **Model.** Wallet (one recovery phrase) → accounts → one chain account per network → holdings (an asset on a chain, with an on-chain part and a Lightning part). Lightning exists per account × Liquid network.
 
 **Zones.**
+
 - Home (tabs: Home, Settings): asset carousel, Send, Receive, activity, and the asset sheet with Lightning actions.
 - Lightning: top up, withdraw, open or close a channel, fee balance, invoice, payment.
 - Settings: accounts and wallets, networks, authentication, auto-lock, appearance, language, display unit, diagnostics.
@@ -51,6 +54,7 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 - Onboarding: create or import a phrase, verify it.
 
 **Money safety (must stay).**
+
 - Every send and move goes form → review → result. Back is locked while a move runs. "Outcome unknown" offers only Done or the same retry (idempotency).
 - A double pay is never possible from the UI. A payment shows as failed only after the node reports the result.
 - Danger confirms: close channel, release coins, remove account or wallet, and reset (the user types RESET).
@@ -65,18 +69,17 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 **Flows may move.** Functionality is complete, but its place in the app is not fixed. A redesign may move, merge, or split flows when the result is simpler, as long as every capability and every safety rule above stays.
 
 **Known complexity to address (from the code).**
+
 - Lightning is split between Home and Settings. Enable it in Settings, and manage several channels in Settings.
 - Node state shows in four places.
 - Channel close and fee-balance rows are built twice.
 - Home Send and Receive overlap with the node-wallet Send and Receive.
-- Expert fields sit on everyday forms: min confirmations, announce, CLTV, max delay, layers.
-- Dapp session pages exist in two places, and Disconnect has no confirmation.
+- Dapp session pages exist in two places.
 - "Import account" in Settings creates a new wallet.
-- The network is picked on Home and edited in Settings.
 
 **Open decisions.**
+
 - Whether Send and dapp approvals need passcode or biometrics. Today only Enable Lightning, node reset, auth changes, and phrase reveal ask.
-- Whether Home shows a test-network marker. Today there is none.
 
 ## Brand Commitments
 
@@ -100,4 +103,4 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 
 ## Accessibility & Inclusion
 
-No set standard. Floor: system text sizes (Dynamic Type / font scale), 44 pt (iOS) and 48 dp (Android) touch targets, light and dark appearance (`userInterfaceStyle: automatic`), and Reduce Motion. *(inferred)*
+No set standard. Floor: system text sizes (Dynamic Type / font scale), 44 pt (iOS) and 48 dp (Android) touch targets, light and dark appearance (`userInterfaceStyle: automatic`), and Reduce Motion. _(inferred)_

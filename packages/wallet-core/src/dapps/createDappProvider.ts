@@ -309,7 +309,16 @@ export function createDappProvider({
         accountGroupIds: session.accountGroupIds,
         context: {
           authorization: { isGranted: granted => scope.methods[granted] === true },
-          confirm: (shown, complete) => confirm(shown, complete, session.requester, context.signal),
+          confirm: (shown, complete) =>
+            confirm(
+              Promise.resolve(shown).then(confirmation => ({
+                ...confirmation,
+                chain: { id: chainId, name: served.name },
+              })),
+              complete,
+              session.requester,
+              context.signal,
+            ),
           requester: session.requester,
         },
         request,

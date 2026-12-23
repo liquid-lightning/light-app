@@ -9,6 +9,7 @@ import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modul
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { hasLightningPart } from '@/app-screens/app/screens/Home/asset-lightning'
+import { AssetActions } from '@/app-screens/app/screens/Home/components/AssetActions'
 import { explorerAssetUrl } from '@/common/chain-families'
 import { assetChainId } from '@/helpers/caip'
 import UiEmptyError from '@/ui/UiEmpty/error'
@@ -16,19 +17,22 @@ import { UiPage } from '@/ui/UiPage'
 
 import { ActivityTab } from './components/ActivityTab'
 import { AssetHead } from './components/AssetHead'
+import { AssetPlaceButtons } from './components/AssetPlaceButtons'
 import { AssetSkeleton } from './components/AssetSkeleton'
 import { AssetTotal } from './components/AssetTotal'
 import { ExplorerHeaderButton } from './components/ExplorerHeaderButton'
 import { FactChips } from './components/FactChips'
 import { LightningOffCard } from './components/LightningOffCard'
 import { LightningTab } from './components/LightningTab'
+import { TrustNotice } from './components/TrustNotice'
 
 // The page's tabs, in order; the URL's `tab` picks one, Activity unless it names another shown.
 const TABS = ['activity', 'lightning'] as const
 
 /**
  * One asset (`assetId`) on its network: what it is (its head and fact chips), its total split
- * between the wallet and Lightning, and its activity; once Lightning takes part in it, two tabs,
+ * between the wallet and Lightning, what to know before trusting it, its Send and Receive and
+ * where it shows, and its activity; once Lightning takes part in it, two tabs,
  * its activity and its Lightning, the URL's `tab` picking one. An id of no selected network, or
  * one the network does not hold, leads back to Home.
  */
@@ -112,6 +116,9 @@ function AssetPage({ scopedChain, holding }: { scopedChain: ScopedChain; holding
       <AssetHead scopedChain={scopedChain} holding={holding} />
       <FactChips scopedChain={scopedChain} holding={holding} />
       <AssetTotal scopedChain={scopedChain} holding={holding} showsLightning={showsLightning} />
+      <TrustNotice chain={chain} holding={holding} />
+      <AssetActions holding={holding} />
+      <AssetPlaceButtons holding={holding} />
       {isLightningOff && holding.isNative && (
         <LightningOffCard scopedChain={scopedChain} holding={holding} />
       )}

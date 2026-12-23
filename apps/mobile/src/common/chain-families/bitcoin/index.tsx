@@ -1,34 +1,15 @@
 import { explorerTxUrl } from '@repo/wallet-core'
+import { BitcoinIcon } from 'lucide-react-native'
 
-import { AddressPanel } from '@/common/AddressPanel'
 import type { ChainFamilyUi } from '@/common/chain-families/chain-family-ui'
 
 import { BitcoinNetworkForm } from './BitcoinNetworkForm'
 import { BitcoinFeeDetails } from './components/BitcoinFeeDetails'
 import { bitcoinDappMethods } from './dapp-methods'
-import { bitcoinNetworkKindLabels } from './network-kind-labels'
-
-const name = 'Bitcoin'
 
 export const bitcoinUi: ChainFamilyUi<'bitcoin'> = {
-  name,
-  // The account's one receive address (BIP84, native SegWit).
-  receiveAddressViews: t => [
-    {
-      value: 'address',
-      label: t('On-chain'),
-      render: address => (
-        <AddressPanel
-          label={t('{{family}} address', { family: name })}
-          infoLabel={t('What this address is for')}
-          hint={t(
-            'A native SegWit address of this account. Payments to it are public on the Bitcoin network. Once a payment arrives, the next unused address takes its place.',
-          )}
-          address={address.address}
-        />
-      ),
-    },
-  ],
+  name: 'Bitcoin',
+  Icon: BitcoinIcon,
   // A Bitcoin recipient carries nothing the sender must be told about.
   RecipientDetails: () => null,
   FeeDetails: BitcoinFeeDetails,
@@ -41,9 +22,11 @@ export const bitcoinUi: ChainFamilyUi<'bitcoin'> = {
   shownAssetId: () => null,
   // Bitcoin's only asset has no issuer.
   assetIssuer: () => null,
+  knownAssets: [],
+  nativeSymbol: 'BTC',
   // The chain's coin is the only asset, and it is always known.
   isListedAsset: asset => asset.isNative,
   NetworkForm: BitcoinNetworkForm,
-  networkKindLabel: (chain, t) => bitcoinNetworkKindLabels(t)[chain.settings.network],
+  serverUrl: chain => chain.settings.esploraUrl,
   dappMethods: bitcoinDappMethods,
 }

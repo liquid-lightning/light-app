@@ -301,6 +301,8 @@ test('only a read the person pre-approved runs without asking', async () => {
 
   await invoke(sessionId, A_CHAIN, 'signPset')
   expect(asked.map(request => request.method)).toEqual(['signPset'])
+  // The network the dapp named, so the page never shows the one the wallet looks at.
+  expect(asked[0]?.chain?.id).toBe(A_CHAIN)
 })
 
 test('getSession tells the scopes; revokeSession ends the session quietly', async () => {
@@ -517,7 +519,7 @@ test('a lock tells each session it has no accounts, and nothing else', async () 
   )
 })
 
-test("an account change tells the accounts, then the family's follow-up; a chain change its chain", async () => {
+test("an account change tells the accounts, then the family's follow-up; the network looked at is no news", async () => {
   const { accountGroupIds, connect, events, notifications } = setup()
   const { sessionId } = await connect({
     [A_CHAIN]: {
@@ -538,7 +540,6 @@ test("an account change tells the accounts, then the family's follow-up; a chain
       sessionId,
     },
     { notification: { method: 'liquid_changed', params: {} }, scope: A_CHAIN, sessionId },
-    { notification: { method: 'chainChanged', params: A_CHAIN }, scope: A_CHAIN, sessionId },
   ])
 })
 

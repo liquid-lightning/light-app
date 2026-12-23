@@ -66,6 +66,7 @@ function account({ confidential, explicit }: { confidential?: bigint; explicit?:
   const wollet = {
     address: (index: number) => ({ address: () => text(`address-${index}`) }),
     balance: () => new Map(confidential === undefined ? [] : [[ASSET, confidential]]),
+    explicitUtxos: () => (explicit === undefined ? [] : [{ unblinded: () => secrets(explicit) }]),
     transactions: () => transactions,
     utxos: () => (confidential === undefined ? [] : [confidentialUtxo(confidential)]),
   }
@@ -93,11 +94,11 @@ describe('the backend balance a dapp reads without a portfolio snapshot', () => 
     expect(getWalletBalanceForAsset(target, ASSET)).toBe(utxoTotal(target))
   })
 
-  test('the amount Send can spend still leaves explicit coins out', () => {
+  test('the amount Send can spend counts explicit coins too', () => {
     const target = account({ confidential: 10_000n, explicit: 30_000n }) as {
       implementation: { wollet: never }
     }
 
-    expect(readWalletBalanceForAsset(target.implementation.wollet, ASSET)).toBe('10000')
+    expect(readWalletBalanceForAsset(target.implementation.wollet, ASSET)).toBe('40000')
   })
 })

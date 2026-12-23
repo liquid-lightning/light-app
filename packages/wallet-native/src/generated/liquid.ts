@@ -3671,6 +3671,294 @@ const uniffiTypeUpdateObjectFactory: UniffiObjectFactory<UpdateLike> = (() => {
 }})();
 const FfiConverterTypeUpdate = new FfiConverterObject(uniffiTypeUpdateObjectFactory);
 
+export type OutPointLike = OutPoint;
+
+
+/**
+ * A reference to a transaction output, displayed as `[elements]txid:vout`.
+ */
+export class OutPoint extends UniffiAbstractObject {
+
+    readonly [uniffiTypeNameSymbol] = "OutPoint";
+    readonly [destructorGuardSymbol]: UniffiGcObject;
+    readonly [pointerLiteralSymbol]: UniffiHandle;
+/**
+ * Parses `"txid:vout"`, optionally prefixed with `[elements]`.
+ */
+    constructor(s: string) /*throws*/ {
+        super();
+        const pointer =
+            uniffiCaller.rustCallWithError(
+            /*liftError:*/ FfiConverterTypeLwkError.lift.bind(FfiConverterTypeLwkError),
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_constructor_outpoint_new(
+        FfiConverterString.lower(s, nativeModule().rustbuffer_alloc),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+        this[pointerLiteralSymbol] = pointer;
+        this[destructorGuardSymbol] = uniffiTypeOutPointObjectFactory.bless(pointer);
+    }
+
+    
+
+    
+/**
+ * The transaction id.
+ */
+    txid(): TxidLike {
+    return FfiConverterTypeTxid.lift(uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_outpoint_txid(
+                uniffiTypeOutPointObjectFactory.clonePointer(this),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ));
+    }
+    
+/**
+ * The output index.
+ */
+    vout(): number {
+    return FfiConverterUInt32.lift(uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_outpoint_vout(
+                uniffiTypeOutPointObjectFactory.clonePointer(this),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ));
+    }
+    
+    
+    toString(): string {
+        
+    const __rb: Uint8Array = uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_outpoint_uniffi_trait_display(
+                uniffiTypeOutPointObjectFactory.clonePointer(this),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+    try {
+        return FfiConverterString.lift(__rb);
+    } finally {
+        nativeModule().rustbuffer_free(__rb);
+    }
+    }
+
+    uniffiDestroy(): void {
+        const ptr = (this as any)[destructorGuardSymbol];
+        if (ptr !== undefined) {
+            const pointer = uniffiTypeOutPointObjectFactory.pointer(this);
+            uniffiTypeOutPointObjectFactory.freePointer(pointer);
+            uniffiTypeOutPointObjectFactory.unbless(ptr);
+            delete (this as any)[destructorGuardSymbol];
+        }
+    }
+
+    static instanceOf(obj_: any): obj_ is OutPoint {
+        return uniffiTypeOutPointObjectFactory.isConcreteType(obj_);
+    }
+
+    
+}
+
+const uniffiTypeOutPointObjectFactory: UniffiObjectFactory<OutPointLike> = (() => {
+    
+    /// <reference lib="es2021" />
+    const registry = uniffiFinalizationRegistry<UniffiHandle>((heldValue: UniffiHandle) => {
+        uniffiTypeOutPointObjectFactory.freePointer(heldValue);
+    });
+    
+    return {
+    create(pointer: UniffiHandle): OutPointLike {
+        const instance = Object.create(OutPoint.prototype);
+        instance[pointerLiteralSymbol] = pointer;
+        instance[destructorGuardSymbol] = this.bless(pointer);
+        instance[uniffiTypeNameSymbol] = "OutPoint";
+        return instance;
+    },
+
+    
+    bless(p: UniffiHandle): UniffiGcObject {
+        const ptr = {
+            p, // make sure this object doesn't get optimized away.
+            markDestroyed: () => undefined,
+        };
+        if (registry) {
+            registry.register(ptr, p, ptr);
+        }
+        return ptr;
+    },
+
+    unbless(ptr_: UniffiGcObject) {
+        if (registry) {
+            registry.unregister(ptr_);
+        }
+    },
+
+    pointer(obj_: OutPointLike): UniffiHandle {
+        if ((obj_ as any)[destructorGuardSymbol] === undefined) {
+            throw new UniffiInternalError.UnexpectedNullPointer();
+        }
+        return (obj_ as any)[pointerLiteralSymbol];
+    },
+
+    clonePointer(obj_: OutPointLike): UniffiHandle {
+        const pointer = this.pointer(obj_);
+        return uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => nativeModule().uniffi_wallet_native_liquid_fn_clone_outpoint(pointer, callStatus),
+            /*liftString:*/ FfiConverterString.lift
+        );
+    },
+
+    freePointer(pointer: UniffiHandle): void {
+        uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => nativeModule().uniffi_wallet_native_liquid_fn_free_outpoint(pointer, callStatus),
+            /*liftString:*/ FfiConverterString.lift
+        );
+    },
+
+    isConcreteType(obj_: any): obj_ is OutPointLike {
+        return obj_[destructorGuardSymbol] && obj_[uniffiTypeNameSymbol] === "OutPoint";
+    },
+}})();
+const FfiConverterTypeOutPoint = new FfiConverterObject(uniffiTypeOutPointObjectFactory);
+
+export type ExternalUtxoLike = ExternalUtxo;
+
+
+/**
+ * An unspent output a transaction can spend besides the coins LWK selects
+ * itself: `TxBuilder::add_external_utxos` takes it.
+ */
+export class ExternalUtxo extends UniffiAbstractObject {
+
+    readonly [uniffiTypeNameSymbol] = "ExternalUtxo";
+    readonly [destructorGuardSymbol]: UniffiGcObject;
+    readonly [pointerLiteralSymbol]: UniffiHandle;
+    // No primary constructor declared for this class.
+private constructor(pointer: UniffiHandle) {
+    super();
+    this[pointerLiteralSymbol] = pointer;
+    this[destructorGuardSymbol] = uniffiTypeExternalUtxoObjectFactory.bless(pointer);
+}
+
+    
+
+    
+/**
+ * The outpoint.
+ */
+    outpoint(): OutPointLike {
+    return FfiConverterTypeOutPoint.lift(uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_externalutxo_outpoint(
+                uniffiTypeExternalUtxoObjectFactory.clonePointer(this),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ));
+    }
+    
+/**
+ * The asset, value and blinding factors.
+ */
+    unblinded(): TxOutSecretsLike {
+    return FfiConverterTypeTxOutSecrets.lift(uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_externalutxo_unblinded(
+                uniffiTypeExternalUtxoObjectFactory.clonePointer(this),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ));
+    }
+    
+
+    uniffiDestroy(): void {
+        const ptr = (this as any)[destructorGuardSymbol];
+        if (ptr !== undefined) {
+            const pointer = uniffiTypeExternalUtxoObjectFactory.pointer(this);
+            uniffiTypeExternalUtxoObjectFactory.freePointer(pointer);
+            uniffiTypeExternalUtxoObjectFactory.unbless(ptr);
+            delete (this as any)[destructorGuardSymbol];
+        }
+    }
+
+    static instanceOf(obj_: any): obj_ is ExternalUtxo {
+        return uniffiTypeExternalUtxoObjectFactory.isConcreteType(obj_);
+    }
+
+    
+}
+
+const uniffiTypeExternalUtxoObjectFactory: UniffiObjectFactory<ExternalUtxoLike> = (() => {
+    
+    /// <reference lib="es2021" />
+    const registry = uniffiFinalizationRegistry<UniffiHandle>((heldValue: UniffiHandle) => {
+        uniffiTypeExternalUtxoObjectFactory.freePointer(heldValue);
+    });
+    
+    return {
+    create(pointer: UniffiHandle): ExternalUtxoLike {
+        const instance = Object.create(ExternalUtxo.prototype);
+        instance[pointerLiteralSymbol] = pointer;
+        instance[destructorGuardSymbol] = this.bless(pointer);
+        instance[uniffiTypeNameSymbol] = "ExternalUtxo";
+        return instance;
+    },
+
+    
+    bless(p: UniffiHandle): UniffiGcObject {
+        const ptr = {
+            p, // make sure this object doesn't get optimized away.
+            markDestroyed: () => undefined,
+        };
+        if (registry) {
+            registry.register(ptr, p, ptr);
+        }
+        return ptr;
+    },
+
+    unbless(ptr_: UniffiGcObject) {
+        if (registry) {
+            registry.unregister(ptr_);
+        }
+    },
+
+    pointer(obj_: ExternalUtxoLike): UniffiHandle {
+        if ((obj_ as any)[destructorGuardSymbol] === undefined) {
+            throw new UniffiInternalError.UnexpectedNullPointer();
+        }
+        return (obj_ as any)[pointerLiteralSymbol];
+    },
+
+    clonePointer(obj_: ExternalUtxoLike): UniffiHandle {
+        const pointer = this.pointer(obj_);
+        return uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => nativeModule().uniffi_wallet_native_liquid_fn_clone_externalutxo(pointer, callStatus),
+            /*liftString:*/ FfiConverterString.lift
+        );
+    },
+
+    freePointer(pointer: UniffiHandle): void {
+        uniffiCaller.rustCall(
+            /*caller:*/ (callStatus) => nativeModule().uniffi_wallet_native_liquid_fn_free_externalutxo(pointer, callStatus),
+            /*liftString:*/ FfiConverterString.lift
+        );
+    },
+
+    isConcreteType(obj_: any): obj_ is ExternalUtxoLike {
+        return obj_[destructorGuardSymbol] && obj_[uniffiTypeNameSymbol] === "ExternalUtxo";
+    },
+}})();
+const FfiConverterTypeExternalUtxo = new FfiConverterObject(uniffiTypeExternalUtxoObjectFactory);
+
 export type RecipientLike = Recipient;
 
 
@@ -4288,164 +4576,6 @@ const uniffiTypeTipObjectFactory: UniffiObjectFactory<TipLike> = (() => {
 }})();
 const FfiConverterTypeTip = new FfiConverterObject(uniffiTypeTipObjectFactory);
 
-export type OutPointLike = OutPoint;
-
-
-/**
- * A reference to a transaction output, displayed as `[elements]txid:vout`.
- */
-export class OutPoint extends UniffiAbstractObject {
-
-    readonly [uniffiTypeNameSymbol] = "OutPoint";
-    readonly [destructorGuardSymbol]: UniffiGcObject;
-    readonly [pointerLiteralSymbol]: UniffiHandle;
-/**
- * Parses `"txid:vout"`, optionally prefixed with `[elements]`.
- */
-    constructor(s: string) /*throws*/ {
-        super();
-        const pointer =
-            uniffiCaller.rustCallWithError(
-            /*liftError:*/ FfiConverterTypeLwkError.lift.bind(FfiConverterTypeLwkError),
-            /*caller:*/ (callStatus) => {
-                return nativeModule().uniffi_wallet_native_liquid_fn_constructor_outpoint_new(
-        FfiConverterString.lower(s, nativeModule().rustbuffer_alloc),
-                callStatus);
-            },
-            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
-    );
-        this[pointerLiteralSymbol] = pointer;
-        this[destructorGuardSymbol] = uniffiTypeOutPointObjectFactory.bless(pointer);
-    }
-
-    
-
-    
-/**
- * The transaction id.
- */
-    txid(): TxidLike {
-    return FfiConverterTypeTxid.lift(uniffiCaller.rustCall(
-            /*caller:*/ (callStatus) => {
-                return nativeModule().uniffi_wallet_native_liquid_fn_method_outpoint_txid(
-                uniffiTypeOutPointObjectFactory.clonePointer(this),
-                callStatus);
-            },
-            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
-    ));
-    }
-    
-/**
- * The output index.
- */
-    vout(): number {
-    return FfiConverterUInt32.lift(uniffiCaller.rustCall(
-            /*caller:*/ (callStatus) => {
-                return nativeModule().uniffi_wallet_native_liquid_fn_method_outpoint_vout(
-                uniffiTypeOutPointObjectFactory.clonePointer(this),
-                callStatus);
-            },
-            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
-    ));
-    }
-    
-    
-    toString(): string {
-        
-    const __rb: Uint8Array = uniffiCaller.rustCall(
-            /*caller:*/ (callStatus) => {
-                return nativeModule().uniffi_wallet_native_liquid_fn_method_outpoint_uniffi_trait_display(
-                uniffiTypeOutPointObjectFactory.clonePointer(this),
-                callStatus);
-            },
-            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
-    );
-    try {
-        return FfiConverterString.lift(__rb);
-    } finally {
-        nativeModule().rustbuffer_free(__rb);
-    }
-    }
-
-    uniffiDestroy(): void {
-        const ptr = (this as any)[destructorGuardSymbol];
-        if (ptr !== undefined) {
-            const pointer = uniffiTypeOutPointObjectFactory.pointer(this);
-            uniffiTypeOutPointObjectFactory.freePointer(pointer);
-            uniffiTypeOutPointObjectFactory.unbless(ptr);
-            delete (this as any)[destructorGuardSymbol];
-        }
-    }
-
-    static instanceOf(obj_: any): obj_ is OutPoint {
-        return uniffiTypeOutPointObjectFactory.isConcreteType(obj_);
-    }
-
-    
-}
-
-const uniffiTypeOutPointObjectFactory: UniffiObjectFactory<OutPointLike> = (() => {
-    
-    /// <reference lib="es2021" />
-    const registry = uniffiFinalizationRegistry<UniffiHandle>((heldValue: UniffiHandle) => {
-        uniffiTypeOutPointObjectFactory.freePointer(heldValue);
-    });
-    
-    return {
-    create(pointer: UniffiHandle): OutPointLike {
-        const instance = Object.create(OutPoint.prototype);
-        instance[pointerLiteralSymbol] = pointer;
-        instance[destructorGuardSymbol] = this.bless(pointer);
-        instance[uniffiTypeNameSymbol] = "OutPoint";
-        return instance;
-    },
-
-    
-    bless(p: UniffiHandle): UniffiGcObject {
-        const ptr = {
-            p, // make sure this object doesn't get optimized away.
-            markDestroyed: () => undefined,
-        };
-        if (registry) {
-            registry.register(ptr, p, ptr);
-        }
-        return ptr;
-    },
-
-    unbless(ptr_: UniffiGcObject) {
-        if (registry) {
-            registry.unregister(ptr_);
-        }
-    },
-
-    pointer(obj_: OutPointLike): UniffiHandle {
-        if ((obj_ as any)[destructorGuardSymbol] === undefined) {
-            throw new UniffiInternalError.UnexpectedNullPointer();
-        }
-        return (obj_ as any)[pointerLiteralSymbol];
-    },
-
-    clonePointer(obj_: OutPointLike): UniffiHandle {
-        const pointer = this.pointer(obj_);
-        return uniffiCaller.rustCall(
-            /*caller:*/ (callStatus) => nativeModule().uniffi_wallet_native_liquid_fn_clone_outpoint(pointer, callStatus),
-            /*liftString:*/ FfiConverterString.lift
-        );
-    },
-
-    freePointer(pointer: UniffiHandle): void {
-        uniffiCaller.rustCall(
-            /*caller:*/ (callStatus) => nativeModule().uniffi_wallet_native_liquid_fn_free_outpoint(pointer, callStatus),
-            /*liftString:*/ FfiConverterString.lift
-        );
-    },
-
-    isConcreteType(obj_: any): obj_ is OutPointLike {
-        return obj_[destructorGuardSymbol] && obj_[uniffiTypeNameSymbol] === "OutPoint";
-    },
-}})();
-const FfiConverterTypeOutPoint = new FfiConverterObject(uniffiTypeOutPointObjectFactory);
-
 export type WalletTxOutLike = WalletTxOut;
 
 
@@ -5052,7 +5182,8 @@ export class Wollet extends UniffiAbstractObject {
     }
     
 /**
- * The balance per asset (hex asset id to satoshi).
+ * The confidential balance per asset (hex asset id to satoshi); explicit
+ * coins are in `explicit_utxos`.
  */
     balance(): Map<AssetId, bigint> /*throws*/ {
     const __rb: Uint8Array = uniffiCaller.rustCallWithError(
@@ -5102,6 +5233,28 @@ export class Wollet extends UniffiAbstractObject {
     );
     try {
         return FfiConverterString.lift(__rb);
+    } finally {
+        nativeModule().rustbuffer_free(__rb);
+    }
+    }
+    
+/**
+ * The unspent outputs of the wallet that are explicit (unblinded). LWK
+ * leaves them out of `utxos`, `balance` and its own coin selection; a
+ * transaction spends them through `TxBuilder::add_external_utxos`.
+ */
+    explicitUtxos(): Array<ExternalUtxoLike> /*throws*/ {
+    const __rb: Uint8Array = uniffiCaller.rustCallWithError(
+            /*liftError:*/ FfiConverterTypeLwkError.lift.bind(FfiConverterTypeLwkError),
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_wollet_explicit_utxos(
+                uniffiTypeWolletObjectFactory.clonePointer(this),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    );
+    try {
+        return FfiConverterSequenceTypeExternalUtxo.lift(__rb);
     } finally {
         nativeModule().rustbuffer_free(__rb);
     }
@@ -5210,7 +5363,7 @@ export class Wollet extends UniffiAbstractObject {
     }
     
 /**
- * The unspent outputs of the wallet.
+ * The unspent confidential outputs of the wallet.
  */
     utxos(): Array<WalletTxOutLike> /*throws*/ {
     const __rb: Uint8Array = uniffiCaller.rustCallWithError(
@@ -6914,6 +7067,23 @@ export class TxBuilder extends UniffiAbstractObject {
 
     
 /**
+ * Burns `satoshi` of `asset`.
+ */
+    addBurn(satoshi: bigint, asset: AssetId): TxBuilderLike /*throws*/ {
+    return FfiConverterTypeTxBuilder.lift(uniffiCaller.rustCallWithError(
+            /*liftError:*/ FfiConverterTypeLwkError.lift.bind(FfiConverterTypeLwkError),
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_txbuilder_add_burn(
+                uniffiTypeTxBuilderObjectFactory.clonePointer(this),
+        FfiConverterUInt64.lower(satoshi, nativeModule().rustbuffer_alloc),
+        FfiConverterTypeAssetId.lower(asset, nativeModule().rustbuffer_alloc),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ));
+    }
+    
+/**
  * Pays `satoshi` of `asset` to `address` as an explicit (unblinded) output.
  */
     addExplicitRecipient(address: AddressLike, satoshi: bigint, asset: AssetId): TxBuilderLike /*throws*/ {
@@ -6925,6 +7095,23 @@ export class TxBuilder extends UniffiAbstractObject {
         FfiConverterTypeAddress.lower(address, nativeModule().rustbuffer_alloc),
         FfiConverterUInt64.lower(satoshi, nativeModule().rustbuffer_alloc),
         FfiConverterTypeAssetId.lower(asset, nativeModule().rustbuffer_alloc),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ));
+    }
+    
+/**
+ * Spends every one of `utxos`, whatever the recipients need; what is left
+ * of their assets comes back as change.
+ */
+    addExternalUtxos(utxos: Array<ExternalUtxoLike>): TxBuilderLike /*throws*/ {
+    return FfiConverterTypeTxBuilder.lift(uniffiCaller.rustCallWithError(
+            /*liftError:*/ FfiConverterTypeLwkError.lift.bind(FfiConverterTypeLwkError),
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_txbuilder_add_external_utxos(
+                uniffiTypeTxBuilderObjectFactory.clonePointer(this),
+        FfiConverterSequenceTypeExternalUtxo.lower(utxos, nativeModule().rustbuffer_alloc),
                 callStatus);
             },
             /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
@@ -6999,7 +7186,7 @@ export class TxBuilder extends UniffiAbstractObject {
     }
     
 /**
- * Spends every L-BTC output of the wallet.
+ * Spends every confidential L-BTC output of the wallet.
  */
     drainLbtcWallet(): TxBuilderLike /*throws*/ {
     return FfiConverterTypeTxBuilder.lift(uniffiCaller.rustCallWithError(
@@ -7030,8 +7217,8 @@ export class TxBuilder extends UniffiAbstractObject {
     }
     
 /**
- * Selects coins from `wollet`, adds change and fee, and returns the
- * unsigned, blinded PSET. Consumes the builder.
+ * Selects confidential coins from `wollet`, adds change and fee, and returns
+ * the unsigned, blinded PSET. Consumes the builder.
  *
  * Fails with `LwkError::InsufficientFunds` when the wallet cannot pay the
  * recipients and the fee.
@@ -7064,6 +7251,23 @@ export class TxBuilder extends UniffiAbstractObject {
         }
         throw __error;
     }
+    }
+    
+/**
+ * Spends exactly these confidential outputs of the wallet, instead of the
+ * ones LWK selects.
+ */
+    setWalletUtxos(outpoints: Array<OutPointLike>): TxBuilderLike /*throws*/ {
+    return FfiConverterTypeTxBuilder.lift(uniffiCaller.rustCallWithError(
+            /*liftError:*/ FfiConverterTypeLwkError.lift.bind(FfiConverterTypeLwkError),
+            /*caller:*/ (callStatus) => {
+                return nativeModule().uniffi_wallet_native_liquid_fn_method_txbuilder_set_wallet_utxos(
+                uniffiTypeTxBuilderObjectFactory.clonePointer(this),
+        FfiConverterSequenceTypeOutPoint.lower(outpoints, nativeModule().rustbuffer_alloc),
+                callStatus);
+            },
+            /*liftString:*/ FfiConverterString.lift.bind(FfiConverterString),
+    ));
     }
     
 
@@ -7583,6 +7787,9 @@ const FfiConverterSequenceTypePsetOutput = new FfiConverterArray(FfiConverterTyp
 // FfiConverter for Map<AssetId, bigint>
 const FfiConverterMapTypeAssetIdUInt64 = new FfiConverterMap(FfiConverterTypeAssetId, FfiConverterUInt64);
 
+// FfiConverter for Array<ExternalUtxoLike>
+const FfiConverterSequenceTypeExternalUtxo = new FfiConverterArray(FfiConverterTypeExternalUtxo);
+
 // FfiConverter for Map<AssetId, bigint>
 const FfiConverterMapTypeAssetIdInt64 = new FfiConverterMap(FfiConverterTypeAssetId, FfiConverterInt64);
 
@@ -7618,6 +7825,9 @@ const FfiConverterSequenceTypeTxOutSecrets = new FfiConverterArray(FfiConverterT
 
 // FfiConverter for number | undefined
 const FfiConverterOptionalFloat32 = new FfiConverterOptional(FfiConverterFloat32);
+
+// FfiConverter for Array<OutPointLike>
+const FfiConverterSequenceTypeOutPoint = new FfiConverterArray(FfiConverterTypeOutPoint);
 
 
 /**
@@ -7733,6 +7943,12 @@ function uniffiEnsureInitialized() {
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_esploraclientbuilder_timeout() !== 24588) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_esploraclientbuilder_timeout");
+    }
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_externalutxo_outpoint() !== 40405) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_externalutxo_outpoint");
+    }
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_externalutxo_unblinded() !== 52675) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_externalutxo_unblinded");
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_issuance_asset() !== 58851) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_issuance_asset");
@@ -7938,8 +8154,14 @@ function uniffiEnsureInitialized() {
     if (nativeModule().uniffi_wallet_native_liquid_checksum_constructor_txbuilder_new() !== 42388) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_constructor_txbuilder_new");
     }
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_add_burn() !== 56047) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_add_burn");
+    }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_add_explicit_recipient() !== 49908) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_add_explicit_recipient");
+    }
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_add_external_utxos() !== 48990) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_add_external_utxos");
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_add_lbtc_recipient() !== 64490) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_add_lbtc_recipient");
@@ -7953,14 +8175,17 @@ function uniffiEnsureInitialized() {
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_drain_lbtc_to_explicit() !== 32751) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_drain_lbtc_to_explicit");
     }
-    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_drain_lbtc_wallet() !== 44968) {
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_drain_lbtc_wallet() !== 4938) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_drain_lbtc_wallet");
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_fee_rate() !== 64624) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_fee_rate");
     }
-    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_finish() !== 50999) {
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_finish() !== 13210) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_finish");
+    }
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txbuilder_set_wallet_utxos() !== 49562) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txbuilder_set_wallet_utxos");
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_txout_asset() !== 32072) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_txout_asset");
@@ -8115,7 +8340,7 @@ function uniffiEnsureInitialized() {
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_apply_update() !== 57186) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_wollet_apply_update");
     }
-    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_balance() !== 15208) {
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_balance() !== 57244) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_wollet_balance");
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_change() !== 14451) {
@@ -8123,6 +8348,9 @@ function uniffiEnsureInitialized() {
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_dwid() !== 16235) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_wollet_dwid");
+    }
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_explicit_utxos() !== 4739) {
+        throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_wollet_explicit_utxos");
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_finalize() !== 25819) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_wollet_finalize");
@@ -8136,7 +8364,7 @@ function uniffiEnsureInitialized() {
     if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_transactions() !== 52968) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_wollet_transactions");
     }
-    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_utxos() !== 4686) {
+    if (nativeModule().uniffi_wallet_native_liquid_checksum_method_wollet_utxos() !== 27776) {
         throw new UniffiInternalError.ApiChecksumMismatch("uniffi_wallet_native_liquid_checksum_method_wollet_utxos");
     }
     if (nativeModule().uniffi_wallet_native_liquid_checksum_constructor_wolletdescriptor_new() !== 34423) {
@@ -8162,6 +8390,7 @@ export default Object.freeze({
     FfiConverterTypeDerivationPath,
     FfiConverterTypeEsploraClient,
     FfiConverterTypeEsploraClientBuilder,
+    FfiConverterTypeExternalUtxo,
     FfiConverterTypeIssuance,
     FfiConverterTypeLwkError,
     FfiConverterTypeMnemonic,

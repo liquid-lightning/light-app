@@ -13,7 +13,7 @@ const log = logger.child({ module: 'scan-button' })
 /**
  * Readies the scanner as it opens: the camera is the way in, so it is asked
  * for as the user opens the scanner, and the last finished pairing is
- * forgotten so the scanner can open again.
+ * forgotten so the pairing page can open again.
  */
 function useOpenScanner() {
   const { canRequestPermission, requestPermission } = useCameraPermission()
@@ -29,7 +29,7 @@ function useOpenScanner() {
   }
 }
 
-/** Opens the WalletConnect scanner, as a native header item (iOS). */
+/** Opens the scanner, as a native header item (iOS). */
 export function useNativeScanButton() {
   const { t } = useTranslation()
   const openScanner = useOpenScanner()
@@ -40,7 +40,7 @@ export function useNativeScanButton() {
       accessibilityLabel={t('Scan')}
       onPress={() => {
         openScanner()
-        router.push('/connect-dapp')
+        router.push('/scan')
       }}
     >
       {/* Shown only where iOS lists the item by name: its overflow menu. */}
@@ -49,13 +49,13 @@ export function useNativeScanButton() {
   )
 }
 
-/** Opens the WalletConnect scanner, drawn by the app (Android). */
+/** Opens the scanner, drawn by the app (Android). */
 export function ScanButton() {
   const { t } = useTranslation()
   const openScanner = useOpenScanner()
 
   return (
-    <Link href='/connect-dapp' asChild onPress={openScanner}>
+    <Link href='/scan' asChild onPress={openScanner}>
       <Button variant='ghost' size='sm' isIconOnly accessibilityLabel={t('Scan')}>
         <UiLucideIcon as={ScanQrCodeIcon} size={20} className='text-foreground' />
       </Button>

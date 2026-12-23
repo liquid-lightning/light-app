@@ -11,6 +11,7 @@ import type { Href } from 'expo-router'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { walletQueries } from '@/api/modules/wallet'
+import { type AssetChoice, assetChoicesStore } from '@/store/modules/asset-choices'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { appStory } from '@/storybook/app-story'
 import { activeOnStatusFixture, seedLightningOn } from '@/storybook/fixtures/lightning'
@@ -20,10 +21,14 @@ import {
   holdingsFixture,
   lbtcAssetIdFixture,
   liquidScopeFixture,
+  listedHoldingFixture,
+  sameTickerHoldingFixture,
   seedHoldings,
   seedSelection,
+  unlistedHoldingFixture,
   usdtAssetIdFixture,
   usdtHoldingFixture,
+  withOtherTokensFixture,
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
@@ -108,8 +113,8 @@ function seedLightning(client: QueryClient) {
 }
 
 /**
- * L-BTC on Liquid Testnet without Lightning: listed, the dashed test network, native, 8
- * decimals; its activity as the page, no tabs.
+ * L-BTC on Liquid Testnet without Lightning: native, the dashed test network; its activity as
+ * the page, no tabs.
  */
 export const Default = appStory({
   route,
@@ -220,8 +225,8 @@ export const LightningTabIssuedAsset = appStory({
   },
 })
 
-/** An issued asset the Liquid registry lists: Listed, its issuer's domain, no Native chip. */
-export const IssuedListedAsset = appStory({
+/** An issued asset on the app's own list: Verified, its issuer's domain; always on Home. */
+export const VerifiedAsset = appStory({
   route: routeOf(usdtAssetIdFixture),
   cache: client => {
     seedAsset(client)
@@ -229,46 +234,34 @@ export const IssuedListedAsset = appStory({
   },
 })
 
-/** An asset no registry lists, under USDt's id: an Unlisted chip, its decimals unknown. */
-const unlistedHoldingFixture: Holding = {
-  ...usdtHoldingFixture,
-  symbol: 'AXN',
-  name: 'Axion Token',
-  decimals: 0,
-  positions: [
-    {
-      source: 'onchain',
-      amount: '1200',
-      asset: {
-        amount: '1200',
-        assetId: usdtAssetIdFixture,
-        decimals: 0,
-        isNative: false,
-        name: 'Axion Token',
-        symbol: 'AXN',
-        family: 'liquid',
-        details: { isNative: false, issuerDomain: null, verified: false },
-      },
+/** A token anyone could have sent, with where to show it. */
+const otherToken = ({ assetId }: Holding, choice?: AssetChoice) =>
+  appStory({
+    route: routeOf(assetId),
+    cache: client => {
+      seedAsset(client)
+      seedHoldings(client, withOtherTokensFixture)
+      seedWalletActivity(client, { assetId, page: emptyActivityPageFixture })
     },
-  ],
-  total: '1200',
-}
+    device: () =>
+      assetChoicesStore.useStore.setState({
+        choices: choice === undefined ? {} : { [assetId]: choice },
+      }),
+  })
 
-/** An unlisted asset: its Unlisted chip, whose popover shows the full ID to check. */
-export const UnlistedAsset = appStory({
-  route: routeOf(usdtAssetIdFixture),
-  cache: client => {
-    seedAsset(client)
-    seedHoldings(client, {
-      ...holdingsFixture,
-      assets:
-        holdingsFixture.assets?.map(holding =>
-          holding.assetId === usdtAssetIdFixture ? unlistedHoldingFixture : holding,
-        ) ?? null,
-    })
-    seedWalletActivity(client, { assetId: usdtAssetIdFixture, page: emptyActivityPageFixture })
-  },
-})
+/** Named by the registry only: Listed, without the green seal; on Home by itself. */
+export const ListedAsset = otherToken(listedHoldingFixture)
+
+export const ListedAssetHidden = otherToken(listedHoldingFixture, 'hidden')
+
+/** USDt's ticker on another asset: the warning. */
+export const SameTickerAsset = otherToken(sameTickerHoldingFixture)
+
+/** In no registry: raw units, and the full ID to check. */
+export const UnlistedAsset = otherToken(unlistedHoldingFixture)
+
+/** Put on Home by the person. */
+export const UnlistedAssetOnHome = otherToken(unlistedHoldingFixture, 'home')
 
 /** Bitcoin Signet's coin: a test network, no registry to be listed in, no asset ID or explorer page. */
 export const TestNetworkAsset = appStory({

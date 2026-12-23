@@ -1,11 +1,12 @@
 import type { ChainRecord } from '@repo/wallet-core'
-import { type Href, router, Stack, useNavigation, usePreventRemove } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { Alert, Button } from 'heroui-native'
-import { type PropsWithChildren, useRef } from 'react'
+import type { PropsWithChildren } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { useWalletSelection } from '@/api/modules/wallet'
+import { useStepBack } from '@/app-screens/app/hooks/use-step-back'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
@@ -22,12 +23,7 @@ type Props = PropsWithChildren<{
   confirmLabel: string
   /** The confirm button's label while it runs ("Sending…"). */
   pendingLabel: string
-  /**
-   * Starts the move. A move that runs on in the background (a payment the
-   * tracker follows) leaves with `exit`, the review's one way out besides Done.
-   */
-  onConfirm: (exit: (href: Href) => void) => void
-  isConfirmDisabled?: boolean
+  onConfirm: () => void
   /** The confirmed move is running. */
   isPending: boolean
   /**
@@ -57,7 +53,6 @@ export function ReviewPage({
   confirmLabel,
   pendingLabel,
   onConfirm,
-  isConfirmDisabled = false,
   isPending,
   outcomeUnknown,
   failure,
@@ -66,28 +61,9 @@ export function ReviewPage({
 }: Props) {
   const { t } = useTranslation()
   const { accountGroup } = useWalletSelection()
-  const navigation = useNavigation()
-  // Done is the one way out of a locked review: its own navigation passes.
-  const isLeavingRef = useRef(false)
-
-  usePreventRemove(true, ({ data }) => {
-    if (isLeavingRef.current) {
-      navigation.dispatch(data.action)
-
-      return
-    }
-    if (!isPending && !outcomeUnknown) onBack()
-  })
-
-  const leave = () => {
-    isLeavingRef.current = true
-    router.dismissTo('/')
-  }
-
-  const exit = (href: Href) => {
-    isLeavingRef.current = true
-    router.replace(href)
-  }
+  // Done is the one way out of a locked review.
+  const leaveBy = useStepBack({ onBack: isPending || outcomeUnknown ? null : onBack })
+  const leave = () => leaveBy(() => router.dismissTo('/'))
 
   return (
     <UiPage
@@ -104,8 +80,7 @@ export function ReviewPage({
               className='flex-1'
               isPending={isPending}
               pendingLabel={pendingLabel}
-              isDisabled={isConfirmDisabled}
-              onPress={() => onConfirm(exit)}
+              onPress={onConfirm}
             >
               {confirmLabel}
             </UiButtonPending>

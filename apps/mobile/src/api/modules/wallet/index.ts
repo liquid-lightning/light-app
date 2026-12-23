@@ -13,6 +13,7 @@ import {
   type ChainsState,
   type CreateAccountInput,
   type EstimateMaxSendInput,
+  type HoldingsSourceState,
   type ImportAccountInput,
   type InspectTransferInput,
   type RemoveAccountInput,
@@ -23,6 +24,7 @@ import {
   type SendTransferInput,
   type SetSelectedAccountInput,
   type SetSelectedChainInput,
+  type SetTestNetworksInput,
   type TransferQuote,
   type UpdateChainInput,
   type WalletScope,
@@ -142,6 +144,10 @@ function landHoldings(queryKey: readonly unknown[], holdings: AccountHoldings) {
   return holdings
 }
 
+/** Whether a source's last read failed, with an older one still shown or with none. */
+export const isFailedSource = (state: HoldingsSourceState | null | undefined) =>
+  state?.state === 'error' || (state?.state === 'ready' && state.error !== null)
+
 /** How soon the holdings read again: sooner while a source reads or failed. */
 function holdingsPollMs(holdings: AccountHoldings | undefined) {
   const states = (holdings?.chains ?? []).flatMap(chain => Object.values(chain.sources))
@@ -150,7 +156,7 @@ function holdingsPollMs(holdings: AccountHoldings | undefined) {
   )
 
   if (isBusy) return HOLDINGS_BUSY_POLL_MS
-  if (states.some(state => state?.state === 'error')) return HOLDINGS_FAILED_POLL_MS
+  if (states.some(isFailedSource)) return HOLDINGS_FAILED_POLL_MS
 
   return HOLDINGS_IDLE_POLL_MS
 }
@@ -413,6 +419,17 @@ export const walletMutations = {
         queryClient.setQueryData(walletQueries.chains().queryKey, state)
       },
     }),
+  // Every family moves together: the main networks, or the test ones last used.
+  setTestNetworks: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'set-test-networks'] as const,
+      mutationFn: (input: SetTestNetworksInput) => walletCore.chains.setTestNetworks(input),
+      onSuccess: state => {
+        if (!walletCore.session.getStatus().isUnlocked) return
+
+        queryClient.setQueryData(walletQueries.chains().queryKey, state)
+      },
+    }),
   // Adding or editing a network emits no core event: the cache takes the
   // returned state. Editing the selected network changes how its data is read.
   addChain: () =>
@@ -558,6 +575,8 @@ export type WalletSelection = {
   chains: ChainRecord[]
   /** Each family's selected network with the selected account on it, in `CHAIN_FAMILIES` order. */
   selected: ScopedChain[]
+  /** Whether the selected networks are the test ones, every family's. */
+  isTest: boolean
 }
 
 /** Each family's selected network, in `CHAIN_FAMILIES` order; one missing leaves it out. */
@@ -591,6 +610,7 @@ function toWalletSelection(
     accountGroup,
     accountGroups: accounts.accountGroups,
     chains: chains.chains,
+    isTest: chains.isTest,
     selected: selectedChains.map(chain => ({
       chain,
       scope: { accountGroupId: accountGroup.id, chainId: chain.id },

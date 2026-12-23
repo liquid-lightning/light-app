@@ -213,6 +213,16 @@ async function buildTransfer(
       builder = builder.feeRate(feeRateSatPerKvb)
     }
 
+    // LWK selects confidential coins only and spends every coin added here. Another asset's
+    // explicit coins stay out: anyone can send some, and each one would raise the fee.
+    const explicitCoins = wollet.explicitUtxos().filter(utxo => {
+      const asset = utxo.unblinded().asset()
+
+      return asset === rawAssetId || asset === account.rawPolicyAssetId
+    })
+
+    if (explicitCoins.length > 0) builder = builder.addExternalUtxos(explicitCoins)
+
     if (isSendAll(account, params, rawAssetId)) {
       const draining = builder.drainLbtcWallet()
 

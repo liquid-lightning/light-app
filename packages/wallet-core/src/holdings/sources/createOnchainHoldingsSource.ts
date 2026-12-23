@@ -24,7 +24,7 @@ function readOf({ data, error, isSyncing, syncedAt }: PortfolioSnapshot): Source
         isEmpty: BigInt(asset.amount) === 0n,
         position: { amount: asset.amount, asset, source: 'onchain' },
       })),
-      state: { isRefreshing: isSyncing, state: 'ready', syncedAt },
+      state: { error, isRefreshing: isSyncing, state: 'ready', syncedAt },
     }
   }
 

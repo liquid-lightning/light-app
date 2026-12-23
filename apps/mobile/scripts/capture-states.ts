@@ -34,6 +34,18 @@ const keys = (digits: string): CaptureStep[] =>
 
 const showRecoveryPhrase: CaptureStep = { press: 'label="Show recovery phrase"', settle: true }
 
+const USDT_AMOUNT = 'label="Amount (USDt)" editable=true'
+const CONTINUE: CaptureStep = { press: 'label="Continue"', settle: true }
+const SEND: CaptureStep = { press: 'label="Send 25 USDt"', settle: true }
+
+/** From a filled in recipient to the review of 25 USDt. */
+const toReview: CaptureStep[] = [CONTINUE, { fill: USDT_AMOUNT, text: '25' }, CONTINUE]
+
+const createInvoice: CaptureStep[] = [
+  { fill: USDT_AMOUNT, text: '10' },
+  { press: 'label="Create invoice"', settle: true },
+]
+
 export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   'onboarding-screens-createphrase--default': [
     { name: 'shown', steps: [{ press: 'label="Show phrase"' }] },
@@ -62,18 +74,24 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   // The header's menus are native on iOS: nothing but a tap opens them.
   'app-screens-home-screens-overview--default': [
     { name: 'account-menu', steps: [{ press: 'label="Account"', settle: true }] },
-    { name: 'network-menu', steps: [{ press: 'label="Network"', settle: true }] },
     // The asset above the gauge opens the list of every asset.
     {
       name: 'asset-search',
       steps: [{ tapText: 'Liquid Bitcoin' }, { waitFor: 'Assets' }],
     },
   ],
+  // Tokens anyone could have sent, apart from the expected ones.
+  'app-screens-home-screens-overview--other-tokens': [
+    {
+      name: 'asset-search',
+      steps: [{ tapText: 'Liquid Bitcoin' }, { waitFor: 'Other tokens' }],
+    },
+  ],
   // Each fact chip explains itself in a popover; the copy button beside the name copies the ID.
   'app-screens-home-screens-asset--default': [
     {
-      name: 'listed-popover',
-      steps: [{ press: 'label="Listed, more info"', settle: true }],
+      name: 'native-popover',
+      steps: [{ press: 'label="Native, more info"', settle: true }],
     },
     {
       name: 'network-popover',
@@ -81,15 +99,18 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
     },
     { name: 'copied-toast', steps: [{ press: 'label="Copy asset ID"', settle: true }] },
   ],
-  // An unlisted asset's chip shows the full ID to check against whoever sent it.
   'app-screens-home-screens-asset--unlisted-asset': [
     {
       name: 'unlisted-popover',
       steps: [{ press: 'label="Unlisted, more info"', settle: true }],
     },
   ],
-  // A listed issued asset names its issuer's domain.
-  'app-screens-home-screens-asset--issued-listed-asset': [
+  // What the app's own list and the registry each vouch for.
+  'app-screens-home-screens-asset--listed-asset': [
+    { name: 'listed-popover', steps: [{ press: 'label="Listed, more info"', settle: true }] },
+  ],
+  'app-screens-home-screens-asset--verified-asset': [
+    { name: 'verified-popover', steps: [{ press: 'label="Verified, more info"', settle: true }] },
     {
       name: 'issuer-popover',
       steps: [{ press: 'label="tether.to, more info"', settle: true }],
@@ -117,9 +138,12 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
     { name: 'too-much', steps: [{ fill: 'label="Amount (L-BTC)"', text: '0.5' }] },
   ],
   // More than the channels have room for: how much they have, and what makes more.
-  'app-screens-home-screens-receive--lightning-invoice': [
-    { name: 'over-room', steps: [{ fill: 'label="Amount (L-BTC)" editable=true', text: '0.01' }] },
+  'app-screens-home-screens-receive--invoice': [
+    { name: 'above-limit', steps: [{ fill: USDT_AMOUNT, text: '40' }] },
+    { name: 'created', steps: createInvoice },
   ],
+  'app-screens-home-screens-receive--invoice-paid': [{ name: 'paid', steps: createInvoice }],
+  'app-screens-home-screens-receive--invoice-expired': [{ name: 'expired', steps: createInvoice }],
   // A held transaction releases only after its confirmation.
   'app-screens-home-screens-transaction--held-signed-not-sent': [
     {
@@ -130,13 +154,35 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   // The QR scanner is left out: opening it raises the system camera prompt, which stays
   // over every later capture.
   'app-screens-home-screens-send--default': [
-    { name: 'asset-picker', steps: [{ press: 'role=cell label="Asset"', settle: true }] },
+    { name: 'asset-picker', steps: [{ tapText: 'Liquid Bitcoin' }, { waitFor: 'Assets' }] },
   ],
-  'app-screens-home-screens-receive--confidential': [
-    {
-      name: 'address-info',
-      steps: [{ press: 'label="What confidential address is for"', settle: true }],
-    },
-    { name: 'copied-toast', steps: [{ press: 'Copy address', settle: true }] },
+  // The recipient is filled in; the steps after it are one press each.
+  'app-screens-home-screens-send--to-address': [
+    { name: 'amount', steps: [CONTINUE] },
+    { name: 'not-enough', steps: [CONTINUE, { fill: USDT_AMOUNT, text: '75' }] },
+    { name: 'review', steps: toReview },
+    { name: 'fee-speed', steps: [...toReview, { tapText: 'Fee speed' }, { waitFor: 'Slow' }] },
+    { name: 'sent', steps: [...toReview, SEND, { waitFor: 'Done' }] },
+  ],
+  'app-screens-home-screens-send--unknown-address': [{ name: 'issue', steps: [CONTINUE] }],
+  'app-screens-home-screens-send--fee-shortage': [{ name: 'short', steps: toReview }],
+  'app-screens-home-screens-send--outcome-unknown': [
+    { name: 'unknown', steps: [...toReview, SEND, { waitFor: 'Try again' }] },
+  ],
+  'app-screens-home-screens-send--lightning-invoice': [
+    { name: 'review', steps: [CONTINUE] },
+    { name: 'max-fee', steps: [CONTINUE, { tapText: 'Maximum fee' }, { waitFor: 'Save' }] },
+  ],
+  'app-screens-home-screens-receive--native-invoice': [
+    { name: 'expiry', steps: [{ tapText: 'Expiry' }, { waitFor: '30 days' }] },
+  ],
+  'app-screens-home-screens-send--lightning-invoice-expired': [
+    { name: 'review', steps: [CONTINUE] },
+  ],
+  'app-screens-home-screens-send--lightning-invoice-too-large': [
+    { name: 'review', steps: [CONTINUE] },
+  ],
+  'app-screens-home-screens-receive--address': [
+    { name: 'copied-toast', steps: [{ press: 'label="Copy"', settle: true }] },
   ],
 }

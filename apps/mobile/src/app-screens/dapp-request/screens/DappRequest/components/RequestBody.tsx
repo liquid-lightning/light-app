@@ -58,9 +58,7 @@ export function RequestBody({ id, request }: Props) {
     'kind' in data &&
     data.kind === PROCESS_CT_CONFIRMATION_KIND
   ) {
-    const network = 'network' in data && typeof data.network === 'string' ? data.network : undefined
-
-    return <ProcessCtUnreadable request={request} network={network} />
+    return <ProcessCtUnreadable request={request} />
   }
   if (isSendTransferConfirmationData(data)) {
     return <SendTransferRequest id={id} request={request} data={data} />

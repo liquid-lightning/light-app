@@ -4,12 +4,10 @@ import {
   hostOf,
   type LightningNodeActivity,
 } from '@repo/wallet-core'
-import { ListGroup } from 'heroui-native'
-import { ExternalLinkIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import type { ScopedChain } from '@/api/modules/wallet'
-import { CopyFactRow } from '@/app-screens/app/components/CopyFactRow'
+import { TransactionHead } from '@/app-screens/app/screens/Home/components/TransactionHead'
 import { entryIconOf, isLightningMove, isSwap } from '@/app-screens/app/screens/Home/entry-mark'
 import {
   useActionLabel,
@@ -18,15 +16,13 @@ import {
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
 import { explorerTxUrl } from '@/common/chain-families'
 import { CopyCard } from '@/common/CopyCard'
+import { CopyFactRow } from '@/common/CopyFactRow'
+import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
-import { openExplorer } from '@/common/open-explorer'
+import { ExplorerLink } from '@/common/ExplorerLink'
 import { useActivityDates } from '@/common/use-activity-dates'
 import { assetReference } from '@/helpers/caip'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-import UiLinkButtonMuted from '@/ui/UiLinkButton/muted'
 import { UiPage } from '@/ui/UiPage'
-
-import { TransactionHead } from './TransactionHead'
 
 type Props = {
   entry: ActivityEntry
@@ -109,7 +105,7 @@ export function EntryDetails({ entry, node, scopedChain, assetId }: Props) {
         }
       />
 
-      <ListGroup>
+      <DetailList>
         <DetailRow label={t('Network')} value={scopedChain.chain.name} />
         {fee !== null && <DetailRow label={t('Fee')} value={fee} />}
         {otherChanges.map(change => (
@@ -124,7 +120,7 @@ export function EntryDetails({ entry, node, scopedChain, assetId }: Props) {
           value={entry.txid}
           copiedMessage={t('Transaction ID copied')}
         />
-      </ListGroup>
+      </DetailList>
 
       {unlistedAssetIds.map(unlistedAssetId => (
         <CopyCard
@@ -136,15 +132,7 @@ export function EntryDetails({ entry, node, scopedChain, assetId }: Props) {
         />
       ))}
 
-      {explorerUrl && (
-        <UiLinkButtonMuted
-          className='self-center'
-          leading={<UiLucideIcon as={ExternalLinkIcon} size={16} className='text-muted' />}
-          onPress={() => openExplorer(explorerUrl)}
-        >
-          {t('View on explorer')}
-        </UiLinkButtonMuted>
-      )}
+      {explorerUrl && <ExplorerLink url={explorerUrl} />}
     </UiPage>
   )
 }

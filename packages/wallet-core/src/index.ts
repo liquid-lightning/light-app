@@ -42,6 +42,7 @@ export { SEND_TRANSFER_ACTION, SIGN_TRANSACTION_ACTION } from './wallet/activity
 export type * from './chains/types'
 export type { ChainDraftOf, ChainId, ChainRecord, ChainRecordOf } from './chains/ChainRecord'
 export { explorerPageUrl, explorerTxUrl } from './chains/explorer'
+export { isTestChain } from './chains/mainChains'
 export { ChainSettingsError, isChainSettingsError } from './chains/errors'
 export type { ChainSettingsErrorCode } from './chains/errors'
 export type { LiquidWalletRpcMethod } from '@repo/wallet-rpc'

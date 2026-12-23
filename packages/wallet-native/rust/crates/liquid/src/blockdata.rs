@@ -437,6 +437,34 @@ fn wallet_tx_outs(entries: &[Option<lwk_wollet::WalletTxOut>]) -> Vec<Option<Arc
         .collect()
 }
 
+/// An unspent output a transaction can spend besides the coins LWK selects
+/// itself: `TxBuilder::add_external_utxos` takes it.
+#[derive(uniffi::Object, Debug)]
+pub struct ExternalUtxo {
+    pub(crate) inner: lwk_wollet::ExternalUtxo,
+}
+
+impl From<lwk_wollet::ExternalUtxo> for ExternalUtxo {
+    fn from(inner: lwk_wollet::ExternalUtxo) -> Self {
+        Self { inner }
+    }
+}
+
+#[uniffi::export]
+impl ExternalUtxo {
+    /// The outpoint.
+    pub fn outpoint(&self) -> Arc<OutPoint> {
+        Arc::new(OutPoint {
+            inner: self.inner.outpoint,
+        })
+    }
+
+    /// The asset, value and blinding factors.
+    pub fn unblinded(&self) -> Arc<TxOutSecrets> {
+        Arc::new(self.inner.unblinded.into())
+    }
+}
+
 /// An output owned by the wallet.
 #[derive(uniffi::Object, Debug)]
 pub struct WalletTxOut {

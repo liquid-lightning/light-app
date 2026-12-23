@@ -18,8 +18,11 @@ export type HoldingAction = 'send' | 'receive' | 'topUp' | 'withdraw'
 export type HoldingsSourceState =
   | { state: 'loading' }
   | { state: 'error'; error: string }
-  /** `isRefreshing`: a newer read is under way; the shown one stays until it lands. */
-  | { state: 'ready'; syncedAt: number; isRefreshing: boolean }
+  /**
+   * `isRefreshing`: a newer read is under way; the shown one stays until it lands. `error`: why
+   * the last read failed, the shown one staying; null when it landed.
+   */
+  | { state: 'ready'; syncedAt: number; isRefreshing: boolean; error: string | null }
 
 type LightningAssetAmounts = Omit<LightningBalances['assets'][number], 'assetId'>
 

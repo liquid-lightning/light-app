@@ -12,14 +12,15 @@ import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
+import { AmountEntry } from '@/app-screens/app/components/AmountEntry'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
 import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
-import { AmountEntry } from '@/app-screens/app/screens/Home/screens/Lightning/components/AmountEntry'
-import { AssetSelect } from '@/app-screens/app/screens/Home/screens/Lightning/components/AssetSelect'
+import { AssetLabel } from '@/app-screens/app/screens/Home/components/AssetLabel'
+import { AssetSelect } from '@/app-screens/app/screens/Home/components/AssetSelect'
 import { MoveLoader } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveLoader'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
@@ -81,7 +82,7 @@ function fromWalletOf({ fee, steps }: OpenChannelPlan, assetId: AssetId, isNativ
 
 function OpenChannelForm({ assets, native, inWallet, requested }: FormProps) {
   const { t } = useTranslation()
-  const { scope } = useLightningRouteChain()
+  const { chain, scope } = useLightningRouteChain()
   const { format, toInputText } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   const errorMessage = useLightningErrorMessage()
@@ -167,15 +168,26 @@ function OpenChannelForm({ assets, native, inWallet, requested }: FormProps) {
           asset={asset}
           assetSlot={
             <AssetSelect
-              assets={assets}
-              value={asset}
-              isDisabled={open.isPending}
+              assets={assets.map(option => ({
+                assetId: option.assetId,
+                symbol: option.symbol,
+                name: option.name,
+                network: chain,
+                amount: format(inWallet[option.assetId] ?? '0', option, { bare: true }),
+                // Every one of them can go into a channel: nothing to tell apart.
+                hasLightning: false,
+              }))}
+              value={asset.assetId}
               onChange={next => {
                 setValue('assetId', next)
                 // It read in the last asset's unit.
                 setValue('amount', '', { shouldValidate: true })
               }}
-            />
+            >
+              {openList => (
+                <AssetLabel asset={asset} onPress={openList} isDisabled={open.isPending} />
+              )}
+            </AssetSelect>
           }
           availableSlot={
             plan && (
@@ -257,7 +269,7 @@ function Sources({
           {
             key: 'node',
             title: t('From your node'),
-            description: t('Its free money'),
+            description: t('Available on your node'),
             value: bare(plan.fromNode),
           },
         ]
@@ -267,7 +279,7 @@ function Sources({
           {
             key: 'wallet',
             title: t('From your wallet first'),
-            description: t('Sent to your node, then the channel opens'),
+            description: t('Sent to your node before the channel opens'),
             value: bare(plan.fromWallet),
           },
         ]
@@ -276,7 +288,7 @@ function Sources({
       ? [
           {
             key: 'reserve',
-            title: t('Of it, the reserve'),
+            title: t('Includes a reserve'),
             description: t('Stays on your node while a channel is open'),
             value: bare(plan.reserve),
           },
@@ -289,8 +301,8 @@ function Sources({
             title: t('To the fee balance'),
             description:
               plan.feeBalance.from === 'node'
-                ? t('From your node, pays its network fees')
-                : t('From your wallet, pays its network fees'),
+                ? t('From your node, to pay network fees')
+                : t('From your wallet, to pay network fees'),
             value: format(plan.feeBalance.amount, native),
           },
         ]
@@ -328,7 +340,7 @@ function Sources({
               })}
         </UiText>
         <UiText variant='body-small' className='text-muted'>
-          {t('Ready to pay {{send}}, to be paid up to {{receive}}', {
+          {t('Send up to {{send}} · receive up to {{receive}}', {
             receive: bare(plan.canReceive),
             send: bare(plan.canSend),
           })}

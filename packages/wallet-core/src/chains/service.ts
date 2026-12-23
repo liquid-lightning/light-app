@@ -1,25 +1,35 @@
 import type { WalletEvents } from '../ports'
-import type { StoredChainRecord } from './chain-store/ChainStoreState'
+import type { ChainStoreState, StoredChainRecord } from './chain-store/ChainStoreState'
 import type { SecureChainStore } from './chain-store/secureChainStore'
 import type { ChainFamilyModule } from './ChainFamilyModule'
 import type { ChainDraftOf, ChainId, ChainRecord, ChainRecordOf } from './ChainRecord'
 import { ChainSettingsError } from './errors'
 import { CHAIN_FAMILIES, type ChainFamily, type ChainFamilyModels } from './families'
+import { isTestChain } from './mainChains'
 import type {
   AddChainInput,
   AddChainResult,
   ChainsState,
   RemoveChainInput,
   SetSelectedChainInput,
+  SetTestNetworksInput,
   UpdateChainInput,
 } from './types'
 
 export type ChainsService = {
   addChain: (input: AddChainInput) => Promise<AddChainResult>
   getState: () => Promise<ChainsState>
+  /** A removed selected network gives way to its family's first built-in test network. */
   removeChain: (input: RemoveChainInput) => Promise<ChainsState>
-  /** Selects the chain for its family and emits `chainChanged`. */
+  /**
+   * Selects the chain for its family and emits `chainChanged`. Real and test coins never mix: the
+   * other families move with it, to their main network, or to the test one they last had.
+   */
   setSelected: (input: SetSelectedChainInput) => Promise<ChainsState>
+  /**
+   * Selects every family's main network, or the test one it last had, and emits `chainChanged`.
+   */
+  setTestNetworks: (input: SetTestNetworksInput) => Promise<ChainsState>
   updateChain: (input: UpdateChainInput) => Promise<ChainsState>
 }
 
@@ -70,13 +80,29 @@ export function createChainsService({
       settings: settingsOf(family, { name, settings }),
     }) as ChainRecord
 
-  const firstBuiltIn = (family: ChainFamily): ChainRecord => {
-    const [first] = families[family].builtInChains
+  const builtInOf = (family: ChainFamily, isTest: boolean): ChainId => {
+    const chain = families[family].builtInChains.find(({ id }) => isTestChain(id) === isTest)
 
-    if (!first) throw new Error(`The ${family} family has no built-in network.`)
+    if (!chain) throw new Error(`The ${family} family lacks a built-in network.`)
 
-    return first
+    return chain.id
   }
+
+  /** `chainIdOf` each family. */
+  const byFamily = (chainIdOf: (family: ChainFamily) => ChainId) =>
+    Object.fromEntries(
+      CHAIN_FAMILIES.map(family => [family, chainIdOf(family)]),
+    ) as ChainsState['selected']
+
+  /** Each family's test network: the one it has selected, else the one it last had, else built in. */
+  const testChainsOf = (store: ChainStoreState, known: ReadonlyMap<ChainId, ChainRecord>) =>
+    byFamily(family => {
+      const picked = [store.selectedChainIds[family], store.testChainIds[family]].find(
+        id => id !== undefined && isTestChain(id) && known.get(id)?.family === family,
+      )
+
+      return picked ?? builtInOf(family, true)
+    })
 
   const getState = async (): Promise<ChainsState> => {
     const store = await chainStore.getUnlockedChainStoreState()
@@ -88,20 +114,37 @@ export function createChainsService({
       byId.set(stored.id, recordOf(stored.family, stored))
     }
 
-    const selectedOf = (family: ChainFamily): ChainId => {
-      const selectedId = store.selectedChainIds[family]
-
-      return selectedId !== undefined && byId.get(selectedId)?.family === family
-        ? selectedId
-        : firstBuiltIn(family).id
-    }
+    // One family on a test network puts all of them there, so no real coin shows beside a test one.
+    const isTest = Object.values(store.selectedChainIds).some(isTestChain)
 
     return {
       chains: [...byId.values()],
-      selected: Object.fromEntries(
-        CHAIN_FAMILIES.map(family => [family, selectedOf(family)]),
-      ) as ChainsState['selected'],
+      isTest,
+      selected: isTest ? testChainsOf(store, byId) : byFamily(family => builtInOf(family, false)),
     }
+  }
+
+  const select = async (
+    { isTest }: SetTestNetworksInput,
+    picked?: ChainRecord,
+  ): Promise<ChainsState> => {
+    const { chains } = await getState()
+    const testChainIds = {
+      ...testChainsOf(
+        await chainStore.getUnlockedChainStoreState(),
+        new Map(chains.map(chain => [chain.id, chain])),
+      ),
+      ...(isTest && picked && { [picked.family]: picked.id }),
+    }
+
+    await chainStore.setUnlockedSelection({
+      selectedChainIds: isTest ? testChainIds : byFamily(family => builtInOf(family, false)),
+      testChainIds,
+    })
+
+    events.emit('chainChanged', { chainId: picked?.id })
+
+    return getState()
   }
 
   /** The id of the network `chain` reaches, read through its family; `previous` on an edit. */
@@ -144,10 +187,6 @@ export function createChainsService({
 
       await chainStore.removeUnlockedChainRecord(chainId)
 
-      if (store.selectedChainIds[removed.family] === chainId) {
-        await chainStore.setUnlockedSelectedChainId(removed.family, firstBuiltIn(removed.family).id)
-      }
-
       return getState()
     },
     setSelected: async ({ chainId }) => {
@@ -156,12 +195,9 @@ export function createChainsService({
 
       if (!chain) throw new Error(`Unknown chain: ${chainId}`)
 
-      await chainStore.setUnlockedSelectedChainId(chain.family, chainId)
-
-      events.emit('chainChanged', { chainId })
-
-      return getState()
+      return select({ isTest: isTestChain(chainId) }, chain)
     },
+    setTestNetworks: input => select(input),
     updateChain: async ({ chain }) => {
       const known = await getState()
       const existing = known.chains.find(candidate => candidate.id === chain.id)

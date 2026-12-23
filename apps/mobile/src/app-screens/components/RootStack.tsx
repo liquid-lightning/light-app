@@ -8,7 +8,7 @@ export type RootStackAccess = {
   onboarding: boolean
   localAuth: boolean
   app: boolean
-  /** Inside `app`: the WalletConnect scanner. */
+  /** Inside `app`: how a dapp's pairing goes. */
   connectDapp: boolean
   /** Inside `app`: a dapp's request. */
   dappRequest: boolean
@@ -38,7 +38,9 @@ export function RootStack({
       </Stack.Protected>
       <Stack.Protected guard={access.app} redirectTo={redirectTo}>
         <Stack.Screen name='(app)' />
-        {/* The WalletConnect scanner, over whichever tab opened it. A pairing
+        {/* The wallet's scanner, over the tabs; it draws its own close button. */}
+        <Stack.Screen name='scan' options={{ presentation: 'fullScreenModal' }} />
+        {/* How a dapp's pairing goes, from a link or the scanner. A pairing
             that succeeds removes it, also from under the dapp's proposal; the
             scanner's openers forget the finished pairing first. */}
         <Stack.Protected guard={access.connectDapp}>

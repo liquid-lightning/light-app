@@ -75,6 +75,7 @@ export const bitcoinSignetFixture: ChainRecord = {
 
 export const chainsFixture: ChainsState = {
   chains: [liquidTestnetFixture, bitcoinSignetFixture],
+  isTest: true,
   selected: { liquid: liquidTestnetFixture.id, bitcoin: bitcoinSignetFixture.id },
 }
 
@@ -93,6 +94,7 @@ export const selectionFixture: WalletSelection = {
   accountGroup: accountGroupFixture,
   accountGroups: accountsFixture.accountGroups,
   chains: chainsFixture.chains,
+  isTest: chainsFixture.isTest,
   selected: [
     { chain: liquidTestnetFixture, scope: liquidScopeFixture },
     { chain: bitcoinSignetFixture, scope: bitcoinScopeFixture },
@@ -208,7 +210,92 @@ export const btcHoldingFixture: Holding = {
   actions: ['send', 'receive'],
 }
 
-const readySource = { state: 'ready', syncedAt: FIXTURE_NOW, isRefreshing: false } as const
+/** An issued Liquid asset anyone could have sent, named by the registry or by nothing. */
+const foreignHolding = ({
+  id,
+  symbol,
+  name,
+  amount,
+  decimals,
+  issuerDomain,
+}: {
+  id: string
+  symbol: string
+  name: string
+  amount: string
+  decimals: number
+  issuerDomain: string | null
+}): Holding => {
+  const assetId = `${LIQUID_TESTNET_CHAIN_ID}/elip144:${id}` as const
+  const isListed = issuerDomain !== null
+
+  return {
+    assetId,
+    chainId: liquidTestnetFixture.id,
+    family: 'liquid',
+    symbol,
+    name,
+    decimals,
+    isNative: false,
+    positions: [
+      {
+        source: 'onchain',
+        amount,
+        asset: {
+          amount,
+          assetId,
+          decimals,
+          isNative: false,
+          name,
+          symbol,
+          family: 'liquid',
+          details: { isNative: false, issuerDomain, verified: isListed },
+        },
+      },
+    ],
+    pending: [],
+    failed: [],
+    total: amount,
+    actions: ['send', 'receive'],
+  }
+}
+
+/** Named by the registry only. */
+export const listedHoldingFixture = foreignHolding({
+  id: '4d8e1c5b7a9f3e2d6c0b8a7f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d',
+  symbol: 'AXN',
+  name: 'Axion',
+  amount: '120000000000',
+  decimals: 8,
+  issuerDomain: 'axion.example',
+})
+
+/** Named by the registry with USDt's ticker, and not USDt. */
+export const sameTickerHoldingFixture = foreignHolding({
+  id: '7c1f9a3e5d2b8c6f4a0e1d9b7c5a3f2e8d6b4c0a1f9e7d5c3b2a8f6e4d0c1b9a',
+  symbol: 'USDt',
+  name: 'USDt',
+  amount: '50000000000',
+  decimals: 8,
+  issuerDomain: 'tether.example',
+})
+
+/** In no registry: the core names it by its short id, in raw units. */
+export const unlistedHoldingFixture = foreignHolding({
+  id: '9f3c1a027bd441e8c09a55126ef088a1d3b720c4f9156a3e07cc9d81e45077b2',
+  symbol: '9f3c1a…77b2',
+  name: '9f3c1a…77b2',
+  amount: '1000000',
+  decimals: 0,
+  issuerDomain: null,
+})
+
+const readySource = {
+  state: 'ready',
+  syncedAt: FIXTURE_NOW,
+  isRefreshing: false,
+  error: null,
+} as const
 
 export const holdingsFixture: AccountHoldings = {
   accountGroupId: accountGroupFixture.id,
@@ -225,6 +312,19 @@ export const holdingsFixture: AccountHoldings = {
     },
   ],
   assets: [lbtcHoldingFixture, usdtHoldingFixture, btcHoldingFixture],
+}
+
+/** The holdings with a token the registry names, a copy of USDt's ticker, and an unlisted one. */
+export const withOtherTokensFixture: AccountHoldings = {
+  ...holdingsFixture,
+  assets: [
+    lbtcHoldingFixture,
+    usdtHoldingFixture,
+    sameTickerHoldingFixture,
+    listedHoldingFixture,
+    unlistedHoldingFixture,
+    btcHoldingFixture,
+  ],
 }
 
 /** The selected account and networks: what every page under the wallet selection guard needs. */

@@ -81,13 +81,10 @@ export function createTestFamily<F extends ChainFamily>(input: {
       },
       methods: input.methods,
       notifications: input.notifications ?? ['accountsChanged', 'chainChanged', changed],
-      notificationsAfter: (change, chainId) =>
-        change.event === 'chainChanged'
-          ? [{ method: 'chainChanged', params: chainId }]
-          : [
-              { method: 'accountsChanged', params: change.accounts },
-              ...(change.cause ? [] : [{ method: changed, params: {} }]),
-            ],
+      notificationsAfter: change => [
+        { method: 'accountsChanged', params: change.accounts },
+        ...(change.cause ? [] : [{ method: changed, params: {} }]),
+      ],
       readMethods: input.readMethods,
     },
     id: input.id,

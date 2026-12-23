@@ -1,9 +1,12 @@
+import * as Slot from '@rn-primitives/slot'
+import { StatusBar } from 'expo-status-bar'
 import { Button, CloseButton } from 'heroui-native'
 import { ScanLineIcon } from 'lucide-react-native'
-import { type ReactNode, useRef, useState, useSyncExternalStore } from 'react'
+import { type ReactElement, type ReactNode, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, Linking, Modal, StyleSheet, View } from 'react-native'
 import { Camera, type PermissionState, useCameraPermission } from 'react-native-vision-camera'
+import { ScopedTheme } from 'uniwind'
 
 import { cn, useAppPaddings } from '@/theme/utils'
 import { UiEmpty, UiEmptyDescription, UiEmptyHeader, UiEmptyTitle } from '@/ui/UiEmpty'
@@ -166,18 +169,110 @@ function CameraScanner({ isActive, onScan, onError, children }: CameraScannerPro
   )
 }
 
+// The square the code is held in.
+const FRAME_SIZE = 260
+
+type ScreenProps = Pick<Props, 'permission' | 'isActive' | 'onScan' | 'onError'> & {
+  onClose: () => void
+  /** What the scanner takes, under its title. */
+  hint?: string
+  /** At the bottom, over the camera or the permission state: what else there is to do. */
+  children?: ReactNode
+}
+
+/**
+ * A scanner filling the screen: the camera with a frame to hold the code in, or the camera's
+ * permission state. Over the camera everything reads in the dark theme.
+ */
+function ScannerScreen({
+  permission,
+  isActive,
+  onScan,
+  onError,
+  onClose,
+  hint,
+  children,
+}: ScreenProps) {
+  const { t } = useTranslation()
+  const appPaddings = useAppPaddings()
+
+  const content = (
+    <View className='bg-background flex-1'>
+      <QrScanner
+        permission={permission}
+        isActive={isActive}
+        onScan={onScan}
+        onError={onError}
+        className='flex-1'
+      >
+        <View
+          className='absolute inset-0 items-center justify-center gap-5 px-8'
+          pointerEvents='none'
+        >
+          <View
+            className='border-foreground rounded-[40px] border-2'
+            style={{ width: FRAME_SIZE, height: FRAME_SIZE, borderCurve: 'continuous' }}
+          />
+          <View className='items-center gap-1'>
+            <UiText variant='title-medium'>{t('Scan a QR code')}</UiText>
+            {hint !== undefined && (
+              <UiText variant='body-medium' className='text-center'>
+                {hint}
+              </UiText>
+            )}
+          </View>
+        </View>
+      </QrScanner>
+      <View
+        className='absolute inset-x-0 top-0 flex-row items-center'
+        style={{
+          paddingTop: appPaddings.top + 8,
+          paddingLeft: appPaddings.left,
+          paddingRight: appPaddings.right,
+        }}
+      >
+        <CloseButton accessibilityLabel={t('Close')} onPress={onClose} />
+      </View>
+      {children !== undefined && (
+        <View
+          className='absolute inset-x-0 bottom-0 gap-3'
+          style={{
+            paddingBottom: appPaddings.bottom + 12,
+            paddingLeft: appPaddings.left,
+            paddingRight: appPaddings.right,
+          }}
+        >
+          {children}
+        </View>
+      )}
+    </View>
+  )
+
+  if (!permission.hasPermission) return content
+
+  return (
+    <ScopedTheme theme='dark'>
+      <StatusBar style='light' />
+      {content}
+    </ScopedTheme>
+  )
+}
+
 type ScanButtonProps = {
   isDisabled: boolean
   /** The first QR code's text; the scanner has closed by then. */
   onScan: (value: string) => void
   /** A failure of the camera or its permission request; the caller records it. */
   onError: (error: unknown) => void
-}
+} & (
+  | { asChild?: false; children?: never }
+  /** The caller's own heroui `Button` opens the scanner instead of the icon. */
+  | { asChild: true; children: ReactElement }
+)
 
 /** A button opening a full-screen QR scanner, asking for the camera first when it can. */
-function ScanButton({ isDisabled, onScan, onError }: ScanButtonProps) {
+function ScanButton({ isDisabled, onScan, onError, asChild, children }: ScanButtonProps) {
   const { t } = useTranslation()
-  const appPaddings = useAppPaddings()
   const permission = useCameraPermission()
   const [isOpen, setIsOpen] = useState(false)
 
@@ -202,16 +297,28 @@ function ScanButton({ isDisabled, onScan, onError }: ScanButtonProps) {
 
   return (
     <>
-      <Button
-        variant='ghost'
-        size='sm'
-        isIconOnly
-        isDisabled={isDisabled}
-        accessibilityLabel={t('Scan QR code')}
-        onPress={() => void open()}
-      >
-        <UiLucideIcon as={ScanLineIcon} size={20} className='text-foreground' />
-      </Button>
+      {(() => {
+        if (asChild) {
+          return (
+            <Slot.Slot<typeof Button> isDisabled={isDisabled} onPress={() => void open()}>
+              {children}
+            </Slot.Slot>
+          )
+        }
+
+        return (
+          <Button
+            variant='ghost'
+            size='sm'
+            isIconOnly
+            isDisabled={isDisabled}
+            accessibilityLabel={t('Scan QR code')}
+            onPress={() => void open()}
+          >
+            <UiLucideIcon as={ScanLineIcon} size={20} className='text-foreground' />
+          </Button>
+        )
+      })()}
       <Modal
         visible={isOpen}
         animationType='slide'
@@ -220,42 +327,17 @@ function ScanButton({ isDisabled, onScan, onError }: ScanButtonProps) {
       >
         {/* Unmounted on close, so the camera stops with the modal. */}
         {isOpen && (
-          <View className='bg-background flex-1'>
-            <QrScanner
-              permission={permission}
-              isActive
-              onScan={scan}
-              onError={onError}
-              className='flex-1'
-            >
-              <View
-                className='absolute inset-x-0 bottom-0 items-center'
-                style={{
-                  paddingBottom: appPaddings.bottom + 24,
-                  paddingHorizontal: appPaddings.left,
-                }}
-              >
-                <UiText variant='body-medium' className='text-center'>
-                  {t('Point the camera at a QR code.')}
-                </UiText>
-              </View>
-            </QrScanner>
-            <View
-              className='absolute inset-x-0 top-0 flex-row items-center justify-between'
-              style={{
-                paddingTop: appPaddings.top + 8,
-                paddingLeft: appPaddings.left,
-                paddingRight: appPaddings.right,
-              }}
-            >
-              <UiText variant='title-medium'>{t('Scan QR code')}</UiText>
-              <CloseButton accessibilityLabel={t('Close')} onPress={close} />
-            </View>
-          </View>
+          <ScannerScreen
+            permission={permission}
+            isActive
+            onScan={scan}
+            onError={onError}
+            onClose={close}
+          />
         )}
       </Modal>
     </>
   )
 }
 
-export const UiQrScanner = Object.assign(QrScanner, { Button: ScanButton })
+export const UiQrScanner = { Button: ScanButton, Screen: ScannerScreen }

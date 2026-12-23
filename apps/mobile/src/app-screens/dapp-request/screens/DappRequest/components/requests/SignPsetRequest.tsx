@@ -30,7 +30,7 @@ type Output = SignPsetConfirmationData['transaction']['outputs'][number]
 export function SignPsetRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
-  const assetOf = useKnownAsset(data.assets)
+  const assetOf = useKnownAsset(data.assets, request.chain)
   const formatUnits = useFormatUnits()
   const notes = usePsetNotes()
 
@@ -84,9 +84,10 @@ export function SignPsetRequest({ id, request, data }: Props) {
     const asset = assetOf(effect.asset)
 
     return {
-      id: asset.id,
+      id: asset.assetId,
       label: asset.label,
-      note: asset.note,
+      note: asset.warning,
+      isWarning: true,
       amount: asset.amount(effect.amount, true),
     }
   })
@@ -103,7 +104,6 @@ export function SignPsetRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Sign a transaction')}
       statement={t('The dapp built this transaction.')}
       signer={t('Signing with {{account}}', { account: data.account })}

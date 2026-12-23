@@ -10,11 +10,13 @@ import { AppToasts } from '@/app-screens/components/AppToasts'
 import { RootNavigationTheme } from '@/app-screens/components/RootNavigationTheme'
 import { RootProviders } from '@/app-screens/components/RootProviders'
 import { RootStack, type RootStackAccess } from '@/app-screens/components/RootStack'
+import { assetChoicesStore } from '@/store/modules/asset-choices'
 import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { localAuthStore } from '@/store/modules/local-auth'
 import { walletConnectStore } from '@/store/modules/walletconnect'
 
+import { showConfirmation } from './fixtures/confirmation'
 import { createStoryQueryClient, type StoryCacheSeed } from './query-cache'
 
 const StoryQueryClientContext = createContext<QueryClient | null>(null)
@@ -76,6 +78,8 @@ export function resetDeviceState() {
   resetStore(hiddenAmountsStore.useStore)
   resetStore(displayUnitStore.useStore)
   resetStore(walletConnectStore.useStore)
+  resetStore(assetChoicesStore.useStore)
+  showConfirmation(null)
 }
 
 function StoryApp({

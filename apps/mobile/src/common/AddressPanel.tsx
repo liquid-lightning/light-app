@@ -44,7 +44,6 @@ export function AddressPanel({ label, infoLabel, hint, address }: Props) {
       <QrSharePanel
         value={address}
         qrLabel={t('QR code of this address')}
-        copyLabel={t('Copy address')}
         copiedMessage={t('Address copied')}
         shareFailedMessage={t("Couldn't share the address.")}
       />

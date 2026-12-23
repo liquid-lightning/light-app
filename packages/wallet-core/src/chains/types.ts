@@ -5,6 +5,12 @@ import type { ChainFamily } from './families'
 export type ChainsState = {
   chains: ChainRecord[]
   selected: Record<ChainFamily, ChainId>
+  /** Whether the selected networks are the test ones: every family's, or none's. */
+  isTest: boolean
+}
+
+export type SetTestNetworksInput = {
+  isTest: boolean
 }
 
 export type SetSelectedChainInput = {

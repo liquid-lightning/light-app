@@ -1,22 +1,27 @@
-import { CHAIN_FAMILIES } from '@repo/wallet-core'
-import { useQuery } from '@tanstack/react-query'
+import { CHAIN_FAMILIES, isTestChain, type ChainsState } from '@repo/wallet-core'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Stack } from 'expo-router'
-import { Button, ListGroup, Separator } from 'heroui-native'
-import { GlobeIcon, PlusIcon } from 'lucide-react-native'
+import { Button, Description, ListGroup, Separator, Tabs } from 'heroui-native'
+import { PlusIcon } from 'lucide-react-native'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { walletQueries } from '@/api/modules/wallet'
-import { familyUi, networkKindLabel } from '@/common/chain-families'
+import { walletMutations, walletQueries } from '@/api/modules/wallet'
+import { familyUi } from '@/common/chain-families'
+import { emitter } from '@/core'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import UiListGroupSection from '@/ui/UiListGroup/section'
 import UiListGroupSectionSkeleton from '@/ui/UiListGroup/section-skeleton'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
-/** The networks of every family, built-in and custom, one group per family; each opens its settings. */
+import { NetworkRow, SelectableNetworkRow } from './components/NetworkRow'
+
+/**
+ * The networks the wallet uses: the main ones, or the test ones with one to pick per family. The
+ * segment switches every family at once, so Home never shows a real coin beside a test one.
+ */
 export default function NetworkList() {
   const { t } = useTranslation()
   const chains = useQuery(walletQueries.chains())
@@ -59,43 +64,96 @@ export default function NetworkList() {
           )
         }
 
-        // Every family's built-in networks are always there.
-        return (
-          <UiPage>
-            {CHAIN_FAMILIES.map(family => (
-              <UiListGroupSection key={family} title={familyUi(family).name}>
-                {data.chains
-                  .filter(chain => chain.family === family)
-                  .map((chain, index) => (
-                    <Fragment key={chain.id}>
-                      {index > 0 && <Separator />}
-                      <Link
-                        href={{
-                          pathname: '/settings/networks/[chainId]',
-                          params: { chainId: chain.id },
-                        }}
-                        asChild
-                      >
-                        <UiListGroupPressableItem>
-                          <ListGroup.ItemPrefix>
-                            <UiLucideIcon as={GlobeIcon} size={20} className='text-accent' />
-                          </ListGroup.ItemPrefix>
-                          <ListGroup.ItemContent>
-                            <ListGroup.ItemTitle>{chain.name}</ListGroup.ItemTitle>
-                            <ListGroup.ItemDescription>
-                              {networkKindLabel(chain, t)}
-                            </ListGroup.ItemDescription>
-                          </ListGroup.ItemContent>
-                          <ListGroup.ItemSuffix />
-                        </UiListGroupPressableItem>
-                      </Link>
-                    </Fragment>
-                  ))}
-              </UiListGroupSection>
-            ))}
-          </UiPage>
-        )
+        return <Networks state={data} />
       })()}
     </>
+  )
+}
+
+function Networks({ state }: { state: ChainsState }) {
+  const { t } = useTranslation()
+  const setTestNetworks = useMutation(walletMutations.setTestNetworks())
+  const selectChain = useMutation(walletMutations.selectChain())
+  const isPending = setTestNetworks.isPending || selectChain.isPending
+  // The segment moves with the press, before the wallet has switched.
+  const isTest = setTestNetworks.isPending ? setTestNetworks.variables.isTest : state.isTest
+
+  const settle = async (switching: Promise<ChainsState>) => {
+    try {
+      await switching
+    } catch {
+      void emitter.emit('error', { message: t("Couldn't switch the network. Try again.") })
+    }
+  }
+
+  return (
+    <UiPage>
+      <Tabs
+        value={isTest ? 'testnet' : 'mainnet'}
+        onValueChange={next => {
+          if (isPending || (next === 'testnet') === state.isTest) return
+
+          void settle(setTestNetworks.mutateAsync({ isTest: next === 'testnet' }))
+        }}
+      >
+        <Tabs.List className='self-stretch'>
+          <Tabs.Indicator />
+          <Tabs.Trigger value='mainnet' className='flex-1'>
+            <Tabs.Label>{t('Mainnet')}</Tabs.Label>
+          </Tabs.Trigger>
+          <Tabs.Trigger value='testnet' className='flex-1'>
+            <Tabs.Label>{t('Testnet')}</Tabs.Label>
+          </Tabs.Trigger>
+        </Tabs.List>
+      </Tabs>
+      {(() => {
+        const shown = state.chains.filter(chain => isTestChain(chain.id) === isTest)
+
+        // Each family has one main network: nothing to pick.
+        if (!isTest) {
+          return (
+            <ListGroup>
+              {shown.map((chain, index) => (
+                <Fragment key={chain.id}>
+                  {index > 0 && <Separator />}
+                  <NetworkRow chain={chain} />
+                </Fragment>
+              ))}
+            </ListGroup>
+          )
+        }
+
+        return (
+          <>
+            <Description>{t('Home shows test coins. They have no value.')}</Description>
+            {CHAIN_FAMILIES.map(family => (
+              <UiListGroupSection key={family} title={familyUi(family).name}>
+                {shown
+                  .filter(chain => chain.family === family)
+                  .map((chain, index) => {
+                    const isSelected = state.selected[family] === chain.id
+
+                    return (
+                      <Fragment key={chain.id}>
+                        {index > 0 && <Separator />}
+                        <SelectableNetworkRow
+                          chain={chain}
+                          isSelected={isSelected}
+                          isDisabled={isPending}
+                          onSelect={() => {
+                            if (!isSelected) {
+                              void settle(selectChain.mutateAsync({ chainId: chain.id }))
+                            }
+                          }}
+                        />
+                      </Fragment>
+                    )
+                  })}
+              </UiListGroupSection>
+            ))}
+          </>
+        )
+      })()}
+    </UiPage>
   )
 }

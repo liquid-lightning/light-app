@@ -107,9 +107,12 @@ function CloseChannelForm({
       <View className='gap-1.5'>
         <BottomSheet.Title>{t('Close {{name}}?', { name })}</BottomSheet.Title>
         <BottomSheet.Description>
-          {t('Payments over it stop now. Its {{amount}} goes to your node, less the network fee.', {
-            amount: format(channel.ours, asset),
-          })}
+          {t(
+            "You won't be able to use this channel anymore. {{amount}} will go to your node, minus the network fee.",
+            {
+              amount: format(channel.ours, asset),
+            },
+          )}
         </BottomSheet.Description>
       </View>
 

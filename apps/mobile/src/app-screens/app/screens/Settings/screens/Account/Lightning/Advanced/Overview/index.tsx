@@ -1,6 +1,8 @@
 import { type Href, Link } from 'expo-router'
 import { ListGroup, Separator } from 'heroui-native'
 import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
   BoxIcon,
   DropletIcon,
   HistoryIcon,
@@ -23,7 +25,10 @@ import { UiPage } from '@/ui/UiPage'
 
 type Item = { href: Href; icon: LucideIcon; title: string; description: string | null }
 
-/** The node as a tool: its on-chain wallet, invoices, outputs, history, routes and info. */
+/**
+ * The node as a tool: its on-chain wallet, invoices, outputs, history, payments and
+ * invoices with its own parameters, routes and info.
+ */
 export default function Advanced() {
   const { t } = useTranslation()
 
@@ -79,6 +84,24 @@ function AdvancedItems() {
       icon: HistoryIcon,
       title: t('Node history'),
       description: t("The node's on-chain transactions"),
+    },
+    {
+      href: {
+        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/custom-payment',
+        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
+      },
+      icon: ArrowUpRightIcon,
+      title: t('Pay with parameters'),
+      description: t('Retry time, maximum delay, partial amount and layers'),
+    },
+    {
+      href: {
+        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/custom-invoice',
+        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
+      },
+      icon: ArrowDownLeftIcon,
+      title: t('Invoice with parameters'),
+      description: t('Label, CLTV, fallback address, preimage and private channels'),
     },
     {
       href: {

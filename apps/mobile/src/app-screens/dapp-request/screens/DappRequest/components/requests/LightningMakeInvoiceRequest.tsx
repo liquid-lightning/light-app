@@ -37,7 +37,6 @@ export function LightningMakeInvoiceRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Create an invoice?')}
       statement={t('The dapp gets an invoice that pays this account. Creating it moves no funds.')}
       signer={t('Invoice for {{account}}', { account: data.account })}

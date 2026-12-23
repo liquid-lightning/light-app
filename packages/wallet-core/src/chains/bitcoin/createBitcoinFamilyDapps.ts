@@ -66,10 +66,8 @@ export function createBitcoinFamilyDapps({
     notifications: [BITCOIN_ADDRESSES_CHANGED_EVENT],
 
     // The session's account addresses after an account change (none while locked), in the
-    // `getAccountAddresses` format; a chain change concerns no Bitcoin event.
+    // `getAccountAddresses` format.
     notificationsAfter(change) {
-      if (change.event !== 'accountsChanged') return []
-
       const params: BitcoinAddressesChangedParams = change.accounts.flatMap(accountId => {
         const address = parseCaip10AccountId(accountId)?.address
 

@@ -62,7 +62,7 @@ export function ConfirmationRow({
   )
 }
 
-/** The request's finer details, open at first and folded on demand. */
+/** The request's finer details, folded until asked for. */
 export function ConfirmationDetails({
   summary,
   children,
@@ -74,7 +74,7 @@ export function ConfirmationDetails({
   const { t } = useTranslation()
 
   return (
-    <UiAccordionSection defaultOpen>
+    <UiAccordionSection>
       <UiAccordionSection.Trigger variant='label' title={t('Details')} summary={summary} />
       <UiAccordionSection.Content className='gap-3'>{children}</UiAccordionSection.Content>
     </UiAccordionSection>

@@ -6,17 +6,17 @@ import { ConfirmationLayout } from '@/app-screens/dapp-request/screens/DappReque
 import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/confirmation-entry'
 import { walletCore } from '@/core/wallet'
 
-type Props = { request: ConfirmationRequest; network: string | undefined }
+type Props = { request: ConfirmationRequest }
 
 /** A contract action whose data the wallet could not read; it can only be closed, which rejects it. */
-export function ProcessCtUnreadable({ request, network }: Props) {
+export function ProcessCtUnreadable({ request }: Props) {
   const { t } = useTranslation()
   const { id, isBusy } = useConfirmationEntry()
 
   return (
     <ConfirmationLayout
       requester={request.requester}
-      network={network}
+      networks={request.chain && [request.chain]}
       title={t("This request can't be shown")}
       footer={
         <Button

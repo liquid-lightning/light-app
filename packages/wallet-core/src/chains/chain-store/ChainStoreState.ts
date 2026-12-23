@@ -20,6 +20,8 @@ export type ChainStoreState = {
   chains: Record<ChainId, StoredChainRecord>
   /** The selected network of each family the person picked one for. */
   selectedChainIds: Partial<Record<ChainFamily, ChainId>>
+  /** The test network each family last had selected, for the next switch to the test ones. */
+  testChainIds: Partial<Record<ChainFamily, ChainId>>
   updatedAt: number
   version: typeof CHAIN_STORE_VERSION
 }
@@ -36,6 +38,8 @@ const chainRecordSchema = z.object({
 const chainStoreStateSchema = z.object({
   chains: z.record(chainIdSchema, chainRecordSchema),
   selectedChainIds: z.partialRecord(chainFamilySchema, chainIdSchema),
+  // Absent in a store written before the test networks were switched together.
+  testChainIds: z.partialRecord(chainFamilySchema, chainIdSchema).default({}),
   updatedAt: z.number(),
   version: z.literal(CHAIN_STORE_VERSION),
 })
@@ -44,6 +48,7 @@ export function createEmptyChainStoreState(createdAt: number): ChainStoreState {
   return {
     chains: {},
     selectedChainIds: {},
+    testChainIds: {},
     updatedAt: createdAt,
     version: CHAIN_STORE_VERSION,
   }

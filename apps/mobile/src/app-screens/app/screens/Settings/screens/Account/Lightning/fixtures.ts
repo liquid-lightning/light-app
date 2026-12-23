@@ -29,6 +29,7 @@ export const liquidRegtestFixture: ChainRecord = {
 /** Liquid Regtest added and selected on Home: the selected Liquid network offers no Lightning. */
 export const regtestSelectedChainsFixture: ChainsState = {
   chains: [...chainsFixture.chains, liquidRegtestFixture],
+  isTest: true,
   selected: { ...chainsFixture.selected, liquid: liquidRegtestFixture.id },
 }
 

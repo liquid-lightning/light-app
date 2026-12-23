@@ -1,6 +1,5 @@
 import { Popover, PressableFeedback, Surface } from 'heroui-native'
 import { InfoIcon, type LucideIcon } from 'lucide-react-native'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -24,8 +23,6 @@ export type Fact = {
   /** The popover's title and its one or two sentences. */
   title: string
   description: string
-  /** What the popover shows under its sentences, such as the ID to check. */
-  detail?: ReactNode
   /** A dashed outline instead of a fill: a fact to keep in mind (a test network). */
   isDashed?: boolean
 }
@@ -67,7 +64,6 @@ export function FactChip({ fact }: { fact: Fact }) {
             <Popover.Title className='shrink'>{fact.title}</Popover.Title>
           </View>
           <Popover.Description className='mt-2'>{fact.description}</Popover.Description>
-          {fact.detail}
         </Popover.Content>
       </Popover.Portal>
     </Popover>

@@ -22,7 +22,6 @@ export function SignIdentityRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Prove an identity')}
       statement={t(
         'The dapp asks for a challenge signed with the identity key. Signing moves no funds.',

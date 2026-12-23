@@ -2,9 +2,14 @@ import type { WalletTxOutLike, WolletLike } from '@repo/wallet-native'
 
 import type { LiquidActivityEntry } from '../../../application/backends/LiquidWalletBackend'
 
-/** The confidential balance LWK reports for `rawAssetId`; explicit coins are not in it. */
+/** What a transfer can spend of `rawAssetId`: LWK's confidential balance and the explicit coins. */
 export function readWalletBalanceForAsset(wollet: WolletLike, rawAssetId: string): string {
-  return (wollet.balance().get(rawAssetId) ?? 0n).toString()
+  return wollet
+    .explicitUtxos()
+    .map(utxo => utxo.unblinded())
+    .filter(secrets => secrets.asset() === rawAssetId)
+    .reduce((sum, secrets) => sum + secrets.value(), wollet.balance().get(rawAssetId) ?? 0n)
+    .toString()
 }
 
 export function readWalletActivity(

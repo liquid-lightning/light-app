@@ -20,12 +20,6 @@ import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { MsatAmountField } from '@/app-screens/app/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
-import {
-  DEFAULT_FINAL_CLTV,
-  parseWholeNumber,
-  splitList,
-  U32_MAX,
-} from '@/app-screens/app/form-scalars'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
@@ -33,6 +27,7 @@ import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiPage } from '@/ui/UiPage'
 
+import { DEFAULT_FINAL_CLTV, parseWholeNumber, splitList, U32_MAX } from '../../form-scalars'
 import { RouteCheckResult } from './RouteCheckResult'
 
 // light-app's prefills (`SheetHost.kt:1956-1975`): 25,000 sat, 250 sat fee, CLTV 18, delay 2016.

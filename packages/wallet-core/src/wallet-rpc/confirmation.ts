@@ -1,9 +1,15 @@
+import type { ChainId } from '../chains/ChainRecord'
 import type { DappRequester } from '../dapps/contract'
 import type { LightningPaymentReceiptData } from '../lightning/dapps/confirmation'
 import type { TransactionReceiptData } from '../shared/TransactionReceipt'
 import type { WalletRpcErrorReason } from './errors'
 
 export type ConfirmationRequest = {
+  /**
+   * The network the dapp's request names, whichever the wallet shows; none for the wallet's own
+   * requests, nor for a connection, which asks for several.
+   */
+  chain?: { id: ChainId; name: string }
   completes?: boolean
   /** The wallet's own heading for the request; a page that knows the request's kind needs none. */
   title?: string

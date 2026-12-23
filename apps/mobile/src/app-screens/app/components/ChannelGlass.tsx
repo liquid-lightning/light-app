@@ -26,7 +26,7 @@ type Props = {
 
 /**
  * Lightning's money as a glass pressed into the card: what is yours to pay fills it, the room to
- * be paid is the dashed rest. Paying makes room, being paid fills it.
+ * be paid is the dashed rest. Each payment sent increases what can be received.
  */
 export function ChannelGlass({ asset, canSend, canReceive, isStale = false }: Props) {
   const { t } = useTranslation()
@@ -65,19 +65,19 @@ export function ChannelGlass({ asset, canSend, canReceive, isStale = false }: Pr
       </View>
       <View className='flex-row justify-between gap-4'>
         <Figure
-          label={t('Yours to pay')}
+          label={t('Can send')}
           value={format(canSend, asset)}
           swatch={<View className='bg-accent size-2 rounded-full' />}
         />
         <Figure
-          label={t('Room to be paid')}
+          label={t('Can receive')}
           value={format(canReceive, asset)}
           swatch={<View className='border-accent size-2 rounded-full border border-dashed' />}
           isEnd
         />
       </View>
       <UiText variant='body-small' className='text-muted'>
-        {t('Paying makes room; being paid fills it.')}
+        {t('Each payment you send increases the amount you can receive.')}
       </UiText>
     </View>
   )

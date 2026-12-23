@@ -1,73 +1,62 @@
-import type { PortfolioAsset, TransferQuote } from '@repo/wallet-core'
-import { router } from 'expo-router'
-import { Button, ListGroup } from 'heroui-native'
+import type { TransferQuote } from '@repo/wallet-core'
+import { router, Stack } from 'expo-router'
+import { Button } from 'heroui-native'
+import { ArrowUpRightIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
-import type { ScopedChain } from '@/api/modules/wallet'
+import { ActionPage } from '@/app-screens/app/components/ActionPage'
+import { TransactionHead } from '@/app-screens/app/screens/Home/components/TransactionHead'
 import { explorerTxUrl } from '@/common/chain-families'
-import { CopyCard } from '@/common/CopyCard'
+import { CopyFactRow } from '@/common/CopyFactRow'
+import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
-import { ExplorerButton } from '@/common/ExplorerButton'
-import { useFormatUnits } from '@/common/use-format-units'
-import { UiPage } from '@/ui/UiPage'
-import { UiText } from '@/ui/UiText'
+import { ExplorerLink } from '@/common/ExplorerLink'
 
-import { BalanceChanges } from './BalanceChanges'
+import type { ChainTarget } from '../chain-target'
+import { useTransferAmount } from '../hooks/use-transfer-amount'
 
 /** A broadcast transfer, at the quote it was sent with. */
-export type SentTransfer = {
-  asset: PortfolioAsset
-  /** The asset the fee was paid in. */
-  feeAsset: PortfolioAsset
-  /** The network it was sent on, with the account. */
-  scopedChain: ScopedChain
-  quote: TransferQuote
-  txid: string
-}
+export type SentTransfer = { target: ChainTarget; quote: TransferQuote; txid: string }
 
-type Props = { sent: SentTransfer }
-
-/** The receipt of a sent transfer, until the activity shows it. */
-export function SendResult({ sent: { asset, feeAsset, scopedChain, quote, txid } }: Props) {
+/** The receipt of a sent transfer: its transaction's page as it will show in the activity. */
+export function SendResult({ sent: { target, quote, txid } }: { sent: SentTransfer }) {
   const { t } = useTranslation()
-  const { chain } = scopedChain
-  const formatUnits = useFormatUnits()
+  const amounts = useTransferAmount()
+  const { asset, feeAsset } = target
+  const { chain } = target.scopedChain
+  const amount = amounts.parts(asset, quote.amount)
   const explorerUrl = explorerTxUrl(chain, txid)
 
   return (
-    <UiPage
-      isKeyboardAware
-      footer={<Button onPress={() => router.dismissTo('/')}>{t('Done')}</Button>}
+    <ActionPage
+      actions={
+        <Button size='lg' variant='tertiary' onPress={() => router.dismissTo('/')}>
+          {t('Done')}
+        </Button>
+      }
     >
-      <View className='gap-1'>
-        <UiText variant='headline-small'>{t('Transaction sent')}</UiText>
-        <UiText variant='body-medium' className='text-muted'>
-          {t('Sent to {{network}}. Waiting for the confirmation.', { network: chain.name })}
-        </UiText>
-      </View>
+      <Stack.Screen options={{ title: '', gestureEnabled: true, headerBackVisible: false }} />
 
-      <BalanceChanges
-        asset={asset}
-        feeAsset={feeAsset}
-        amount={quote.amount}
-        fee={quote.fee}
-        showsPurpose={false}
+      <TransactionHead
+        txid={txid}
+        icon={ArrowUpRightIcon}
+        title={t('Sent')}
+        amount={{ ...amount, value: `−${amount.value}` }}
+        status={{ label: t('Pending'), color: 'warning' }}
+        date={t('Waiting for the confirmation')}
       />
 
-      <ListGroup>
-        <DetailRow
-          label={t('Network fee')}
-          value={t('{{fee}} sats', { fee: formatUnits(quote.fee, 0) })}
+      <DetailList>
+        <DetailRow label={t('Network')} value={chain.name} />
+        <DetailRow label={t('Fee')} value={amounts.text(feeAsset, quote.fee)} />
+        <CopyFactRow
+          label={t('Transaction ID')}
+          value={txid}
+          copiedMessage={t('Transaction ID copied')}
         />
-      </ListGroup>
+      </DetailList>
 
-      <CopyCard
-        label={t('Transaction ID')}
-        value={txid}
-        copiedMessage={t('Transaction ID copied')}
-      />
-      {explorerUrl && <ExplorerButton label={t('View on explorer')} url={explorerUrl} />}
-    </UiPage>
+      {explorerUrl && <ExplorerLink url={explorerUrl} />}
+    </ActionPage>
   )
 }

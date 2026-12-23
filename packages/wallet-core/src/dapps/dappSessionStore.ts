@@ -8,7 +8,7 @@ import {
 } from '../accounts/account-registry/model/dapp-session'
 import type { DappSessionId } from '../accounts/account-registry/model/identifiers'
 import type { ChainFamily } from '../chains/families'
-import type { FamilyWalletChange } from '../chains/FamilyDapps'
+import type { FamilyAccountsChange } from '../chains/FamilyDapps'
 import type { Clock, Logger, WalletEventPayload, WalletEvents } from '../ports'
 import type { DappNotification, DappRequester } from './contract'
 import type { DappChains } from './dappChains'
@@ -62,7 +62,7 @@ export type DappSessionStore = {
 export type DappSessionStoreDependencies = {
   chains: DappChains
   clock: Clock
-  /** Listens to `accountsChanged` / `chainChanged`; emits `dappSessionsUpdated`. */
+  /** Listens to `accountsChanged`; emits `dappSessionsUpdated`. */
   events: WalletEvents
   /** The unlocked account model, or null while locked. */
   getAccountModel: () => AccountModelState | null
@@ -231,10 +231,10 @@ export function createDappSessionStore({
   }
 
   /** The family's notifications after `change`, those the session holds, as `wallet_notify`. */
-  const notifyChain = (sessionId: string, chain: IndexedChain, change: FamilyWalletChange) => {
+  const notifyChain = (sessionId: string, chain: IndexedChain, change: FamilyAccountsChange) => {
     const dapps = chain.family === undefined ? undefined : chains.group(chain.family)
 
-    for (const notification of dapps?.notificationsAfter(change, chain.chainId) ?? []) {
+    for (const notification of dapps?.notificationsAfter(change) ?? []) {
       if (!chain.notifications.includes(notification.method)) continue
 
       notify({
@@ -255,7 +255,7 @@ export function createDappSessionStore({
     if (!getAccountModel()) {
       for (const [sessionId, session] of liveIndexed()) {
         for (const chain of session.chains) {
-          notifyChain(sessionId, chain, { accounts: [], cause, event: 'accountsChanged' })
+          notifyChain(sessionId, chain, { accounts: [], cause })
         }
       }
 
@@ -271,7 +271,7 @@ export function createDappSessionStore({
         // The lock already told every session it has no accounts.
         if (!getAccountModel()) return
 
-        notifyChain(session.id, chain, { accounts, cause, event: 'accountsChanged' })
+        notifyChain(session.id, chain, { accounts, cause })
       }
     }
   }
@@ -280,13 +280,6 @@ export function createDappSessionStore({
     onAccountsChanged(cause).catch((error: unknown) => {
       logger.warn('[dapps] Could not tell the sessions about the account change', { error })
     })
-  })
-  events.on('chainChanged', ({ chainId }) => {
-    for (const [sessionId, session] of liveIndexed()) {
-      const chain = session.chains.find(candidate => candidate.chainId === chainId)
-
-      if (chain) notifyChain(sessionId, chain, { event: 'chainChanged' })
-    }
   })
 
   return {

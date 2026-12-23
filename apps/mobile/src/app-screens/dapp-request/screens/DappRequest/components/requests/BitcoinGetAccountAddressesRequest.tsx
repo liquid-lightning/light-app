@@ -23,7 +23,6 @@ export function BitcoinGetAccountAddressesRequest({ id, request, data }: Props) 
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Share Bitcoin address?')}
       statement={t("A dapp wants to read this account's Bitcoin address. Sharing moves no funds.")}
       confirmLabel={t('Share')}

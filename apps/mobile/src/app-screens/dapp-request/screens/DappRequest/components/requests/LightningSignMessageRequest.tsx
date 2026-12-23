@@ -20,7 +20,6 @@ export function LightningSignMessageRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Sign a message')}
       statement={t(
         "Proves control of this account's Lightning node. Signing with the node key moves no funds.",

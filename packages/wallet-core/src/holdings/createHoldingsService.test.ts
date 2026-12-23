@@ -505,6 +505,7 @@ describe('holdings', () => {
 
     // The read landing while locked was dropped: the one kept before the lock shows.
     expect(holdings.chains[0]?.sources.lightning).toEqual({
+      error: null,
       isRefreshing: true,
       state: 'ready',
       syncedAt: START,
@@ -546,7 +547,12 @@ describe('kept holdings', () => {
     context.clock.advance(60_000)
 
     const kept = await context.holdings.get(ACCOUNT)
-    const refreshing = { isRefreshing: true, state: 'ready', syncedAt: START } as const
+    const refreshing = {
+      error: null,
+      isRefreshing: true,
+      state: 'ready',
+      syncedAt: START,
+    } as const
 
     expect(kept.chains.map(chain => chain.sources)).toEqual([
       { lightning: refreshing, onchain: refreshing },
@@ -568,7 +574,12 @@ describe('kept holdings', () => {
     await settle()
 
     const fresh = await context.holdings.get(ACCOUNT)
-    const ready = { isRefreshing: false, state: 'ready', syncedAt: START + 60_000 } as const
+    const ready = {
+      error: null,
+      isRefreshing: false,
+      state: 'ready',
+      syncedAt: START + 60_000,
+    } as const
 
     expect(fresh.chains[0]?.sources).toEqual({ lightning: ready, onchain: ready })
     expect(fresh.assets?.map(holding => holding.assetId)).toEqual([LBTC, BTC])
@@ -579,7 +590,7 @@ describe('kept holdings', () => {
     })
   })
 
-  test('keep showing the kept read when the fresh one fails', async () => {
+  test('keep showing the kept read when the fresh one fails, and say that it failed', async () => {
     const items = await keptItems()
     const node = createNode()
 
@@ -595,7 +606,12 @@ describe('kept holdings', () => {
     await context.announced(3)
 
     const holdings = await context.holdings.get(ACCOUNT)
-    const kept = { isRefreshing: false, state: 'ready', syncedAt: START } as const
+    const kept = {
+      error: expect.any(String) as string,
+      isRefreshing: false,
+      state: 'ready' as const,
+      syncedAt: START,
+    }
 
     expect(holdings.chains.map(chain => chain.sources)).toEqual([
       { lightning: kept, onchain: kept },

@@ -27,9 +27,19 @@ const recorded: Recorded = { calls: [] }
 const FEE_SATS = 31n
 
 let insufficient = false
+let explicitCoins: { unblinded: () => { asset: () => string; value: () => bigint } }[] = []
+
+const explicitCoin = (asset: string, value: bigint) => ({
+  unblinded: () => ({ asset: () => asset, value: () => value }),
+})
 
 function makeBuilder() {
   const builder = {
+    addExternalUtxos(utxos: typeof explicitCoins) {
+      recorded.calls.push(`coins:${utxos.map(utxo => utxo.unblinded().value()).join('+')}`)
+
+      return builder
+    },
     addExplicitRecipient(address: { isBlinded: () => boolean }, satoshi: bigint) {
       if (address.isBlinded()) {
         throw new Error('Address must be explicit')
@@ -133,6 +143,7 @@ const account = {
     signer: { sign: async (pset: unknown) => pset },
     wollet: {
       balance: () => new Map([[POLICY, 100_000n]]),
+      explicitUtxos: () => explicitCoins,
       finalize: async (pset: unknown) => pset,
     },
   },
@@ -195,6 +206,27 @@ describe('which builder call a recipient gets', () => {
     blinded = true
     await send({ sendAll: true })
     expect(recorded.calls).toEqual(['sendAll'])
+  })
+})
+
+describe('which explicit coins a transfer spends', () => {
+  test("L-BTC's and the sent asset's, never another asset's", async () => {
+    blinded = true
+    explicitCoins = [
+      explicitCoin(POLICY, 1n),
+      explicitCoin(TOKEN, 2n),
+      explicitCoin('c'.repeat(64), 3n),
+    ]
+
+    try {
+      await send()
+      expect(recorded.calls).toEqual(['coins:1', 'lbtc:5000'])
+
+      await send({}, TOKEN)
+      expect(recorded.calls).toEqual(['coins:1+2', 'asset:5000'])
+    } finally {
+      explicitCoins = []
+    }
   })
 })
 
@@ -386,6 +418,42 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
       data: { assetId: fixtures.REGTEST_POLICY_ASSET },
       message: 'Not enough funds to cover the amount and the network fee.',
     })
+  })
+
+  test('coins received on an explicit address can be sent, in part and all at once', async () => {
+    const { account: funded, broadcasts, wallet } = fundedAccount()
+    const asset = fixtures.REGTEST_POLICY_ASSET
+    const held = sentTransactions()
+    const own = wallet.wollet.address(3).address().toUnconfidential().toString()
+    const recipientAddress = wallet.wollet.address(5).address().toString()
+
+    // As the Lightning node pays the wallet: to an unconfidential address.
+    await sendTransfer(held, funded, { amount: '60000', recipientAddress: own } as never, asset)
+    held.applyTo(funded)
+
+    const confidential = wallet.wollet.balance().get(asset)!
+
+    expect(confidential).toBeLessThan(50_000n)
+
+    const part = { amount: '50000', recipientAddress } as never
+
+    expect(BigInt((await quoteTransfer(funded, part, asset, 100)).amount)).toBe(50_000n)
+
+    const all = { amount: '0', recipientAddress, sendAll: true } as never
+    const quote = await quoteTransfer(funded, all, asset, 100)
+
+    expect(BigInt(quote.amount)).toBe(confidential + 60_000n - BigInt(quote.feeSats))
+
+    await sendTransfer(held, funded, all, asset, {
+      feeRateSatPerKvb: 100,
+      feeSats: quote.feeSats,
+    })
+    held.applyTo(funded)
+
+    expect(broadcasts).toHaveLength(2)
+    expect(wallet.wollet.explicitUtxos()).toHaveLength(0)
+    // Paid to itself, now confidential.
+    expect(wallet.wollet.balance().get(asset)).toBe(BigInt(quote.amount))
   })
 
   test('a send pays the quoted fee and the wallet counts it before the next scan', async () => {

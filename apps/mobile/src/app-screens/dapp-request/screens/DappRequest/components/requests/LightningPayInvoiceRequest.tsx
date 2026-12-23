@@ -35,7 +35,6 @@ export function LightningPayInvoiceRequest({ id, request, data }: Props) {
   return (
     <AssetUnavailable
       request={request}
-      network={data.network}
       isError={assets.providerAssets.isError}
       onRetry={() => void assets.providerAssets.refetch()}
     />
@@ -50,7 +49,6 @@ function PayInvoice({ id, request, data, asset }: Props & { asset: LightningDisp
   return (
     <ConfirmationPage
       request={request}
-      network={data.network}
       title={t('Pay {{amount}}', { amount: format(data.amount, asset) })}
       signer={t('Paying from {{account}}', { account: data.account })}
       confirmLabel={t('Pay')}
@@ -76,12 +74,10 @@ function PayInvoice({ id, request, data, asset }: Props & { asset: LightningDisp
 /** The request's asset can't be named: the node's list failed to load, or it doesn't list it. */
 function AssetUnavailable({
   request,
-  network,
   isError,
   onRetry,
 }: {
   request: ConfirmationRequest
-  network: string
   isError: boolean
   onRetry: () => void
 }) {
@@ -94,7 +90,7 @@ function AssetUnavailable({
   return (
     <ConfirmationLayout
       requester={request.requester}
-      network={network}
+      networks={request.chain && [request.chain]}
       title={t('Pay over Lightning')}
       footer={
         <View className='flex-row gap-3'>

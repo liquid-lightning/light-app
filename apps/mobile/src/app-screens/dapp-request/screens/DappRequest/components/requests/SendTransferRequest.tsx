@@ -19,7 +19,9 @@ import {
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { FamilyFeeDetails } from '@/common/chain-families'
-import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
+import { DetailList } from '@/common/DetailList'
+import { DetailRow } from '@/common/DetailRow'
+import { FeeSpeedRow } from '@/common/FeeSpeedRow'
 import { TransferRecipient } from '@/common/TransferRecipient'
 
 import { AssetsSection } from './DetailsParts'
@@ -73,26 +75,29 @@ export function SendTransferRequest({ id, request, data }: Props) {
           details: { confidential: recipientConfidential },
         }}
       />
-      <FeeSpeedPicker
-        value={quote.speed}
-        options={quotes.map(candidate => ({
-          fee: candidate.feeSats,
-          speed: candidate.speed,
-          wait: (
-            <FamilyFeeDetails
-              fee={{
-                family: LIQUID_FAMILY,
-                details: {
-                  feeRateSatPerKvb: candidate.feeRateSatPerKvb,
-                  targetBlocks: candidate.targetBlocks,
-                },
-              }}
-            />
-          ),
-        }))}
-        isDisabled={isBusy}
-        onChange={setSpeed}
-      />
+      <DetailList>
+        <DetailRow label={t('Network fee')} value={feeAsset.amountWithLabel(quote.feeSats)} />
+        <FeeSpeedRow
+          value={quote.speed}
+          options={quotes.map(candidate => ({
+            fee: candidate.feeSats,
+            speed: candidate.speed,
+            wait: (
+              <FamilyFeeDetails
+                fee={{
+                  family: LIQUID_FAMILY,
+                  details: {
+                    feeRateSatPerKvb: candidate.feeRateSatPerKvb,
+                    targetBlocks: candidate.targetBlocks,
+                  },
+                }}
+              />
+            ),
+          }))}
+          isDisabled={isBusy}
+          onChange={setSpeed}
+        />
+      </DetailList>
       <ConfirmationDetails>
         <AssetsSection assets={[asset, feeAsset]} />
       </ConfirmationDetails>

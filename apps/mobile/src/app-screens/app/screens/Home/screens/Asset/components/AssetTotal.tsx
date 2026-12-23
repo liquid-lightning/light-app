@@ -5,6 +5,7 @@ import { View } from 'react-native'
 
 import type { ScopedChain } from '@/api/modules/wallet'
 import { shareOf, splitOf } from '@/app-screens/app/screens/Home/asset-lightning'
+import { trustOf } from '@/app-screens/app/screens/Home/asset-trust'
 import { HoldingSplitLegend } from '@/app-screens/app/screens/Home/components/HoldingSplitLegend'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
@@ -33,7 +34,8 @@ export function AssetTotal({ scopedChain, holding, showsLightning }: Props) {
   const [isNodeOpen, setIsNodeOpen] = useState(false)
   const split = splitOf(holding)
   const total = format(holding.total, holding)
-  const unit = unitOf(holding)
+  // Nothing tells its decimals, and the title above already has its ID.
+  const unit = trustOf(holding) === 'unlisted' ? t('raw units') : unitOf(holding)
 
   return (
     <View className='gap-3'>

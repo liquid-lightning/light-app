@@ -57,6 +57,23 @@
   .button__label--variant-secondary {
     color: var(--color-default-foreground);
   }
+
+  /* iOS hands a removed field on to the next one with its letter spacing: after the amount's
+     tight numerals an ordinary field would keep it. */
+  .input__input {
+    letter-spacing: 0px;
+  }
+
+  /* An unchecked control is white on a white card without an outline. */
+  .checkbox__root,
+  .radio__indicator {
+    border-width: 1px;
+    border-color: var(--color-muted);
+  }
+
+  .radio__indicator--is-selected {
+    border-color: var(--color-accent);
+  }
 }
 
 @utility absolute-center {

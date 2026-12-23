@@ -106,7 +106,7 @@ requests, a sync error kept beside saved amounts. Needs a native build: open L-B
 
 Built in this order: open L-BTC coins → button colour → Networks and the Testnet mark → known assets,
 Home and Other tokens → scanner and Send → dapp requests with their stories → the expert Lightning
-pages. The screens are not yet compared with the boards on a device.
+pages. The screens were compared with the boards on a simulator, in both themes.
 
 ## Order of work
 

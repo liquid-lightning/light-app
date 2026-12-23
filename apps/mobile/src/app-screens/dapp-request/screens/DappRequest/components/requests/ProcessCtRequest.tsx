@@ -21,7 +21,9 @@ import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/ho
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { FamilyFeeDetails } from '@/common/chain-families'
-import { FeeSpeedPicker } from '@/common/FeeSpeedPicker'
+import { DetailList } from '@/common/DetailList'
+import { DetailRow } from '@/common/DetailRow'
+import { FeeSpeedRow } from '@/common/FeeSpeedRow'
 import { UiText } from '@/ui/UiText'
 
 import { usePsetNotes } from '../../hooks/use-pset-notes'
@@ -162,26 +164,29 @@ export function ProcessCtRequest({ id, request, data }: Props) {
       onConfirm={() => respond({ speed: speed.speed } satisfies FeeSpeedChoice)}
     >
       <AssetBalanceChanges changes={changes} />
-      <FeeSpeedPicker
-        value={speed.speed}
-        options={data.speeds.map(candidate => ({
-          fee: candidate.shown.feeSats.value,
-          speed: candidate.speed,
-          wait: (
-            <FamilyFeeDetails
-              fee={{
-                family: LIQUID_FAMILY,
-                details: {
-                  feeRateSatPerKvb: candidate.feeRateSatPerKvb,
-                  targetBlocks: candidate.targetBlocks,
-                },
-              }}
-            />
-          ),
-        }))}
-        isDisabled={isBusy}
-        onChange={setChosen}
-      />
+      <DetailList>
+        <DetailRow label={t('Network fee')} value={amountOf(shown.feeSats, shown.feeAsset)} />
+        <FeeSpeedRow
+          value={speed.speed}
+          options={data.speeds.map(candidate => ({
+            fee: candidate.shown.feeSats.value,
+            speed: candidate.speed,
+            wait: (
+              <FamilyFeeDetails
+                fee={{
+                  family: LIQUID_FAMILY,
+                  details: {
+                    feeRateSatPerKvb: candidate.feeRateSatPerKvb,
+                    targetBlocks: candidate.targetBlocks,
+                  },
+                }}
+              />
+            ),
+          }))}
+          isDisabled={isBusy}
+          onChange={setChosen}
+        />
+      </DetailList>
 
       {shown.issuances.map(issuance => (
         <ConfirmationNote key={issuance.asset.value} tone='warning'>

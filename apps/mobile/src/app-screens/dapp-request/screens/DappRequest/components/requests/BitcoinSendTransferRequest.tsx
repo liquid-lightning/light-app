@@ -14,7 +14,10 @@ import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappReq
 import { useBitcoinAmount } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-bitcoin-amount'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
-import { FeeSpeedPicker, feeSpeedOptionsOf } from '@/common/FeeSpeedPicker'
+import { DetailList } from '@/common/DetailList'
+import { DetailRow } from '@/common/DetailRow'
+import { feeSpeedOptionsOf } from '@/common/FeeSpeedPicker'
+import { FeeSpeedRow } from '@/common/FeeSpeedRow'
 import { TransferRecipient } from '@/common/TransferRecipient'
 
 type Props = { id: string; request: ConfirmationRequest; data: BitcoinSendTransferConfirmationData }
@@ -54,12 +57,15 @@ export function BitcoinSendTransferRequest({ id, request, data }: Props) {
         recipient={{ address: data.recipientAddress, family: BITCOIN_FAMILY, details: {} }}
       />
       {quote && (
-        <FeeSpeedPicker
-          value={quote.speed}
-          options={feeSpeedOptionsOf(quotes)}
-          isDisabled={isBusy}
-          onChange={setSpeed}
-        />
+        <DetailList>
+          <DetailRow label={t('Network fee')} value={btc.amountWithLabel(quote.fee)} />
+          <FeeSpeedRow
+            value={quote.speed}
+            options={feeSpeedOptionsOf(quotes)}
+            isDisabled={isBusy}
+            onChange={setSpeed}
+          />
+        </DetailList>
       )}
     </ConfirmationPage>
   )

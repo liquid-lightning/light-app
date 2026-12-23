@@ -2,7 +2,7 @@ import { type BottomSheetRef, Label, Radio, RadioGroup } from 'heroui-native'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { EditableFact } from '@/app-screens/app/components/EditableFact'
+import { EditableFact } from '@/common/EditableFact'
 
 const HOUR = 3_600
 const DAY = 24 * HOUR

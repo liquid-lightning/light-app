@@ -25,12 +25,13 @@ import { shownAssetId } from '@/common/chain-families'
 import { CopyFactRow } from '@/common/CopyFactRow'
 import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
+import { feeSpeedOptionsOf } from '@/common/FeeSpeedPicker'
+import { FeeSpeedRow } from '@/common/FeeSpeedRow'
 import { MoneyHead } from '@/common/MoneyHead'
 import { TransferRecipient } from '@/common/TransferRecipient'
 import UiButtonPending from '@/ui/UiButton/pending'
 
 import type { ChainTarget } from '../../chain-target'
-import { FeeSpeedRow } from './components/FeeSpeedRow'
 
 /** A quoted transfer to confirm. */
 export type ReviewedTransfer = {
@@ -138,7 +139,7 @@ export function SendReview({ reviewed, onBack, onSent }: Props) {
         <DetailRow label={t('Network')} value={chain.name} />
         <DetailRow label={t('Network fee')} value={amounts.text(feeAsset, quote.fee)} />
         <FeeSpeedRow
-          quotes={review.quotes}
+          options={feeSpeedOptionsOf(review.quotes)}
           value={quote.speed}
           isDisabled={send.isPending || outcomeUnknown}
           onChange={setSpeed}

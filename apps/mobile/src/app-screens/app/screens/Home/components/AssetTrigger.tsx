@@ -101,7 +101,7 @@ export function AssetTrigger({
           >
             {content}
             {newCount > 0 && (
-              <Chip size='sm' variant='secondary' color='default'>
+              <Chip size='sm' variant='secondary' color='default' className='self-center'>
                 {t('{{total}} new', { total: newCount })}
               </Chip>
             )}

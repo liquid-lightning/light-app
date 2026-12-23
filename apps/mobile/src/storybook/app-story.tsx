@@ -10,8 +10,8 @@ import { AppToasts } from '@/app-screens/components/AppToasts'
 import { RootNavigationTheme } from '@/app-screens/components/RootNavigationTheme'
 import { RootProviders } from '@/app-screens/components/RootProviders'
 import { RootStack, type RootStackAccess } from '@/app-screens/components/RootStack'
+import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
-import { lightningDisplayUnitStore } from '@/store/modules/lightning-display-unit'
 import { localAuthStore } from '@/store/modules/local-auth'
 import { walletConnectStore } from '@/store/modules/walletconnect'
 
@@ -74,7 +74,7 @@ function resetStore<T>(store: StoreApi<T>) {
 export function resetDeviceState() {
   resetStore(localAuthStore.useLocalAuthStore)
   resetStore(hiddenAmountsStore.useStore)
-  resetStore(lightningDisplayUnitStore.useStore)
+  resetStore(displayUnitStore.useStore)
   resetStore(walletConnectStore.useStore)
 }
 

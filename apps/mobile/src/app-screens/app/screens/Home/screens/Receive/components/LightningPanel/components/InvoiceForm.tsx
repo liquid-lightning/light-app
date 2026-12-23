@@ -1,6 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { InvoiceOptions, LightningInvoice, LightningScope } from '@repo/wallet-core'
+import {
+  type InvoiceOptions,
+  type LightningInvoice,
+  type LightningScope,
+  MSAT_PER_BASE_UNIT,
+} from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from 'expo-router'
 import {
   Alert,
   ControlField,
@@ -8,6 +14,7 @@ import {
   FieldError,
   Input,
   Label,
+  LinkButton,
   Radio,
   RadioGroup,
   TextField,
@@ -158,6 +165,13 @@ export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props)
   const isAboveReceivable =
     canReceive !== undefined && askedMsat !== null && BigInt(askedMsat) > BigInt(canReceive)
 
+  const missingRoom = isAboveReceivable
+    ? (
+        ((BigInt(askedMsat) - BigInt(canReceive) + MSAT_PER_BASE_UNIT - 1n) / MSAT_PER_BASE_UNIT) *
+        MSAT_PER_BASE_UNIT
+      ).toString()
+    : undefined
+
   const onSubmit = handleSubmit(async values => {
     const amount = asset.isNative && values.anyAmount ? null : parse(values.amount, asset)
     // A cleared or zero expiry is not sent: the node's default applies (plan §2.2).
@@ -250,6 +264,40 @@ export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props)
           />
         )}
       </View>
+
+      {isAboveReceivable && (
+        <Alert status='warning'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              {t('Over Lightning you can be paid up to {{amount}}.', {
+                amount: format(canReceive, asset),
+              })}
+            </Alert.Title>
+            <Alert.Description>
+              {t(
+                'Open a channel to get about as much room as you put in, or use an on-chain address.',
+              )}
+            </Alert.Description>
+            <Link
+              href={{
+                pathname: '/lightning/[chainId]/open-channel',
+                params: {
+                  chainId: scope.chainId,
+                  assetId: asset.assetId,
+                  // Its new room is about what goes in: the room that is missing, in whole units.
+                  amount: missingRoom,
+                },
+              }}
+              asChild
+            >
+              <LinkButton size='sm' className='self-start'>
+                {t('Open a channel')}
+              </LinkButton>
+            </Link>
+          </Alert.Content>
+        </Alert>
+      )}
 
       <Controller
         control={control}
@@ -455,19 +503,6 @@ export function InvoiceForm({ scope, assets, initialAssetId, onCreated }: Props)
             )}
           </UiAccordionSection.Content>
         </UiAccordionSection>
-      )}
-
-      {isAboveReceivable && (
-        <Alert status='warning'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>
-              {t('This is more than you can receive over Lightning now: {{amount}}.', {
-                amount: format(canReceive, asset),
-              })}
-            </Alert.Title>
-          </Alert.Content>
-        </Alert>
       )}
 
       {createInvoice.error && (

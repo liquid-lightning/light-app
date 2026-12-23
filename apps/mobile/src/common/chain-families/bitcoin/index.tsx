@@ -39,8 +39,8 @@ export const bitcoinUi: ChainFamilyUi<'bitcoin'> = {
   },
   // The chain's coin is its only asset: it has no id to tell it apart.
   shownAssetId: () => null,
-  // The shared asset sheet says all there is about the chain's coin.
-  AssetAbout: () => null,
+  // Bitcoin's only asset has no issuer.
+  assetIssuer: () => null,
   // The chain's coin is the only asset, and it is always known.
   isListedAsset: asset => asset.isNative,
   NetworkForm: BitcoinNetworkForm,

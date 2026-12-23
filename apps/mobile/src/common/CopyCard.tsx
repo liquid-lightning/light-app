@@ -1,10 +1,9 @@
-import * as Clipboard from 'expo-clipboard'
 import { ListGroup } from 'heroui-native'
 import { CopyIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { emitter } from '@/core'
+import { useCopyToClipboard } from '@/common/use-copy-to-clipboard'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiText } from '@/ui/UiText'
@@ -20,21 +19,15 @@ type Props = {
 /** An identifier the user may need elsewhere; pressing it copies it. */
 export function CopyCard({ label, value, copiedMessage, note }: Props) {
   const { t } = useTranslation()
-
-  const copy = async () => {
-    try {
-      await Clipboard.setStringAsync(value)
-
-      void emitter.emit('success', { message: copiedMessage })
-    } catch {
-      void emitter.emit('error', { message: t("Couldn't copy to the clipboard.") })
-    }
-  }
+  const copy = useCopyToClipboard()
 
   return (
     <View className='gap-1'>
       <ListGroup>
-        <UiListGroupPressableItem onPress={() => void copy()} accessibilityHint={t('Copy')}>
+        <UiListGroupPressableItem
+          onPress={() => void copy(value, copiedMessage)}
+          accessibilityHint={t('Copy')}
+        >
           <ListGroup.ItemContent>
             <ListGroup.ItemDescription>{label}</ListGroup.ItemDescription>
             <ListGroup.ItemTitle selectable>{value}</ListGroup.ItemTitle>

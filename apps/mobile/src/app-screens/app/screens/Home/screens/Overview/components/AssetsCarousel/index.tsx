@@ -21,10 +21,9 @@ type Props = {
   slots: AssetsSlot[]
   /** The slide shown when the carousel mounts: the selected slot's. */
   selectedIndex: number
-  /** Whether Lightning is on for a network, so slides keep a row for its legend: known before the holdings. */
+  /** Whether Lightning is on for a network, so slides keep room for its legend: known before the holdings. */
   hasLightning: boolean
   onSelect: (index: number) => void
-  onOpenDetails: () => void
   /** Each slide's inset from the carousel's edges, so a slide swipes out past it. */
   slideInset: { left: number; right: number }
 }
@@ -40,7 +39,6 @@ export function AssetsCarousel({
   selectedIndex,
   hasLightning,
   onSelect,
-  onOpenDetails,
   slideInset,
 }: Props) {
   // The carousel pages by its own width, known once it is laid out.
@@ -81,7 +79,6 @@ export function AssetsCarousel({
                     scopedChain={item.scopedChain}
                     width={gaugeWidth}
                     hasLightning={hasLightning}
-                    onPress={onOpenDetails}
                   />
                 )
               })()}

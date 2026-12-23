@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { BottomSheet, type BottomSheetRef } from 'heroui-native'
+import type { BottomSheetRef } from 'heroui-native'
 import { useRef, useState } from 'react'
 import { RefreshControl, View } from 'react-native'
 import type { CarouselRef } from 'react-native-reanimated-carousel'
@@ -10,10 +10,8 @@ import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains
 import { useAppPaddings } from '@/theme/utils'
 import { UiPage } from '@/ui/UiPage'
 
-import { hasLightningPart } from './asset-lightning'
 import { AccountSwitcher } from './components/AccountSwitcher'
 import { ActivityPreview, ActivityPreviewSkeleton } from './components/ActivityPreview'
-import { AssetAboutContent } from './components/AssetAboutContent'
 import { AssetActions, AssetActionsSkeleton } from './components/AssetActions'
 import { AssetsCarousel } from './components/AssetsCarousel'
 import { AssetsCarouselDots } from './components/AssetsCarouselDots'
@@ -21,17 +19,16 @@ import { AssetSearchSheet } from './components/AssetSearchSheet'
 import { AssetTrigger } from './components/AssetTrigger'
 import { HeaderActions } from './components/HeaderActions'
 import { HiddenAmountsToggle } from './components/HiddenAmountsToggle'
-import { LightningCard } from './components/LightningCard'
 import { SyncStatus } from './components/SyncStatus'
 import { assetsSlotsOf, onchainStatesOf, selectedSlotOf, type SlotSelection } from './slots'
 
 /**
  * Home reads one asset like an instrument (plan §7.0.1): the selected asset over a gauge of its
- * total, split into the wallet's part and Lightning's; the carousel swipes between every
- * family's assets on its selected network, and the asset list jumps to any of them. Then the
- * asset's Send and Receive, its Lightning, and its newest activity. The node's channels and
- * tools are in the account's settings. The selection starts over on another account or
- * network, which the header's switchers pick.
+ * total, split into the wallet's part and Lightning's, its channel and the channel's state
+ * inside; the carousel swipes between every family's assets on its selected network, and the
+ * asset list jumps to any of them. Then the asset's Send and Receive and its newest activity.
+ * The gauge opens the asset's page, its state pill the page's Lightning. The selection starts
+ * over on another account or network, which the header's switchers pick.
  */
 export default function Overview() {
   const { accountGroup, selected } = useWalletSelection()
@@ -61,7 +58,6 @@ function OverviewPage() {
   // The carousel keeps its slide by key when the slides change, so the selection follows the
   // slide; only once that slide is gone does its last position stand in.
   const [carouselSelection, setCarouselSelection] = useState<SlotSelection>({ index: 0 })
-  const detailsRef = useRef<BottomSheetRef>(null)
   const searchRef = useRef<BottomSheetRef>(null)
   const carouselRef = useRef<CarouselRef>(null)
 
@@ -118,7 +114,6 @@ function OverviewPage() {
               selectedIndex={selectedIndex}
               hasLightning={lightningChains.length > 0}
               onSelect={index => setCarouselSelection({ key: slots[index]?.key, index })}
-              onOpenDetails={() => void detailsRef.current?.present()}
               slideInset={{ left: appPaddings.left, right: appPaddings.right }}
             />
           </View>
@@ -135,23 +130,9 @@ function OverviewPage() {
             )
           }
 
-          const { holding, scopedChain } = selectedSlot
-          const isLightningOn = lightningChains.some(
-            ({ chain }) => chain.id === scopedChain.chain.id,
-          )
-
           return (
             <>
-              <AssetActions holding={holding} />
-              {isLightningOn && hasLightningPart(holding) && (
-                <LightningCard
-                  // Another asset's card starts over; the activity below keys by the asset too.
-                  key={`lightning:${selectedSlot.key}`}
-                  holding={holding}
-                  scopedChain={scopedChain}
-                  onPress={() => void detailsRef.current?.present()}
-                />
-              )}
+              <AssetActions holding={selectedSlot.holding} />
               <ActivityPreview
                 key={selectedSlot.key}
                 scopedChain={selectedSlot.scopedChain}
@@ -161,19 +142,6 @@ function OverviewPage() {
           )
         })()}
       </UiPage>
-      <BottomSheet ref={detailsRef}>
-        {selectedSlot?.kind === 'holding' && (
-          <AssetAboutContent
-            // Another asset's sheet starts over, its channel close included.
-            key={selectedSlot.key}
-            holding={selectedSlot.holding}
-            scopedChain={selectedSlot.scopedChain}
-            onLeave={async () => {
-              await detailsRef.current?.dismiss()
-            }}
-          />
-        )}
-      </BottomSheet>
       <AssetSearchSheet
         ref={searchRef}
         slots={slots}

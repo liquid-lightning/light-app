@@ -211,10 +211,7 @@ export type {
 export type { ConnectedDappChain, ConnectedDappView, DappSessions } from './dapps/dappSessions'
 
 // Lightning
-export {
-  ASSET_CHANNEL_MIN_FEE_BALANCE,
-  type LightningService,
-} from './lightning/createLightningService'
+export type { LightningService } from './lightning/createLightningService'
 export { LIGHTNING_LABEL_ORIGIN } from './lightning/contract'
 export { isLiveChannel } from './lightning/channels'
 export type {
@@ -222,12 +219,13 @@ export type {
   AssetReadiness,
   ChannelCloseCause,
   ChannelSide,
-  CloseChannelResult,
+  CloseChannelInput,
+  CloseChannelReview,
   CreateInvoiceInput,
   FaucetClaim,
   FaucetClaimResult,
+  FeeBalanceSource,
   FeeBalanceTopUpInput,
-  InspectWithdrawInput,
   InvoiceOptions,
   LightningActivityItem,
   LightningActivityOptions,
@@ -249,6 +247,10 @@ export type {
   LightningNodeHistoryEntry,
   LightningNodeInfo,
   LightningNodeTransaction,
+  LightningOperation,
+  LightningOperationKind,
+  LightningOperationStep,
+  LightningOperationStepKind,
   LightningPaymentDetail,
   LightningPaymentStatus,
   LightningProviderClient,
@@ -256,12 +258,15 @@ export type {
   LightningStatus,
   LightningUtxo,
   LightningWalletAction,
+  MoveOperationInput,
   Msat,
   NodeFeeRate,
+  NodeMoveInput,
   NodeSendInput,
   NodeTransactionLine,
   OnChainMoveResult,
   OpenChannelInput,
+  OpenChannelPlan,
   PayableRequest,
   PaymentInput,
   PaymentInputInvalidReason,
@@ -274,10 +279,8 @@ export type {
   RouteCheck,
   RouteCheckInput,
   SwapService,
-  TopUpInput,
   TrackedIo,
   UtxoStatus,
-  WithdrawInput,
   WithdrawReview,
 } from './lightning/contract'
 export { isLightningError, isLightningOutcomeUnknown, LightningError } from './lightning/errors'

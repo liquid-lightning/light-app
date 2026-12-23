@@ -118,6 +118,32 @@ describe('ember nodes', () => {
     })
   })
 
+  test('a cooperatively closed channel is settled at once and closed in a block; a unilateral one only once its outputs unlock', async () => {
+    const agreed = 'CLOSINGD_SIGEXCHANGE:We agreed on a closing fee of 288 satoshi for tx:aa'
+    const states = async (state: StubChannelState, status: string[]) => {
+      const { node } = await connect({
+        listPeerChannels: async () => [peerChannel(state, { status })],
+      })
+      const [channel] = await node.channels()
+
+      return [channel?.state, channel?.isSettled]
+    }
+
+    expect(await states(StubChannelState.ClosingdComplete, [agreed])).toEqual(['closing', true])
+    expect(
+      await states(StubChannelState.Onchain, [agreed, 'ONCHAIN:Tracking mutual close transaction']),
+    ).toEqual(['closed', true])
+    expect(
+      await states(StubChannelState.Onchain, ['ONCHAIN:Tracking our own unilateral close']),
+    ).toEqual(['closing', false])
+    expect(
+      await states(StubChannelState.Onchain, [
+        'ONCHAIN:Tracking our own unilateral close',
+        'ONCHAIN:All outputs resolved: waiting 99 more blocks before forgetting channel',
+      ]),
+    ).toEqual(['closed', false])
+  })
+
   test('the connect string is the id at the first announced address, else the id alone', async () => {
     const info = (addresses: string[]) => async () => ({
       addresses,
@@ -464,9 +490,9 @@ describe('ember nodes', () => {
     expect(await node.funds()).toEqual({
       feeBalance: '4000000',
       outputs: [
-        { amount: '1000', confirmed: true, providerAssetId: 'native', reserved: false },
-        { amount: '2000', confirmed: false, providerAssetId: 'native', reserved: true },
-        { amount: '9000', confirmed: false, providerAssetId: ASSET, reserved: false },
+        { amount: '1000', confirmed: true, providerAssetId: 'native', reserved: false, txid: 'o1' },
+        { amount: '2000', confirmed: false, providerAssetId: 'native', reserved: true, txid: 'o2' },
+        { amount: '9000', confirmed: false, providerAssetId: ASSET, reserved: false, txid: 't2' },
       ],
     })
   })
@@ -489,8 +515,6 @@ describe('ember nodes', () => {
     await node.openChannel({
       amount: '250000000',
       announce: true,
-      feeRate: 'slow',
-      minConf: 1,
       peerId: 'swap',
       providerAssetId: 'native',
     })
@@ -507,8 +531,8 @@ describe('ember nodes', () => {
         'swap',
         expect.objectContaining({ inner: { sat: 250_000n }, tag: 'Sat' }),
         true,
-        1,
-        'slow',
+        undefined,
+        undefined,
       ],
       ['asset', 'swap', ASSET, 5000n, undefined, false, true],
     ])

@@ -13,13 +13,7 @@ import {
 import { rejectionOf } from '../testing/rejection'
 import { createSecureVault } from '../vault/createSecureVault'
 import type { MergedActivityPage } from './activityMerge'
-import type {
-  LightningScope,
-  PayableRequest,
-  PayInput,
-  PaymentResult,
-  ProviderChannel,
-} from './contract'
+import type { LightningScope, PayableRequest, PayInput, PaymentResult } from './contract'
 import { createLightningService } from './createLightningService'
 import { isLightningError, isLightningOutcomeUnknown, LightningError } from './errors'
 import {
@@ -28,8 +22,12 @@ import {
   type LightningNodeRecords,
 } from './nodeRecords'
 import {
+  createLightningOperationRecords,
+  createLightningOperationsStore,
+} from './operations/operationRecords'
+import {
   createFakeLightning,
-  FakeBroadcastFailure,
+  fakeChannel as channel,
   FAKE_ISSUED_ASSET_ID,
   FAKE_NATIVE_ASSET_ID,
   FAKE_PROVIDER_NATIVE,
@@ -101,6 +99,11 @@ async function setup({ isTestNetwork = true }: { isTestNetwork?: boolean } = {})
 
       return () => lockListeners.delete(listener)
     },
+    onUnlocked: () => () => {},
+    operationRecords: createLightningOperationRecords(
+      createLightningOperationsStore(vault.storage),
+    ),
+    operationTimer: () => () => {},
     records,
   })
 
@@ -149,28 +152,6 @@ const bolt12 = (request: string, amount: string | null): PayableRequest => ({
   kind: 'bolt12',
   request,
   what: request.startsWith('lno1') ? 'offer' : 'invoice',
-})
-
-const channel = (
-  fields: Partial<ProviderChannel> & Pick<ProviderChannel, 'id'>,
-): ProviderChannel => ({
-  feeBase: null,
-  feePpm: null,
-  fundingTxid: null,
-  isPrivate: null,
-  opener: 'local',
-  ourReserve: null,
-  ours: '0',
-  peerConnected: true,
-  peerId: '02swap',
-  providerAssetId: FAKE_PROVIDER_NATIVE,
-  providerState: 'CHANNELD_NORMAL',
-  receivable: '0',
-  shortChannelId: null,
-  spendable: '0',
-  state: 'normal',
-  total: null,
-  ...fields,
 })
 
 describe('enable', () => {
@@ -329,17 +310,12 @@ describe('status', () => {
     node().funds = {
       feeBalance: '3000000',
       outputs: [
-        { amount: '5000', confirmed: true, providerAssetId: FAKE_PROVIDER_NATIVE, reserved: false },
-        // Being spent: on the node, but not confirmed and free.
-        { amount: '2000', confirmed: true, providerAssetId: FAKE_PROVIDER_NATIVE, reserved: true },
-        {
-          amount: '7000',
-          confirmed: false,
-          providerAssetId: FAKE_ISSUED_ASSET_ID,
-          reserved: false,
-        },
+        output(FAKE_PROVIDER_NATIVE, '5000'),
+        // Being spent: what of it stays is another output.
+        output(FAKE_PROVIDER_NATIVE, '2000', { reserved: true }),
+        output(FAKE_ISSUED_ASSET_ID, '7000', { confirmed: false }),
         // Confirmed and left on the node: on the node, but not "arriving".
-        { amount: '9000', confirmed: true, providerAssetId: SETTLED_ASSET, reserved: false },
+        output(SETTLED_ASSET, '9000'),
       ],
     }
     node().channels = [
@@ -352,6 +328,8 @@ describe('status', () => {
         state: 'normal',
       }),
       channel({ id: 'c2', ours: '40', providerState: 'ONCHAIN', state: 'closing' }),
+      // Closed cooperatively: its money is among the node's outputs already.
+      channel({ id: 'c4', isSettled: true, ours: '777', state: 'closing' }),
       channel({ id: 'c3', ours: '999', providerState: 'CLOSED', state: 'closed' }),
     ]
 
@@ -363,7 +341,7 @@ describe('status', () => {
           inChannels: '100',
           moving: '40',
           assetId: FAKE_NATIVE_ASSET_ID,
-          onNode: '7000',
+          onNode: '5000',
           onNodeConfirmed: '5000',
         },
         {
@@ -450,7 +428,8 @@ describe('connections', () => {
   test('a withdrawal in flight keeps its connection through suspend(), closing once it is done', async () => {
     const { fake, node, service } = await setupRunning()
     const gate = fake.hold('withdraw')
-    const withdrawing = service.withdraw(SCOPE, {
+    const withdrawing = service.advanced.nodeSend(SCOPE, {
+      address: 'ex1q-elsewhere',
       amount: SATS(10),
       idempotencyKey: 'w-1',
       assetId: FAKE_NATIVE_ASSET_ID,
@@ -854,18 +833,6 @@ describe('pay', () => {
       ).toBe(true)
     }
 
-    expect(
-      isLightningError(
-        await rejectionOf(
-          service.topUp(SCOPE, {
-            amount: 'abc',
-            idempotencyKey: '',
-            assetId: FAKE_NATIVE_ASSET_ID,
-          }),
-        ),
-        'invalid-request',
-      ),
-    ).toBe(true)
     expect(fake.calls.filter(name => name.startsWith('pay:'))).toHaveLength(0)
   })
 
@@ -1241,6 +1208,7 @@ const output = (providerAssetId: string, amount: string, fields: object = {}) =>
   confirmed: true,
   providerAssetId,
   reserved: false,
+  txid: 'output',
   ...fields,
 })
 const changes = (emitted: { event: WalletEventName }[]) =>
@@ -1299,213 +1267,65 @@ describe('quotes', () => {
   })
 })
 
-describe('top-up', () => {
-  test('quotes and sends from the wallet to a fresh address of the asset’s node wallet, in base units', async () => {
-    const { emitted, fake, service } = await setupRunning()
-
-    expect(
-      await service.inspectTopUp(SCOPE, {
-        amount: SATS(5_000),
-        assetId: FAKE_NATIVE_ASSET_ID,
-      }),
-    ).toMatchObject({
-      amount: '5000',
-      recipient: { address: expect.stringMatching(/^node-address-/) },
-    })
-
-    const sent = await service.topUp(SCOPE, {
-      amount: SATS(7),
-      idempotencyKey: 'top-up-1',
-      assetId: FAKE_ISSUED_ASSET_ID,
-    })
-
-    expect(fake.walletSends()).toEqual([
-      expect.objectContaining({
-        amount: '7',
-        idempotencyKey: 'top-up-1',
-        assetId: FAKE_ISSUED_ASSET_ID,
-        recipientAddress: expect.stringMatching(/^asset-address-/),
-        scope: SCOPE,
-        txid: sent.txid,
-      }),
-    ])
-    expect(fake.walletLabels(sent.txid)).toEqual({ action: 'top-up', origin: 'lightning' })
-    expect(changes(emitted)).toBeGreaterThan(0)
-  })
-
-  test('a send that may have been broadcast keeps its key, even through a lock', async () => {
-    const { fake, lock, service } = await setupRunning()
-    const input = { amount: SATS(10), idempotencyKey: 'k', assetId: FAKE_NATIVE_ASSET_ID }
-
-    fake.failNext('wallet:send', new FakeBroadcastFailure())
-
-    const unknown = await rejectionOf(service.topUp(SCOPE, input))
-
-    expect(unknown).toBeInstanceOf(FakeBroadcastFailure)
-    expect(isLightningOutcomeUnknown(unknown)).toBe(true)
-
-    lock()
-    expect(await rejectionOf(service.topUp(SCOPE, input))).toBe(unknown)
-    expect(fake.calls.filter(name => name === 'wallet:send')).toHaveLength(1)
-  })
-
-  test('all funds is the wallet’s send-all, native asset only', async () => {
-    const { fake, service } = await setupRunning()
-    const all = { all: true as const }
-
-    expect(
-      await service.inspectTopUp(SCOPE, { amount: all, assetId: FAKE_NATIVE_ASSET_ID }),
-    ).toMatchObject({ amount: '70000' })
-
-    await service.topUp(SCOPE, {
-      amount: all,
-      idempotencyKey: 'top-up-1',
+describe('node sends', () => {
+  test('one of unknown outcome never sends again under its key', async () => {
+    const { fake, node, service } = await setupRunning()
+    const input = {
+      address: 'ex1q-elsewhere',
+      amount: SATS(10),
+      idempotencyKey: 's-1',
       assetId: FAKE_NATIVE_ASSET_ID,
-    })
+    }
 
-    expect(fake.walletSends()).toEqual([expect.objectContaining({ amount: '0', sendAll: true })])
-    expect(
-      isLightningError(
-        await rejectionOf(
-          service.topUp(SCOPE, {
-            amount: all,
-            idempotencyKey: 'top-up-2',
-            assetId: FAKE_ISSUED_ASSET_ID,
-          }),
-        ),
-        'invalid-request',
-      ),
-    ).toBe(true)
-    expect(fake.walletSends()).toHaveLength(1)
+    fake.failNext('withdraw', new LightningError('transport', 'Connection reset.'))
+
+    const unknown = await rejectionOf(service.advanced.nodeSend(SCOPE, input))
+
+    expect(isLightningOutcomeUnknown(unknown)).toBe(true)
+    expect(await rejectionOf(service.advanced.nodeSend(SCOPE, input))).toBe(unknown)
+    expect(fake.calls.filter(name => name === 'withdraw')).toHaveLength(1)
+
+    await service.advanced.nodeSend(SCOPE, { ...input, idempotencyKey: 's-2' })
+    expect(node().moves).toHaveLength(1)
   })
 
-  test('a key sends once; a failed send frees it; an amount below whole units sends nothing', async () => {
-    const { fake, service } = await setupRunning()
-    const input = { amount: SATS(10), idempotencyKey: 'k', assetId: FAKE_NATIVE_ASSET_ID }
+  test('one refused while the node wakes moved nothing: no unknown outcome, the key is free', async () => {
+    const { node, service } = await setupRunning()
+    const input = {
+      address: 'ex1q-elsewhere',
+      amount: SATS(10),
+      idempotencyKey: 's-1',
+      assetId: FAKE_NATIVE_ASSET_ID,
+    }
 
-    fake.failNext('wallet:send', new Error('Broadcast refused.'))
+    node().phase = 'stopped'
 
-    const refused = await rejectionOf(service.topUp(SCOPE, input))
+    const refused = await rejectionOf(service.advanced.nodeSend(SCOPE, input))
 
-    expect(refused).toBeInstanceOf(Error)
+    expect(isLightningError(refused, 'unavailable')).toBe(true)
     expect(isLightningOutcomeUnknown(refused)).toBe(false)
 
-    const [first, second] = await Promise.all([
-      service.topUp(SCOPE, input),
-      service.topUp(SCOPE, input),
-    ])
-
-    expect(first).toEqual(second)
-    expect(fake.calls.filter(name => name === 'wallet:send')).toHaveLength(2)
-    expect(
-      isLightningError(
-        await rejectionOf(service.topUp(SCOPE, { ...input, amount: '1500', idempotencyKey: 'x' })),
-        'invalid-request',
-      ),
-    ).toBe(true)
-    expect(fake.walletSends()).toHaveLength(1)
-  })
-})
-
-describe('withdraw', () => {
-  test('reviews confirmed funds, the reserve kept while channels exist, and the fee balance for assets', async () => {
-    const { node, service } = await setupRunning()
-
-    node().funds = {
-      feeBalance: SATS(500),
-      outputs: [
-        output(FAKE_PROVIDER_NATIVE, SATS(100)),
-        output(FAKE_PROVIDER_NATIVE, SATS(20), { confirmed: false }),
-        output(FAKE_PROVIDER_NATIVE, SATS(30), { reserved: true }),
-        output(FAKE_ISSUED_ASSET_ID, SATS(4)),
-      ],
-    }
-    node().emergencyReserve = SATS(25)
-
-    expect(
-      await service.inspectWithdraw(SCOPE, {
-        amount: { all: true },
-        assetId: FAKE_NATIVE_ASSET_ID,
-      }),
-    ).toEqual({
-      available: SATS(100),
-      feeBalance: null,
-      assetId: FAKE_NATIVE_ASSET_ID,
-      reserve: null,
-    })
-
-    node().channels = [channel({ id: 'c1' })]
-
-    expect(
-      (
-        await service.inspectWithdraw(SCOPE, {
-          amount: { all: true },
-          assetId: FAKE_NATIVE_ASSET_ID,
-        })
-      ).reserve,
-    ).toBe(SATS(25))
-    expect(
-      await service.inspectWithdraw(SCOPE, {
-        amount: { all: true },
-        assetId: FAKE_ISSUED_ASSET_ID,
-      }),
-    ).toEqual({
-      available: SATS(4),
-      feeBalance: SATS(500),
-      assetId: FAKE_ISSUED_ASSET_ID,
-      reserve: null,
-    })
-  })
-
-  test('sends the node’s funds to a fresh wallet address and labels the transaction', async () => {
-    const { fake, node, service } = await setupRunning()
-
-    const { txid } = await service.withdraw(SCOPE, {
-      amount: { all: true },
-      feeRate: 'urgent',
-      idempotencyKey: 'w-1',
-      assetId: FAKE_NATIVE_ASSET_ID,
-    })
-
-    expect(node().moves).toEqual([
-      {
-        address: expect.stringMatching(/^wallet-address-/),
-        amount: { all: true },
-        feeRate: 'urgent',
-        kind: 'withdraw',
-        txid,
-      },
-    ])
-    expect(fake.walletLabels(txid)).toEqual({ action: 'withdraw', origin: 'lightning' })
-  })
-
-  test('once the node sent, a failed label leaves the withdrawal done under its key', async () => {
-    const { fake, node, service } = await setupRunning()
-    const input = { amount: SATS(10), idempotencyKey: 'w-1', assetId: FAKE_NATIVE_ASSET_ID }
-
-    fake.failNext('wallet:label', new Error('The wallet is locked.'))
-
-    const first = await service.withdraw(SCOPE, input)
-
-    expect(await service.withdraw(SCOPE, input)).toEqual(first)
+    node().phase = 'running'
+    await service.advanced.nodeSend(SCOPE, input)
     expect(node().moves).toHaveLength(1)
   })
 
   test('an asset needs a fee balance; "all" sends the confirmed asset funds in whole units', async () => {
     const { node, service } = await setupRunning()
     const input = {
+      address: 'ex1q-elsewhere',
       amount: { all: true as const },
-      idempotencyKey: 'w-1',
+      idempotencyKey: 's-1',
       assetId: FAKE_ISSUED_ASSET_ID,
     }
 
     node().funds = { feeBalance: '0', outputs: [output(FAKE_ISSUED_ASSET_ID, SATS(4))] }
     expect(
-      isLightningError(await rejectionOf(service.withdraw(SCOPE, input)), 'invalid-state'),
+      isLightningError(await rejectionOf(service.advanced.nodeSend(SCOPE, input)), 'invalid-state'),
     ).toBe(true)
 
     node().funds.feeBalance = SATS(1)
-    await service.withdraw(SCOPE, input)
+    await service.advanced.nodeSend(SCOPE, input)
 
     expect(node().moves).toEqual([
       expect.objectContaining({
@@ -1515,177 +1335,11 @@ describe('withdraw', () => {
       }),
     ])
   })
-
-  test('a withdrawal of unknown outcome never sends again under its key', async () => {
-    const { fake, node, service } = await setupRunning()
-    const input = {
-      amount: SATS(10),
-      idempotencyKey: 'w-1',
-      assetId: FAKE_NATIVE_ASSET_ID,
-    }
-
-    fake.failNext('withdraw', new LightningError('transport', 'Connection reset.'))
-
-    const unknown = await rejectionOf(service.withdraw(SCOPE, input))
-
-    expect(isLightningError(unknown, 'transport')).toBe(true)
-    expect(isLightningOutcomeUnknown(unknown)).toBe(true)
-    expect(await rejectionOf(service.withdraw(SCOPE, input))).toBe(unknown)
-    expect(fake.calls.filter(name => name === 'withdraw')).toHaveLength(1)
-
-    await service.withdraw(SCOPE, { ...input, idempotencyKey: 'w-2' })
-    expect(node().moves).toHaveLength(1)
-  })
-
-  test('a withdrawal refused while the node wakes moved nothing: no unknown outcome, the key is free', async () => {
-    const { node, service } = await setupRunning()
-    const input = { amount: SATS(10), idempotencyKey: 'w-1', assetId: FAKE_NATIVE_ASSET_ID }
-
-    node().phase = 'stopped'
-
-    const refused = await rejectionOf(service.withdraw(SCOPE, input))
-
-    expect(isLightningError(refused, 'unavailable')).toBe(true)
-    expect(isLightningOutcomeUnknown(refused)).toBe(false)
-
-    node().phase = 'running'
-    await service.withdraw(SCOPE, input)
-    expect(node().moves).toHaveLength(1)
-  })
 })
 
 describe('channels', () => {
-  test('the node record keeps the channel backups once the node runs and after a channel closes', async () => {
-    const { fake, node, records, service } = await setupRunning()
-
-    expect((await records.current(SCOPE))?.backup).toEqual({
-      at: expect.any(Number),
-      emergencyRecover: 'emergency-0',
-      staticBackup: [],
-    })
-
-    node().channels = [channel({ id: 'c1' })]
-    fake.failNext('emergencyRecoverData', new LightningError('provider', 'Not supported.'))
-
-    expect(await service.advanced.closeChannel(SCOPE, 'c1')).toMatchObject({ closeType: 'mutual' })
-    expect((await records.current(SCOPE))?.backup).toEqual({
-      at: expect.any(Number),
-      emergencyRecover: null,
-      staticBackup: ['scb-c1'],
-    })
-  })
-
-  test('opens a native channel with the swap service, connecting first', async () => {
-    const { emitted, fake, node, service } = await setupRunning()
-
-    const opened = await service.openChannel(SCOPE, {
-      amount: SATS(100_000),
-      announce: false,
-      feeRate: 'slow',
-      idempotencyKey: 'open-1',
-      minConf: 1,
-      assetId: FAKE_NATIVE_ASSET_ID,
-    })
-
-    expect(fake.calls.indexOf('connectPeer')).toBeLessThan(fake.calls.indexOf('openChannel'))
-    expect(node().moves).toEqual([
-      {
-        amount: SATS(100_000),
-        announce: false,
-        feeRate: 'slow',
-        kind: 'open-channel',
-        minConf: 1,
-        peerId: '02swap',
-        providerAssetId: FAKE_PROVIDER_NATIVE,
-        txid: opened.txid,
-      },
-    ])
-    expect(changes(emitted)).toBeGreaterThan(0)
-  })
-
-  test('an asset channel needs 3,000 sat of fee balance and takes no native options', async () => {
-    const { fake, node, service } = await setupRunning()
-    const input = {
-      amount: SATS(5),
-      announce: true,
-      idempotencyKey: 'open-1',
-      assetId: FAKE_ISSUED_ASSET_ID,
-    }
-
-    node().funds.feeBalance = SATS(2_999)
-    expect(
-      isLightningError(await rejectionOf(service.openChannel(SCOPE, input)), 'invalid-state'),
-    ).toBe(true)
-    expect(
-      isLightningError(
-        await rejectionOf(
-          service.openChannel(SCOPE, { ...input, idempotencyKey: 'x', minConf: 1 }),
-        ),
-        'invalid-request',
-      ),
-    ).toBe(true)
-    expect(fake.calls).not.toContain('connectPeer')
-
-    node().funds.feeBalance = SATS(3_000)
-    await service.openChannel(SCOPE, input)
-    expect(node().moves).toEqual([
-      expect.objectContaining({ kind: 'open-channel', providerAssetId: FAKE_ISSUED_ASSET_ID }),
-    ])
-  })
-
-  test('without a swap service nothing opens', async () => {
+  test('lists channels with peer aliases and asset ids, and closed ones', async () => {
     const { node, service } = await setupRunning()
-
-    expect(await service.advanced.swapService(SCOPE)).toEqual({
-      address: 'swap.example:9735',
-      nodeId: '02swap',
-    })
-
-    node().swapService = null
-    expect(await service.advanced.swapService(SCOPE)).toBeNull()
-
-    expect(
-      isLightningError(
-        await rejectionOf(
-          service.openChannel(SCOPE, {
-            amount: SATS(10),
-            announce: true,
-            idempotencyKey: 'open-1',
-            assetId: FAKE_NATIVE_ASSET_ID,
-          }),
-        ),
-        'not-found',
-      ),
-    ).toBe(true)
-    expect(node().moves).toEqual([])
-  })
-
-  test('opens run one at a time per scope, and a repeated key opens once', async () => {
-    const { fake, node, service } = await setupRunning()
-    const input = {
-      amount: SATS(10),
-      announce: true,
-      idempotencyKey: 'open-1',
-      assetId: FAKE_NATIVE_ASSET_ID,
-    }
-    const opens = () => fake.calls.filter(name => name === 'openChannel').length
-    const gate = fake.hold('openChannel')
-    const first = service.openChannel(SCOPE, input)
-    const repeat = service.openChannel(SCOPE, input)
-    const second = service.openChannel(SCOPE, { ...input, idempotencyKey: 'open-2' })
-
-    await settle(() => opens() > 0)
-    await settle(() => opens() > 1)
-    expect(opens()).toBe(1)
-
-    gate.open()
-    expect(await first).toEqual(await repeat)
-    await second
-    expect(node().moves).toHaveLength(2)
-  })
-
-  test('lists channels with peer aliases and asset ids, and closed ones; closes one', async () => {
-    const { emitted, node, service } = await setupRunning()
     const closed = {
       cause: 'user' as const,
       closer: 'local' as const,
@@ -1714,9 +1368,6 @@ describe('channels', () => {
         }),
       ],
     })
-    expect(await service.advanced.closeChannel(SCOPE, 'c1')).toMatchObject({ closeType: 'mutual' })
-    expect(node().channels[0]?.state).toBe('closing')
-    expect(changes(emitted)).toBeGreaterThan(0)
   })
 
   test('a peer alias that cannot be read shows none; the list still comes', async () => {
@@ -1850,7 +1501,7 @@ describe('advanced', () => {
     ])
   })
 
-  test('the fee balance shows its asset-channel minimum; a top-up moves node funds to the asset wallet once per key', async () => {
+  test('the fee balance shows its asset-channel minimum', async () => {
     const { node, service } = await setupRunning()
 
     node().funds.feeBalance = SATS(10)
@@ -1858,21 +1509,6 @@ describe('advanced', () => {
       assetChannelMinimum: SATS(3_000),
       balance: SATS(10),
     })
-
-    const input = { amount: SATS(5_000), idempotencyKey: 'fee-1' }
-    const [first, second] = await Promise.all([
-      service.advanced.topUpFeeBalance(SCOPE, input),
-      service.advanced.topUpFeeBalance(SCOPE, input),
-    ])
-
-    expect(first).toEqual(second)
-    expect(node().moves).toEqual([
-      expect.objectContaining({
-        address: expect.stringMatching(/^asset-address-/),
-        amount: SATS(5_000),
-        kind: 'withdraw',
-      }),
-    ])
   })
 
   test('a node send goes to the given address under the withdraw rules', async () => {
@@ -2113,16 +1749,8 @@ describe('activity', () => {
 
   test('a top-up and a withdrawal show once, as the wallet’s entry with the node’s side', async () => {
     const { fake, node, service } = await setupRunning()
-    const { txid: topUp } = await service.topUp(SCOPE, {
-      amount: SATS(1),
-      assetId: FAKE_NATIVE_ASSET_ID,
-      idempotencyKey: 't',
-    })
-    const { txid: withdrawal } = await service.withdraw(SCOPE, {
-      amount: SATS(4),
-      assetId: FAKE_NATIVE_ASSET_ID,
-      idempotencyKey: 'w',
-    })
+    const topUp = 'top-up'
+    const withdrawal = 'withdrawal'
     const utxo = (txid: string, amount: string, status: 'confirmed' | 'spent') => ({
       address: null,
       amount,

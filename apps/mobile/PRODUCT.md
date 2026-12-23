@@ -60,7 +60,7 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 
 **Many states per screen.** Loading, load failed, syncing, sync failed, empty, pending, routing, expired, not found; node connecting, starting, waking, idle, offline, failed; channel opening, active, closing, offline. Each one is a designed state (see the stories and the app map in `tools/app-map`).
 
-**Copy.** Source text as i18n keys, in English and Ukrainian. Amounts can be hidden. Units: asset symbol, sats, BTC.
+**Copy.** Source text as i18n keys, in English and Ukrainian. Amounts can be hidden. Units: one unit for the native coins everywhere (whole coins by default, sats in Settings); issued assets in their own symbol.
 
 **Flows may move.** Functionality is complete, but its place in the app is not fixed. A redesign may move, merge, or split flows when the result is simpler, as long as every capability and every safety rule above stays.
 

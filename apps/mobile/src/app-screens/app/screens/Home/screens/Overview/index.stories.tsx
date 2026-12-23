@@ -9,12 +9,10 @@ import type { QueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import type { ScopedChain } from '@/api/modules/wallet'
 import { walletQueries } from '@/api/modules/wallet'
 import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
-import { EntrySheetContent } from '@/app-screens/app/screens/Home/components/EntrySheetContent'
+import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
-import { lightningDisplayUnitStore } from '@/store/modules/lightning-display-unit'
 import { appStory } from '@/storybook/app-story'
 import { activeOnStatusFixture, seedLightningOn } from '@/storybook/fixtures/lightning'
 import {
@@ -31,21 +29,21 @@ import {
   selectionFixture,
   usdtHoldingFixture,
 } from '@/storybook/fixtures/wallet'
-import { PresentedSheet } from '@/storybook/presented-sheet'
 import { seedQueryError } from '@/storybook/query-cache'
 
 import {
   connectedDappsFixture,
   emptyActivityPageFixture,
-  lbtcActivityPageFixture,
   lbtcPendingTransfersFixture,
   lbtcUnconfirmedPageFixture,
   lightningChannelsFixture,
+  noLbtcChannelFixture,
   seedLightningUnavailable,
   seedMergedActivity,
   seedWalletActivity,
+  severalLbtcChannelsFixture,
+  withLbtcChannel,
 } from '../fixtures'
-import { AssetAboutContent } from './components/AssetAboutContent'
 
 export default {} satisfies Meta
 
@@ -105,19 +103,9 @@ function seedWalletWithActivity(client: QueryClient) {
 
 const [lbtcChannelFixture] = lightningChannelsFixture.open
 
-/** The node's channels with the L-BTC one in `state` instead. */
-function withLbtcChannel(state: 'opening' | 'closing'): LightningChannels {
-  return {
-    ...lightningChannelsFixture,
-    open: lightningChannelsFixture.open.map(channel =>
-      channel.assetId === lbtcAssetIdFixture ? { ...channel, state } : channel,
-    ),
-  }
-}
-
 /**
  * Lightning on for Liquid, the node in `active` state (running by default) with `channels`. The
- * L-BTC slide shows the asset's Lightning chip; tapping it opens the sheet with its section.
+ * L-BTC slide draws the channel inside its gauge, its state on the pill above the amount.
  */
 function seedLightning(
   client: QueryClient,
@@ -223,106 +211,123 @@ export const ActivityLoadFailed = appStory({
   },
 })
 
-/** The node runs, one active L-BTC channel: the sheet closes it in place. */
+/** The node runs, one active L-BTC channel: what it can send solid, what it can receive dotted. */
 export const LightningChannelActive = appStory({
   route: '/',
   cache: client => seedLightning(client),
 })
 
-/** The sheet's Lightning amounts in L-BTC rather than sat. */
-export const LightningChannelActiveInBtc = appStory({
+/** Settings › Display unit in sats: the gauge, its legend and every row read sats. */
+export const LightningInSats = appStory({
   route: '/',
   cache: client => seedLightning(client),
-  device: () => lightningDisplayUnitStore.useStore.setState({ unit: 'btc' }),
+  device: () => displayUnitStore.useStore.setState({ unit: 'sat' }),
 })
 
+/** Amounts hidden: neither ring splits, stars in the legend; the pill still names the state. */
+export const LightningAmountsHidden = appStory({
+  route: '/',
+  cache: client => seedLightning(client),
+  device: () => hiddenAmountsStore.useStore.setState({ isHidden: true }),
+})
+
+/** Opening: what it will send dotted in the waiting tone, the wait in the legend. */
 export const LightningChannelOpening = appStory({
   route: '/',
-  cache: client => seedLightning(client, activeOnStatusFixture, withLbtcChannel('opening')),
+  cache: client =>
+    seedLightning(client, activeOnStatusFixture, withLbtcChannel({ state: 'opening' })),
 })
 
-/** Closing: still live, so neither opened again nor closed again. */
+/** The channel's peer is offline: the last figures faded, "Offline" in the alarm tone. */
+export const LightningPeerOffline = appStory({
+  route: '/',
+  cache: client =>
+    seedLightning(client, activeOnStatusFixture, withLbtcChannel({ peerConnected: false })),
+})
+
+/** Closing: the empty track and where the money goes. */
 export const LightningChannelClosing = appStory({
   route: '/',
-  cache: client => seedLightning(client, activeOnStatusFixture, withLbtcChannel('closing')),
+  cache: client =>
+    seedLightning(client, activeOnStatusFixture, withLbtcChannel({ state: 'closing' })),
 })
 
 const seedNoLbtcChannel = (client: QueryClient) =>
-  seedLightning(client, activeOnStatusFixture, {
-    ...lightningChannelsFixture,
-    open: lightningChannelsFixture.open.filter(channel => channel.assetId !== lbtcAssetIdFixture),
-  })
+  seedLightning(client, activeOnStatusFixture, noLbtcChannelFixture)
 
 const seedSeveralLbtcChannels = (client: QueryClient) =>
-  seedLightning(client, activeOnStatusFixture, {
-    ...lightningChannelsFixture,
-    open: [
-      ...lightningChannelsFixture.open,
-      { ...lbtcChannelFixture, id: 'channel-lbtc-2', state: 'opening' },
-    ],
-  })
+  seedLightning(client, activeOnStatusFixture, severalLbtcChannelsFixture)
 
-/** One L-BTC channel on its way out, another opening: the card speaks for the opening one. */
+/** One L-BTC channel on its way out, another opening: the pill speaks for the opening one. */
 const seedLbtcChannelsNoneWorking = (client: QueryClient) =>
   seedLightning(client, activeOnStatusFixture, {
     ...lightningChannelsFixture,
     open: [
-      ...withLbtcChannel('closing').open,
+      ...withLbtcChannel({ state: 'closing' }).open,
       { ...lbtcChannelFixture, id: 'channel-lbtc-2', state: 'opening' },
     ],
   })
 
-/** The node runs and its channels are still being read. */
-function seedChannelsLoading(client: QueryClient) {
-  seedLightning(client)
-  client.removeQueries({ queryKey: lightningQueries.channels(liquidScopeFixture).queryKey })
-}
-
-function seedChannelsLoadFailed(client: QueryClient) {
-  seedLightning(client)
-  client.removeQueries({ queryKey: lightningQueries.channels(liquidScopeFixture).queryKey })
-  seedQueryError(
-    client,
-    lightningQueries.channels(liquidScopeFixture),
-    new Error('Could not reach the Lightning service'),
-  )
-}
-
-const seedNodeStarting = (client: QueryClient) =>
-  seedLightning(client, { state: 'starting', since: Date.now() })
-
-const seedNodeFailed = (client: QueryClient) =>
-  seedLightning(client, { state: 'failed', code: 'unreachable' })
-
-/** No live L-BTC channel: the sheet offers to open one. */
+/** No live L-BTC channel: the empty track and the way to open one. */
 export const LightningNoChannel = appStory({ route: '/', cache: seedNoLbtcChannel })
 
-/** Two live L-BTC channels: the sheet leads to the account's Lightning to manage them. */
+/** A working L-BTC channel and an opening one: the working one speaks for the asset. */
 export const LightningSeveralChannels = appStory({ route: '/', cache: seedSeveralLbtcChannels })
 
-/** Two L-BTC channels, neither working: the card shows the one furthest along. */
+/** Two L-BTC channels, neither working: the pill shows the one furthest along. */
 export const LightningChannelsNoneWorking = appStory({
   route: '/',
   cache: seedLbtcChannelsNoneWorking,
 })
 
-/** The node's channels are still being read: the card claims no state yet. */
-export const LightningChannelsLoading = appStory({ route: '/', cache: seedChannelsLoading })
+/** The node's channels are still being read: the pill claims no state yet, a skeleton line. */
+export const LightningChannelsLoading = appStory({
+  route: '/',
+  cache: client => {
+    seedLightning(client)
+    client.removeQueries({ queryKey: lightningQueries.channels(liquidScopeFixture).queryKey })
+  },
+})
 
-/** The node's channels could not be read: "Unavailable" on the card, a retry in the sheet. */
-export const LightningChannelsLoadFailed = appStory({ route: '/', cache: seedChannelsLoadFailed })
+/** The node's channels could not be read: "Unavailable". */
+export const LightningChannelsLoadFailed = appStory({
+  route: '/',
+  cache: client => {
+    seedLightning(client)
+    client.removeQueries({ queryKey: lightningQueries.channels(liquidScopeFixture).queryKey })
+    seedQueryError(
+      client,
+      lightningQueries.channels(liquidScopeFixture),
+      new Error('Could not reach the Lightning service'),
+    )
+  },
+})
 
-/** The first active read still runs: "Connecting…". */
+/** The first active read still runs: "Connecting". */
 export const NodeConnecting = appStory({ route: '/', cache: seedLightningWithoutNode })
 
-export const NodeStarting = appStory({ route: '/', cache: seedNodeStarting })
+/** "Starting": the node starts. */
+export const NodeStarting = appStory({
+  route: '/',
+  cache: client => seedLightning(client, { state: 'starting', since: Date.now() }),
+})
 
 export const NodeWaking = appStory({
   route: '/',
   cache: client => seedLightning(client, { state: 'waking', since: Date.now() }),
 })
 
-export const NodeFailed = appStory({ route: '/', cache: seedNodeFailed })
+/** "Idle": the node sleeps until Lightning is used. */
+export const NodeIdle = appStory({
+  route: '/',
+  cache: client => seedLightning(client, { state: 'asleep' }),
+})
+
+/** "Offline": the node failed. */
+export const NodeFailed = appStory({
+  route: '/',
+  cache: client => seedLightning(client, { state: 'failed', code: 'unreachable' }),
+})
 
 /** The active read itself failed: offline with the read's error. */
 export const NodeUnreachable = appStory({
@@ -335,83 +340,6 @@ export const NodeUnreachable = appStory({
       new Error('Could not reach the Lightning service'),
     )
   },
-})
-
-const liquidChainFixture: ScopedChain = { chain: liquidTestnetFixture, scope: liquidScopeFixture }
-
-/** The sheet a tap on the L-BTC slide opens. */
-const lbtcAssetSheet = (
-  <PresentedSheet>
-    <AssetAboutContent
-      holding={lbtcHoldingFixture}
-      scopedChain={liquidChainFixture}
-      onLeave={async () => {}}
-    />
-  </PresentedSheet>
-)
-
-/** The L-BTC sheet: what the registry says about the asset, its ID and its explorer. */
-export const AssetSheet = appStory({
-  route: '/',
-  cache: seedWalletWithActivity,
-  overlay: lbtcAssetSheet,
-})
-
-/** The L-BTC sheet with its Lightning: the node's amounts, Top up, Withdraw and Close channel. */
-export const AssetSheetChannelActive = appStory({
-  route: '/',
-  cache: client => seedLightning(client),
-  overlay: lbtcAssetSheet,
-})
-
-/** The L-BTC sheet with no live channel: it offers to open one. */
-export const AssetSheetNoChannel = appStory({
-  route: '/',
-  cache: seedNoLbtcChannel,
-  overlay: lbtcAssetSheet,
-})
-
-/** The L-BTC sheet with two live channels: it leads to the account's Lightning to manage them. */
-export const AssetSheetSeveralChannels = appStory({
-  route: '/',
-  cache: seedSeveralLbtcChannels,
-  overlay: lbtcAssetSheet,
-})
-
-/** The L-BTC sheet when the node's channels could not be read: a retry. */
-export const AssetSheetChannelsLoadFailed = appStory({
-  route: '/',
-  cache: seedChannelsLoadFailed,
-  overlay: lbtcAssetSheet,
-})
-
-/** The L-BTC sheet while the node starts: a wait banner in its Lightning. */
-export const AssetSheetNodeStarting = appStory({
-  route: '/',
-  cache: seedNodeStarting,
-  overlay: lbtcAssetSheet,
-})
-
-/** The L-BTC sheet when the node failed: "Offline" with Reconnect. */
-export const AssetSheetNodeFailed = appStory({
-  route: '/',
-  cache: seedNodeFailed,
-  overlay: lbtcAssetSheet,
-})
-
-/** The sheet a tap on the newest activity row opens: an L-BTC receive. */
-export const TransactionSheet = appStory({
-  route: '/',
-  cache: seedWalletWithActivity,
-  overlay: (
-    <PresentedSheet>
-      <EntrySheetContent
-        entry={lbtcActivityPageFixture.items[0]}
-        scopedChain={liquidChainFixture}
-        assetId={lbtcAssetIdFixture}
-      />
-    </PresentedSheet>
-  ),
 })
 
 /** "Rename account" from the account menu: the name field holds the current name. */

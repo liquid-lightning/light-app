@@ -1,5 +1,5 @@
 import type { AccountGroupId } from '../../accounts/account-registry/model/identifiers'
-import type { ActivityEntry, TransferFee } from '../../wallet/types'
+import type { ActivityEntry } from '../../wallet/types'
 import type {
   LightningChainAdapter,
   LightningWalletSide,
@@ -17,6 +17,7 @@ import {
   type Msat,
   type NodeFeeRate,
   type NodeFunds,
+  type NodeOnchainFees,
   type PaymentResult,
   type ProviderAsset,
   type ProviderAssetTransaction,
@@ -55,6 +56,7 @@ type FakeNodeState = {
   network: string
   /** The node's chain tip (`info`). */
   blockHeight: number
+  fees: NodeOnchainFees | null
   funds: NodeFunds
   channels: ProviderChannel[]
   invoices: ProviderInvoice[]
@@ -91,18 +93,36 @@ export type FakeNodeMove =
       providerAssetId: string
       amount: Msat
       announce: boolean
-      minConf: number | undefined
-      feeRate: NodeFeeRate | undefined
       txid: string
     }
 
-/** A send from the fake wallet, keyed as the wallet keys them (per scope). */
-export type FakeWalletSend = LightningWalletTransfer & {
-  fee?: TransferFee
-  idempotencyKey: string
-  scope: LightningScope
-  txid: string
-}
+/** A transaction the fake wallet broadcast. */
+export type FakeWalletSend = LightningWalletTransfer & { scope: LightningScope; txid: string }
+
+/** A node's channel, normal and empty but for `fields`. */
+export const fakeChannel = (
+  fields: Partial<ProviderChannel> & Pick<ProviderChannel, 'id'>,
+): ProviderChannel => ({
+  feeBase: null,
+  feePpm: null,
+  fundingOutput: null,
+  fundingTxid: null,
+  isPrivate: null,
+  isSettled: false,
+  opener: 'local',
+  ourReserve: null,
+  ours: '0',
+  peerConnected: true,
+  peerId: '02swap',
+  providerAssetId: FAKE_PROVIDER_NATIVE,
+  providerState: 'CHANNELD_NORMAL',
+  receivable: '0',
+  shortChannelId: null,
+  spendable: '0',
+  state: 'normal',
+  total: null,
+  ...fields,
+})
 
 /** A wallet send failing at broadcast: the transaction may have gone out. */
 export class FakeBroadcastFailure extends Error {
@@ -186,6 +206,9 @@ export function createFakeLightning({
   const payBehaviours: FakePayBehaviour[] = []
   /** Calls held at their start until the test opens the gate. */
   const gates = new Map<string, Deferred<void>[]>()
+  /** Signed transactions by their hex, broadcast or not. */
+  const walletSigned = new Map<string, FakeWalletSend>()
+  /** The transactions the network has, by txid. */
   const walletSends = new Map<string, FakeWalletSend>()
   const walletLabels = new Map<string, { origin: string; action: string }>()
   const walletActivity: ActivityEntry[] = []
@@ -238,6 +261,7 @@ export function createFakeLightning({
       closedChannels: [],
       emergencyReserve: null,
       faucets: {},
+      fees: null,
       invoices: [],
       lnNodeId: `02${providerNodeId}`,
       moves: [],
@@ -586,6 +610,10 @@ export function createFakeLightning({
       async emergencyReserve() {
         return running('emergencyReserve').emergencyReserve
       },
+      async onchainFees() {
+        return running('onchainFees').fees
+      },
+      estimateChannel: ({ amount }) => ({ canReceive: amount, canSend: amount }),
       async newAddress() {
         running('newAddress')
 
@@ -601,6 +629,27 @@ export function createFakeLightning({
         const move = { address, amount, feeRate, kind: 'withdraw' as const, txid: txid() }
 
         node.moves.push(move)
+        // The node lists its own transaction at once, spending its outputs.
+        node.transactions.push({
+          blockHeight: null,
+          inputs: node.utxos.map(({ txid: spent, vout }) => ({ index: vout, txid: spent })),
+          outputs: typeof amount === 'string' ? [{ amount, index: 0, isFee: false }] : [],
+          txid: move.txid,
+        })
+
+        if (address.startsWith('asset-address-') && typeof amount === 'string') {
+          node.assetTransactions.push({
+            amounts: [],
+            blockHeight: null,
+            fee: '0',
+            outputs: [{ address, amount, providerAssetId: native.id }],
+            time: null,
+            txid: move.txid,
+          })
+        }
+
+        // Sent, but the answer gets lost on the way back.
+        call('withdraw:answer')
 
         return { txid: move.txid }
       },
@@ -609,6 +658,14 @@ export function createFakeLightning({
         const move = { address, amount, kind: 'send-asset' as const, providerAssetId, txid: txid() }
 
         node.moves.push(move)
+        node.assetTransactions.push({
+          amounts: [],
+          blockHeight: null,
+          fee: '0',
+          outputs: [{ address, amount, providerAssetId }],
+          time: null,
+          txid: move.txid,
+        })
 
         return { txid: move.txid }
       },
@@ -627,7 +684,7 @@ export function createFakeLightning({
       async connectPeer({ nodeId }) {
         running('connectPeer').peers.push(nodeId)
       },
-      async openChannel({ amount, announce, feeRate, minConf, peerId, providerAssetId }) {
+      async openChannel({ amount, announce, peerId, providerAssetId }) {
         const node = await entered('openChannel')
 
         if (!node.peers.includes(peerId)) {
@@ -637,17 +694,31 @@ export function createFakeLightning({
         const move = {
           amount,
           announce,
-          feeRate,
           kind: 'open-channel' as const,
-          minConf,
           peerId,
           providerAssetId,
           txid: txid(),
         }
 
-        node.moves.push(move)
+        const channelId = `channel-${move.txid}`
 
-        return { channelId: `channel-${move.txid}`, txid: move.txid }
+        node.moves.push(move)
+        node.channels.push(
+          fakeChannel({
+            fundingOutput: 0,
+            fundingTxid: move.txid,
+            id: channelId,
+            ours: amount,
+            peerId,
+            providerAssetId,
+            state: 'opening',
+          }),
+        )
+
+        // Opened, but the answer gets lost on the way back.
+        call('openChannel:answer')
+
+        return { channelId, txid: move.txid }
       },
       async closeChannel(channelId) {
         const node = running('closeChannel')
@@ -656,6 +727,7 @@ export function createFakeLightning({
         if (!channel) throw new LightningError('not-found', 'No such channel.')
 
         channel.state = 'closing'
+        channel.isSettled = true
 
         return { closeType: 'mutual' as const, txids: [txid()] }
       },
@@ -770,7 +842,7 @@ export function createFakeLightning({
     }
   }
 
-  /** The account wallet's side: keyed sends per scope, labels, one page of activity. */
+  /** The account wallet's side: signed sends, labels, one page of activity. */
   const wallet: LightningWalletSide<'bitcoin'> = {
     async inspectSend(_scope, { amount, assetId, recipientAddress, sendAll }) {
       calls.push('wallet:inspectSend')
@@ -791,20 +863,28 @@ export function createFakeLightning({
         recipient: { address: recipientAddress, details: {}, family: 'bitcoin' },
       }
     },
-    async send({ accountGroupId, chain }, input) {
+    async send({ accountGroupId, chain }, input, onSigned) {
       call('wallet:send')
 
-      const key = `${accountGroupId}::${chain.id}::${input.idempotencyKey}`
-      const known = walletSends.get(key)
+      const signed = { hex: `signed-${nextTxid}`, txid: `wallet-tx-${nextTxid++}` }
 
-      if (known) return { txid: known.txid }
+      walletSigned.set(signed.hex, {
+        ...input,
+        scope: { accountGroupId, chainId: chain.id },
+        txid: signed.txid,
+      })
+      await onSigned(signed)
+      call('wallet:broadcast')
+      walletSends.set(signed.txid, walletSigned.get(signed.hex)!)
 
-      const scope = { accountGroupId, chainId: chain.id }
-      const sent = { ...input, scope, txid: `wallet-tx-${nextTxid++}` }
+      return { txid: signed.txid }
+    },
+    // The network takes a transaction once, however often it is broadcast.
+    async broadcast(_scope, { hex, txid }) {
+      call('wallet:broadcast')
+      walletSends.set(txid, walletSigned.get(hex)!)
 
-      walletSends.set(key, sent)
-
-      return { txid: sent.txid }
+      return { txid }
     },
     sendMayHaveBroadcast: error => error instanceof FakeBroadcastFailure,
     async receiveAddress() {
@@ -879,7 +959,7 @@ export function createFakeLightning({
         wallet,
       }
     },
-    /** The wallet's sends, in order. */
+    /** The transactions the wallet broadcast, in order. */
     walletSends: () => [...walletSends.values()],
     /** The wallet's labels by txid. */
     walletLabels: (txid: string) => walletLabels.get(txid),

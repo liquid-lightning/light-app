@@ -79,6 +79,7 @@ export function AmountField({
           onChangeText={text => onChange(text.replace(/,/gu, '.'))}
           onBlur={onBlur}
           placeholder={placeholder}
+          accessibilityLabel={label ?? t('Amount')}
           keyboardType={hasDecimals ? 'decimal-pad' : 'number-pad'}
         />
         <InputGroup.Suffix isDecorative>

@@ -10,6 +10,7 @@ import type {
   NodePhase,
   OutputStatus,
   PaymentStatus,
+  PeerChannel,
 } from '@repo/wallet-native'
 
 import { bytesToBase64 } from '../../../shared/base64'
@@ -87,6 +88,46 @@ function channelStateOf(
       return ['closed', 'CLOSED']
   }
 }
+
+/**
+ * A cooperative close the node broadcast: from then on it lists the money on chain itself. CLN
+ * tells it from a unilateral one, whose outputs unlock later, only in the channel's status log.
+ */
+const COOPERATIVE_CLOSE = 'CLOSINGD_SIGEXCHANGE:We agreed on a closing fee'
+/** CLN keeps a channel listed for 100 blocks after its money is all back on chain. */
+const CLOSE_RESOLVED = 'ONCHAIN:All outputs resolved'
+
+/** A channel's contract state, with whether the node already lists a closing one's money. */
+function settlementOf(
+  native: Pick<EmberNative, 'ChannelState'>,
+  { state, status }: Pick<PeerChannel, 'state' | 'status'>,
+): { isSettled: boolean; providerState: string; state: LightningChannelState } {
+  const { ChannelState: S } = native
+  const [contractState, providerState] = channelStateOf(native, state)
+  const has = (entry: string) => status.some(line => line.startsWith(entry))
+  const isBroadcast =
+    state === S.ClosingdComplete || state === S.FundingSpendSeen || state === S.Onchain
+  const isSettled = isBroadcast && has(COOPERATIVE_CLOSE)
+  const isResolved = state === S.Onchain && (isSettled || has(CLOSE_RESOLVED))
+
+  return { isSettled, providerState, state: isResolved ? 'closed' : contractState }
+}
+
+// Sizes in virtual bytes, measured on Liquid Testnet (Dec 2026) with one input; the node's own
+// `onchain_fee_estimates` assume Bitcoin's smaller transactions.
+const OPEN_VBYTES = 269
+const CLOSE_VBYTES = 285
+const SEND_VBYTES = 257
+const INPUT_VBYTES = 70
+const ISSUED_OPEN_VBYTES = 938
+const ISSUED_SEND_VBYTES = 364
+/** What the assets plugin puts into an issued asset's channel for its closing fee. */
+const ISSUED_CLOSE_RESERVE_MSAT = 2_000_000n
+
+/** What a native channel keeps on our side for its own closing, beside the reserve. */
+const CHANNEL_FEE_RESERVE_MSAT = 6_840_000n
+/** The dust limit: the least a channel reserve can be. */
+const MIN_CHANNEL_RESERVE_MSAT = 546_000n
 
 /**
  * ember's phase of the node's pod. `Deleting` stays its own phase: the node is going away and is not
@@ -312,11 +353,11 @@ function createEmberNode(
           if (channel.channelId === undefined)
             throw new LightningError('provider', `A channel with ${channel.peerId} has no id.`)
 
-          const [state, providerState] = channelStateOf(native, channel.state)
-
           return {
+            ...settlementOf(native, channel),
             feeBase: channel.feeBaseMsat === undefined ? null : msat(channel.feeBaseMsat),
             feePpm: channel.feeProportionalMillionths ?? null,
+            fundingOutput: channel.fundingOutnum ?? null,
             fundingTxid: channel.fundingTxid ?? null,
             id: channel.channelId,
             isPrivate: channel.isPrivate ?? null,
@@ -327,11 +368,9 @@ function createEmberNode(
             peerId: channel.peerId,
             providerAssetId:
               channel.asset === undefined ? nativeAsset.id : assetIdOf(channel.asset),
-            providerState,
             receivable: msat(channel.receivableMsat ?? 0n),
             shortChannelId: channel.shortChannelId ?? null,
             spendable: msat(channel.spendableMsat ?? 0n),
-            state,
             total: channel.totalMsat === undefined ? null : msat(channel.totalMsat),
           }
         }),
@@ -507,6 +546,21 @@ function createEmberNode(
         return reserve === undefined ? null : msat(reserve)
       }),
 
+    // The swap service puts in as much, so the channel is twice the amount and its reserve, 1% of
+    // the whole, is held on each side.
+    estimateChannel: ({ amount, providerAssetId }) => {
+      const isNative = providerAssetId === nativeAsset.id
+      const ours = BigInt(amount)
+      const share = ours / 50n
+      const reserve =
+        isNative && share < MIN_CHANNEL_RESERVE_MSAT ? MIN_CHANNEL_RESERVE_MSAT : share
+      const canReceive = ours - reserve
+      const canSend = isNative ? canReceive - CHANNEL_FEE_RESERVE_MSAT : canReceive
+      const atLeastZero = (value: bigint) => msat(value > 0n ? value : 0n)
+
+      return { canReceive: atLeastZero(canReceive), canSend: atLeastZero(canSend) }
+    },
+
     faucet: providerAssetId =>
       call(async () => {
         const faucet = await node.getFaucet(providerAssetId)
@@ -540,6 +594,7 @@ function createEmberNode(
                 confirmed: output.status === native.OutputStatus.Confirmed,
                 providerAssetId: nativeAsset.id,
                 reserved: output.reserved,
+                txid: output.txid,
               })),
             ...assetUtxos.flatMap(utxo => {
               const providerAssetId = assetIdOf(utxo.asset)
@@ -552,6 +607,7 @@ function createEmberNode(
                       confirmed: utxo.confirmations > 0,
                       providerAssetId,
                       reserved: false,
+                      txid: utxo.txid,
                     },
                   ]
             }),
@@ -647,15 +703,35 @@ function createEmberNode(
 
     nodeAlias: nodeId => call(async () => (await node.listNodeAlias(nodeId)) || null),
 
-    openChannel: ({ amount, announce, feeRate, minConf, peerId, providerAssetId }) =>
+    onchainFees: () =>
+      call(async () => {
+        const { perkb } = await node.feerates()
+
+        if (!perkb) return null
+
+        const feeOf = (rate: number, vbytes: number) =>
+          msat(BigInt(Math.ceil((rate * vbytes) / 1000)) * 1000n)
+        const opening = perkb.opening ?? perkb.floor
+
+        return {
+          close: feeOf(perkb.mutualClose ?? perkb.floor, CLOSE_VBYTES),
+          open: feeOf(opening, OPEN_VBYTES),
+          openIssued: msat(BigInt(feeOf(opening, ISSUED_OPEN_VBYTES)) + ISSUED_CLOSE_RESERVE_MSAT),
+          perInput: feeOf(opening, INPUT_VBYTES),
+          send: feeOf(opening, SEND_VBYTES),
+          sendIssued: feeOf(opening, ISSUED_SEND_VBYTES),
+        }
+      }),
+
+    openChannel: ({ amount, announce, peerId, providerAssetId }) =>
       call(async () => {
         if (providerAssetId === nativeAsset.id) {
           const { channelId, txid } = await node.fundChannel(
             peerId,
             satAmount(amount),
             announce,
-            minConf,
-            feeRate,
+            undefined,
+            undefined,
           )
 
           return { channelId, txid }

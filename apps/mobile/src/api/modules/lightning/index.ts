@@ -10,31 +10,37 @@
  *   payment and an unpaid invoice poll faster.
  * - `lightningMutations`: every write and every review, each stating its cache
  *   effects. Moves of money take an idempotency key (`@/api/idempotency-key`):
- *   one per submitted move, kept when that move is retried.
+ *   one per submitted move, kept when that move is retried. An operation's is its id.
  * - Lifecycle: core `lightningChanged` refetches the account's Lightning data,
- *   a finished wallet sync refetches its Lightning activity and balances, and
- *   the app leaving the foreground suspends node connections.
+ *   a finished wallet sync refetches its Lightning activity and balances, the
+ *   app leaving the foreground suspends node connections, and coming back
+ *   carries on the operations under way.
  */
 import {
   type AssetId,
-  pendingTransfersStorageKey,
+  type CloseChannelInput,
   type CreateInvoiceInput,
   type FeeBalanceTopUpInput,
-  type InspectWithdrawInput,
   isLightningError,
   type LightningScope,
   type LightningService,
   type LightningStatus,
+  type MoveOperationInput,
+  MSAT_PER_BASE_UNIT,
+  type NodeMoveInput,
   type NodeSendInput,
   type OpenChannelInput,
   type PayInput,
+  pendingTransfersStorageKey,
   type QuotePaymentInput,
   type RouteCheckInput,
-  type TopUpInput,
-  type TransferQuote,
-  type WithdrawInput,
 } from '@repo/wallet-core'
-import { infiniteQueryOptions, mutationOptions, queryOptions } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  mutationOptions,
+  queryOptions,
+} from '@tanstack/react-query'
 import { AppState } from 'react-native'
 
 import { queryClient } from '@/api/client'
@@ -51,6 +57,8 @@ const NODE_COMING_UP_MAX_MS = 90_000
 const AWAITED_OUTCOME_POLL_MS = 3_000
 
 type StatusMode = Parameters<LightningService['status']>[1]
+
+type OpenPlanInput = Pick<OpenChannelInput, 'amount' | 'assetId'>
 
 export const lightningKeys = {
   all: [...walletKeys.all, 'lightning'] as const,
@@ -76,13 +84,19 @@ export const lightningKeys = {
   channels: (scope: LightningScope) => [...lightningKeys.scope(scope), 'channels'] as const,
   node: (scope: LightningScope) => [...lightningKeys.scope(scope), 'node'] as const,
   utxos: (scope: LightningScope) => [...lightningKeys.scope(scope), 'utxos'] as const,
-  withdrawReview: (scope: LightningScope, input: InspectWithdrawInput) =>
+  operations: (scope: LightningScope) => [...lightningKeys.scope(scope), 'operations'] as const,
+  openPlan: (scope: LightningScope, input: OpenPlanInput) =>
+    [...lightningKeys.scope(scope), 'open-plan', input] as const,
+  closeReview: (scope: LightningScope, channelId: string) =>
+    [...lightningKeys.scope(scope), 'close-review', channelId] as const,
+  topUpReview: (scope: LightningScope, input: NodeMoveInput) =>
+    [...lightningKeys.scope(scope), 'top-up-review', input] as const,
+  withdrawReview: (scope: LightningScope, input: NodeMoveInput) =>
     [...lightningKeys.scope(scope), 'withdraw-review', input] as const,
   nodeReceiveAddress: (scope: LightningScope, assetId: AssetId) =>
     [...lightningKeys.scope(scope), 'node-receive-address', assetId] as const,
   nodeHistory: (scope: LightningScope) => [...lightningKeys.scope(scope), 'node-history'] as const,
   feeBalance: (scope: LightningScope) => [...lightningKeys.scope(scope), 'fee-balance'] as const,
-  swapService: (scope: LightningScope) => [...lightningKeys.scope(scope), 'swap-service'] as const,
   faucet: (scope: LightningScope, assetId: AssetId) =>
     [...lightningKeys.scope(scope), 'faucet', assetId] as const,
   mutations: () => [...lightningKeys.all, 'mutation'] as const,
@@ -260,12 +274,42 @@ export const lightningQueries = {
       queryKey: lightningKeys.utxos(scope),
       queryFn: () => walletCore.lightning.advanced.utxos(scope),
     }),
+  // The account's moves of money the core carries through their steps, newest
+  // first; each step it takes emits `lightningChanged`.
+  operations: (scope: LightningScope) =>
+    queryOptions({
+      queryKey: lightningKeys.operations(scope),
+      queryFn: () => walletCore.lightning.operations.list(scope),
+    }),
+  // The reviews below follow an amount as it is typed: the last one stays
+  // until the next is read.
+  /** How a channel of the amount would open now: its sources, steps and fees. */
+  openPlan: (scope: LightningScope, input: OpenPlanInput) =>
+    queryOptions({
+      queryKey: lightningKeys.openPlan(scope, input),
+      queryFn: () => walletCore.lightning.operations.planOpenChannel(scope, input),
+      placeholderData: keepPreviousData,
+    }),
+  /** A wallet send to a fresh node address, quoted at each fee speed. */
+  topUpReview: (scope: LightningScope, input: NodeMoveInput) =>
+    queryOptions({
+      queryKey: lightningKeys.topUpReview(scope, input),
+      queryFn: () => walletCore.lightning.operations.inspectTopUp(scope, input),
+      placeholderData: keepPreviousData,
+    }),
   // What a withdrawal or a node send of the input can take: the node's
   // confirmed funds, the reserve it keeps, the fee balance an asset needs.
-  withdrawReview: (scope: LightningScope, input: InspectWithdrawInput) =>
+  withdrawReview: (scope: LightningScope, input: NodeMoveInput) =>
     queryOptions({
       queryKey: lightningKeys.withdrawReview(scope, input),
-      queryFn: () => walletCore.lightning.inspectWithdraw(scope, input),
+      queryFn: () => walletCore.lightning.operations.inspectWithdraw(scope, input),
+      placeholderData: keepPreviousData,
+    }),
+  /** What closing the channel costs, and the move to the wallet after it. */
+  closeReview: (scope: LightningScope, channelId: string) =>
+    queryOptions({
+      queryKey: lightningKeys.closeReview(scope, channelId),
+      queryFn: () => walletCore.lightning.operations.inspectClose(scope, channelId),
     }),
   // Every read derives a fresh address (light-app derives one as its sheet
   // opens): read once per showing, never again on its own, and dropped once
@@ -287,12 +331,6 @@ export const lightningQueries = {
     queryOptions({
       queryKey: lightningKeys.feeBalance(scope),
       queryFn: () => walletCore.lightning.advanced.feeBalance(scope),
-    }),
-  // The only peer a channel opens with; null when the server has none configured.
-  swapService: (scope: LightningScope) =>
-    queryOptions({
-      queryKey: lightningKeys.swapService(scope),
-      queryFn: () => walletCore.lightning.advanced.swapService(scope),
     }),
   // Test networks only (`not-available` elsewhere).
   faucet: (scope: LightningScope, assetId: AssetId) =>
@@ -364,67 +402,74 @@ export const lightningMutations = {
       },
       onError: () => invalidateNodeData(scope),
     }),
-  // A wallet send to a fresh node address, quoted at each fee speed; a review, nothing to cache.
-  inspectTopUp: (scope: LightningScope) =>
+  // The operations below resolve once their first step is with the network and
+  // the core carries the rest; they reject when that step moved nothing. The
+  // wallet's balance is read again however a start ended: a failed broadcast
+  // may still have reached the network.
+  openChannel: (scope: LightningScope) =>
     mutationOptions({
-      mutationKey: [...lightningKeys.mutations(), 'inspect-top-up'] as const,
-      mutationFn: (input: Pick<TopUpInput, 'amount' | 'assetId'>) =>
-        walletCore.lightning.inspectTopUp(scope, input),
+      mutationKey: [...lightningKeys.mutations(), 'open-channel'] as const,
+      mutationFn: (input: OpenChannelInput) =>
+        walletCore.lightning.operations.openChannel(scope, input),
+      onError: () => invalidateNodeData(scope),
+      onSettled: () => invalidateWalletBalance(scope),
     }),
-  // Wallet → node, at one of `inspectTopUp`'s quotes. The wallet's balance is
-  // read again however the send ended: a failed broadcast may still have
-  // reached the network. A sent top-up stays pending in the wallet's activity,
-  // at the quote's amount (what a send-all moves too), as a wallet send does,
-  // until the scan shows its txid.
+  closeChannel: (scope: LightningScope) =>
+    mutationOptions({
+      mutationKey: [...lightningKeys.mutations(), 'close-channel'] as const,
+      mutationFn: (input: CloseChannelInput) =>
+        walletCore.lightning.operations.closeChannel(scope, input),
+      onError: () => invalidateNodeData(scope),
+    }),
+  // Wallet → node. The send stays pending in the wallet's activity, as any wallet
+  // send does, until the scan shows its txid.
   topUp: (scope: LightningScope) =>
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'top-up'] as const,
-      mutationFn: ({ input }: { input: TopUpInput; quote: TransferQuote }) =>
-        walletCore.lightning.topUp(scope, input),
-      onSuccess: async ({ txid }, { input: { assetId }, quote }) => {
-        if (!isUnlocked()) return
+      mutationFn: (input: MoveOperationInput) =>
+        walletCore.lightning.operations.topUp(scope, input),
+      onSuccess: async ({ steps: [sent] }, { assetId }) => {
+        if (!isUnlocked() || !sent?.txid || sent.amount === null) return
 
         await walletCore.pendingTransfers.add(
           pendingTransfersStorageKey(scope.accountGroupId, scope.chainId),
           {
-            amount: quote.amount,
+            amount: (BigInt(sent.amount) / MSAT_PER_BASE_UNIT).toString(),
             assetId,
             createdAt: Date.now(),
-            txid,
+            txid: sent.txid,
           },
         )
       },
       onError: () => invalidateNodeData(scope),
       onSettled: () => invalidateWalletBalance(scope),
     }),
-  // What a withdrawal can take, read when the form is submitted; a review,
-  // nothing to cache (`lightningQueries.withdrawReview` reads it for a page).
-  inspectWithdraw: (scope: LightningScope) =>
-    mutationOptions({
-      mutationKey: [...lightningKeys.mutations(), 'inspect-withdraw'] as const,
-      mutationFn: (input: InspectWithdrawInput) =>
-        walletCore.lightning.inspectWithdraw(scope, input),
-    }),
-  // Node → wallet: the funds land in the wallet, which reads its balance again.
+  /** Node → wallet. */
   withdraw: (scope: LightningScope) =>
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'withdraw'] as const,
-      mutationFn: (input: WithdrawInput) => walletCore.lightning.withdraw(scope, input),
+      mutationFn: (input: MoveOperationInput) =>
+        walletCore.lightning.operations.withdraw(scope, input),
       onError: () => invalidateNodeData(scope),
       onSettled: () => invalidateWalletBalance(scope),
     }),
-  openChannel: (scope: LightningScope) =>
+  /** A stopped operation's failed step again. */
+  retryOperation: (scope: LightningScope) =>
     mutationOptions({
-      mutationKey: [...lightningKeys.mutations(), 'open-channel'] as const,
-      mutationFn: (input: OpenChannelInput) => walletCore.lightning.openChannel(scope, input),
+      mutationKey: [...lightningKeys.mutations(), 'retry-operation'] as const,
+      mutationFn: (operationId: string) =>
+        walletCore.lightning.operations.retry(scope, operationId),
       onError: () => invalidateNodeData(scope),
+      onSettled: () => invalidateWalletBalance(scope),
     }),
-  closeChannel: (scope: LightningScope) =>
+  /** A stopped opening's money, from the node back to the wallet. */
+  returnToWallet: (scope: LightningScope) =>
     mutationOptions({
-      mutationKey: [...lightningKeys.mutations(), 'close-channel'] as const,
-      mutationFn: (channelId: string) =>
-        walletCore.lightning.advanced.closeChannel(scope, channelId),
+      mutationKey: [...lightningKeys.mutations(), 'return-to-wallet'] as const,
+      mutationFn: (operationId: string) =>
+        walletCore.lightning.operations.returnToWallet(scope, operationId),
       onError: () => invalidateNodeData(scope),
+      onSettled: () => invalidateWalletBalance(scope),
     }),
   nodeSend: (scope: LightningScope) =>
     mutationOptions({
@@ -443,8 +488,9 @@ export const lightningMutations = {
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'top-up-fee-balance'] as const,
       mutationFn: (input: FeeBalanceTopUpInput) =>
-        walletCore.lightning.advanced.topUpFeeBalance(scope, input),
+        walletCore.lightning.operations.topUpFeeBalance(scope, input),
       onError: () => invalidateNodeData(scope),
+      onSettled: () => invalidateWalletBalance(scope),
     }),
   // A claim emits `lightningChanged`; a refusal returns the faucet as read
   // after it, which the cache takes.
@@ -485,7 +531,9 @@ onWalletSynced(scope => {
 
 // light-app drops the node connection when the app leaves the foreground
 // (`WalletRepository.kt:262`); the core keeps one with a payment in flight.
-// Coming back refetches the shown statuses, which connect again.
+// Coming back refetches the shown statuses, which connect again, and carries
+// on the operations under way: iOS gives them no time in the background.
 AppState.addEventListener('change', next => {
   if (next === 'background') walletCore.lightning.suspend()
+  if (next === 'active' && isUnlocked()) void walletCore.lightning.resume()
 })

@@ -4,7 +4,6 @@ import { InfoIcon, LockIcon, NetworkIcon, ScrollTextIcon } from 'lucide-react-na
 import { useTranslation } from 'react-i18next'
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated'
 
-import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
 import { Config } from '@/config'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
@@ -18,8 +17,8 @@ import { UiText } from '@/ui/UiText'
 
 import { AccountsGroup } from './components/AccountsGroup'
 import { AutoLockMenuItem } from './components/AutoLockMenuItem'
+import { DisplayUnitMenuItem } from './components/DisplayUnitMenuItem'
 import { LangMenuItem } from './components/LangMenuItem'
-import { LightningDisplayUnitMenuItem } from './components/LightningDisplayUnitMenuItem'
 import { LocalAuthMethodMenuItem } from './components/LocalAuthMethodMenuItem'
 import { ThemeMenuItem } from './components/ThemeMenuItem'
 
@@ -27,10 +26,6 @@ const log = logger.child({ module: 'settings' })
 
 export default function SettingsScreen() {
   const { t } = useTranslation()
-  // The display unit matters only once the account has Lightning on a network.
-  const lightningScopedChains = useLightningChains()
-    .filter(chain => chain.isEnabled)
-    .map(chain => chain.scopedChain)
 
   const exportDiagnostics = async () => {
     try {
@@ -88,12 +83,8 @@ export default function SettingsScreen() {
           <LangMenuItem />
           <Separator />
           <ThemeMenuItem />
-          {lightningScopedChains.length > 0 && (
-            <>
-              <Separator />
-              <LightningDisplayUnitMenuItem scopedChains={lightningScopedChains} />
-            </>
-          )}
+          <Separator />
+          <DisplayUnitMenuItem />
         </UiListGroupSection>
       </Animated.View>
 

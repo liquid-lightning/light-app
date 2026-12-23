@@ -2,6 +2,7 @@ import type {
   LightningAsset,
   LightningAvailability,
   LightningBalances,
+  LightningOperation,
   LightningScope,
   LightningStatus,
 } from '@repo/wallet-core'
@@ -97,7 +98,7 @@ export const lightningBalancesFixture: LightningBalances = {
 
 /**
  * Lightning on for `scope`, its node running: what the Lightning guard, the node gate and the
- * pages over them read. Each part can be replaced for a story about that state.
+ * pages over them read; nothing under way unless `operations` says so. Each part can be replaced for a story about that state.
  */
 export function seedLightningOn(
   client: QueryClient,
@@ -108,6 +109,7 @@ export function seedLightningOn(
     active = activeOnStatusFixture,
     assets = lightningAssetsFixture,
     balances = lightningBalancesFixture,
+    operations = [],
   }: {
     scope?: LightningScope
     availability?: LightningAvailability
@@ -115,6 +117,7 @@ export function seedLightningOn(
     active?: LightningStatus
     assets?: LightningAsset[]
     balances?: LightningBalances
+    operations?: LightningOperation[]
   } = {},
 ) {
   client.setQueryData(lightningQueries.availability(scope).queryKey, availability)
@@ -122,4 +125,5 @@ export function seedLightningOn(
   client.setQueryData(lightningQueries.status(scope, 'active').queryKey, active)
   client.setQueryData(lightningQueries.assets(scope).queryKey, assets)
   client.setQueryData(lightningQueries.balances(scope).queryKey, balances)
+  client.setQueryData(lightningQueries.operations(scope).queryKey, operations)
 }

@@ -1,244 +1,96 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { isLightningOutcomeUnknown, type Msat, type NodeFeeRate } from '@repo/wallet-core'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { Button } from 'heroui-native'
-import { useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
-import { useIdempotencyKey } from '@/api/idempotency-key'
-import { lightningMutations } from '@/api/modules/lightning'
-import { FeeBalanceRow } from '@/app-screens/app/components/FeeBalanceRow'
+import { createIdempotencyKey } from '@/api/idempotency-key'
+import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
-import { MoveResult } from '@/app-screens/app/components/MoveResult'
-import { MsatAmountField } from '@/app-screens/app/components/MsatAmountField'
-import {
-  DEFAULT_NODE_FEE_RATE,
-  NodeFeeRatePicker,
-} from '@/app-screens/app/components/NodeFeeRatePicker'
-import { ReviewPage } from '@/app-screens/app/components/ReviewPage'
-import { useLightningBalances } from '@/app-screens/app/hooks/use-lightning-balances'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
-import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
+import { MoveForm } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveForm'
+import { MoveLoader } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveLoader'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
+import { emitter } from '@/core'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiPage } from '@/ui/UiPage'
-import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
-// light-app prefills 5 000 sat (`SheetHost.kt:1503`).
+// About what one issued-asset channel and a few sends take.
 const DEFAULT_TOP_UP_MSAT = '5000000'
 
-type Step = { name: 'form' } | { name: 'review'; amount: Msat } | { name: 'result'; txid: string }
-
-/** The asset wallet's fee balance and its top-up from the node's native funds (light-app `TopUpAssetWalletSheet`). */
+/** The node's fee balance, which pays issued assets' network fees, topped up from the node's coin. */
 export default function FeeBalance() {
   const { t } = useTranslation()
 
   return (
-    <LightningScreen title={t('Fee balance')}>
-      <FeeBalancePage />
+    <LightningScreen title={t('Top up the fee balance')}>
+      <MoveLoader>{({ native }) => <FeeBalanceForm native={native} />}</MoveLoader>
     </LightningScreen>
   )
 }
 
-function FeeBalancePage() {
+function FeeBalanceForm({ native }: { native: LightningDisplayAsset }) {
   const { t } = useTranslation()
   const { scope } = useLightningRouteChain()
-  const balances = useLightningBalances(scope, true)
-  const nativeRow = balances.rows?.find(row => row.asset.isNative)
-
-  if (nativeRow)
-    return <FeeBalanceFlow native={nativeRow.asset} available={nativeRow.onNodeConfirmed} />
-
-  return (
-    <UiPage isKeyboardAware>
-      {(() => {
-        if (balances.isError) {
-          return (
-            <UiEmptyError
-              title={t("Couldn't load your Lightning balances.")}
-              description={t('Something went wrong while reading the node. Try again.')}
-              onRetry={() => void balances.refetch()}
-            />
-          )
-        }
-
-        return (
-          <UiSkeleton label={t('Loading the node wallet')}>
-            <UiSkeleton.Paragraph lines={3} />
-            <UiSkeleton.List rows={1} hasDescription suffixLines={0} />
-            <UiSkeleton.Field />
-            <UiSkeleton.Button />
-          </UiSkeleton>
-        )
-      })()}
-    </UiPage>
-  )
-}
-
-type FlowProps = {
-  native: LightningDisplayAsset
-  /** The node's native funds on chain. */
-  available: string
-}
-
-function FeeBalanceFlow({ native, available }: FlowProps) {
-  const { t } = useTranslation()
-  const { toInputText } = useMsatFormat()
-  // The amount as last typed, to come back to from the review.
-  const [draft, setDraft] = useState(() => toInputText(DEFAULT_TOP_UP_MSAT, native))
-  const [step, setStep] = useState<Step>({ name: 'form' })
-
-  if (step.name === 'review') {
-    return (
-      <TopUpFeeBalanceReview
-        native={native}
-        amount={step.amount}
-        onBack={() => setStep({ name: 'form' })}
-        onSent={txid => setStep({ name: 'result', txid })}
-      />
-    )
-  }
-
-  if (step.name === 'result') {
-    return (
-      <MoveResult
-        title={t('Fee balance topped up')}
-        description={t('Usable for fees after 1 confirmation.')}
-        txid={step.txid}
-        onDone={() => router.back()}
-      />
-    )
-  }
-
-  return (
-    <TopUpFeeBalanceForm
-      native={native}
-      available={available}
-      draft={draft}
-      onSubmitted={({ draft: submitted, amount }) => {
-        setDraft(submitted)
-        setStep({ name: 'review', amount })
-      }}
-    />
-  )
-}
-
-type FormProps = FlowProps & {
-  draft: string
-  onSubmitted: (submitted: { draft: string; amount: Msat }) => void
-}
-
-function TopUpFeeBalanceForm({ native, available, draft, onSubmitted }: FormProps) {
-  const { t } = useTranslation()
-  const { format } = useMsatFormat()
-  const readAmount = useReadMsatAmount()
-
-  const formSchema = useMemo(
-    () =>
-      z.object({ amount: z.string() }).transform((values, ctx) => {
-        const amount = readAmount(values.amount, native, { available })
-
-        if (amount.issue !== null) {
-          ctx.addIssue({ code: 'custom', path: ['amount'], message: amount.issue })
-
-          return z.NEVER
-        }
-
-        return { draft: values.amount, amount: amount.msat }
-      }),
-    [readAmount, native, available],
-  )
-
-  const { control, handleSubmit } = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: { amount: draft },
-  })
-
-  return (
-    <UiPage
-      isKeyboardAware
-      footer={<Button onPress={() => void handleSubmit(onSubmitted)()}>{t('Continue')}</Button>}
-    >
-      <UiText variant='body-medium' className='text-muted'>
-        {t(
-          "Issued assets live in a separate on-chain wallet of your node, and network fees are always paid in {{symbol}}. This moves {{symbol}} there from your node's on-chain {{symbol}}.",
-          { symbol: native.symbol },
-        )}
-      </UiText>
-
-      <FeeBalanceRow showsTopUp={false} />
-
-      <Controller
-        control={control}
-        name='amount'
-        render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-          <MsatAmountField
-            ref={ref}
-            value={value}
-            onChange={onChange}
-            onBlur={onBlur}
-            error={error?.message}
-            asset={native}
-            availableText={t('Available on node: {{amount}}', {
-              amount: format(available, native),
-            })}
-            isDisabled={false}
-          />
-        )}
-      />
-    </UiPage>
-  )
-}
-
-type ReviewProps = {
-  native: LightningDisplayAsset
-  amount: Msat
-  onBack: () => void
-  onSent: (txid: string) => void
-}
-
-function TopUpFeeBalanceReview({ native, amount, onBack, onSent }: ReviewProps) {
-  const { t } = useTranslation()
-  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const topUp = useMutation(lightningMutations.topUpFeeBalance(scope))
-  const [feeRate, setFeeRate] = useState<NodeFeeRate>(DEFAULT_NODE_FEE_RATE)
-  const move = { amount, feeRate }
-  const idempotencyKey = useIdempotencyKey(move)
-  const outcomeUnknown = isLightningOutcomeUnknown(topUp.error)
+  const balance = useQuery(lightningQueries.feeBalance(scope)).data?.balance
+  const review = useQuery(
+    lightningQueries.withdrawReview(scope, { amount: { all: true }, assetId: native.assetId }),
+  )
+  // One submission's key; a failed start moved nothing, so the next one is a new move.
+  const [operationId, setOperationId] = useState(createIdempotencyKey)
+
+  if (!review.data && review.isError) {
+    return (
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't read your node")}
+          description={t('Something went wrong while reading the node. Try again.')}
+          onRetry={() => void review.refetch()}
+          isRetrying={review.isFetching}
+        />
+      </UiPage>
+    )
+  }
 
   return (
-    <ReviewPage
-      chain={chain}
-      title={t('Top up {{amount}}', { amount: format(amount, native) })}
-      description={t("From your node's on-chain {{symbol}} to its fee balance.", {
-        symbol: native.symbol,
-      })}
-      confirmLabel={t('Top up')}
-      pendingLabel={t('Sending…')}
-      onConfirm={() =>
-        topUp.mutate({ ...move, idempotencyKey }, { onSuccess: ({ txid }) => onSent(txid) })
-      }
+    <MoveForm
+      asset={native}
+      availableLabel={t('Free on your node')}
+      available={review.data?.free}
+      defaultAmount={DEFAULT_TOP_UP_MSAT}
+      renderReview={() => (
+        <UiText variant='body-small' className='text-muted'>
+          {t('It pays the network fees of your other assets on the node.')}
+          {balance !== undefined &&
+            ` ${t('It has {{amount}} now.', { amount: format(balance, native) })}`}
+        </UiText>
+      )}
+      submitLabel={t('Top up')}
+      onSubmit={amount => {
+        // Never everything: `takesAll` is off here.
+        if (typeof amount !== 'string') return
+
+        topUp.mutate(
+          { amount, operationId },
+          {
+            onError: () => setOperationId(createIdempotencyKey()),
+            onSuccess: () => {
+              void emitter.emit('success', { message: t('On its way to the fee balance') })
+              router.back()
+            },
+          },
+        )
+      }}
       isPending={topUp.isPending}
-      outcomeUnknown={outcomeUnknown}
       failure={
         topUp.error &&
         errorMessage.ofError(topUp.error, t("Couldn't top up the fee balance. Try again."))
       }
-      onBack={onBack}
-    >
-      <NodeFeeRatePicker
-        value={feeRate}
-        isDisabled={topUp.isPending || outcomeUnknown}
-        onChange={setFeeRate}
-      />
-    </ReviewPage>
+    />
   )
 }

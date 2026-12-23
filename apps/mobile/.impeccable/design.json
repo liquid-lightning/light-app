@@ -438,7 +438,7 @@
       "name": "Lightning Key",
       "kind": "custom",
       "refersTo": "lightning-key",
-      "description": "44px pressed status key on the Lightning card, the biometric key's press scaled down; Active shows a filled Current Blue zap.",
+      "description": "44px pressed status key on the asset page's Lightning tab, the biometric key's press scaled down; Active shows a filled Current Blue zap. On Home the state is a pressed pill inside the gauge, above the amount.",
       "html": "<div class=\"ds-lkey\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M13 2 3 14h9l-1 8 10-12h-9z\"/></svg></div>",
       "css": ".ds-lkey { width: 44px; height: 44px; border-radius: 9999px; background: rgba(0,0,0,0.035); box-shadow: inset 1.5px 2.5px 3px rgba(0,0,0,0.2), inset -1px -1.5px 1px rgba(255,255,255,0.95); color: oklch(0.6204 0.195 253.83); display: flex; align-items: center; justify-content: center; }"
     },
@@ -489,7 +489,7 @@
     "rules": [
       {
         "name": "The Role Token Rule",
-        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in three places only: the QR code (#000000 on #ffffff, for scanner contrast), the Android fallback tint of `UiBlurCard`, and the generated avatar palette (DiceBear \"Rings\", CC0: the blues and zinc listed in `Overview/components/AssetIcon.tsx`, on the Control fill). The Intro bolt, the passcode wells, the biometric key, the lockout countdown, the asset gauge, the groove, and the Lightning key shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.",
+        "body": "Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in three places only: the QR code (#000000 on #ffffff, for scanner contrast), the Android fallback tint of `UiBlurCard`, and the generated avatar palette (DiceBear \"Rings\", CC0: the blues and zinc listed in `Home/components/AssetIcon.tsx`, on the Control fill). The Intro bolt, the passcode wells, the biometric key, the lockout countdown, the asset gauge, the groove, and the Lightning key shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.",
         "section": "colors"
       },
       {

@@ -1,26 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  isLightningError,
-  isLightningOutcomeUnknown,
-  type NodeFeeRate,
-  type OpenChannelInput,
-} from '@repo/wallet-core'
+import type { AssetId, Msat, OpenChannelPlan } from '@repo/wallet-core'
+import { useDebouncedValue } from '@tanstack/react-pacer'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { router } from 'expo-router'
-import {
-  Alert,
-  Button,
-  Card,
-  ControlField,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  ListGroup,
-  SkeletonGroup,
-  TextField,
-} from 'heroui-native'
-import { useMemo, useState } from 'react'
+import { router, useLocalSearchParams } from 'expo-router'
+import { ListGroup, Separator } from 'heroui-native'
+import { Fragment, useMemo } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -28,444 +12,328 @@ import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
-import { FeeBalanceRow } from '@/app-screens/app/components/FeeBalanceRow'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
-import { MoveResult } from '@/app-screens/app/components/MoveResult'
-import { MsatAmountField } from '@/app-screens/app/components/MsatAmountField'
-import {
-  DEFAULT_NODE_FEE_RATE,
-  NodeFeeRatePicker,
-} from '@/app-screens/app/components/NodeFeeRatePicker'
-import { ReviewPage } from '@/app-screens/app/components/ReviewPage'
-import { parseWholeNumber } from '@/app-screens/app/form-scalars'
+import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
-import { useFeeBalance } from '@/app-screens/app/hooks/use-fee-balance'
-import {
-  type LightningAssetBalance,
-  useLightningBalances,
-} from '@/app-screens/app/hooks/use-lightning-balances'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
-import { AssetPicker } from '@/app-screens/app/screens/Home/components/AssetPicker'
-import { DetailRow } from '@/common/DetailRow'
+import { AmountEntry } from '@/app-screens/app/screens/Home/screens/Lightning/components/AmountEntry'
+import { AssetSelect } from '@/app-screens/app/screens/Home/screens/Lightning/components/AssetSelect'
+import { MoveLoader } from '@/app-screens/app/screens/Home/screens/Lightning/components/MoveLoader'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
-import UiEmptyError from '@/ui/UiEmpty/error'
-import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
+import { UiText } from '@/ui/UiText'
 
-/** The channel the form describes, without its fee rate and key (the review picks those). */
-type ChannelMove = Pick<OpenChannelInput, 'assetId' | 'amount' | 'announce' | 'minConf'>
-
-type Step =
-  | { name: 'form' }
-  | { name: 'review'; asset: LightningDisplayAsset; move: ChannelMove }
-  | { name: 'result'; txid: string }
-
-const valuesSchema = z.object({
-  assetId: z.string(),
-  amount: z.string(),
-  minConf: z.string(),
-  announce: z.boolean(),
-})
-
-type ChannelDraft = z.input<typeof valuesSchema>
+// Long enough that typing an amount reads one plan, not one per digit.
+const PLAN_DEBOUNCE_MS = 300
+// Before an amount is typed, the smallest one still tells what is free on the node.
+const SMALLEST_MSAT = '1000'
+const WHOLE_MSAT = /^\d{1,18}000$/u
 
 /**
- * A dual-funded channel with the provider's swap service, in the native asset
- * or an issued one (light-app `OpenChannelSheet`, `SheetHost.kt:1557-1735`).
+ * Opens a channel in one screen: how much goes into it, where that comes from (the node's free
+ * money first, the rest from the wallet), what it costs and what it gives. `assetId` and
+ * `amount` (msat) prefill it.
  */
 export default function OpenChannel() {
   const { t } = useTranslation()
-
-  return (
-    <LightningScreen title={t('Open channel')}>
-      <OpenChannelPage />
-    </LightningScreen>
-  )
-}
-
-function OpenChannelPage() {
-  const { t } = useTranslation()
   const requested = useAssetIdParam()
-  const { scope } = useLightningRouteChain()
-  const balances = useLightningBalances(scope, true)
-  const { rows } = balances
-
-  if (!rows) {
-    return (
-      <UiPage isKeyboardAware>
-        {(() => {
-          if (balances.isError) {
-            return (
-              <UiEmptyError
-                title={t("Couldn't load your Lightning balances.")}
-                description={t('Something went wrong while reading the node. Try again.')}
-                onRetry={() => void balances.refetch()}
-              />
-            )
-          }
-
-          return (
-            <UiSkeleton label={t('Loading the node wallet')}>
-              <UiSkeleton.Field />
-              <Card>
-                <Card.Body className='gap-1'>
-                  <UiSkeleton.Paragraph lines={4} />
-                </Card.Body>
-              </Card>
-              <UiSkeleton.Field />
-              <UiSkeleton.Field />
-              <UiSkeleton.Button />
-            </UiSkeleton>
-          )
-        })()}
-      </UiPage>
-    )
-  }
-
-  // What can fund a channel: the native asset, issued assets the node holds,
-  // and a preselected one even without funds (the form then says why it can't).
-  const fundable = rows.filter(
-    row => row.asset.isNative || BigInt(row.onNode) > 0n || row.assetId === requested,
-  )
 
   return (
-    <OpenChannelFlow
-      rows={fundable}
-      initialAssetId={
-        fundable.find(row => row.assetId === requested)?.assetId ?? fundable[0].assetId
-      }
-    />
-  )
-}
-
-type FlowProps = {
-  /** Native first, never empty. */
-  rows: LightningAssetBalance[]
-  initialAssetId: string
-}
-
-function OpenChannelFlow({ rows, initialAssetId }: FlowProps) {
-  const { t } = useTranslation()
-  const [draft, setDraft] = useState<ChannelDraft>({
-    assetId: initialAssetId,
-    amount: '',
-    minConf: '',
-    announce: true,
-  })
-  const [step, setStep] = useState<Step>({ name: 'form' })
-
-  if (step.name === 'review') {
-    return (
-      <OpenChannelReview
-        asset={step.asset}
-        move={step.move}
-        onBack={() => setStep({ name: 'form' })}
-        onOpened={txid => setStep({ name: 'result', txid })}
-      />
-    )
-  }
-
-  if (step.name === 'result') {
-    return (
-      <MoveResult
-        title={t('Channel funding broadcast')}
-        description={t('The channel opens once its funding transaction confirms.')}
-        txid={step.txid}
-        onDone={() => router.back()}
-      />
-    )
-  }
-
-  return (
-    <OpenChannelForm
-      rows={rows}
-      draft={draft}
-      onSubmitted={({ draft: submitted, asset, move }) => {
-        setDraft(submitted)
-        setStep({ name: 'review', asset, move })
-      }}
-    />
+    <LightningScreen title={t('Open a channel')}>
+      <MoveLoader>
+        {({ assets, inWallet, native }) => (
+          <OpenChannelForm
+            // What the account holds can go into a channel, and what it came here for.
+            assets={assets.filter(
+              ({ assetId }) =>
+                assetId === native.assetId || assetId === requested || inWallet[assetId],
+            )}
+            native={native}
+            inWallet={inWallet}
+            requested={requested}
+          />
+        )}
+      </MoveLoader>
+    </LightningScreen>
   )
 }
 
 type FormProps = {
   /** Native first, never empty. */
-  rows: LightningAssetBalance[]
-  draft: ChannelDraft
-  onSubmitted: (submitted: {
-    draft: ChannelDraft
-    asset: LightningDisplayAsset
-    move: ChannelMove
-  }) => void
+  assets: LightningDisplayAsset[]
+  native: LightningDisplayAsset
+  inWallet: Record<AssetId, Msat | undefined>
+  requested: AssetId | undefined
 }
 
-function OpenChannelForm({ rows, draft, onSubmitted }: FormProps) {
+/** What the plan takes from the wallet of an asset, its fees included. */
+function fromWalletOf({ fee, steps }: OpenChannelPlan, assetId: AssetId, isNative: boolean) {
+  const sent = steps
+    .filter(step => step.assetId === assetId && (step.kind === 'top-up' || step.from === 'wallet'))
+    .reduce((sum, { amount }) => sum + BigInt(amount ?? 0), 0n)
+  const isPaying = steps.some(({ from, kind }) => kind === 'top-up' || from === 'wallet')
+
+  return isNative && isPaying ? sent + BigInt(fee ?? 0) : sent
+}
+
+function OpenChannelForm({ assets, native, inWallet, requested }: FormProps) {
   const { t } = useTranslation()
   const { scope } = useLightningRouteChain()
-  const { format } = useMsatFormat()
+  const { format, toInputText } = useMsatFormat()
   const readAmount = useReadMsatAmount()
-  const channelFeeBalance = useFeeBalance(scope, 'channel')
-  // The only peer a channel opens with, read up front as light-app does: without one, no channel.
-  const swapService = useQuery(lightningQueries.swapService(scope))
+  const errorMessage = useLightningErrorMessage()
+  const { amount: prefill } = useLocalSearchParams<{ amount?: string }>()
+  const open = useMutation(lightningMutations.openChannel(scope))
 
   const formSchema = useMemo(
     () =>
-      valuesSchema.transform((values, ctx) => {
-        const row = rows.find(candidate => candidate.assetId === values.assetId) ?? rows[0]
-        const amount = readAmount(values.amount, row.asset, { available: row.onNode })
-        const minConf = values.minConf.trim()
-        const minConfs = minConf === '' ? undefined : parseWholeNumber(minConf)
-        const isMinConfValid = minConfs !== null
+      z.object({ amount: z.string(), assetId: z.string() }).transform((values, ctx) => {
+        const chosen = assets.find(({ assetId }) => assetId === values.assetId) ?? native
+        const amount = readAmount(values.amount, chosen)
 
         if (amount.issue !== null) {
           ctx.addIssue({ code: 'custom', path: ['amount'], message: amount.issue })
-        }
-        if (!isMinConfValid) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['minConf'],
-            message: t('Enter a whole number of confirmations.'),
-          })
-        }
-        if (amount.issue !== null || !isMinConfValid) return z.NEVER
 
-        return {
-          draft: values,
-          asset: row.asset,
-          move: {
-            assetId: row.assetId,
-            amount: amount.msat,
-            announce: values.announce,
-            // An issued-asset channel prices and builds its funding itself.
-            ...(row.asset.isNative && minConfs !== undefined && { minConf: minConfs }),
-          } satisfies ChannelMove,
+          return z.NEVER
         }
+
+        return { amount: amount.msat, assetId: chosen.assetId }
       }),
-    [rows, readAmount, t],
+    [assets, native, readAmount],
   )
 
-  const { control, handleSubmit, getValues, trigger } = useForm({
+  const first = assets.find(({ assetId }) => assetId === requested) ?? native
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { isValid },
+  } = useForm({
     resolver: zodResolver(formSchema),
-    defaultValues: draft,
+    mode: 'onChange',
+    defaultValues: {
+      amount:
+        typeof prefill === 'string' && WHOLE_MSAT.test(prefill) ? toInputText(prefill, first) : '',
+      assetId: first.assetId,
+    },
   })
+  const [typed, assetId] = useWatch({ control, name: ['amount', 'assetId'] })
+  const asset = assets.find(candidate => candidate.assetId === assetId) ?? native
+  const amount = readAmount(typed, asset).msat
+  const input = { amount: amount ?? SMALLEST_MSAT, assetId: asset.assetId }
+  const operationId = useIdempotencyKey(input)
+  const [planned] = useDebouncedValue(input, { wait: PLAN_DEBOUNCE_MS })
+  const query = useQuery(lightningQueries.openPlan(scope, planned))
+  // The last plan stays while the next is read, unless it was another asset's.
+  const plan = query.data?.assetId === asset.assetId ? query.data : undefined
+  const isCurrent = plan !== undefined && plan.amount === input.amount
 
-  const assetId = useWatch({ control, name: 'assetId' })
-  const row = rows.find(candidate => candidate.assetId === assetId) ?? rows[0]
-  const { asset } = row
-  const isFeeBalanceShort = !asset.isNative && channelFeeBalance.isShort
-  const hasSwapService = swapService.data != null
+  const shortOf = plan
+    ? [asset, native].find(
+        ({ assetId: id, isNative }) =>
+          fromWalletOf(plan, id, isNative) > BigInt(inWallet[id] ?? '0'),
+      )
+    : undefined
+  const shortage =
+    amount !== null && isCurrent && shortOf
+      ? t('Your wallet has {{amount}}: not enough for this.', {
+          amount: format(inWallet[shortOf.assetId] ?? '0', shortOf),
+        })
+      : undefined
+
+  const onSubmit = handleSubmit(move =>
+    open.mutate(
+      { ...move, operationId },
+      {
+        // The channel's page tells the steps from here on.
+        onSuccess: operation =>
+          router.replace({
+            pathname: '/lightning/[chainId]/channel/[channelId]',
+            params: { chainId: scope.chainId, channelId: operation.id },
+          }),
+      },
+    ),
+  )
 
   return (
-    <UiPage
-      isKeyboardAware
-      footer={
-        <Button
-          isDisabled={!hasSwapService || isFeeBalanceShort}
-          onPress={() => void handleSubmit(onSubmitted)()}
+    <Controller
+      control={control}
+      name='amount'
+      render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+        <AmountEntry
+          asset={asset}
+          assetSlot={
+            <AssetSelect
+              assets={assets}
+              value={asset}
+              isDisabled={open.isPending}
+              onChange={next => {
+                setValue('assetId', next)
+                // It read in the last asset's unit.
+                setValue('amount', '', { shouldValidate: true })
+              }}
+            />
+          }
+          availableSlot={
+            plan && (
+              <UiText variant='body-small' className='text-muted' numberOfLines={1}>
+                {t('Free on your node')}{' '}
+                <UiText variant='body-small' className='text-foreground font-medium'>
+                  {format(plan.free, asset, { bare: true })}
+                </UiText>
+              </UiText>
+            )
+          }
+          value={value}
+          onChange={onChange}
+          onBlur={onBlur}
+          inputRef={ref}
+          // An empty field has nothing wrong in it yet.
+          error={value === '' ? undefined : (error?.message ?? shortage)}
+          submitLabel={t('Open the channel')}
+          pendingLabel={t('Opening…')}
+          onSubmit={() => void onSubmit()}
+          isPending={open.isPending}
+          isSubmitDisabled={!isValid || !isCurrent || shortage !== undefined}
         >
-          {t('Continue')}
-        </Button>
-      }
-    >
-      <Controller
-        control={control}
-        name='assetId'
-        render={({ field: { value, onChange } }) => (
-          <AssetPicker
-            assets={rows.map(candidate => candidate.asset)}
-            idOf={asset => asset.assetId}
-            value={value}
-            isDisabled={false}
-            onChange={next => {
-              onChange(next)
-              if (getValues('amount') !== '') void trigger('amount')
-            }}
-          />
-        )}
-      />
+          {(() => {
+            if (amount === null) return null
 
-      {(() => {
-        if (swapService.isError) {
-          return (
-            <Alert status='danger'>
-              <Alert.Indicator />
-              <Alert.Content>
-                <Alert.Title>{t('Peer: swap service')}</Alert.Title>
-                <Alert.Description>
-                  {t("Couldn't read the swap service. Try again.")}
-                </Alert.Description>
-              </Alert.Content>
-              <Button size='sm' variant='secondary' onPress={() => void swapService.refetch()}>
-                {t('Try again')}
-              </Button>
-            </Alert>
-          )
-        }
-        if (swapService.data === null) {
-          return (
-            <Alert status='danger'>
-              <Alert.Indicator />
-              <Alert.Content>
-                <Alert.Title>{t('Peer: swap service')}</Alert.Title>
-                <Alert.Description>
-                  {t("The swap service isn't set up on the server, so a channel can't be opened.")}
-                </Alert.Description>
-              </Alert.Content>
-            </Alert>
-          )
-        }
+            if (!plan && query.isError) {
+              return (
+                <MutationErrorAlert
+                  message={errorMessage.ofError(
+                    query.error,
+                    t("Couldn't read what your node has. Try again in a moment."),
+                  )}
+                />
+              )
+            }
 
-        return (
-          <Card>
-            <Card.Body className='gap-1'>
-              <Card.Title>{t('Peer: swap service')}</Card.Title>
-              {(() => {
-                if (swapService.isPending) {
-                  return (
-                    <UiSkeleton label={t('Loading swap service…')} className='gap-2 py-1'>
-                      <SkeletonGroup.Item className='h-3 rounded-md' />
-                      <SkeletonGroup.Item className='h-3 rounded-md' />
-                      <SkeletonGroup.Item className='h-3 rounded-md' />
-                      <SkeletonGroup.Item className='h-3 w-2/3 rounded-md' />
-                    </UiSkeleton>
-                  )
-                }
+            if (!plan || planned.amount === SMALLEST_MSAT) {
+              return (
+                <UiSkeleton label={t('Loading')}>
+                  <UiSkeleton.List rows={1} hasDescription />
+                </UiSkeleton>
+              )
+            }
 
-                return (
-                  <Card.Description>
-                    {t(
-                      'A channel can only be opened with the swap service. It puts in as much as you do, so the channel holds twice your amount and you can receive right away.',
-                    )}
-                  </Card.Description>
-                )
-              })()}
-            </Card.Body>
-          </Card>
-        )
-      })()}
-
-      <Controller
-        control={control}
-        name='amount'
-        render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-          <MsatAmountField
-            ref={ref}
-            value={value}
-            onChange={onChange}
-            onBlur={onBlur}
-            error={error?.message}
-            asset={asset}
-            availableText={t('On node: {{amount}}', { amount: format(row.onNode, asset) })}
-            isDisabled={false}
-          />
-        )}
-      />
-
-      {asset.isNative && (
-        <Controller
-          control={control}
-          name='minConf'
-          render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
-            <TextField isInvalid={!!error}>
-              <Label>{t('Minimum confirmations')}</Label>
-              <Input
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                placeholder='1'
-                keyboardType='number-pad'
-              />
-              <FieldError>{error?.message}</FieldError>
-            </TextField>
+            return <Sources plan={plan} asset={asset} native={native} />
+          })()}
+          {open.error && (
+            <MutationErrorAlert
+              message={errorMessage.ofError(
+                open.error,
+                t("Couldn't open the channel. Nothing was sent. Try again."),
+              )}
+            />
           )}
-        />
+        </AmountEntry>
       )}
-
-      {!asset.isNative && <FeeBalanceRow purpose='channel' />}
-
-      <Controller
-        control={control}
-        name='announce'
-        render={({ field: { value, onChange } }) => (
-          <ControlField isSelected={value} onSelectedChange={onChange}>
-            <View className='flex-1'>
-              <Label>{t('Announce')}</Label>
-              <Description>{t('Public channel, visible in gossip')}</Description>
-            </View>
-            <ControlField.Indicator />
-          </ControlField>
-        )}
-      />
-    </UiPage>
+    />
   )
 }
 
-type ReviewProps = {
+/** Where the channel's money comes from, what the opening costs, and what the channel gives. */
+function Sources({
+  plan,
+  asset,
+  native,
+}: {
+  plan: OpenChannelPlan
   asset: LightningDisplayAsset
-  move: ChannelMove
-  onBack: () => void
-  onOpened: (txid: string) => void
-}
-
-function OpenChannelReview({ asset, move, onBack, onOpened }: ReviewProps) {
+  native: LightningDisplayAsset
+}) {
   const { t } = useTranslation()
-  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
-  const errorMessage = useLightningErrorMessage()
-  const channelFeeBalance = useFeeBalance(scope, 'channel')
-  const open = useMutation(lightningMutations.openChannel(scope))
-  const [feeRate, setFeeRate] = useState<NodeFeeRate>(DEFAULT_NODE_FEE_RATE)
-  const input = { ...move, ...(asset.isNative && { feeRate }) }
-  const idempotencyKey = useIdempotencyKey(input)
-  const outcomeUnknown = isLightningOutcomeUnknown(open.error)
+  const bare = (msat: Msat) => format(msat, asset, { bare: true })
 
-  const failure = (() => {
-    if (!open.error) return null
-    if (isLightningError(open.error, 'not-found')) {
-      return t("The swap service isn't set up on the server, so a channel can't be opened.")
-    }
-    if (isLightningError(open.error, 'invalid-state') && channelFeeBalance.shortReason !== null) {
-      return channelFeeBalance.shortReason
-    }
-
-    return errorMessage.ofError(open.error, t("Couldn't open the channel. Try again."))
-  })()
+  const rows = [
+    ...(plan.fromNode !== '0'
+      ? [
+          {
+            key: 'node',
+            title: t('From your node'),
+            description: t('Its free money'),
+            value: bare(plan.fromNode),
+          },
+        ]
+      : []),
+    ...(plan.fromWallet !== '0'
+      ? [
+          {
+            key: 'wallet',
+            title: t('From your wallet first'),
+            description: t('Sent to your node, then the channel opens'),
+            value: bare(plan.fromWallet),
+          },
+        ]
+      : []),
+    ...(plan.reserve !== '0'
+      ? [
+          {
+            key: 'reserve',
+            title: t('Of it, the reserve'),
+            description: t('Stays on your node while a channel is open'),
+            value: bare(plan.reserve),
+          },
+        ]
+      : []),
+    ...(plan.feeBalance
+      ? [
+          {
+            key: 'fee-balance',
+            title: t('To the fee balance'),
+            description:
+              plan.feeBalance.from === 'node'
+                ? t('From your node, pays its network fees')
+                : t('From your wallet, pays its network fees'),
+            value: format(plan.feeBalance.amount, native),
+          },
+        ]
+      : []),
+  ]
+  const steps = t('{{count}} step', { count: plan.steps.length })
 
   return (
-    <ReviewPage
-      chain={chain}
-      title={t('Open a {{amount}} channel', { amount: format(move.amount, asset) })}
-      description={t('Funded from your node, with the swap service as the peer.')}
-      confirmLabel={t('Connect & fund channel')}
-      pendingLabel={t('Opening…')}
-      onConfirm={() =>
-        open.mutate({ ...input, idempotencyKey }, { onSuccess: ({ txid }) => onOpened(txid) })
-      }
-      isConfirmDisabled={!asset.isNative && channelFeeBalance.isShort}
-      isPending={open.isPending}
-      outcomeUnknown={outcomeUnknown}
-      failure={failure}
-      onBack={onBack}
-    >
+    <View className='gap-3'>
       <ListGroup>
-        <DetailRow label={t('Announce')} value={move.announce ? t('Yes') : t('No')} />
-        {move.minConf !== undefined && (
-          <DetailRow label={t('Minimum confirmations')} value={String(move.minConf)} />
-        )}
+        {rows.map((row, index) => (
+          <Fragment key={row.key}>
+            {index > 0 && <Separator />}
+            <ListGroup.Item>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle>{row.title}</ListGroup.ItemTitle>
+                <ListGroup.ItemDescription>{row.description}</ListGroup.ItemDescription>
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix>
+                <UiText variant='title-small' className='tabular-nums'>
+                  {row.value}
+                </UiText>
+              </ListGroup.ItemSuffix>
+            </ListGroup.Item>
+          </Fragment>
+        ))}
       </ListGroup>
-
-      {asset.isNative && (
-        <NodeFeeRatePicker
-          value={feeRate}
-          isDisabled={open.isPending || outcomeUnknown}
-          onChange={setFeeRate}
-        />
-      )}
-
-      {!asset.isNative && <FeeBalanceRow purpose='channel' showsTopUp={false} />}
-    </ReviewPage>
+      <View className='gap-0.5 px-1'>
+        <UiText variant='body-small' className='text-muted'>
+          {plan.fee === null
+            ? steps
+            : t('{{steps}} · network fees about {{fee}}', {
+                fee: format(plan.fee, native, { bare: asset.isNative }),
+                steps,
+              })}
+        </UiText>
+        <UiText variant='body-small' className='text-muted'>
+          {t('Ready to pay {{send}}, to be paid up to {{receive}}', {
+            receive: bare(plan.canReceive),
+            send: bare(plan.canSend),
+          })}
+        </UiText>
+      </View>
+    </View>
   )
 }

@@ -69,7 +69,7 @@ export type LiquidAccountRuntime = {
   sendTransfer: (
     input: ResolveLiquidWalletAccountInput,
     transfer: LiquidTransferInput,
-    onSigned: (signed: LiquidSignedTransfer) => void,
+    onSigned: (signed: LiquidSignedTransfer) => void | Promise<void>,
   ) => Promise<LiquidSendTransferResult>
   /** Broadcasts a transaction `sendTransfer` signed; it rejects at stage `broadcast`. */
   rebroadcastTransfer: (

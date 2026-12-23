@@ -15,7 +15,7 @@ export type AssetAction = {
   icon: LucideIcon
   label: string
   href: Href
-  /** Shown under the asset's card; the rest live in the asset's Lightning, in its sheet. */
+  /** Shown under the asset's card; the rest are the node's moves, in its sheet. */
   isPrimary: boolean
 }
 
@@ -45,13 +45,19 @@ export function useAssetActions() {
       topUp: {
         icon: ArrowDownToLineIcon,
         label: t('Top up'),
-        href: { pathname: '/lightning/[chainId]/top-up', params: { chainId, assetId } },
+        href: {
+          pathname: '/lightning/[chainId]/move',
+          params: { chainId, assetId, direction: 'in' },
+        },
         isPrimary: false,
       },
       withdraw: {
         icon: ArrowUpFromLineIcon,
-        label: t('Withdraw'),
-        href: { pathname: '/lightning/[chainId]/withdraw', params: { chainId, assetId } },
+        label: t('Move to wallet'),
+        href: {
+          pathname: '/lightning/[chainId]/move',
+          params: { chainId, assetId, direction: 'out' },
+        },
         isPrimary: false,
       },
     } satisfies Record<HoldingAction, Omit<AssetAction, 'id'>>

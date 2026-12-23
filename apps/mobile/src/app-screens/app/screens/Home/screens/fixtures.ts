@@ -4,10 +4,14 @@ import type {
   HeldTransaction,
   LightningAvailability,
   LightningChannels,
+  LightningInvoice,
+  LightningOperation,
+  LightningOperationStep,
   MergedActivityItem,
   MergedActivityPage,
   PendingTransfer,
   WalletScope,
+  WithdrawReview,
 } from '@repo/wallet-core'
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -160,9 +164,9 @@ export const lightningChannelsFixture: LightningChannels = {
       state: 'normal',
       providerState: 'CHANNELD_NORMAL',
       ours: '350000000',
-      total: '500000000',
+      total: '520000000',
       spendable: '340000000',
-      receivable: '140000000',
+      receivable: '160000000',
       shortChannelId: '1234x5x0',
       fundingTxid: '4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e',
       opener: 'local',
@@ -193,6 +197,154 @@ export const lightningChannelsFixture: LightningChannels = {
     },
   ],
   closed: [],
+}
+
+/** The node's channels with the L-BTC one changed by `change`. */
+export function withLbtcChannel(
+  change: Partial<LightningChannels['open'][number]>,
+): LightningChannels {
+  return {
+    ...lightningChannelsFixture,
+    open: lightningChannelsFixture.open.map(channel =>
+      channel.assetId === lbtcAssetIdFixture ? { ...channel, ...change } : channel,
+    ),
+  }
+}
+
+/** The node's channels without an L-BTC one. */
+export const noLbtcChannelFixture: LightningChannels = {
+  ...lightningChannelsFixture,
+  open: lightningChannelsFixture.open.filter(channel => channel.assetId !== lbtcAssetIdFixture),
+}
+
+/** The node's channels with a second L-BTC channel, opening. */
+export const severalLbtcChannelsFixture: LightningChannels = {
+  ...lightningChannelsFixture,
+  open: [
+    ...lightningChannelsFixture.open,
+    { ...lightningChannelsFixture.open[0], id: 'channel-lbtc-2', state: 'opening' },
+  ],
+}
+
+const step = (
+  change: Pick<LightningOperationStep, 'kind' | 'status'> & Partial<LightningOperationStep>,
+): LightningOperationStep => ({
+  amount: '100000000',
+  assetId: lbtcAssetIdFixture,
+  fee: '299000',
+  from: null,
+  txid:
+    change.status === 'sent' || change.status === 'done'
+      ? 'a1f3c6e2b7d84f0e9c5a2b1d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f'
+      : null,
+  ...change,
+})
+
+/** A second L-BTC channel opening: its money still on the way to the node, which lists none yet. */
+export const openingOperationFixture: LightningOperation = {
+  id: 'operation-open',
+  kind: 'open-channel',
+  assetId: lbtcAssetIdFixture,
+  amount: '100000000',
+  channelId: null,
+  steps: [
+    step({ kind: 'top-up', status: 'sent', amount: '100299000' }),
+    step({ kind: 'open', status: 'waiting' }),
+  ],
+  status: 'running',
+  stopCode: null,
+  createdAt: FIXTURE_NOW - 2 * 60_000,
+  updatedAt: FIXTURE_NOW - 60_000,
+}
+
+/** The same opening stopped: the money is on the node, the service did not open the channel. */
+export const stoppedOperationFixture: LightningOperation = {
+  ...openingOperationFixture,
+  id: 'operation-stopped',
+  steps: [
+    step({ kind: 'top-up', status: 'done', amount: '100299000' }),
+    step({ kind: 'open', status: 'failed' }),
+  ],
+  status: 'stopped',
+  stopCode: 'provider',
+}
+
+/** A third L-BTC channel closing, then its money back to the wallet. */
+export const closingOperationFixture: LightningOperation = {
+  ...openingOperationFixture,
+  id: 'operation-close',
+  kind: 'close-channel',
+  amount: '200000000',
+  channelId: 'channel-lbtc-3',
+  steps: [
+    step({ kind: 'close', status: 'done', amount: '200000000' }),
+    step({ kind: 'withdraw', status: 'sent', amount: '199700000' }),
+  ],
+  createdAt: FIXTURE_NOW - 10 * 60_000,
+}
+
+/** The node's channels with the closing L-BTC one still listed. */
+export const closingLbtcChannelsFixture: LightningChannels = {
+  ...lightningChannelsFixture,
+  open: [
+    ...lightningChannelsFixture.open,
+    {
+      ...lightningChannelsFixture.open[0],
+      id: 'channel-lbtc-3',
+      ours: '200000000',
+      spendable: '0',
+      receivable: '0',
+      state: 'closing',
+    },
+  ],
+}
+
+/** An L-BTC invoice still waiting to be paid. */
+export const unpaidInvoiceFixture: LightningInvoice = {
+  paymentHash: '9b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c',
+  assetId: lbtcAssetIdFixture,
+  amount: '10000000',
+  description: 'Lunch',
+  label: 'storybook-invoice-2',
+  shareText: 'lntb100u1pjexample',
+  qrText: 'LNTB100U1PJEXAMPLE',
+  status: 'unpaid',
+  createdAt: FIXTURE_NOW - 3600_000,
+  paidAt: null,
+  received: null,
+  expiresAt: FIXTURE_NOW + 20 * 3600_000,
+  preimage: null,
+}
+
+/** What is free on the node of each asset, and what stays there. */
+export const lbtcNodeReviewFixture: WithdrawReview = {
+  assetId: lbtcAssetIdFixture,
+  available: '50000000',
+  free: '24740000',
+  fee: '260000',
+  reserve: '25000000',
+  feeBalance: null,
+  feeBalanceTopUp: null,
+}
+
+export const usdtNodeReviewFixture: WithdrawReview = {
+  assetId: usdtAssetIdFixture,
+  available: '500000000000',
+  free: '500000000000',
+  fee: '368000',
+  reserve: null,
+  feeBalance: '25000000',
+  feeBalanceTopUp: null,
+}
+
+export function seedNodeReview(client: QueryClient, review: WithdrawReview) {
+  client.setQueryData(
+    lightningQueries.withdrawReview(liquidScopeFixture, {
+      assetId: review.assetId,
+      amount: { all: true },
+    }).queryKey,
+    review,
+  )
 }
 
 /** Two dapps connected to the selected account. */
@@ -262,6 +414,32 @@ export function seedWalletActivity(
     pageParams: [null],
   })
   client.setQueryData(walletQueries.pendingTransfers(scope).queryKey, pendingTransfers)
+}
+
+/** The feed with channels opened, closed and one that stopped, each its operation's one row. */
+export const operationsActivityPageFixture: MergedActivityPage = {
+  items: [
+    ...[
+      openingOperationFixture,
+      stoppedOperationFixture,
+      {
+        ...openingOperationFixture,
+        id: 'operation-opened',
+        status: 'done' as const,
+        steps: openingOperationFixture.steps.map(done => ({ ...done, status: 'done' as const })),
+      },
+      {
+        ...closingOperationFixture,
+        status: 'done' as const,
+        steps: closingOperationFixture.steps.map(done => ({ ...done, status: 'done' as const })),
+      },
+    ].map((operation): MergedActivityItem => ({
+      source: 'lightning',
+      item: { kind: 'operation', at: operation.createdAt, operation },
+    })),
+    ...lbtcMergedActivityPageFixture.items,
+  ],
+  nextCursor: null,
 }
 
 /** The L-BTC feed with Lightning on: the wallet's and the node's activity merged. */

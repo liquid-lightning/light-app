@@ -44,6 +44,11 @@ export function shownAssetId(chain: ChainRecord, assetId: AssetId) {
   return familyUi(chain.family).shownAssetId(assetId)
 }
 
+/** Who the asset's family registry names as its issuer (a domain); null when none. */
+export function assetIssuer(asset: PortfolioAsset) {
+  return familyUi(asset.family).assetIssuer(asset)
+}
+
 /** Whether an asset's decimals and symbol are trustworthy (its family's registry lists it). */
 export function isListedAsset(asset: PortfolioAsset) {
   return familyUi(asset.family).isListedAsset(asset)
@@ -78,13 +83,6 @@ export function FamilyFeeDetails({ fee }: { fee: FamilyDetails<'feeDetails'> }) 
   const { FeeDetails } = familyUi(fee.family)
 
   return <FeeDetails details={fee.details} />
-}
-
-/** The asset sheet's facts of the asset's family. */
-export function FamilyAssetAbout({ asset }: { asset: PortfolioAsset }) {
-  const { AssetAbout } = familyUi(asset.family)
-
-  return <AssetAbout asset={asset} />
 }
 
 /** Edits `chain` in its family's form, or adds a network of `family`. */

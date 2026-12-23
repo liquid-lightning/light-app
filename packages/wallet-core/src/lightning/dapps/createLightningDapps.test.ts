@@ -22,6 +22,10 @@ import type { LightningScope } from '../contract'
 import { createLightningService } from '../createLightningService'
 import { createLightningNodeRecords, createLightningNodesStore } from '../nodeRecords'
 import {
+  createLightningOperationRecords,
+  createLightningOperationsStore,
+} from '../operations/operationRecords'
+import {
   createFakeLightning,
   FAKE_ISSUED_ASSET_ID,
   FAKE_NATIVE_ASSET_ID,
@@ -72,6 +76,10 @@ async function setup({ enabled = true }: { enabled?: boolean } = {}) {
     listChains: async () => [CHAIN],
     logger: silent,
     onLocked: () => () => {},
+    onUnlocked: () => () => {},
+    operationRecords: createLightningOperationRecords(
+      createLightningOperationsStore(vault.storage),
+    ),
     records: createLightningNodeRecords(createLightningNodesStore(vault.storage)),
   })
   const dapps = createLightningDapps({

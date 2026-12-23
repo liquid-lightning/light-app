@@ -2,9 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import type { FamilyScope } from '../../../chains/ChainFamilyModule'
 import type { LightningWalletSide } from '../../../lightning/chainAdapter'
-import { rejectionOf } from '../../../testing/rejection'
 import { loadWalletNativeHost } from '../../../testing/walletNativeHost'
-import { createKeyedSend } from '../../../wallet/keyedSend'
 import type { TransactionNote } from '../../../wallet/types'
 import type { LiquidSignedTransfer } from '../application/backends/LiquidWalletBackend'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
@@ -16,22 +14,15 @@ const [, testnet] = createBuiltInLiquidChains()
 const PHRASE =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
 const ALICE: FamilyScope<'liquid'> = { accountGroupId: 'account-group:alice', chain: testnet! }
-const BOB: FamilyScope<'liquid'> = { accountGroupId: 'account-group:bob', chain: testnet! }
 const ISSUED = 'cd'.repeat(32)
 const TOP_UP: Parameters<LightningWalletSide<'liquid'>['send']>[1] = {
   amount: '50000',
   assetId: `${testnet!.id}/elip144:${ISSUED}`,
-  idempotencyKey: 'top-up-1',
   recipientAddress: 'tex1qnodeaddress',
 }
 
-/** The wallet side over the real keyed send, on a runtime recording which account sent what. */
-function setup(
-  outcomes: {
-    sendTransfer?: (onSigned: (signed: LiquidSignedTransfer) => void) => Promise<{ txid: string }>
-    rebroadcastTransfer?: (hex: string) => Promise<{ txid: string }>
-  } = {},
-) {
+/** The wallet side on a runtime recording which account sent what. */
+function setup() {
   const sent: { accountGroupId: string; transfer: unknown }[] = []
   const rebroadcast: string[] = []
   const notes: Record<string, TransactionNote> = {}
@@ -55,21 +46,21 @@ function setup(
     rebroadcastTransfer: async (_input: unknown, hex: string) => {
       rebroadcast.push(hex)
 
-      return outcomes.rebroadcastTransfer?.(hex) ?? { txid: 'tx-1' }
+      return { txid: 'tx-1' }
     },
     sendTransfer: async (
       input: { accountGroupId: string },
       transfer: unknown,
-      onSigned: (signed: LiquidSignedTransfer) => void,
+      onSigned: (signed: LiquidSignedTransfer) => void | Promise<void>,
     ) => {
+      await onSigned({ hex: 'signed-hex', txid: 'tx-1' })
       sent.push({ accountGroupId: input.accountGroupId, transfer })
 
-      return outcomes.sendTransfer?.(onSigned) ?? { txid: `tx-${sent.length}` }
+      return { txid: 'tx-1' }
     },
   } as unknown as LiquidAccountRuntime
   const wallet = createLiquidLightningWallet({
     accounts: { inputOf: accountGroupId => ({ accountGroupId }) as never },
-    keyedSend: createKeyedSend({ onLocked: () => () => {} }),
     labels: {
       labelPage: async (_chainId, page) => ({
         ...page,
@@ -89,50 +80,26 @@ function setup(
 }
 
 describe('the wallet side of a Liquid Lightning account', () => {
-  test('a top-up retried with its key sends once', async () => {
-    const { sent, wallet } = setup()
+  test('a top-up hands over its signed transaction, which goes out again as is', async () => {
+    const { rebroadcast, sent, wallet } = setup()
+    const signed: LiquidSignedTransfer[] = []
 
-    const first = await wallet.send(ALICE, TOP_UP)
-
-    expect(await wallet.send(ALICE, TOP_UP)).toEqual(first)
-    expect(sent).toHaveLength(1)
-    expect(sent[0]).toEqual({
-      accountGroupId: 'account-group:alice',
-      transfer: {
-        amount: '50000',
-        rawAssetId: ISSUED,
-        recipientAddress: 'tex1qnodeaddress',
-      },
+    await wallet.send(ALICE, TOP_UP, async transaction => {
+      signed.push(transaction)
     })
-  })
+    await wallet.broadcast(ALICE, signed[0]!)
 
-  test('a top-up whose broadcast may have gone out is retried with the same transaction', async () => {
-    const { rebroadcast, sent, wallet } = setup({
-      sendTransfer: async onSigned => {
-        onSigned({ hex: 'signed-hex', txid: 'tx-signed' })
-
-        throw new Error('connection reset')
+    expect(sent).toEqual([
+      {
+        accountGroupId: 'account-group:alice',
+        transfer: {
+          amount: '50000',
+          rawAssetId: ISSUED,
+          recipientAddress: 'tex1qnodeaddress',
+        },
       },
-      rebroadcastTransfer: async () => ({ txid: 'tx-signed' }),
-    })
-
-    await rejectionOf(wallet.send(ALICE, TOP_UP))
-
-    expect(await wallet.send(ALICE, TOP_UP)).toEqual({ txid: 'tx-signed' })
-    expect(sent).toHaveLength(1)
-    expect(rebroadcast).toEqual(['signed-hex'])
-  })
-
-  test('one key in two accounts sends from each account', async () => {
-    const { sent, wallet } = setup()
-
-    await wallet.send(ALICE, TOP_UP)
-    await wallet.send(BOB, TOP_UP)
-
-    expect(sent.map(({ accountGroupId }) => accountGroupId)).toEqual([
-      'account-group:alice',
-      'account-group:bob',
     ])
+    expect(rebroadcast).toEqual(['signed-hex'])
   })
 
   test('the node pays a fresh receive address in its unconfidential form', async () => {

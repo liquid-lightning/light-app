@@ -34,6 +34,10 @@ import { createLightningAccountSecret, deriveNodeMnemonic } from './lightning/ac
 import { createLightningService, type LightningService } from './lightning/createLightningService'
 import { createLightningDapps } from './lightning/dapps/createLightningDapps'
 import { createLightningNodeRecords, createLightningNodesStore } from './lightning/nodeRecords'
+import {
+  createLightningOperationRecords,
+  createLightningOperationsStore,
+} from './lightning/operations/operationRecords'
 import { createEmberClient } from './lightning/providers/ember/createEmberClient'
 import type { LightningSetup } from './lightning/providers/ember/emberTypes'
 import { createPortfolioService, type PortfolioService } from './portfolio/createPortfolioService'
@@ -193,7 +197,6 @@ export function createWalletCore({
       accountRegistry,
       clock,
       http,
-      keyedSend,
       keyManager,
       labels,
       logger,
@@ -263,6 +266,10 @@ export function createWalletCore({
     listChains,
     logger,
     onLocked: session.onLocked,
+    onUnlocked: session.onUnlocked,
+    operationRecords: createLightningOperationRecords(
+      createLightningOperationsStore(vault.storage),
+    ),
     records: createLightningNodeRecords(createLightningNodesStore(vault.storage)),
   })
   const holdings = createHoldingsService({

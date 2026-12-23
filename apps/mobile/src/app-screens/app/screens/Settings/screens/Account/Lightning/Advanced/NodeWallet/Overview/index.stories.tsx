@@ -2,8 +2,8 @@ import type { Meta } from '@storybook/react-native'
 import type { Href } from 'expo-router'
 
 import { lightningQueries } from '@/api/modules/lightning'
+import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
-import { lightningDisplayUnitStore } from '@/store/modules/lightning-display-unit'
 import { appStory } from '@/storybook/app-story'
 import {
   accountGroupFixture,
@@ -23,11 +23,11 @@ const route: Href = {
 
 export const Default = appStory({ route, cache: client => seedNodeRunning(client) })
 
-/** The native asset in whole coins (Settings › Display unit). */
-export const BtcUnit = appStory({
+/** The native asset in sats (Settings › Display unit). */
+export const SatUnit = appStory({
   route,
   cache: client => seedNodeRunning(client),
-  device: () => lightningDisplayUnitStore.useStore.setState({ unit: 'btc' }),
+  device: () => displayUnitStore.useStore.setState({ unit: 'sat' }),
 })
 
 export const AmountsHidden = appStory({

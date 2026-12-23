@@ -1,30 +1,21 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
-import type { ChainRecord, ChainRecordOf } from '../chains/ChainRecord'
-import type { ChainFamily } from '../chains/families'
+import type { ChainRecord } from '../chains/ChainRecord'
 import type { Clock, CryptoPort, Logger, WalletEvents } from '../ports'
 import { createKeyedSerialQueue } from '../shared/keyedSerialQueue'
-import type {
-  ActivityPage,
-  AssetId,
-  SendTransferResult,
-  TransferFee,
-  TransferReview,
-} from '../wallet/types'
+import type { AssetId } from '../wallet/types'
 import { mergeActivityPage, type MergedActivityPage, sortLightningActivity } from './activityMerge'
 import { createBolt12Payments } from './bolt12Payments'
-import type {
-  LightningAddressCheck,
-  LightningAssetIds,
-  LightningChainAdapter,
-  LightningNetwork,
-  LightningWalletTransfer,
-} from './chainAdapter'
+import type { LightningAssetIds } from './chainAdapter'
 import {
-  type CloseChannelResult,
+  type ChainLightning,
+  chainLightningOf,
+  type LightningFamilies,
+  type ScopeContext,
+  servesChain,
+} from './chainLightning'
+import {
   type CreateInvoiceInput,
   type FaucetClaimResult,
-  type FeeBalanceTopUpInput,
-  type InspectWithdrawInput,
   type LightningActivityItem,
   type LightningActivityOptions,
   type LightningAsset,
@@ -38,17 +29,16 @@ import {
   type LightningNodeHistoryEntry,
   type LightningNodeInfo,
   type LightningNodeTransaction,
+  type LightningOperation,
   type LightningPaymentDetail,
   type LightningProviderClient,
   type LightningScope,
   type LightningStatus,
   type LightningUtxo,
   type LightningWalletAction,
-  type Msat,
   type NodeFunds,
   type NodeSendInput,
   type OnChainMoveResult,
-  type OpenChannelInput,
   type PayableRequest,
   type PaymentInput,
   type PaymentQuote,
@@ -64,16 +54,26 @@ import {
   type RouteCheck,
   type RouteCheckInput,
   type SwapService,
-  type TopUpInput,
-  type WithdrawInput,
-  type WithdrawReview,
 } from './contract'
 import { isLightningError, LightningError } from './errors'
 import { createKeyedMoves } from './keyedMoves'
 import { readMsat } from './msat'
+import {
+  ASSET_CHANNEL_MIN_FEE_BALANCE,
+  type HandOver,
+  isProviderOutcomeUnknown,
+  nodeAddressFor,
+  sendFromNode,
+} from './nodeFunds'
 import { historyEntryOf, nodeActivityOf, readNodeHistory } from './nodeHistory'
 import type { LightningNodeRecord, LightningNodeRecords } from './nodeRecords'
 import { createNodeSessions } from './nodeSessions'
+import {
+  createLightningOperations,
+  type LightningOperations,
+  type OperationTimer,
+} from './operations/createLightningOperations'
+import type { LightningOperationRecords } from './operations/operationRecords'
 import { readPaymentInput } from './paymentInput'
 import { createPendingPayments, type PendingPayment } from './pendingPayments'
 import { assetReadiness, combinedReadiness } from './readiness'
@@ -93,8 +93,16 @@ export type LightningService = {
    * same key. Emits `lightningChanged`.
    */
   recreateNode: (scope: LightningScope) => Promise<LightningStatus>
-  /** The app went to the background: closes connections, except one with a payment in flight. */
+  /**
+   * The app went to the background: closes connections, except one with a payment in flight, and
+   * leaves operations where they are.
+   */
   suspend: () => void
+  /**
+   * The app is back: operations go on, as after an unlock. Resolves once each was taken as far as
+   * it goes now.
+   */
+  resume: () => Promise<void>
 
   assets: (scope: LightningScope) => Promise<LightningAsset[]>
   balances: (scope: LightningScope) => Promise<LightningBalances>
@@ -125,40 +133,13 @@ export type LightningService = {
   clearUnresolvedPayment: (scope: LightningScope, request: string) => void
   payment: (scope: LightningScope, paymentHash: string) => Promise<LightningPaymentDetail>
 
-  /**
-   * A wallet send to a fresh node address, as it would be sent, quoted at each fee speed; the
-   * review's `amount` is what a send-all moves.
-   */
-  inspectTopUp: (
-    scope: LightningScope,
-    input: Pick<TopUpInput, 'amount' | 'assetId'>,
-  ) => Promise<TransferReview>
-  /**
-   * Sends from the account's wallet to a fresh node address, labelled `top-up`; the funds count on
-   * the node once it sees them. A key returns its first send. Emits `lightningChanged`.
-   */
-  topUp: (scope: LightningScope, input: TopUpInput) => Promise<OnChainMoveResult>
-  inspectWithdraw: (scope: LightningScope, input: InspectWithdrawInput) => Promise<WithdrawReview>
-  /**
-   * Sends the node's on-chain funds to a fresh address of the account's wallet, labelled
-   * `withdraw`. Channel funds come back only by closing the channel. A key returns its first
-   * withdrawal; one of unknown outcome rejects again rather than sending twice. An issued asset
-   * needs a fee balance above zero (`invalid-state`). Emits `lightningChanged`.
-   */
-  withdraw: (scope: LightningScope, input: WithdrawInput) => Promise<OnChainMoveResult>
-  /**
-   * Opens a dual-funded channel with the provider's swap service (`not-found` without one). An
-   * issued-asset channel needs `LightningFeeBalance.assetChannelMinimum` of fee balance
-   * (`invalid-state`). Opens and other moves run one at a time per scope. Emits `lightningChanged`.
-   */
-  openChannel: (
-    scope: LightningScope,
-    input: OpenChannelInput,
-  ) => Promise<{ txid: string; channelId: string }>
+  /** Moves between the wallet, the node and its channels. Each emits `lightningChanged` as it goes. */
+  operations: LightningOperations
   /**
    * Lightning activity (payments and BOLT12 payments not listed yet, pending first; paid
-   * invoices; the node's on-chain transactions) merged with every wallet transaction, a page at a
-   * time; `cursor` is the previous page's `nextCursor`, read with the same `options`.
+   * invoices; channel openings and closings; the node's other on-chain transactions) merged with
+   * every wallet transaction, a page at a time; `cursor` is the previous page's `nextCursor`,
+   * read with the same `options`.
    */
   activity: (
     scope: LightningScope,
@@ -168,14 +149,16 @@ export type LightningService = {
 
   advanced: {
     channels: (scope: LightningScope) => Promise<LightningChannels>
-    /** Emits `lightningChanged`. */
-    closeChannel: (scope: LightningScope, channelId: string) => Promise<CloseChannelResult>
     node: (scope: LightningScope) => Promise<LightningNodeInfo>
     /** The provider's node every channel opens with; null when the service has none. */
     swapService: (scope: LightningScope) => Promise<SwapService | null>
     /** A fresh node address for the asset: the Lightning wallet's or the asset wallet's. */
     nodeReceiveAddress: (scope: LightningScope, assetId: string) => Promise<string>
-    /** Sends node funds to any address, with the rules of `withdraw`. Emits `lightningChanged`. */
+    /**
+     * Sends node funds to any address. A key returns its first send; one of unknown outcome
+     * rejects again rather than sending twice. An issued asset needs a fee balance above zero
+     * (`invalid-state`). Emits `lightningChanged`.
+     */
     nodeSend: (scope: LightningScope, input: NodeSendInput) => Promise<OnChainMoveResult>
     utxos: (scope: LightningScope) => Promise<LightningUtxo[]>
     /**
@@ -185,14 +168,6 @@ export type LightningService = {
     nodeHistory: (scope: LightningScope) => Promise<LightningNodeHistoryEntry[]>
     routeCheck: (scope: LightningScope, input: RouteCheckInput) => Promise<RouteCheck>
     feeBalance: (scope: LightningScope) => Promise<LightningFeeBalance>
-    /**
-     * Moves native funds from the node's Lightning wallet to its asset wallet's fee balance,
-     * usable after one confirmation. A key returns its first move. Emits `lightningChanged`.
-     */
-    topUpFeeBalance: (
-      scope: LightningScope,
-      input: FeeBalanceTopUpInput,
-    ) => Promise<OnChainMoveResult>
     /** Test networks only (`not-available` elsewhere). */
     faucet: (scope: LightningScope, assetId: string) => Promise<LightningFaucet>
     /**
@@ -203,12 +178,6 @@ export type LightningService = {
   }
 }
 
-/** The least fee balance an issued-asset channel opens with (light-app `SheetHost.kt:1381`). */
-export const ASSET_CHANNEL_MIN_FEE_BALANCE: Msat = '3000000'
-
-/** Each family's Lightning side; a family without one offers no Lightning. */
-export type LightningFamilies = { [F in ChainFamily]?: { lightning?: LightningChainAdapter<F> } }
-
 export type LightningServiceDependencies = {
   /** The wallet's Lightning provider, shared by every family. */
   client: LightningProviderClient
@@ -216,73 +185,17 @@ export type LightningServiceDependencies = {
   /** Every chain the wallet knows. Rejects while locked. */
   listChains: () => Promise<readonly ChainRecord[]>
   records: LightningNodeRecords
+  operationRecords: LightningOperationRecords
+  /** Paces the operations under way; default `setTimeout`. */
+  operationTimer?: OperationTimer
   clock: Clock
   crypto: Pick<CryptoPort, 'randomUUID'>
   events: WalletEvents
   logger: Logger
   /** The session's lock (and reset) announcement. */
   onLocked: (listener: () => void) => () => void
-}
-
-/**
- * A chain's Lightning side for one account, its family's adapter bound to the typed chain, so the
- * service never branches on the family. `network` is null when the chain has no Lightning network.
- */
-type ChainLightning = {
-  network: LightningNetwork | null
-  /** Whether the provider runs nodes for the chain. */
-  served: boolean
-  assetIds: () => LightningAssetIds
-  toBaseUnits: (amount: Msat) => string
-  readAddress: (text: string) => Promise<LightningAddressCheck>
-  uriSchemes: readonly string[]
-  wallet: {
-    inspectSend: (input: LightningWalletTransfer) => Promise<TransferReview>
-    send: (
-      input: LightningWalletTransfer & { fee?: TransferFee; idempotencyKey: string },
-    ) => Promise<SendTransferResult>
-    sendMayHaveBroadcast: (error: unknown) => boolean
-    receiveAddress: () => Promise<string>
-    label: (txid: string, action: LightningWalletAction) => Promise<void>
-    knownTxids: () => Promise<ReadonlySet<string>>
-    activityPage: (cursor: string | null, assetId: AssetId | null) => Promise<ActivityPage>
-  }
-}
-
-/** A chain the provider serves, with its Lightning network. */
-type ScopeContext = ChainLightning & { network: LightningNetwork }
-
-/** `chain`'s Lightning side for the scope's account; null when its family offers none. */
-function chainLightningOf<F extends ChainFamily>(
-  families: LightningFamilies,
-  client: LightningProviderClient,
-  { accountGroupId }: LightningScope,
-  chain: ChainRecordOf<F>,
-): ChainLightning | null {
-  const adapter = families[chain.family]?.lightning
-
-  if (!adapter) return null
-
-  const scope = { accountGroupId, chain }
-  const { wallet } = adapter
-
-  return {
-    assetIds: () => adapter.assetIds(chain),
-    network: adapter.network(chain),
-    readAddress: text => adapter.sendInput.readAddress(scope, text),
-    served: client.serves(chain.id),
-    toBaseUnits: adapter.toBaseUnits,
-    uriSchemes: adapter.sendInput.uriSchemes,
-    wallet: {
-      activityPage: (cursor, assetId) => wallet.activityPage(scope, cursor, assetId),
-      inspectSend: input => wallet.inspectSend(scope, input),
-      label: (txid, action) => wallet.label(chain, txid, action),
-      knownTxids: () => wallet.knownTxids(scope),
-      receiveAddress: () => wallet.receiveAddress(scope),
-      send: input => wallet.send(scope, input),
-      sendMayHaveBroadcast: wallet.sendMayHaveBroadcast,
-    },
-  }
+  /** The session's unlock (and creation) announcement. */
+  onUnlocked: (listener: () => void) => () => void
 }
 
 export function createLightningService({
@@ -294,6 +207,9 @@ export function createLightningService({
   listChains,
   logger,
   onLocked,
+  onUnlocked,
+  operationRecords,
+  operationTimer,
   records,
 }: LightningServiceDependencies): {
   service: LightningService
@@ -327,7 +243,11 @@ export function createLightningService({
 
   // Keyed moves stay through a lock: a key whose money moved, or may have, must not move again
   // after the unlock.
-  onLocked(() => sessions.release())
+  onLocked(() => {
+    operationRunner.pause()
+    sessions.release()
+  })
+  onUnlocked(() => void operationRunner.resume())
 
   /** Runs node and wallet moves of the scope one at a time. */
   const serially = <T>(scope: LightningScope, task: () => Promise<T>): Promise<T> =>
@@ -335,8 +255,8 @@ export function createLightningService({
 
   /**
    * A money move under its idempotency key, one at a time per scope. `move` makes the call that
-   * moves money through `handOver`; a failure after it for which the hand-over's `outcomeUnknown`
-   * holds keeps the key bound, since the money may have moved. Any other failure frees the key.
+   * moves money through `handOver`; a failure after it that leaves the outcome unknown keeps the
+   * key bound, since the money may have moved. Any other failure frees the key.
    */
   const keyedMove = async <T>(
     scope: LightningScope,
@@ -345,9 +265,9 @@ export function createLightningService({
   ): Promise<T> => {
     if (!idempotencyKey) throw new LightningError('invalid-request', 'Missing idempotency key')
 
-    let outcomeUnknown: ((error: unknown) => boolean) | null = null
-    const handOver: HandOver = (call, unknown = isProviderOutcomeUnknown) => {
-      outcomeUnknown = unknown
+    let isHandedOver = false
+    const handOver: HandOver = call => {
+      isHandedOver = true
 
       return call()
     }
@@ -356,7 +276,7 @@ export function createLightningService({
       scope,
       idempotencyKey,
       () => serially(scope, () => move(handOver)),
-      error => outcomeUnknown?.(error) ?? false,
+      error => isHandedOver && isProviderOutcomeUnknown(error),
     )
   }
 
@@ -480,40 +400,28 @@ export function createLightningService({
    */
   const withMovingNode = <T>(
     scope: LightningScope,
-    run: (node: LightningNode, context: ScopeContext) => Promise<T>,
+    run: (node: LightningNode, context: ScopeContext, providerNodeId: string) => Promise<T>,
   ): Promise<T> =>
-    withNode(scope, async (node, context) => {
+    withNode(scope, async (node, context, { providerNodeId }) => {
       await requireRunning(scope, node)
 
-      return sessions.holding(scope, () => run(node, context))
+      return sessions.holding(scope, () => run(node, context, providerNodeId))
     })
 
-  /** `amount` in the chain's base units, above zero: what on-chain sends and channels take. */
-  const baseUnitsOf = (context: ScopeContext, amount: Msat): string => {
-    readMsat(amount, 'Amount')
-
-    const units = context.toBaseUnits(amount)
-
-    if (units === '0') throw new LightningError('invalid-request', 'The amount must be above zero.')
-
-    return units
-  }
-
-  /** A top-up's wallet transfer amount: base units, or the wallet's send-all (native asset). */
-  const topUpTransfer = (
-    context: ScopeContext,
-    ids: LightningAssetIds,
-    { amount, assetId }: Pick<TopUpInput, 'amount' | 'assetId'>,
-  ): { amount: string; sendAll?: true } => {
-    if (typeof amount === 'string') return { amount: baseUnitsOf(context, amount) }
-
-    if (assetId !== ids.native) {
-      throw new LightningError('invalid-request', 'Sending all applies to the native asset only.')
-    }
-
-    // The wallet's send-all takes no amount.
-    return { amount: '0', sendAll: true }
-  }
+  const operationRunner = createLightningOperations({
+    changed,
+    clock,
+    events,
+    labelMove,
+    logger: log,
+    records: operationRecords,
+    serially,
+    storeBackup,
+    timer: operationTimer,
+    withMovingNode,
+    withNode: (scope, run) =>
+      withNode(scope, (node, context, { providerNodeId }) => run(node, context, providerNodeId)),
+  })
 
   const startingStatus = (record: LightningNodeRecord, since: number): LightningStatus =>
     record.lnNodeId === null ? { since, state: 'starting' } : { since, state: 'waking' }
@@ -696,55 +604,6 @@ export function createLightningService({
 
   /** Per scope and txid: the time first estimated for a node transaction the asset wallet does not date. */
   const estimatedAt = new Map<string, number>()
-
-  /** A fresh node address receiving `assetId`. */
-  const nodeAddressFor = (
-    node: LightningNode,
-    ids: LightningAssetIds,
-    assetId: string,
-  ): Promise<string> => (assetId === ids.native ? node.newAddress() : node.newAssetAddress())
-
-  /** The node's confirmed on-chain funds of the asset not being spent. */
-  const availableOnNode = (funds: NodeFunds, providerAssetId: string): bigint =>
-    funds.outputs
-      .filter(
-        output =>
-          output.providerAssetId === providerAssetId && output.confirmed && !output.reserved,
-      )
-      .reduce((sum, output) => sum + BigInt(output.amount), 0n)
-
-  /** Sends the node's on-chain funds of `assetId` to `address` (withdraw, node send). */
-  const sendFromNode = async (
-    node: LightningNode,
-    context: ScopeContext,
-    ids: LightningAssetIds,
-    { address, amount, feeRate, assetId }: Omit<NodeSendInput, 'idempotencyKey'>,
-    handOver: HandOver,
-  ): Promise<OnChainMoveResult> => {
-    if (assetId === ids.native) {
-      if (typeof amount === 'string') baseUnitsOf(context, amount)
-
-      return handOver(() => node.withdraw({ address, amount, feeRate }))
-    }
-
-    if (feeRate !== undefined) {
-      throw new LightningError('invalid-request', 'A fee rate applies to the native asset only.')
-    }
-
-    const providerAssetId = ids.toProvider(assetId)
-    const funds = await node.funds()
-
-    if (BigInt(funds.feeBalance) <= 0n) {
-      throw new LightningError('invalid-state', 'Sending an asset needs a fee balance.')
-    }
-
-    const sent =
-      typeof amount === 'string' ? amount : availableOnNode(funds, providerAssetId).toString()
-
-    baseUnitsOf(context, sent)
-
-    return handOver(() => node.sendAsset({ address, amount: sent, providerAssetId }))
-  }
 
   /** A test network's scope context; faucets exist on test networks only. */
   const requireTestNetwork = async (scope: LightningScope): Promise<void> => {
@@ -954,7 +813,12 @@ export function createLightningService({
       return activeStatus(scope, context)
     },
 
-    suspend: () => sessions.release(),
+    suspend() {
+      operationRunner.pause()
+      sessions.release()
+    },
+
+    resume: operationRunner.resume,
 
     assets: scope =>
       withNode(scope, async (node, context) => {
@@ -975,15 +839,21 @@ export function createLightningService({
     balances: scope =>
       withNode(scope, async (node, context) => {
         const ids = context.assetIds()
+        // The operations first: a top-up landing meanwhile is then on the node, not lost.
+        const operations = await operationRunner.operations.list(scope)
         const [funds, channels, assets] = await Promise.all([
           node.funds(),
           node.channels(),
           node.assets(),
         ])
         const supported = assets.map(asset => asset.providerAssetId)
+        const withArriving = {
+          ...funds,
+          outputs: [...funds.outputs, ...arrivingTopUps(operations, ids, funds)],
+        }
 
         return {
-          assets: perAsset(funds, channels, supported).map(row => ({
+          assets: perAsset(withArriving, channels, supported).map(row => ({
             canReceive: row.canReceive.toString(),
             canSend: row.canSend.toString(),
             inChannels: row.inChannels.toString(),
@@ -1258,142 +1128,26 @@ export function createLightningService({
         return startedPaymentOf(started)
       }),
 
-    inspectTopUp: (scope, input) =>
-      withNode(scope, async (node, context) => {
-        const ids = context.assetIds()
-        const transfer = topUpTransfer(context, ids, input)
-        const address = await nodeAddressFor(node, ids, input.assetId)
-
-        return context.wallet.inspectSend({
-          ...transfer,
-          assetId: input.assetId,
-          recipientAddress: address,
-        })
-      }),
-
-    // A send that may have been broadcast keeps its key, so a retry, even after a lock that made
-    // the wallet forget the signed transaction, never signs a second one.
-    topUp: (scope, { amount, fee, idempotencyKey, assetId }) =>
-      keyedMove(scope, idempotencyKey, handOver =>
-        withMovingNode(scope, async (node, context) => {
-          const ids = context.assetIds()
-          const transfer = topUpTransfer(context, ids, { amount, assetId })
-          const address = await nodeAddressFor(node, ids, assetId)
-          const { txid } = await handOver(
-            () =>
-              context.wallet.send({
-                ...transfer,
-                idempotencyKey,
-                assetId,
-                recipientAddress: address,
-                ...(fee !== undefined && { fee }),
-              }),
-            context.wallet.sendMayHaveBroadcast,
-          )
-
-          await labelMove(context, txid, 'top-up')
-          changed(scope)
-
-          return { txid }
-        }),
-      ),
-
-    inspectWithdraw: (scope, { amount, assetId }) =>
-      withNode(scope, async (node, context) => {
-        if (typeof amount === 'string') baseUnitsOf(context, amount)
-
-        const ids = context.assetIds()
-        const isNative = assetId === ids.native
-        const [funds, channels] = await Promise.all([node.funds(), node.channels()])
-        const hasChannels = channels.some(channel => channel.state !== 'closed')
-
-        return {
-          available: availableOnNode(funds, ids.toProvider(assetId)).toString(),
-          feeBalance: isNative ? null : funds.feeBalance,
-          assetId,
-          // The node keeps it on chain while it has channels.
-          reserve: isNative && hasChannels ? await node.emergencyReserve() : null,
-        }
-      }),
-
-    withdraw: (scope, { idempotencyKey, ...input }) =>
-      keyedMove(scope, idempotencyKey, handOver =>
-        withMovingNode(scope, async (node, context) => {
-          const address = await context.wallet.receiveAddress()
-          const result = await sendFromNode(
-            node,
-            context,
-            context.assetIds(),
-            { ...input, address },
-            handOver,
-          )
-
-          await labelMove(context, result.txid, 'withdraw')
-          changed(scope)
-
-          return result
-        }),
-      ),
-
-    openChannel: (scope, { amount, announce, feeRate, idempotencyKey, minConf, assetId }) =>
-      keyedMove(scope, idempotencyKey, handOver =>
-        withMovingNode(scope, async (node, context) => {
-          const ids = context.assetIds()
-          const isNative = assetId === ids.native
-
-          baseUnitsOf(context, amount)
-
-          if (!isNative && (minConf !== undefined || feeRate !== undefined)) {
-            throw new LightningError(
-              'invalid-request',
-              'Minimum confirmations and fee rate apply to native channels only.',
-            )
-          }
-
-          if (!isNative) {
-            const { feeBalance } = await node.funds()
-
-            if (BigInt(feeBalance) < BigInt(ASSET_CHANNEL_MIN_FEE_BALANCE)) {
-              throw new LightningError(
-                'invalid-state',
-                'An asset channel needs a larger fee balance.',
-              )
-            }
-          }
-
-          const swap = await node.swapService()
-
-          if (!swap) {
-            throw new LightningError('not-found', 'The service has no swap node to open with.')
-          }
-
-          await node.connectPeer({ address: swap.address, nodeId: swap.nodeId })
-
-          const opened = await handOver(() =>
-            node.openChannel({
-              amount,
-              announce,
-              peerId: swap.nodeId,
-              providerAssetId: ids.toProvider(assetId),
-              ...(minConf !== undefined && { minConf }),
-              ...(feeRate !== undefined && { feeRate }),
-            }),
-          )
-
-          changed(scope)
-          await storeBackup(scope, node)
-
-          return opened
-        }),
-      ),
+    operations: operationRunner.operations,
 
     async activity(scope, cursor, { assetId = null } = {}) {
+      // A single move is its one transaction, which its label names already.
+      const operations = (await operationRunner.operations.list(scope)).filter(
+        ({ kind }) => kind === 'open-channel' || kind === 'close-channel',
+      )
       const lightning = await lightningActivity(scope)
       const context = await requireContext(scope)
 
       return mergeActivityPage({
         cursor,
-        lightning,
+        lightning: [
+          ...lightning,
+          ...operations.map(operation => ({
+            at: operation.updatedAt,
+            kind: 'operation' as const,
+            operation,
+          })),
+        ],
         loadWalletPage: walletCursor => context.wallet.activityPage(walletCursor, assetId),
         walletTxids: await context.wallet.knownTxids(),
       })
@@ -1416,25 +1170,13 @@ export function createLightningService({
 
           return {
             closed,
-            open: open.map(({ providerAssetId, ...channel }) => ({
+            open: open.map(({ fundingOutput: _, isSettled: __, providerAssetId, ...channel }) => ({
               ...channel,
               peerAlias: aliases.get(channel.peerId) ?? null,
               assetId: ids.toWallet(providerAssetId),
             })),
           }
         }),
-
-      closeChannel: (scope, channelId) =>
-        serially(scope, () =>
-          withMovingNode(scope, async node => {
-            const closed = await node.closeChannel(channelId)
-
-            changed(scope)
-            await storeBackup(scope, node)
-
-            return closed
-          }),
-        ),
 
       node: scope => withNode(scope, node => node.info()),
 
@@ -1446,7 +1188,7 @@ export function createLightningService({
       nodeSend: (scope, { idempotencyKey, ...input }) =>
         keyedMove(scope, idempotencyKey, handOver =>
           withMovingNode(scope, async (node, context) => {
-            const result = await sendFromNode(node, context, context.assetIds(), input, handOver)
+            const result = await sendFromNode(node, context, input, handOver)
 
             changed(scope)
 
@@ -1486,26 +1228,6 @@ export function createLightningService({
           assetChannelMinimum: ASSET_CHANNEL_MIN_FEE_BALANCE,
           balance: (await node.funds()).feeBalance,
         })),
-
-      topUpFeeBalance: (scope, { amount, feeRate, idempotencyKey }) =>
-        keyedMove(scope, idempotencyKey, handOver =>
-          withMovingNode(scope, async (node, context) => {
-            baseUnitsOf(context, amount)
-
-            const address = await node.newAssetAddress()
-            const result = await handOver(() =>
-              node.withdraw({
-                address,
-                amount,
-                ...(feeRate !== undefined && { feeRate }),
-              }),
-            )
-
-            changed(scope)
-
-            return result
-          }),
-        ),
 
       async faucet(scope, assetId) {
         await requireTestNetwork(scope)
@@ -1569,6 +1291,7 @@ export function createLightningService({
       }
       moves.removeAccount(accountGroupId)
       await Promise.all([
+        operationRunner.removeAccount(accountGroupId),
         records.removeAccount(accountGroupId),
         client.forgetAccount(accountGroupId),
       ])
@@ -1578,31 +1301,35 @@ export function createLightningService({
   }
 }
 
-function servesChain<F extends ChainFamily>(
-  families: LightningFamilies,
-  client: LightningProviderClient,
-  chain: ChainRecordOf<F>,
-): boolean {
-  const adapter = families[chain.family]?.lightning
-
-  return adapter !== undefined && adapter.network(chain) !== null && client.serves(chain.id)
-}
-
 /**
- * Makes a keyed move's money call. A failure for which `outcomeUnknown` holds (default: the
- * provider's `transport` and `unavailable`) leaves the money possibly moved.
+ * Top-ups on their way to the node that it does not list yet: the Lightning wallet shows an
+ * incoming transaction only once confirmed, while the account's wallet already spent it.
  */
-type HandOver = <R>(
-  call: () => Promise<R>,
-  outcomeUnknown?: (error: unknown) => boolean,
-) => Promise<R>
+function arrivingTopUps(
+  operations: readonly LightningOperation[],
+  ids: LightningAssetIds,
+  funds: NodeFunds,
+): NodeFunds['outputs'] {
+  const listed = new Set(funds.outputs.map(({ txid }) => txid))
+
+  return operations.flatMap(({ steps }) =>
+    steps.flatMap(({ amount, assetId, kind, status, txid }) =>
+      kind === 'top-up' && status === 'sent' && amount && txid && !listed.has(txid)
+        ? [
+            {
+              amount,
+              confirmed: false,
+              providerAssetId: ids.toProvider(assetId),
+              reserved: false,
+              txid,
+            },
+          ]
+        : [],
+    ),
+  )
+}
 
 type FinalPaymentResult = Exclude<PaymentResult, { status: 'pending' }>
-
-/** A provider failure after which a call may or may not have taken effect. */
-function isProviderOutcomeUnknown(error: unknown): boolean {
-  return isLightningError(error, 'transport') || isLightningError(error, 'unavailable')
-}
 
 /** The node's final outcome of one attempt; null while pending or without the preimage yet. */
 function finalResultOf(payment: ProviderPayment): FinalPaymentResult | null {
@@ -1731,9 +1458,12 @@ function perAsset(
   for (const output of funds.outputs) {
     const row = totalsOf(output.providerAssetId)
 
+    // Being spent: the transaction's own outputs stand for what of it stays.
+    if (output.reserved) continue
+
     row.onNode += BigInt(output.amount)
-    if (!output.confirmed) row.arriving += BigInt(output.amount)
-    else if (!output.reserved) row.onNodeConfirmed += BigInt(output.amount)
+    if (output.confirmed) row.onNodeConfirmed += BigInt(output.amount)
+    else row.arriving += BigInt(output.amount)
   }
 
   for (const channel of channels) {
@@ -1746,7 +1476,7 @@ function perAsset(
       row.inChannels += BigInt(channel.ours)
       row.canSend += BigInt(channel.spendable)
       row.canReceive += BigInt(channel.receivable)
-    } else if (channel.state === 'opening' || channel.state === 'closing') {
+    } else if (channel.state !== 'closed' && !channel.isSettled) {
       row.moving += BigInt(channel.ours)
     }
   }

@@ -9,8 +9,8 @@ import {
   parseMsat,
 } from '@/common/lightning/msat-units'
 import { useFormatUnits } from '@/common/use-format-units'
+import { displayUnitStore } from '@/store/modules/display-unit'
 import { HIDDEN_AMOUNT, hiddenAmountsStore } from '@/store/modules/hidden-amounts'
-import { lightningDisplayUnitStore } from '@/store/modules/lightning-display-unit'
 
 /** What showing an amount needs to know of its asset. */
 export type MsatDisplayAsset = MsatAsset & Pick<LightningAsset, 'symbol'>
@@ -23,27 +23,27 @@ type FormatOptions = {
   full?: boolean
   /** False shows it even while amounts are hidden: activity, which the wallet never masks. */
   hideable?: boolean
+  /** Without its unit, where the page already names it. */
+  bare?: boolean
   /** `in` reads "+1 234 sats" (gained), `out` "−1 234 sats" (spent); none: unsigned. */
   sign?: 'in' | 'out'
 }
 
 /**
  * Lightning amounts (msat strings) in the display unit the user picked:
- * the native asset in sats, msat or whole coins, an issued asset in its whole units.
+ * the native asset in whole coins or sats, an issued asset in its whole units.
  * Shown amounts are grouped with the language's separators and masked while
  * amounts are hidden; amount fields read and prefill in the same unit.
  */
 export function useMsatFormat() {
   const { t } = useTranslation()
-  const unit = lightningDisplayUnitStore.useStore(state => state.unit)
+  const unit = displayUnitStore.useStore(state => state.unit)
   const isHidden = hiddenAmountsStore.useStore(state => state.isHidden)
   const formatUnits = useFormatUnits()
 
   /** The unit an amount of `asset` reads in, for an amount field's label. */
   const unitLabel = (asset: MsatDisplayAsset) => {
-    if (!asset.isNative || unit === 'btc') return asset.symbol
-
-    return unit === 'sat' ? t('sats') : t('msat')
+    return !asset.isNative || unit === 'coin' ? asset.symbol : t('sats')
   }
 
   /**
@@ -53,7 +53,7 @@ export function useMsatFormat() {
   const format = (
     msat: Msat | null,
     asset: MsatDisplayAsset,
-    { full = false, hideable = true, sign }: FormatOptions = {},
+    { full = false, hideable = true, bare = false, sign }: FormatOptions = {},
   ) => {
     if (isHidden && hideable) return HIDDEN_AMOUNT
     if (msat === null) return UNKNOWN_AMOUNT
@@ -62,11 +62,10 @@ export function useMsatFormat() {
     const amount = formatUnits(units, decimals)
 
     const unsigned = (() => {
-      if (!asset.isNative || unit === 'btc') {
-        return t('{{amount}} {{symbol}}', { amount, symbol: asset.symbol })
-      }
+      if (bare) return amount
+      if (asset.isNative && unit === 'sat') return t('{{amount}} sats', { amount })
 
-      return unit === 'sat' ? t('{{amount}} sats', { amount }) : t('{{amount}} msat', { amount })
+      return t('{{amount}} {{symbol}}', { amount, symbol: asset.symbol })
     })()
 
     if (sign === undefined) return unsigned

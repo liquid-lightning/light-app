@@ -49,8 +49,8 @@ export type ChainFamilyUi<F extends ChainFamily> = {
   }
   /** The id the user reads and copies for an asset of the family; null when it has none to show. */
   shownAssetId: (assetId: AssetId) => string | null
-  /** The asset sheet's family facts, as `SheetDetailRow`s inside its `ListGroup`. */
-  AssetAbout: ComponentType<{ asset: PortfolioAsset<F> }>
+  /** Who the family's registry names as the asset's issuer (a domain); null when none. */
+  assetIssuer: (asset: PortfolioAsset<F>) => string | null
   /** Whether the asset's decimals and symbol are trustworthy. */
   isListedAsset: (asset: PortfolioAsset<F>) => boolean
   /** Adds a network of the family (no `chain`) or edits one; `familyName` is the entry's `name`. */

@@ -3,13 +3,13 @@ import { Alert, Button, ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
-import { type FeeBalancePurpose, useFeeBalance } from '@/app-screens/app/hooks/use-fee-balance'
+import type { ScopedChain } from '@/api/modules/wallet'
+import { useFeeBalance } from '@/app-screens/app/hooks/use-fee-balance'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 
 type Props = {
-  /** What the fee balance pays for here, which sets how much it needs. */
-  purpose?: FeeBalancePurpose
+  /** The network whose node's fee balance this is, with the account. */
+  scopedChain: ScopedChain
   /** The link to the fee balance top-up; off on that page itself. */
   showsTopUp?: boolean
 }
@@ -18,11 +18,10 @@ type Props = {
  * The node's fee balance, with a link to top it up and a warning while it is
  * short (light-app `AssetFeeBalanceRow`).
  */
-export function FeeBalanceRow({ purpose = 'send', showsTopUp = true }: Props) {
+export function FeeBalanceRow({ scopedChain: { chain, scope }, showsTopUp = true }: Props) {
   const { t } = useTranslation()
-  const { chain, scope } = useLightningRouteChain()
   const { format } = useMsatFormat()
-  const { native, balance, isShort, shortReason } = useFeeBalance(scope, purpose)
+  const { native, balance, isShort, shortReason } = useFeeBalance(scope)
 
   if (!native) return null
 

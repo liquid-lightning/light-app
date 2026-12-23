@@ -4,8 +4,6 @@ import { LIGHTNING_LABEL_ORIGIN } from '../../../lightning/contract'
 import { LightningError } from '../../../lightning/errors'
 import type { WalletNative } from '../../../ports'
 import { WalletRpcError } from '../../../wallet-rpc/errors'
-import { familyFeeOf } from '../../../wallet/familyFee'
-import type { KeyedSend } from '../../../wallet/keyedSend'
 import { TransactionRefusedError } from '../../../wallet/sentTransactions'
 import type { TransactionLabels } from '../../../wallet/transactionLabels'
 import type {
@@ -16,11 +14,10 @@ import { LIQUID_FAMILY } from '../chains/LiquidChainRecord'
 import type { LiquidAccountRuntime, LiquidTransferInput } from '../contract'
 import { parseLiquidAssetId } from '../domain/validation'
 import type { LiquidAccounts } from '../services/accounts'
-import { toActivityPage, toLiquidTransferFee, toTransferReview } from '../services/walletModels'
+import { toActivityPage, toTransferReview } from '../services/walletModels'
 
 export type LiquidLightningWalletDependencies = {
   accounts: Pick<LiquidAccounts, 'inputOf'>
-  keyedSend: KeyedSend
   labels: TransactionLabels
   lwk: WalletNative
   runtime: LiquidAccountRuntime
@@ -41,13 +38,12 @@ export function lightningAccountInput(
 }
 
 /**
- * The scope's Liquid wallet for moves to and from its node: sends keyed per scope through the
- * wallet's keyed send, labels with origin `lightning` (plan §4.5), and the unconfidential form
- * of a fresh receive address for the node to pay (T9).
+ * The scope's Liquid wallet for moves to and from its node: sends whose signed transaction the
+ * caller keeps before it goes out, labels with origin `lightning` (plan §4.5), and the
+ * unconfidential form of a fresh receive address for the node to pay (T9).
  */
 export function createLiquidLightningWallet({
   accounts,
-  keyedSend,
   labels,
   lwk,
   runtime,
@@ -104,22 +100,12 @@ export function createLiquidLightningWallet({
       return new lwk.Address(address).toUnconfidential().toString()
     },
 
-    send: (scope, { fee, idempotencyKey, ...transfer }) => {
-      const liquidFee = familyFeeOf(LIQUID_FAMILY, fee)
-      const priced = {
-        ...transferOf(scope, transfer),
-        ...(liquidFee === undefined ? {} : { fee: toLiquidTransferFee(liquidFee) }),
-      }
+    broadcast: async (scope, signed) => runtime.rebroadcastTransfer(inputOf(scope), signed.hex),
 
-      return keyedSend({
-        idempotencyKey,
-        rebroadcast: async signed => runtime.rebroadcastTransfer(inputOf(scope), signed.hex),
-        scope: JSON.stringify(['lightning', scope.accountGroupId, scope.chain.id]),
-        send: async onSigned => runtime.sendTransfer(inputOf(scope), priced, onSigned),
-      })
-    },
+    send: async (scope, transfer, onSigned) =>
+      runtime.sendTransfer(inputOf(scope), transferOf(scope, transfer), onSigned),
 
-    // Signed, then failed at broadcast without the network refusing it (`KeyedSend`).
+    // Signed, then failed at broadcast without the network refusing it.
     sendMayHaveBroadcast: error =>
       error instanceof WalletRpcError &&
       error.data.stage === 'broadcast' &&

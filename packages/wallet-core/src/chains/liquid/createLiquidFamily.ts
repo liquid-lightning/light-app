@@ -1,7 +1,6 @@
 import type { AccountRegistry } from '../../accounts/account-registry/AccountRegistry'
 import type { KeyManagerStore } from '../../key-manager/storage/keyManagerStore'
 import type { Clock, Http, Logger, WalletNative } from '../../ports'
-import type { KeyedSend } from '../../wallet/keyedSend'
 import type { TransactionLabels } from '../../wallet/transactionLabels'
 import type { PortfolioData, WalletScope } from '../../wallet/types'
 import type { ChainFamilyModule } from '../ChainFamilyModule'
@@ -31,8 +30,6 @@ export type LiquidFamilyDependencies = {
   accountRegistry: () => AccountRegistry
   clock: Clock
   http: Http
-  /** The wallet's keyed send, shared with `WalletCore.wallet.sendTransfer`. */
-  keyedSend: KeyedSend
   keyManager: Pick<KeyManagerStore, 'getUnlockedState' | 'updateUnlockedState'>
   labels: TransactionLabels
   logger: Logger
@@ -46,7 +43,6 @@ export function createLiquidFamily({
   accountRegistry,
   clock,
   http,
-  keyedSend,
   keyManager,
   labels,
   logger,
@@ -101,7 +97,7 @@ export function createLiquidFamily({
     }),
     family: LIQUID_FAMILY,
     identifyChain: createLiquidChainIdentifier({ http, lwk }),
-    lightning: createLiquidLightningAdapter({ accounts, keyedSend, labels, lwk, runtime }),
+    lightning: createLiquidLightningAdapter({ accounts, labels, lwk, runtime }),
     wallet: createLiquidWallet({ accounts, runtime, sentTransactions }),
   }
 }

@@ -3,7 +3,6 @@ import { describe, expect, test } from 'bun:test'
 import type { FamilyScope } from '../../../chains/ChainFamilyModule'
 import { rejectionOf } from '../../../testing/rejection'
 import { loadWalletNativeHost } from '../../../testing/walletNativeHost'
-import { createKeyedSend } from '../../../wallet/keyedSend'
 import { createBuiltInLiquidChains } from '../chains/createBuiltInLiquidChains'
 import type { LiquidAccountRuntime } from '../contract'
 import { createLiquidLightningAdapter } from './createLiquidLightningAdapter'
@@ -19,7 +18,6 @@ function compose() {
 
   return createLiquidLightningAdapter({
     accounts: { inputOf: () => null },
-    keyedSend: createKeyedSend({ onLocked: () => () => {} }),
     labels: { labelPage: async (_chainId, page) => page, record: async () => {} },
     lwk,
     runtime,
@@ -55,12 +53,15 @@ describe('the Liquid family’s Lightning adapter', () => {
     })
     expect(
       await rejectionOf(
-        lightning.wallet.send(SCOPE, {
-          amount: '1',
-          assetId: lightning.assetIds(testnet!).native,
-          idempotencyKey: 'key',
-          recipientAddress: 'tex1qnode',
-        }),
+        lightning.wallet.send(
+          SCOPE,
+          {
+            amount: '1',
+            assetId: lightning.assetIds(testnet!).native,
+            recipientAddress: 'tex1qnode',
+          },
+          async () => {},
+        ),
       ),
     ).toMatchObject({ code: 'invalid-request' })
   })

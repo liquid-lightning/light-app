@@ -1,6 +1,6 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
 import type { ChainId } from '../chains/ChainRecord'
-import type { AssetId, TransferFee } from '../wallet/types'
+import type { AssetId } from '../wallet/types'
 import type { LightningErrorCode } from './errors'
 
 // Public DTOs (`WalletCore.lightning`)
@@ -68,10 +68,11 @@ export type LightningAsset = {
 
 /**
  * Per asset the provider supports or the node holds: `inChannels` = our side of normal channels,
- * `moving` = our side of opening or closing channels, `onNode` = on-chain on the node (unspent,
- * confirmed or not), `onNodeConfirmed` = the part of `onNode` confirmed and not being spent (what
- * a withdrawal can take; light-app's on-chain amount). `feeBalance`: the native funds paying the
- * asset wallet's on-chain fees.
+ * `moving` = our side of opening or closing channels until the node has it on chain, `onNode` =
+ * on-chain on the node (not being spent, confirmed or not), a top-up an operation sent and the
+ * node does not list yet included, `onNodeConfirmed` = the confirmed part of `onNode` (what can
+ * be sent now; light-app's on-chain amount). The three never count the same money twice.
+ * `feeBalance`: the native funds paying the asset wallet's on-chain fees.
  */
 export type LightningBalances = {
   assets: {
@@ -300,6 +301,11 @@ export type LightningActivityItem =
    * moved nothing in any asset is left out, as in light-app.
    */
   | { kind: 'node-transaction'; at: number; activity: LightningNodeActivity }
+  /**
+   * An opening or closing of a channel, in place of its transactions on both sides; pending until
+   * it is done.
+   */
+  | { kind: 'operation'; at: number; operation: LightningOperation }
 
 /**
  * `lightning.activity` merges every wallet transaction with the Lightning items. `assetId`: the
@@ -310,55 +316,132 @@ export type LightningActivityOptions = {
   assetId?: AssetId | null
 }
 
-/**
- * Moves between the wallet and the node: amounts in msat, whole base units only. `AllFunds`: the
- * wallet's send-all, native asset only (the fee comes out of the amount).
- */
-export type TopUpInput = {
-  assetId: AssetId
-  amount: Msat | AllFunds
-  /** One of the review's quotes; absent = the wallet's default speed. */
-  fee?: TransferFee
-  idempotencyKey: string
-}
-
-/** Everything the node can send of the asset, instead of an amount. */
+/** Everything that can move of the asset, instead of an amount. */
 export type AllFunds = { all: true }
 
-export type InspectWithdrawInput = { assetId: AssetId; amount: Msat | AllFunds }
-
-export type WithdrawInput = InspectWithdrawInput & {
-  /** Native asset only. */
-  feeRate?: NodeFeeRate
-  idempotencyKey: string
-}
+/**
+ * A move between the wallet and the node: amounts in msat, whole base units only. From the
+ * wallet, `AllFunds` is its send-all, native asset only (the fee comes out of the amount).
+ */
+export type NodeMoveInput = { assetId: AssetId; amount: Msat | AllFunds }
 
 /**
  * What a withdrawal can take. `available`: the node's confirmed on-chain funds of the asset.
  * `reserve`: native asset, while the node has channels: what the node keeps back for emergencies,
- * so `all` sends less than `available`; null otherwise or unknown. `feeBalance`: issued assets
- * only, the funds paying the send's fee; a withdrawal needs it above zero.
+ * so `all` sends less than `available`; null otherwise or unknown. `free`: what the owner can
+ * move, confirmed or on its way to confirming, after the reserve and the fee. `fee`: the network
+ * fees about, in the native asset; null when unknown. `feeBalance`: issued assets only, the funds
+ * paying that fee; when they are short, the withdrawal tops them up first (`feeBalanceTopUp`).
  */
 export type WithdrawReview = {
   assetId: AssetId
   available: Msat
+  free: Msat
+  fee: Msat | null
   reserve: Msat | null
   feeBalance: Msat | null
+  feeBalanceTopUp: FeeBalanceSource | null
 }
 
-/** A send from the node to any address; the same rules as a withdrawal. */
-export type NodeSendInput = WithdrawInput & { address: string }
+/** A top-up of the fee balance an operation makes first, and where its money comes from. */
+export type FeeBalanceSource = { amount: Msat; from: 'node' | 'wallet' }
 
-/** Always with the provider's swap service, dual-funded. */
-export type OpenChannelInput = {
-  assetId: AssetId
-  amount: Msat
-  announce: boolean
-  /** Native asset only. */
-  minConf?: number
+/** A send from the node to any address; the same rules as a withdrawal. */
+export type NodeSendInput = NodeMoveInput & {
+  address: string
   /** Native asset only. */
   feeRate?: NodeFeeRate
   idempotencyKey: string
+}
+
+/**
+ * - `top-up`: wallet → node.
+ * - `fee-balance`: native funds to the node's fee balance, which pays issued assets' node fees.
+ * - `open`: node → a new channel.
+ * - `close`: a channel → node.
+ * - `withdraw`: node → wallet.
+ */
+export type LightningOperationStepKind = 'top-up' | 'fee-balance' | 'open' | 'close' | 'withdraw'
+
+/** A transaction of an operation. */
+export type LightningOperationStep = {
+  kind: LightningOperationStepKind
+  assetId: AssetId
+  /** Null until known: what a closing channel brings back. */
+  amount: Msat | null
+  /** The network fee about, in the native asset; null when it could not be estimated. */
+  fee: Msat | null
+  /** Where the money of a `fee-balance` step comes from; null for the others. */
+  from: 'node' | 'wallet' | null
+  /** `sent`: with the network, not yet confirmed (`open`: until the channel is usable). */
+  status: 'waiting' | 'sent' | 'done' | 'failed'
+  txid: string | null
+}
+
+export type LightningOperationKind =
+  | 'open-channel'
+  | 'close-channel'
+  | 'top-up'
+  | 'withdraw'
+  | 'fee-balance'
+
+/**
+ * A move of money the core carries through its steps, across restarts. `stopped`: a step failed
+ * (`stopCode`) and the owner decides: `retry`, or `returnToWallet` for a channel that did not
+ * open. A `done` open with a failed step gave its money back to the wallet.
+ */
+export type LightningOperation = {
+  id: string
+  kind: LightningOperationKind
+  assetId: AssetId
+  /** What the owner moves: into the channel, out of it, or between the wallet and the node. */
+  amount: Msat
+  /** The channel opened or closed; null before it exists and for the other kinds. */
+  channelId: string | null
+  steps: LightningOperationStep[]
+  status: 'running' | 'stopped' | 'done'
+  stopCode: LightningErrorCode | null
+  createdAt: number
+  updatedAt: number
+}
+
+/** `operationId`: one per move the owner submits; a repeat returns that operation. */
+export type OpenChannelInput = { operationId: string; assetId: AssetId; amount: Msat }
+export type CloseChannelInput = { operationId: string; channelId: string; toWallet: boolean }
+export type MoveOperationInput = NodeMoveInput & { operationId: string }
+export type FeeBalanceTopUpInput = { operationId: string; amount: Msat }
+
+/**
+ * How a channel of `amount` would open now. `free`: what the node can open one with. The money
+ * comes from the node first (`fromNode`), the rest from the wallet (`fromWallet`), which also
+ * brings the native `reserve` the node must keep once it has a channel and the opening's fee.
+ * `feeBalance`: issued assets, the top-up the opening needs; null when none. `canSend` and
+ * `canReceive`: about what the new channel pays and is paid.
+ */
+export type OpenChannelPlan = {
+  assetId: AssetId
+  amount: Msat
+  free: Msat
+  fromNode: Msat
+  fromWallet: Msat
+  /** The part of `fromWallet` that stays on the node as its reserve. */
+  reserve: Msat
+  feeBalance: FeeBalanceSource | null
+  steps: Pick<LightningOperationStep, 'kind' | 'assetId' | 'amount' | 'fee' | 'from'>[]
+  /** Every step's fee, in the native asset; null when one could not be estimated. */
+  fee: Msat | null
+  canSend: Msat
+  canReceive: Msat
+}
+
+/**
+ * What closing a channel costs, about, in the native asset: the close itself, and the second step
+ * that moves its money to the wallet, with the fee balance an issued asset needs for it.
+ */
+export type CloseChannelReview = {
+  fee: Msat | null
+  withdrawFee: Msat | null
+  feeBalanceTopUp: FeeBalanceSource | null
 }
 
 export type LightningChannel = {
@@ -497,8 +580,6 @@ export type RouteCheck = {
 /** `assetChannelMinimum`: the least fee balance an issued-asset channel opens with. */
 export type LightningFeeBalance = { balance: Msat; assetChannelMinimum: Msat }
 
-export type FeeBalanceTopUpInput = { amount: Msat; feeRate?: NodeFeeRate; idempotencyKey: string }
-
 /** Times are Unix ms; `nextClaimAt` null = a claim is possible now. */
 export type LightningFaucet = {
   enabled: boolean
@@ -560,13 +641,37 @@ export type NodeFunds = {
    * the asset wallet's issued assets. The asset wallet's native funds are `feeBalance`, not here.
    * `reserved`: being spent by a transaction not yet confirmed.
    */
-  outputs: { providerAssetId: string; amount: Msat; confirmed: boolean; reserved: boolean }[]
+  outputs: {
+    providerAssetId: string
+    amount: Msat
+    confirmed: boolean
+    reserved: boolean
+    txid: string
+  }[]
   /** Native funds paying the asset wallet's on-chain fees. */
   feeBalance: Msat
 }
 
 export type ProviderChannel = Omit<LightningChannel, 'assetId' | 'peerAlias'> & {
   providerAssetId: string
+  /** The funding transaction's output the channel is; the closing transaction spends it. */
+  fundingOutput: number | null
+  /** Closed cooperatively: the node already lists its money on chain, confirmed or not. */
+  isSettled: boolean
+}
+
+/**
+ * Network fees about, in msat of the native asset. `send` is a native send of one input,
+ * `perInput` each more. `openIssued` and `sendIssued`: what an issued asset's opening and send
+ * take from the fee balance.
+ */
+export type NodeOnchainFees = {
+  open: Msat
+  openIssued: Msat
+  close: Msat
+  send: Msat
+  sendIssued: Msat
+  perInput: Msat
 }
 
 export type ProviderClosedChannel = LightningClosedChannel
@@ -770,6 +875,13 @@ export interface LightningNode {
   }): Promise<ProviderQuote>
   /** What the node keeps on chain for emergencies while it has channels; null when not set. */
   emergencyReserve(): Promise<Msat | null>
+  /** What the node's on-chain transactions cost at its present rates; null when it has no rate. */
+  onchainFees(): Promise<NodeOnchainFees | null>
+  /** About what a new channel of `amount` pays and is paid, after what it keeps for itself. */
+  estimateChannel(input: { providerAssetId: string; amount: Msat }): {
+    canSend: Msat
+    canReceive: Msat
+  }
   /** A fresh address of the Lightning wallet (native asset). */
   newAddress(): Promise<string>
   /** A fresh address of the asset wallet: issued assets, and native funds as fee balance. */
@@ -794,15 +906,13 @@ export interface LightningNode {
   connectPeer(input: { nodeId: string; address: string | null }): Promise<void>
   /**
    * Opens a dual-funded channel with the connected `peerId`, funded from the Lightning wallet
-   * (native asset; `minConf`, `feeRate` apply) or the asset wallet (issued assets).
+   * (native asset) or the asset wallet (issued assets).
    */
   openChannel(input: {
     peerId: string
     providerAssetId: string
     amount: Msat
     announce: boolean
-    minConf?: number
-    feeRate?: NodeFeeRate
   }): Promise<{ txid: string; channelId: string }>
   closeChannel(channelId: string): Promise<CloseChannelResult>
   closedChannels(): Promise<ProviderClosedChannel[]>

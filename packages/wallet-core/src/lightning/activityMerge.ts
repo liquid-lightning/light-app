@@ -55,6 +55,8 @@ function isPendingLightning(item: LightningActivityItem): boolean {
       return false
     case 'node-transaction':
       return item.activity.transaction.blockHeight === null
+    case 'operation':
+      return item.operation.status !== 'done'
   }
 }
 
@@ -69,6 +71,8 @@ function idOf(item: LightningActivityItem): string {
       return `invoice:${item.invoice.paymentHash}`
     case 'node-transaction':
       return `transaction:${item.activity.transaction.txid}`
+    case 'operation':
+      return `operation:${item.operation.id}`
   }
 }
 
@@ -111,6 +115,12 @@ export async function mergeActivityPage({
 }: MergeActivityPageInput): Promise<MergedActivityPage> {
   const { lightningAfter, walletCursor } = readCursor(cursor)
   const page = await loadWalletPage(walletCursor)
+  // The transactions the operations stand for, on either side: none shows by itself.
+  const operationTxids = new Set(
+    lightning.flatMap(item =>
+      item.kind === 'operation' ? item.operation.steps.flatMap(({ txid }) => txid ?? []) : [],
+    ),
+  )
   const nodeByTxid = new Map(
     lightning.flatMap(item =>
       item.kind === 'node-transaction'
@@ -119,9 +129,13 @@ export async function mergeActivityPage({
     ),
   )
   const sorted = sortLightningActivity(
-    lightning.filter(
-      item => item.kind !== 'node-transaction' || !walletTxids.has(item.activity.transaction.txid),
-    ),
+    lightning.filter(item => {
+      if (item.kind !== 'node-transaction') return true
+
+      const { txid } = item.activity.transaction
+
+      return !walletTxids.has(txid) && !operationTxids.has(txid)
+    }),
   )
   const walletItem = (entry: ActivityEntry): MergedActivityItem => ({
     entry,
@@ -133,7 +147,8 @@ export async function mergeActivityPage({
   const oldestWalletAt = Math.min(
     ...page.items.flatMap(entry => (entry.timestamp === null ? [] : [entry.timestamp * 1000])),
   )
-  const confirmedWallet = page.items.filter(entry => entry.timestamp !== null)
+  const walletEntries = page.items.filter(({ txid }) => !operationTxids.has(txid))
+  const confirmedWallet = walletEntries.filter(entry => entry.timestamp !== null)
   const confirmedLightning = sorted.filter(
     item =>
       !isPendingLightning(item) &&
@@ -141,7 +156,7 @@ export async function mergeActivityPage({
       (page.nextCursor === null || item.at >= oldestWalletAt),
   )
   const items: MergedActivityItem[] = [
-    ...page.items.filter(entry => entry.timestamp === null).map(walletItem),
+    ...walletEntries.filter(entry => entry.timestamp === null).map(walletItem),
     ...pendingLightning.map(item => ({ item, source: 'lightning' as const })),
   ]
   let walletIndex = 0

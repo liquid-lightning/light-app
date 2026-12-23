@@ -326,7 +326,7 @@ function PayForm({
       void pay.mutateAsync({ ...payInput, idempotencyKey }).catch(reportRefusal)
       exit(
         request.kind === 'bolt12'
-          ? { pathname: '/activity', params: { assetId: native.assetId } }
+          ? { pathname: '/asset', params: { assetId: native.assetId } }
           : {
               pathname: '/lightning/[chainId]/payment/[paymentHash]',
               params: { chainId: chain.id, paymentHash: request.paymentHash },

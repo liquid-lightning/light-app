@@ -69,11 +69,62 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
       steps: [{ tapText: 'Liquid Bitcoin' }, { waitFor: 'Assets' }],
     },
   ],
-  // The confirmation belongs to the sheet's Lightning section, its state and copy: a tap opens it.
-  'app-screens-home-screens-overview--asset-sheet-channel-active': [
+  // Each fact chip explains itself in a popover; the copy button beside the name copies the ID.
+  'app-screens-home-screens-asset--default': [
     {
-      name: 'close-channel-confirm',
-      steps: [{ tapText: 'Close channel' }, { waitFor: 'Close this channel?' }],
+      name: 'listed-popover',
+      steps: [{ press: 'label="Listed, more info"', settle: true }],
+    },
+    {
+      name: 'network-popover',
+      steps: [{ press: 'label="Liquid Testnet, more info"', settle: true }],
+    },
+    { name: 'copied-toast', steps: [{ press: 'label="Copy asset ID"', settle: true }] },
+  ],
+  // An unlisted asset's chip shows the full ID to check against whoever sent it.
+  'app-screens-home-screens-asset--unlisted-asset': [
+    {
+      name: 'unlisted-popover',
+      steps: [{ press: 'label="Unlisted, more info"', settle: true }],
+    },
+  ],
+  // A listed issued asset names its issuer's domain.
+  'app-screens-home-screens-asset--issued-listed-asset': [
+    {
+      name: 'issuer-popover',
+      steps: [{ press: 'label="tether.to, more info"', settle: true }],
+    },
+  ],
+  // "On node" in the split opens what the node holds.
+  'app-screens-home-screens-asset--lightning-tab': [
+    {
+      name: 'node-sheet',
+      steps: [{ tapText: 'On node' }, { waitFor: 'On your node · 0.0005 L-BTC' }],
+    },
+  ],
+  'app-screens-home-screens-asset--lightning-tab-issued-asset': [
+    { name: 'node-sheet', steps: [{ tapText: 'On node' }, { waitFor: 'On your node · 5 USDt' }] },
+  ],
+  // Closing asks first, and whether the money goes on to the wallet.
+  'app-screens-home-screens-lightning-channel--default': [
+    {
+      name: 'close-confirm',
+      steps: [{ tapText: 'Close channel' }, { waitFor: 'Close Channel 1?' }],
+    },
+  ],
+  'app-screens-home-screens-lightning-move--to-wallet': [
+    { name: 'max', steps: [{ press: 'label="Max"', settle: true }] },
+    { name: 'too-much', steps: [{ fill: 'label="Amount (L-BTC)"', text: '0.5' }] },
+  ],
+  // More than the channels have room for: how much they have, and what makes more.
+  'app-screens-home-screens-receive--lightning-invoice': [
+    { name: 'over-room', steps: [{ fill: 'label="Amount (L-BTC)" editable=true', text: '0.01' }] },
+  ],
+  // A held transaction releases only after its confirmation.
+  'app-screens-home-screens-transaction--held-signed-not-sent': [
+    {
+      name: 'release-confirm',
+      steps: [{ tapText: 'Release coins' }, { waitFor: 'Release the coins?' }],
     },
   ],
   // The QR scanner is left out: opening it raises the system camera prompt, which stays

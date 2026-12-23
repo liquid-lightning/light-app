@@ -1,0 +1,129 @@
+import type { Holding, LightningScope } from '@repo/wallet-core'
+import { type Href, Link } from 'expo-router'
+import { Button, ListGroup, Separator, Spinner } from 'heroui-native'
+import { PlusIcon } from 'lucide-react-native'
+import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
+
+import { ChannelStateChip } from '@/app-screens/app/components/ChannelStateChip'
+import type { ChannelRow } from '@/app-screens/app/hooks/use-channel-rows'
+import { useOperationText } from '@/app-screens/app/hooks/use-operation-text'
+import { phaseOf } from '@/app-screens/app/screens/Home/hooks/use-lightning-state'
+import { useMsatFormat } from '@/common/lightning/use-msat-format'
+import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+import UiListGroupSectionTitle from '@/ui/UiListGroup/section-title'
+import { UiText } from '@/ui/UiText'
+
+type Props = {
+  scope: LightningScope
+  holding: Holding
+  /** Never empty. */
+  rows: ChannelRow[]
+  /** The node answers: channels can be opened, and the figures are current. */
+  isRunning: boolean
+}
+
+/** The asset's channels in the order they opened, each to its page, and the way to open another. */
+export function ChannelList({ scope, holding, rows, isRunning }: Props) {
+  const { t } = useTranslation()
+  const openHref: Href = {
+    pathname: '/lightning/[chainId]/open-channel',
+    params: { chainId: scope.chainId, assetId: holding.assetId },
+  }
+
+  return (
+    <View
+      className={isRunning ? undefined : 'opacity-50'}
+      pointerEvents={isRunning ? 'auto' : 'none'}
+    >
+      <UiListGroupSectionTitle
+        title={t('Channels')}
+        action={
+          <Link href={openHref} asChild>
+            <Button variant='ghost' size='sm' isDisabled={!isRunning}>
+              <UiLucideIcon as={PlusIcon} size={16} className='text-accent' />
+              <Button.Label className='text-accent'>{t('Open a channel')}</Button.Label>
+            </Button>
+          </Link>
+        }
+      />
+      <ListGroup>
+        {rows.map((row, index) => (
+          <Fragment key={row.id}>
+            {index > 0 && <Separator />}
+            <Link
+              href={{
+                pathname: '/lightning/[chainId]/channel/[channelId]',
+                params: { chainId: scope.chainId, channelId: row.id },
+              }}
+              asChild
+            >
+              <UiListGroupPressableItem>
+                <ListGroup.ItemContent className='gap-1'>
+                  <View className='flex-row items-center gap-2'>
+                    <ListGroup.ItemTitle>
+                      {t('Channel {{number}}', { number: row.number })}
+                    </ListGroup.ItemTitle>
+                    <ChannelStateChip channel={row.channel} operation={row.operation} />
+                  </View>
+                  <RowState row={row} holding={holding} />
+                </ListGroup.ItemContent>
+                <ListGroup.ItemSuffix />
+              </UiListGroupPressableItem>
+            </Link>
+          </Fragment>
+        ))}
+      </ListGroup>
+    </View>
+  )
+}
+
+/** A channel in one line: its figures, how far its operation is, or why it waits. */
+function RowState({ row, holding }: { row: ChannelRow; holding: Holding }) {
+  const { t } = useTranslation()
+  const { format } = useMsatFormat()
+  const text = useOperationText()
+  const { channel, operation } = row
+  const phase = phaseOf(row)
+  const amountOf = (msat: string) =>
+    format(
+      msat,
+      { isNative: holding.isNative, precision: holding.decimals, symbol: holding.symbol },
+      { bare: true },
+    )
+  const amount = amountOf(operation?.amount ?? channel?.ours ?? '0')
+  const isMoving = phase === 'opening' || phase === 'closing'
+
+  const line = (() => {
+    switch (phase) {
+      case 'active':
+        return t('Yours {{ours}} · room {{room}}', {
+          ours: amountOf(channel?.spendable ?? '0'),
+          room: amountOf(channel?.receivable ?? '0'),
+        })
+      case 'offline':
+        return t('Payments over this channel wait for it.')
+      case 'stopped': {
+        const failed = operation?.steps.find(({ status }) => status === 'failed')
+
+        return failed ? text.failure(failed.kind) : t("A step didn't go through.")
+      }
+      case 'opening':
+      case 'closing':
+        if (operation) return text.progress(operation, amount)
+
+        return t('{{amount}} · waiting for the network', { amount })
+    }
+  })()
+
+  return (
+    <View className='flex-row items-center gap-1.5'>
+      {isMoving && <Spinner size='sm' className='size-3.5' />}
+      <UiText variant='body-small' className='text-muted shrink' numberOfLines={1}>
+        {line}
+      </UiText>
+    </View>
+  )
+}

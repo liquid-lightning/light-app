@@ -31,7 +31,8 @@ type Props = {
 /** The send from the node as it would go out, its fee rate (native asset), and the send itself. */
 export function NodeSendReview({ asset, review, move, onBack, onSent }: Props) {
   const { t } = useTranslation()
-  const { chain, scope } = useLightningRouteChain()
+  const lightningChain = useLightningRouteChain()
+  const { chain, scope } = lightningChain
   const { format } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const send = useMutation(lightningMutations.nodeSend(scope))
@@ -74,7 +75,7 @@ export function NodeSendReview({ asset, review, move, onBack, onSent }: Props) {
         />
       )}
 
-      {!asset.isNative && <FeeBalanceRow showsTopUp={false} />}
+      {!asset.isNative && <FeeBalanceRow scopedChain={lightningChain} showsTopUp={false} />}
     </ReviewPage>
   )
 }

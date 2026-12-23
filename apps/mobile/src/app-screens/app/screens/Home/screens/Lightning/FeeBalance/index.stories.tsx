@@ -1,4 +1,3 @@
-import { LightningError, type LightningFeeBalance } from '@repo/wallet-core'
 import type { Meta } from '@storybook/react-native'
 import type { QueryClient } from '@tanstack/react-query'
 import type { Href } from 'expo-router'
@@ -9,9 +8,11 @@ import { seedLightningOn } from '@/storybook/fixtures/lightning'
 import {
   liquidScopeFixture,
   liquidTestnetFixture,
+  seedHoldings,
   seedSelection,
 } from '@/storybook/fixtures/wallet'
-import { seedQueryError } from '@/storybook/query-cache'
+
+import { lbtcNodeReviewFixture, seedNodeReview } from '../../fixtures'
 
 export default {} satisfies Meta
 
@@ -20,44 +21,18 @@ const route: Href = {
   params: { chainId: liquidTestnetFixture.id },
 }
 
-const balancesKey = lightningQueries.balances(liquidScopeFixture).queryKey
-
-function seedFeeBalance(client: QueryClient, feeBalance: LightningFeeBalance) {
+function seedFeeBalance(client: QueryClient, free: string) {
   seedSelection(client)
+  seedHoldings(client)
   seedLightningOn(client)
-  client.setQueryData(lightningQueries.feeBalance(liquidScopeFixture).queryKey, feeBalance)
+  seedNodeReview(client, { ...lbtcNodeReviewFixture, free })
+  client.setQueryData(lightningQueries.feeBalance(liquidScopeFixture).queryKey, {
+    balance: '2050000',
+    assetChannelMinimum: '3000000',
+  })
 }
 
-export const Default = appStory({
-  route,
-  cache: client => seedFeeBalance(client, { balance: '25000000', assetChannelMinimum: '50000000' }),
-})
+export const Default = appStory({ route, cache: client => seedFeeBalance(client, '24740000') })
 
-/** Nothing in the fee balance: issued-asset sends wait for a top-up. */
-export const Empty = appStory({
-  route,
-  cache: client => seedFeeBalance(client, { balance: '0', assetChannelMinimum: '50000000' }),
-})
-
-export const Loading = appStory({
-  route,
-  cache: client => {
-    seedSelection(client)
-    seedLightningOn(client)
-    client.removeQueries({ queryKey: balancesKey, exact: true })
-  },
-})
-
-export const LoadFailed = appStory({
-  route,
-  cache: client => {
-    seedSelection(client)
-    seedLightningOn(client)
-    client.removeQueries({ queryKey: balancesKey, exact: true })
-    seedQueryError(
-      client,
-      lightningQueries.balances(liquidScopeFixture),
-      new LightningError('unavailable', 'The node did not answer'),
-    )
-  },
-})
+/** The node's free coin is less than the usual top-up. */
+export const NotEnough = appStory({ route, cache: client => seedFeeBalance(client, '1200000') })

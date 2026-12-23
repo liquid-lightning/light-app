@@ -6,7 +6,7 @@ import {
   parseUnits,
 } from '@repo/wallet-core'
 
-import type { LightningDisplayUnit } from '@/store/modules/lightning-display-unit'
+import type { DisplayUnit } from '@/store/modules/display-unit'
 
 /** What converting an amount needs to know of its asset. */
 export type MsatAsset = Pick<LightningAsset, 'isNative' | 'precision'>
@@ -34,21 +34,19 @@ export function priceAtRate(asset: MsatAsset, ratePpm: string): Msat {
 
 /**
  * How an amount field reads in `unit`: how many decimals it takes and how many
- * msat its last digit is worth. light-app takes whole sats and whole msat, and
- * whole coins and issued assets down to one msat and one base unit.
+ * msat its last digit is worth: whole sats, whole coins down to one msat, issued
+ * assets down to one base unit.
  */
 export function amountInputScale(
   asset: MsatAsset,
-  unit: LightningDisplayUnit,
+  unit: DisplayUnit,
 ): { decimals: number; msatPerUnit: bigint } {
   if (!asset.isNative) return { decimals: asset.precision, msatPerUnit: MSAT_PER_BASE_UNIT }
 
   switch (unit) {
     case 'sat':
       return { decimals: 0, msatPerUnit: MSAT_PER_BASE_UNIT }
-    case 'msat':
-      return { decimals: 0, msatPerUnit: 1n }
-    case 'btc':
+    case 'coin':
       return { decimals: asset.precision + MSAT_DECIMALS, msatPerUnit: 1n }
   }
 }
@@ -61,7 +59,7 @@ export function amountInputScale(
 export function msatDisplayUnits(
   msat: Msat,
   asset: MsatAsset,
-  unit: LightningDisplayUnit,
+  unit: DisplayUnit,
   full: boolean,
 ): { amount: string; decimals: number } {
   const baseUnits = (BigInt(msat) / MSAT_PER_BASE_UNIT).toString()
@@ -71,9 +69,7 @@ export function msatDisplayUnits(
   switch (unit) {
     case 'sat':
       return full ? { amount: msat, decimals: MSAT_DECIMALS } : { amount: baseUnits, decimals: 0 }
-    case 'msat':
-      return { amount: msat, decimals: 0 }
-    case 'btc':
+    case 'coin':
       return full
         ? { amount: msat, decimals: asset.precision + MSAT_DECIMALS }
         : { amount: baseUnits, decimals: asset.precision }
@@ -84,11 +80,7 @@ export function msatDisplayUnits(
  * An amount typed in `unit` as msat; null when it is malformed, finer than
  * the unit takes, or beyond a u64. Spaces (light-app's grouping) are ignored.
  */
-export function parseMsat(
-  input: string,
-  asset: MsatAsset,
-  unit: LightningDisplayUnit,
-): Msat | null {
+export function parseMsat(input: string, asset: MsatAsset, unit: DisplayUnit): Msat | null {
   const { decimals, msatPerUnit } = amountInputScale(asset, unit)
   const units = parseUnits(input.replace(/\s/gu, ''), decimals)
 
@@ -100,7 +92,7 @@ export function parseMsat(
 }
 
 /** `msat` as an amount field holds it in `unit`: ungrouped, cut to what the field takes. */
-export function msatInputText(msat: Msat, asset: MsatAsset, unit: LightningDisplayUnit): string {
+export function msatInputText(msat: Msat, asset: MsatAsset, unit: DisplayUnit): string {
   const { decimals, msatPerUnit } = amountInputScale(asset, unit)
 
   return formatUnits(BigInt(msat) / msatPerUnit, decimals)

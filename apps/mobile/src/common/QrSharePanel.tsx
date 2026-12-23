@@ -1,10 +1,10 @@
-import * as Clipboard from 'expo-clipboard'
 import { Button } from 'heroui-native'
 import { CopyIcon, ShareIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { Share, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 
+import { useCopyToClipboard } from '@/common/use-copy-to-clipboard'
 import { emitter } from '@/core'
 import { logger } from '@/core/logging'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
@@ -46,16 +46,7 @@ export function QrSharePanel({
   isLong = false,
 }: Props) {
   const { t } = useTranslation()
-
-  const copy = async () => {
-    try {
-      await Clipboard.setStringAsync(value)
-
-      void emitter.emit('success', { message: copiedMessage })
-    } catch {
-      void emitter.emit('error', { message: t("Couldn't copy to the clipboard.") })
-    }
-  }
+  const copy = useCopyToClipboard()
 
   const share = async () => {
     try {
@@ -95,7 +86,11 @@ export function QrSharePanel({
       </UiText>
 
       <View className='flex-row gap-3'>
-        <Button variant='secondary' className='flex-1' onPress={() => void copy()}>
+        <Button
+          variant='secondary'
+          className='flex-1'
+          onPress={() => void copy(value, copiedMessage)}
+        >
           <UiLucideIcon as={CopyIcon} size={16} className='text-foreground' />
           <Button.Label>{copyLabel}</Button.Label>
         </Button>

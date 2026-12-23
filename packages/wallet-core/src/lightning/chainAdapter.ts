@@ -5,7 +5,7 @@ import type {
   ActivityPage,
   AssetId,
   SendTransferResult,
-  TransferFee,
+  SignedTransfer,
   TransferReview,
 } from '../wallet/types'
 import type { LightningWalletAction, Msat, ProviderNativeAsset } from './contract'
@@ -48,14 +48,18 @@ export type LightningWalletTransfer = {
 export type LightningWalletSide<F extends ChainFamily> = {
   inspectSend: (scope: FamilyScope<F>, input: LightningWalletTransfer) => Promise<TransferReview<F>>
   /**
-   * Sends with the wallet's keyed-send rules, keys per scope: a key in flight or sent returns
-   * that send.
+   * Signs at the wallet's default speed, waits for `onSigned` to keep the transaction, then
+   * broadcasts it: whatever happens after, `broadcast` sends that same transaction again. A
+   * rejecting `onSigned` broadcasts nothing.
    */
   send: (
     scope: FamilyScope<F>,
-    input: LightningWalletTransfer & { fee?: TransferFee; idempotencyKey: string },
+    input: LightningWalletTransfer,
+    onSigned: (signed: SignedTransfer) => Promise<void>,
   ) => Promise<SendTransferResult>
-  /** Whether `send` rejecting with `error` may have broadcast its transaction. */
+  /** Broadcasts a transaction `send` signed; one the network already has counts as sent. */
+  broadcast: (scope: FamilyScope<F>, signed: SignedTransfer) => Promise<SendTransferResult>
+  /** Whether `send` or `broadcast` rejecting with `error` may have broadcast the transaction. */
   sendMayHaveBroadcast: (error: unknown) => boolean
   /** A fresh receive address of the scope's wallet, in a form the node can pay. */
   receiveAddress: (scope: FamilyScope<F>) => Promise<string>

@@ -2,6 +2,7 @@ import type {
   LightningActivityItem,
   LightningBolt12Payment,
   LightningNodeActivity,
+  LightningOperation,
   LightningScope,
 } from '@repo/wallet-core'
 import { Chip } from 'heroui-native'
@@ -10,8 +11,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { clearUnresolvedPayment, refreshLightningData } from '@/api/modules/lightning'
+import { ChannelStateChip } from '@/app-screens/app/components/ChannelStateChip'
 import { DangerConfirmDialog } from '@/app-screens/app/components/DangerConfirmDialog'
 import { PaymentStatusChip } from '@/app-screens/app/components/LightningRecordStatusChips'
+import { useOperationText } from '@/app-screens/app/hooks/use-operation-text'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
@@ -25,9 +28,9 @@ type Props = {
 }
 
 /**
- * A Lightning payment, paid invoice, live BOLT12 payment or node transaction, as
- * light-app lists them (`InvoicesTab.kt:240-310`, `MainTab.kt:120-190`): the
- * description when it has one, a payment in flight as "Payment pending".
+ * A Lightning payment, paid invoice, live BOLT12 payment, node transaction, or a
+ * channel's opening or closing, as light-app lists them (`InvoicesTab.kt:240-310`, `MainTab.kt:120-190`): the
+ * description when it has one; a payment in flight says so in its chip.
  * Pressing it opens its page.
  */
 export function LightningRow({ item, scope }: Props) {
@@ -42,6 +45,10 @@ export function LightningRow({ item, scope }: Props) {
 
   if (item.kind === 'node-transaction') {
     return <NodeTransactionRow activity={item.activity} at={item.at} scope={scope} />
+  }
+
+  if (item.kind === 'operation') {
+    return <OperationRow operation={item.operation} at={item.at} scope={scope} />
   }
 
   if (item.kind === 'invoice') {
@@ -75,8 +82,8 @@ export function LightningRow({ item, scope }: Props) {
   return (
     <ActivityRow
       icon={isPending ? HourglassIcon : ZapIcon}
-      title={isPending ? t('Payment pending') : description || t('Sent')}
-      description={isPending && description ? description : when}
+      title={description || t('Sent')}
+      description={when}
       amount={
         asset && detail.amount !== null
           ? format(detail.amount, asset, { hideable: false, sign: 'out' })
@@ -106,10 +113,11 @@ function Bolt12Row({ payment, scope }: { payment: LightningBolt12Payment; scope:
   const asset = assets.find(payment.assetId)
   const isRouting = payment.status === 'routing'
 
+  // Its chip says it is on its way; the title names what it pays.
   const row = {
     icon: HourglassIcon,
-    title: isRouting ? t('Routing payment…') : t('Payment pending'),
-    description: payment.description?.trim() || shortId(payment.request, 8),
+    title: payment.description?.trim() || shortId(payment.request, 8),
+    description: t('Lightning'),
     amount:
       asset && payment.amount !== null
         ? format(payment.amount, asset, { hideable: false, sign: 'out' })
@@ -198,6 +206,56 @@ function NodeTransactionRow({
           chainId: scope.chainId,
           txid: transaction.txid,
         },
+      }}
+    />
+  )
+}
+
+/**
+ * A channel's opening or closing as one row, in place of the transactions it took. Pressing it
+ * opens the channel's page, which tells its steps.
+ */
+function OperationRow({
+  operation,
+  at,
+  scope,
+}: {
+  operation: LightningOperation
+  at: number
+  scope: LightningScope
+}) {
+  const { t } = useTranslation()
+  const { assetOf } = useLightningAssets(scope)
+  const { format } = useMsatFormat()
+  const dates = useActivityDates()
+  const text = useOperationText()
+  const { kind, status, steps } = operation
+  const isClosing = kind === 'close-channel'
+  const failed = steps.find(step => step.status === 'failed')
+
+  const title = (() => {
+    if (failed) return text.failure(failed.kind)
+    if (isClosing) return status === 'done' ? t('Closed a channel') : t('Closing a channel')
+
+    return status === 'done' ? t('Opened a channel') : t('Opening a channel')
+  })()
+
+  const how = (() => {
+    if (!isClosing) return t('{{count}} step', { count: steps.length })
+
+    return steps.some(step => step.kind === 'withdraw') ? t('Back to wallet') : t('To your node')
+  })()
+
+  return (
+    <ActivityRow
+      icon={status === 'running' ? HourglassIcon : ZapIcon}
+      title={title}
+      description={t('{{how}} · {{when}}', { how, when: dates.time(at) })}
+      amount={format(operation.amount, assetOf(operation.assetId), { hideable: false })}
+      badge={status !== 'done' && <ChannelStateChip channel={null} operation={operation} />}
+      href={{
+        pathname: '/lightning/[chainId]/channel/[channelId]',
+        params: { chainId: scope.chainId, channelId: operation.id },
       }}
     />
   )

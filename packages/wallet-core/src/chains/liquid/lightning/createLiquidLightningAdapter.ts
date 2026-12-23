@@ -1,7 +1,6 @@
 import type { LightningChainAdapter } from '../../../lightning/chainAdapter'
 import { msatToBaseUnits } from '../../../lightning/msat'
 import type { WalletNative } from '../../../ports'
-import type { KeyedSend } from '../../../wallet/keyedSend'
 import type { TransactionLabels } from '../../../wallet/transactionLabels'
 import type { LIQUID_FAMILY } from '../chains/LiquidChainRecord'
 import type { LiquidAccountRuntime } from '../contract'
@@ -12,8 +11,6 @@ import { createLiquidLightningWallet, lightningAccountInput } from './liquidLigh
 
 export type LiquidLightningAdapterDependencies = {
   accounts: Pick<LiquidAccounts, 'inputOf'>
-  /** The wallet's keyed send, shared with `WalletCore.wallet.sendTransfer`. */
-  keyedSend: KeyedSend
   labels: TransactionLabels
   lwk: WalletNative
   runtime: LiquidAccountRuntime
@@ -26,7 +23,6 @@ export type LiquidLightningAdapterDependencies = {
  */
 export function createLiquidLightningAdapter({
   accounts,
-  keyedSend,
   labels,
   lwk,
   runtime,
@@ -40,6 +36,6 @@ export function createLiquidLightningAdapter({
       uriSchemes: ['liquidnetwork', 'bitcoin'],
     },
     toBaseUnits: msatToBaseUnits,
-    wallet: createLiquidLightningWallet({ accounts, keyedSend, labels, lwk, runtime }),
+    wallet: createLiquidLightningWallet({ accounts, labels, lwk, runtime }),
   }
 }

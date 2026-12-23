@@ -2,7 +2,7 @@ import { Description, ListGroup } from 'heroui-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 
-import { UiText } from '@/ui/UiText'
+import UiListGroupSectionTitle from '@/ui/UiListGroup/section-title'
 
 type Props = {
   title: string
@@ -18,12 +18,7 @@ type Props = {
 export default function UiListGroupSection({ title, action, description, children }: Props) {
   return (
     <View>
-      <View className='mb-3 flex-row items-center justify-between gap-3'>
-        <UiText variant='overline2' className='text-muted tracking-widest uppercase'>
-          {title}
-        </UiText>
-        {action}
-      </View>
+      <UiListGroupSectionTitle title={title} action={action} />
       {description !== undefined && <Description className='mb-3'>{description}</Description>}
       <ListGroup>{children}</ListGroup>
     </View>

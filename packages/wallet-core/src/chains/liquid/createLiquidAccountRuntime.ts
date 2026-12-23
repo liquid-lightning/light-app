@@ -129,7 +129,7 @@ export function createLiquidAccountRuntime({
           walletBackend.signTransfer(account, unsigned),
         )
 
-        onSigned(signed)
+        await onSigned(signed)
 
         return atSendStage('broadcast', async () => ({
           txid: await walletBackend.broadcastTransfer(account, signed.hex),

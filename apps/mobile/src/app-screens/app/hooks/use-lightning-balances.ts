@@ -8,7 +8,7 @@ import {
 } from '@/common/lightning/use-lightning-assets'
 
 /** One asset's amounts on the node, with what showing them needs to know of the asset. */
-export type LightningAssetBalance = LightningBalances['assets'][number] & {
+type LightningAssetBalance = LightningBalances['assets'][number] & {
   asset: LightningDisplayAsset
 }
 

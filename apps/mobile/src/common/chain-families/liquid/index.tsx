@@ -4,7 +4,6 @@ import { AddressPanel } from '@/common/AddressPanel'
 import type { ChainFamilyUi } from '@/common/chain-families/chain-family-ui'
 import { assetReference } from '@/helpers/caip'
 
-import { LiquidAssetAbout } from './components/LiquidAssetAbout'
 import { LiquidFeeDetails } from './components/LiquidFeeDetails'
 import { LiquidRecipientDetails } from './components/LiquidRecipientDetails'
 import { liquidDappMethods } from './dapp-methods'
@@ -54,7 +53,8 @@ export const liquidUi: ChainFamilyUi<'liquid'> = {
   },
   // The asset's hex id, as explorers and other wallets name it.
   shownAssetId: assetReference,
-  AssetAbout: LiquidAssetAbout,
+  // The registry's entity: the domain its issuer proved it controls.
+  assetIssuer: asset => asset.details.issuerDomain,
   isListedAsset: isListedLiquidAsset,
   NetworkForm: LiquidNetworkForm,
   networkKindLabel: (chain, t) => liquidNetworkKindLabels(t)[chain.settings.network],

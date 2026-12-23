@@ -32,6 +32,9 @@ const textVariants = cva(
         overline2: cn('font-serif text-[12px] leading-4 font-bold tracking-[0.48px]'),
         overline3: cn('font-serif text-[10px] leading-3 font-bold tracking-[0.4px]'),
 
+        // A large amount, on its own as a page's or a card's figure
+        ['amount-display']: cn('font-display text-[48px] leading-[54px] tracking-[-1.5px]'),
+
         ['display-large']: cn(
           'font-sans text-[57px] leading-16 font-normal tracking-[-0.25px] not-italic',
         ),

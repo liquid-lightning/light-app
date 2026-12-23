@@ -15,7 +15,8 @@ export function useNativeConnectedDappsButton() {
 
   return (
     <Stack.Toolbar.Button
-      icon='app.connected.to.app.below.fill'
+      // A plug, as on Android: an app plugged into the wallet.
+      icon='powerplug'
       accessibilityLabel={t('Connected dapps')}
       onPress={() => router.push('/dapps')}
     >

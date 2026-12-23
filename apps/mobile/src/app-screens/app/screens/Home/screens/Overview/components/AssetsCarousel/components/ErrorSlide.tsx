@@ -23,7 +23,7 @@ export function ErrorSlide({ chain, width }: Props) {
   return (
     <View className='items-center'>
       <View style={{ width, height: gaugeHeightOf(width) }}>
-        <AssetGauge width={width} walletShare={null} />
+        <AssetGauge width={width} shares={null} />
         <View
           accessibilityRole='alert'
           className='absolute inset-x-0 bottom-1 items-center gap-2 px-12'

@@ -1,10 +1,15 @@
 import type { ActivityEntry, AssetId, LightningNodeActivity, WalletScope } from '@repo/wallet-core'
+import { router } from 'expo-router'
 import { Chip } from 'heroui-native'
-import { ArrowDownLeftIcon, ArrowUpRightIcon, ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
+import {
+  entryIconOf,
+  entryTransitionTag,
+  isLightningMove,
+} from '@/app-screens/app/screens/Home/entry-mark'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useActivityDates } from '@/common/use-activity-dates'
@@ -17,15 +22,15 @@ type Props = {
   scope: WalletScope
   /** The asset the list is about. */
   assetId: AssetId
-  onPress: () => void
 }
 
 /**
  * A transaction seen from one asset: whether it sent or received that asset, and
  * when. A move between the wallet and the node reads as a top-up or a withdrawal,
- * with what the node got or gave.
+ * with what the node got or gave. Pressing it opens the transaction's page, its
+ * mark growing into the page's head.
  */
-export function AssetEntryRow({ entry, node, scope, assetId, onPress }: Props) {
+export function AssetEntryRow({ entry, node, scope, assetId }: Props) {
   const { t } = useTranslation()
   const amounts = useActivityAmounts(scope)
   const dates = useActivityDates()
@@ -39,7 +44,9 @@ export function AssetEntryRow({ entry, node, scope, assetId, onPress }: Props) {
   const nodeLine = node?.assetId === assetId ? node : undefined
 
   const title = (() => {
-    if (node) return isSent ? t('Top up Lightning') : t('Withdraw from Lightning')
+    if (isLightningMove(entry, node)) {
+      return isSent ? t('Top up Lightning') : t('Withdraw from Lightning')
+    }
 
     return isSent ? t('Sent') : t('Received')
   })()
@@ -58,15 +65,12 @@ export function AssetEntryRow({ entry, node, scope, assetId, onPress }: Props) {
 
   return (
     <ActivityRow
-      icon={(() => {
-        if (node) return ZapIcon
-
-        return isSent ? ArrowUpRightIcon : ArrowDownLeftIcon
-      })()}
+      icon={entryIconOf(entry, node, assetId)}
+      markTransitionTag={entryTransitionTag(entry.txid)}
       title={title}
       badge={
         entry.timestamp === null && (
-          <Chip size='sm' color='warning'>
+          <Chip size='sm' variant='soft' color='warning'>
             {t('Pending')}
           </Chip>
         )
@@ -74,7 +78,10 @@ export function AssetEntryRow({ entry, node, scope, assetId, onPress }: Props) {
       description={description}
       amount={amounts.formatAmount(amount, assetId, true)}
       amountCaption={entry.timestamp === null ? undefined : dates.time(entry.timestamp * 1000)}
-      onPress={onPress}
+      // The pressed row holds the mark that animates, so it pushes the page itself (no `Link`).
+      onPress={() =>
+        router.push({ pathname: '/transaction', params: { assetId, txid: entry.txid } })
+      }
     />
   )
 }

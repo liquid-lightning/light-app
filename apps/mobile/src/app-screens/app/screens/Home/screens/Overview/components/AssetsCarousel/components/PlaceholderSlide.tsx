@@ -18,7 +18,7 @@ export function PlaceholderSlide({ width }: Props) {
   return (
     <View className='items-center'>
       <View style={{ width, height: gaugeHeightOf(width) }}>
-        <AssetGauge width={width} walletShare={null} />
+        <AssetGauge width={width} shares={null} />
         {/* As tall as the amount's line. */}
         <View className='absolute inset-x-0 bottom-0 h-[54px] items-center justify-center'>
           <UiSkeleton label={t('Syncing…')}>

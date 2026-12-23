@@ -15,7 +15,7 @@ import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 /**
  * One row of the feed: a wallet transaction (with the node's side when it moved
  * money to or from the node), or a Lightning payment, paid invoice, live BOLT12
- * payment or node transaction.
+ * payment, node transaction, or a channel's opening or closing.
  */
 export type FeedItem = MergedActivityItem
 
@@ -41,6 +41,8 @@ function isPending(item: FeedItem) {
       return false
     case 'node-transaction':
       return item.item.activity.transaction.blockHeight === null
+    case 'operation':
+      return item.item.operation.status !== 'done'
   }
 }
 
@@ -55,6 +57,8 @@ function isOfAsset(item: LightningActivityItem, assetId: AssetId) {
       return item.invoice.assetId === assetId
     case 'node-transaction':
       return item.activity.assetId === assetId
+    case 'operation':
+      return item.operation.assetId === assetId
   }
 }
 

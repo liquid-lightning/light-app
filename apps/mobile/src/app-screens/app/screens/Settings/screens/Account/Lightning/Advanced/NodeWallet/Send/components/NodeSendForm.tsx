@@ -161,7 +161,7 @@ export function NodeSendForm({ asset, review, draft, onSubmitted }: Props) {
         )}
       />
 
-      {!asset.isNative && <FeeBalanceRow />}
+      {!asset.isNative && <FeeBalanceRow scopedChain={lightningChain} />}
     </UiPage>
   )
 }

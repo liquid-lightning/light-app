@@ -12,9 +12,9 @@ import { Fragment, type Ref, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, type ScrollViewInstance, View } from 'react-native'
 
+import { AssetIcon } from '@/app-screens/app/screens/Home/components/AssetIcon'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
-import { AssetIcon } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetIcon'
-import { useFormatAmount } from '@/app-screens/app/screens/Home/screens/Overview/hooks/use-format-amount'
+import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
 import type { AssetsSlot } from '@/app-screens/app/screens/Home/screens/Overview/slots'
 import UiEmptyNoData from '@/ui/UiEmpty/no-data'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
@@ -62,7 +62,7 @@ const hasLightning = (slot: HoldingSlot) => positionOf(slot.holding, 'lightning'
  */
 export function AssetSearchSheet({ ref, slots, selectedKey, onPick }: Props) {
   const { t } = useTranslation()
-  const formatAmount = useFormatAmount()
+  const { format: formatAmount } = useFormatAmount()
   const scrollRef = useRef<ScrollViewInstance>(null)
   const [query, setQuery] = useState('')
   const [filterId, setFilterId] = useState(ALL)
@@ -183,7 +183,7 @@ export function AssetSearchSheet({ ref, slots, selectedKey, onPick }: Props) {
                             />
                           )}
                           <UiText variant='body-medium' className='tabular-nums'>
-                            {formatAmount(slot.holding.total, slot.holding.decimals)}
+                            {formatAmount(slot.holding.total, slot.holding)}
                           </UiText>
                           {/* The carousel's asset, as the account list marks the current account. */}
                           {slot.key === selectedKey && (

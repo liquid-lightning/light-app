@@ -26,15 +26,21 @@ const routeOf = (assetId: string): Href => ({
 const lbtcReview: WithdrawReview = {
   assetId: lbtcAssetIdFixture,
   available: '50000000',
+  free: '47240000',
+  fee: '260000',
   reserve: '2500000',
   feeBalance: null,
+  feeBalanceTopUp: null,
 }
 
 const usdtReview: WithdrawReview = {
   assetId: usdtAssetIdFixture,
   available: '2500000000000',
+  free: '2500000000000',
+  fee: '368000',
   reserve: null,
   feeBalance: '25000000',
+  feeBalanceTopUp: null,
 }
 
 const feeBalanceFixture: LightningFeeBalance = {

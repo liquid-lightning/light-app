@@ -49,8 +49,26 @@ Loading, holdings load failed, network syncing / sync failed, amounts hidden, Li
 - **FORM:** structure 3 of 7 (dealt; lead was 4), evolved over rounds C to F with the owner; seed:1fd7e21b574b9d73.
 - **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
+## Round 2: the asset's page and Lightning on the gauge (owner, 22 Dec 2026)
+Sketches: `.impeccable/mocks/decision/sheets/` (critique snapshots of the old asset and transaction sheets in `.impeccable/critique/`).
+- The asset sheet and the transaction sheet go away. The asset gets a page (A1 + B1): its identity, fact chips, total and split, and three tabs, Activity | About | Lightning. The transaction gets a page (T1) that the Activity row grows into.
+- Three doors, three tabs: the gauge opens About; the Lightning status pill opens Lightning; the Activity card's head opens Activity.
+- Head: icon, name, a copy button beside the name that copies the asset ID ("Copy asset ID", toast "Asset ID copied"); explorer in the nav bar.
+- Fact chips (C2 + dash): one 44 pt pill per fact with a 34 pt pressed mark (seal Listed, network, coin Native, ruler decimals) and an (i) at its end; the test network's chip has a dashed outline instead of a fill. A tap anywhere on a chip opens a heroui Popover with the mark, a title and one or two sentences. Draft copy in the sketch.
+- About keeps the deeper facts (full ID, issuer and its domain, issuance) where they exist.
+- Lightning tab: the channel's state, what it can send and receive, one Move, settings (fee allowance in the asset's unit, automatic fee top-up), Close channel as a quiet danger row with a confirmation. It replaces the batch 3 Lightning page.
+- Home Lightning (E2): the Lightning card goes away. The gauge gets an inner arc for the channel: what it can send solid Current Blue, what it can receive dashed (room, not money). A pressed status pill inside the gauge above the amount names the state (tone, mark, label, chevron). The legend's second line is "Can send / Can receive", or the state's sentence instead, so the capsule never moves.
+- States (sketch `f-states.png`): Active (filled zap, live arc); Opening (warning spinner, send dashed in the waiting tone); Setting up, Connecting, Waking (warning spinner, empty inner track, the wait sentence); Idle (muted, empty track, "wakes when you use Lightning"); Offline (danger, the last arc at 30%, the failure sentence); No channel (muted, empty track, "Open a channel…"); Loading (muted spinner, empty track, a line skeleton); Unavailable (muted, empty track, "Couldn't load your channels."). Amounts hidden: no split on either arc, stars in the legend.
+- The pill's press target is at least 44 pt (hit slop); for VoiceOver it is a button "Lightning, <state>" with the hint "Opens the asset's Lightning". The gauge's own label reads both arcs.
+
+## Superseded (23 Dec 2026)
+The asset page's Lightning, the three-part split, Home's gauge legend words, the doors, and the Move page are specified in `home-asset-lightning.md`; it replaces this brief's "Round 2" Lightning tab bullet, the D1 doors note, the "Can send / Can receive" legend and the Move with a direction.
+
 ## Build notes
-- The Lightning card opens the asset's sheet (its Lightning section: Top up, Withdraw, the channel and its close) until the per-asset Lightning page with Move lands; the owner planned that page as batch 3 (22 Dec 2026).
+- Round 2 is built (23 Dec 2026): `/asset` with its tabs, `/transaction`, `/lightning/[chainId]/move` (Top up and Withdraw as one page with a direction), E2 on Home. The Lightning card and both sheets are gone.
+- Not built, needs wallet-core: a From/To counterparty on the transaction page (`ActivityEntry` carries no address); the automatic fee top-up allowance (only the fee balance row ships).
+- Round 3 (owner, 23 Dec 2026, sketches `g1`, `g1b`): no About tab. Everything it said was the head again (network, registry, decimals, ID, explorer). Tabs Activity | Lightning only with Lightning, none without. The full ID moves into an Unlisted chip's popover; a listed issued asset gets its issuer's domain as a chip. The head drops its "{symbol} on {network}" subtitle.
+- Doors (owner, D1, sketch `h-doors`): the gauge and the Activity card's head both open the asset's page. The page gets no Send / Receive of its own (K3 declined): Home's capsule is where money moves.
 - The header stays native iOS chrome (DESIGN.md); the account avatar waits for a raster the native menu can show.
 
 ## Open decisions

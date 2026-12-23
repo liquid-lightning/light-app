@@ -63,7 +63,13 @@ async function latestCapture(): Promise<string | null> {
     .sort()
     .at(-1)
 
-  return latest ? path.join(CAPTURES_ROOT, latest) : null
+  if (!latest) return null
+
+  const dir = path.join(CAPTURES_ROOT, latest)
+  // A run in both appearances has a directory for each; the map shows the dark one.
+  const dark = path.join(dir, 'dark')
+
+  return (await Bun.file(path.join(dark, 'manifest.json')).exists()) ? dark : dir
 }
 
 /** The navigator a layout renders: its first JSX element naming one (`RootStack` counts as `Stack`). */
@@ -190,7 +196,7 @@ async function encodeScreenshot(source: string, full: string, thumb: string) {
 /** Reads a capture run's stories and, unless they already are, encodes its screenshots. */
 async function readCapture(dir: string) {
   const manifest = (await Bun.file(path.join(dir, 'manifest.json')).json()) as CaptureManifest
-  const run = path.basename(dir)
+  const run = path.relative(CAPTURES_ROOT, dir)
   const stamp = Bun.file(SCREENS_STAMP)
   const encoded = (await stamp.exists()) && (await stamp.text()) === run
   const storiesByPage = new Map<string, MapStory[]>()

@@ -115,12 +115,16 @@ it), then run `bun run storybook:screenshots`. It launches the dev client on
 Storybook, shows each story over a Storybook channel of its own (port 7008, apart
 from `bun run storybook`'s), screenshots it once it is drawn, scrolls it to its end with
 [agent-device](https://agent-device.dev), and writes the screenshots and a
-`manifest.json` to `tmp/screens/` at the repository root. States a story reaches
+`manifest.json` to `tmp/screens/` at the repository root. The screen is read from
+the simulator's framebuffer (`scripts/capture-framebuffer.m`, compiled on first use);
+an Xcode that does not let it be read falls back to the slower `simctl`. States a story reaches
 only through input (a shown phrase, a wrong passcode) are captured too, as
 `<story id>--<state>`, from the steps in `scripts/capture-states.ts`.
-`--story <text>` (repeatable) narrows the run, `--appearance light|dark` sets the
-simulator's, and `--out` into an earlier run's directory replaces only what is
-captured again.
+`--story <text>` (repeatable) narrows the run, `--appearance light|dark|both` sets the
+simulator's (`both` takes each screen in the two, into `light/` and `dark/`), and
+`--out` into an earlier run's directory replaces only what is captured again. The
+capture Storybook runs without React's development mode, which draws screens twice
+as slowly, and does not pick up edits: restart it after changing the app.
 
 `bun run app-map` at the repository root opens the app map (`tools/app-map`):
 the route tree of `src/app` laid out top-down, each screen showing the

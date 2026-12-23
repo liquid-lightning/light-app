@@ -11,66 +11,74 @@
  *                              it to the next port when 8081 is taken)
  *   --story <text>             only the captures whose id contains the text; repeat it for
  *                              several. A state's id is `<story id>--<state>`.
- *   --appearance <light|dark>  the simulator's appearance for the run (default: as it is)
+ *   --appearance <light|dark|both>  the simulator's appearance for the run (default: as it is).
+ *                              `both` switches it over each screen, much faster than two runs.
  *   --max-frames <n>           screenshots per story at most (default 8)
- *   --settle-ms <ms>           wait after a story renders or a state's last step, before the
- *                              screen is checked (default 1200)
  *   --out <dir>                output directory (default tmp/screens/<time> at the repo root).
  *                              A run into an earlier run's directory replaces only what it
  *                              captures again.
  *
- * A screenshot is kept once the screen is drawn: not blank, and the same as the one before.
  * Each capture gets `<out>/<id>/01.png`, `02.png`, … (one per scroll; a state gets one), and
- * `<out>/manifest.json` lists them.
+ * `<out>/manifest.json` lists them. With `--appearance both`, `<out>/light` and `<out>/dark`
+ * are each such a directory.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
+import { createAgentDeviceClient, ensureDaemon } from 'agent-device'
 import { $ } from 'bun'
-import sharp from 'sharp'
 
 import captureChannel from '../.rnstorybook/capture-channel.json'
+import {
+  GET_SCROLL_AREAS,
+  SCROLL_AREAS,
+  type ScrollArea,
+  type ScrollAreas,
+  SET_APPEARANCE,
+  type SetAppearance,
+  STORY_SHOWN,
+  type StoryShown,
+} from '../.rnstorybook/capture-protocol'
 import { Env } from '../env'
+import { openScreen, type Screen } from './capture-screen'
 import { CAPTURE_STATES, type CaptureState, type CaptureStep } from './capture-states'
 
 const STORYBOOK_CHANNEL = `http://localhost:${captureChannel.port}`
-// The app opens a story within seconds; the first one waits for the app to launch and load
-// its bundle, which Metro builds from scratch after a restart.
-const STORY_RENDER_TIMEOUT_MS = 30_000
-const FIRST_STORY_RENDER_TIMEOUT_MS = 180_000
+// The app opens a story within a second; the first one waits for the app to launch and load
+// its bundle, which Metro may build from scratch.
+const STORY_SHOWN_TIMEOUT_MS = 30_000
+const FIRST_STORY_SHOWN_TIMEOUT_MS = 180_000
 // A selection sent while the app is still connecting to the channel is lost: it is resent.
 const STORY_SELECT_RESEND_MS = 3_000
+const SERVER_START_TIMEOUT_MS = 20_000
+const SCROLL_AREAS_TIMEOUT_MS = 5_000
 const SESSION = 'storybook-screenshots'
 const REPO_ROOT = path.resolve(import.meta.dir, '../../..')
-// A scroll moves most of the screen; a page at its end changes only in small spots (a
-// spinner, a ticking timer, the scroll indicator). Below this share of changed pixels, not
-// counting the status bar band, the page did not move.
-const MOVED_MISMATCH_PERCENT = 1
-// The status bar and the Dynamic Island, which the simulator shows and hides on its own.
-const STATUS_BAR_BAND_PERCENT = 7
-// After a scroll has settled, the scroll indicator still fades out.
-const SCROLL_INDICATOR_FADE_MS = 1000
-// A story renders before its screen is painted (a GPU canvas, a sheet, a fade-in): the screen
-// is screenshotted every so often until it is drawn, at most this long.
-const DRAW_POLL_MS = 400
-const DRAW_TIMEOUT_MS = 10_000
+// A story draws in steps (its page, then its header, tab bar or GPU canvas), and the screen
+// can rest this long between two of them.
+const STORY_QUIET_MS = 500
+// After a tap, a scroll or a change of appearance nothing mounts from scratch.
+const QUIET_MS = 300
+// The share of the screen one scroll moves, the most agent-device takes.
+const SCROLL_AMOUNT = 0.8
+// A scroll that moved less than this share of its distance met the end of the page: one that
+// did not still falls short of the distance.
+const FULL_SCROLL = 0.6
+// A scroll that moved the page by less than this, in points, showed nothing worth a screenshot.
+const MIN_SCROLL = 44
+// The most the tab bar and the safe area cover at the bottom of a scroll area, in points.
+const MAX_BOTTOM_INSET = 100
 // A story now and then mounts without drawing, and a tap now and then does not land: a failed
 // capture runs again, the story mounted afresh.
-const CAPTURE_ATTEMPTS = 2
-// A pixel whose channels each move by no more than this (0–255) has not changed: below it
-// are the PNG encoder's rounding and the GPU scenes' dither.
-const PIXEL_TOLERANCE = 16
-// Below the status bar, a screen this even (standard deviation of each channel, 0–255) has
-// nothing drawn on it; a corner glyph the simulator draws stays under it.
-const BLANK_STDEV = 1
-// A transient state shows for under a second: screenshots are taken back to back from just
-// before its last step until this long after it.
+const CAPTURE_ATTEMPTS = 3
+// A transient state shows for under a second: the screen is recorded from just before its last
+// step until this long after it.
 const TRANSIENT_WINDOW_MS = 2000
-// A screenshot shows the transient state when it differs by at least this share of pixels,
-// in percent, from both the screen before the last step and the screen at rest after it. A
-// spinner alone changes less.
-const TRANSIENT_MIN_PERCENT = 0.2
+
+const APPEARANCES = ['light', 'dark'] as const
+
+type Appearance = (typeof APPEARANCES)[number]
 
 type StoryIndexEntry = { type: string; id: string; title: string; name: string; importPath: string }
 
@@ -93,6 +101,9 @@ type CapturedStory = {
 
 type Manifest = { generatedAt: string; simulator: Simulator; stories: CapturedStory[] }
 
+/** Where the screenshots of one appearance go; null: the simulator's, as it is. */
+type Output = { appearance: Appearance | null; dir: string }
+
 const { values: options } = parseArgs({
   options: {
     simulator: { type: 'string' },
@@ -100,14 +111,9 @@ const { values: options } = parseArgs({
     story: { type: 'string', multiple: true },
     appearance: { type: 'string' },
     'max-frames': { type: 'string', default: '8' },
-    'settle-ms': { type: 'string', default: '1200' },
     out: { type: 'string' },
   },
 })
-
-if (options.appearance !== undefined && !['light', 'dark'].includes(options.appearance)) {
-  throw new Error(`--appearance is light or dark, not "${options.appearance}"`)
-}
 
 // The dev client opened on the Storybook Metro, without its onboarding, floating tools
 // button or dev menu over the screens.
@@ -118,40 +124,32 @@ const DEV_CLIENT_URL = `${Env.SCHEME}://expo-development-client/?${new URLSearch
   __expo_disable_auto_launch: '1',
 })}`
 const maxFrames = Number(options['max-frames'])
-const settleMs = Number(options['settle-ms'])
 const storyFilters = options.story ?? []
 const outDir = path.resolve(
   options.out ??
     path.join(REPO_ROOT, 'tmp/screens', new Date().toISOString().replace(/[:.]/g, '-')),
 )
-const manifestPath = path.join(outDir, 'manifest.json')
-// agent-device refuses a state directory path with `..` in it.
-const agentDeviceEnv = {
-  ...process.env,
-  AGENT_DEVICE_STATE_DIR: path.join(REPO_ROOT, 'tmp/agent-device-state'),
-}
+const outputs = ((): Output[] => {
+  const { appearance } = options
+
+  if (appearance === undefined) return [{ appearance: null, dir: outDir }]
+  if (appearance === 'both') {
+    return APPEARANCES.map(each => ({ appearance: each, dir: path.join(outDir, each) }))
+  }
+
+  const one = APPEARANCES.find(each => each === appearance)
+
+  if (!one) throw new Error(`--appearance is light, dark or both, not "${appearance}"`)
+
+  return [{ appearance: one, dir: outDir }]
+})()
+const stateDir = path.join(REPO_ROOT, 'tmp/agent-device-state')
+const device = createAgentDeviceClient({ session: SESSION, stateDir })
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 const isWanted = (id: string) =>
   storyFilters.length === 0 || storyFilters.some(text => id.includes(text))
-
-/** Runs an agent-device command in the run's session and returns its `data`. */
-async function agentDevice<T>(args: string[]): Promise<T> {
-  const output = await $`bunx agent-device ${args} --session ${SESSION} --json`
-    .env(agentDeviceEnv)
-    .nothrow()
-    .quiet()
-  const result = JSON.parse(output.stdout.toString()) as
-    | { success: true; data: T }
-    | { success: false; error: { message: string; hint?: string } }
-
-  if (!result.success) {
-    throw new Error([result.error.message, result.error.hint].filter(Boolean).join(' '))
-  }
-
-  return result.data
-}
 
 async function findSimulator(): Promise<Simulator> {
   const listed = (await $`xcrun simctl list devices booted -j`.json()) as {
@@ -159,10 +157,8 @@ async function findSimulator(): Promise<Simulator> {
   }
   const booted = Object.values(listed.devices).flat()
   const matching = options.simulator
-    ? booted.filter(
-        device => device.udid === options.simulator || device.name === options.simulator,
-      )
-    : booted.filter(device => device.name.startsWith('iPhone'))
+    ? booted.filter(each => each.udid === options.simulator || each.name === options.simulator)
+    : booted.filter(each => each.name.startsWith('iPhone'))
 
   if (matching.length !== 1) {
     throw new Error(
@@ -173,10 +169,26 @@ async function findSimulator(): Promise<Simulator> {
   return matching[0]
 }
 
+/** Fetches from a server that may still be starting. */
+async function fetchOnceUp(url: string): Promise<Response> {
+  const deadline = Date.now() + SERVER_START_TIMEOUT_MS
+
+  for (;;) {
+    const response = await fetch(url).catch(() => null)
+
+    if (response?.ok) return response
+    if (Date.now() > deadline) {
+      throw new Error(
+        `Nothing answers at ${url}: start Storybook with \`bun run storybook:capture\`, and name its Metro with --metro.`,
+      )
+    }
+
+    await sleep(500)
+  }
+}
+
 async function listStories(): Promise<StoryIndexEntry[]> {
-  const response = await fetch(`${STORYBOOK_CHANNEL}/index.json`).catch(() => {
-    throw new Error('Storybook is not running: start it with `bun run storybook:capture`.')
-  })
+  const response = await fetchOnceUp(`${STORYBOOK_CHANNEL}/index.json`)
   const index = (await response.json()) as { entries: Record<string, StoryIndexEntry> }
 
   return Object.values(index.entries).filter(entry => entry.type === 'story')
@@ -198,7 +210,8 @@ function planCaptures(stories: StoryIndexEntry[]): Capture[] {
   ])
 }
 
-async function connectToChannel(): Promise<WebSocket> {
+/** Storybook in the app, over the run's channel. */
+async function connectToStorybook() {
   const channel = new WebSocket(STORYBOOK_CHANNEL.replace('http', 'ws'))
 
   await new Promise((resolve, reject) => {
@@ -206,347 +219,355 @@ async function connectToChannel(): Promise<WebSocket> {
     channel.addEventListener('error', reject, { once: true })
   })
 
-  return channel
-}
+  const send = (type: string, ...args: unknown[]) => channel.send(JSON.stringify({ type, args }))
 
-type ChannelEvent = { type?: string; args?: unknown[] }
+  /** Resolves with the first `type` event `matches` takes, asking with `ask` until it comes. */
+  function answer<T>(
+    type: string,
+    ask: () => void,
+    { timeoutMs, matches = () => true }: { timeoutMs: number; matches?: (answer: T) => boolean },
+  ) {
+    return new Promise<T>((resolve, reject) => {
+      const onMessage = (message: MessageEvent) => {
+        const event = JSON.parse(String(message.data)) as { type?: string; args?: [T] }
 
-const parseEvent = (data: unknown) => JSON.parse(String(data)) as ChannelEvent
+        if (event.type !== type || !event.args || !matches(event.args[0])) return
 
-/** The story id of a `storyRendered` event on Storybook's channel, if it is one. */
-function renderedStoryId(event: ChannelEvent): string | undefined {
-  const [story] = event.type === 'storyRendered' ? (event.args ?? []) : []
+        cleanup()
+        resolve(event.args[0])
+      }
+      const resend = setInterval(ask, STORY_SELECT_RESEND_MS)
+      const timeout = setTimeout(() => {
+        cleanup()
+        reject(new Error(`The app did not answer within ${timeoutMs / 1000} s (${type})`))
+      }, timeoutMs)
+      const cleanup = () => {
+        clearInterval(resend)
+        clearTimeout(timeout)
+        channel.removeEventListener('message', onMessage)
+      }
 
-  if (typeof story === 'string') return story
-  if (story && typeof story === 'object' && 'storyId' in story) return String(story.storyId)
-}
-
-/**
- * Shows a story over Storybook's channel and resolves once the device has rendered it.
- * Storybook's own `select-story-sync` endpoint gives up after a second, less than the app
- * takes to open a story. The story already on screen does not render again when selected:
- * `remount` mounts it afresh, for the first story (which may be it) and for each state.
- */
-function selectStory(
-  channel: WebSocket,
-  id: string,
-  { remount, timeoutMs }: { remount: boolean; timeoutMs: number },
-) {
-  const events = remount ? ['setCurrentStory', 'forceRemount'] : ['setCurrentStory']
-  let sent = 0
-
-  return new Promise<void>((resolve, reject) => {
-    const send = () => {
-      const type = events[sent % events.length]
-
-      sent += 1
-      channel.send(JSON.stringify({ type, args: [{ viewMode: 'story', storyId: id }] }))
-    }
-    const onMessage = (message: MessageEvent) => {
-      if (renderedStoryId(parseEvent(message.data)) !== id) return
-
-      cleanup()
-      resolve()
-    }
-    const resend = setInterval(send, STORY_SELECT_RESEND_MS)
-    const timeout = setTimeout(() => {
-      cleanup()
-      reject(new Error(`Story ${id} did not render within ${timeoutMs / 1000} s`))
-    }, timeoutMs)
-    const cleanup = () => {
-      clearInterval(resend)
-      clearTimeout(timeout)
-      channel.removeEventListener('message', onMessage)
-    }
-
-    channel.addEventListener('message', onMessage)
-    send()
-  })
-}
-
-/**
- * Notes another story rendering while a capture runs, such as one a second run selects on
- * the same channel: the screen it leaves is not the capture's story.
- */
-function watchStory(channel: WebSocket, id: string) {
-  let intruder: string | undefined
-  const onMessage = (message: MessageEvent) => {
-    const rendered = renderedStoryId(parseEvent(message.data))
-
-    if (rendered !== undefined && rendered !== id) intruder ??= rendered
+      channel.addEventListener('message', onMessage)
+      ask()
+    })
   }
 
-  channel.addEventListener('message', onMessage)
+  // The story on screen; null before the first one, when it is whichever the app opened on.
+  let shownId: string | null = null
+  // Another story rendered since the last selection, such as one a second run selected.
+  let intruder: string | null = null
+
+  channel.addEventListener('message', message => {
+    const event = JSON.parse(String(message.data)) as { type?: string; args?: [StoryShown] }
+
+    if (event.type !== STORY_SHOWN || !event.args) return
+
+    const { storyId } = event.args[0]
+
+    if (shownId !== null && storyId !== shownId) intruder = storyId
+  })
 
   return {
-    check() {
-      if (intruder) throw new Error(`Story ${intruder} rendered during the capture of ${id}`)
+    /** Mounts a story afresh and resolves once it is on screen. */
+    async show(storyId: string) {
+      const isFirst = shownId === null
+      // The story on screen does not render again when selected: it is remounted. The first one
+      // may be the one the app opened on.
+      const events = (() => {
+        if (isFirst) return ['setCurrentStory', 'forceRemount']
+
+        return [shownId === storyId ? 'forceRemount' : 'setCurrentStory']
+      })()
+      let asked = 0
+
+      shownId = storyId
+      await answer<StoryShown>(
+        STORY_SHOWN,
+        () => {
+          send(events[asked % events.length], { viewMode: 'story', storyId })
+          asked += 1
+        },
+        {
+          timeoutMs: isFirst ? FIRST_STORY_SHOWN_TIMEOUT_MS : STORY_SHOWN_TIMEOUT_MS,
+          matches: shown => shown.storyId === storyId,
+        },
+      )
+      // What rendered before it was the story it replaced.
+      intruder = null
     },
-    stop() {
-      channel.removeEventListener('message', onMessage)
+
+    checkUndisturbed() {
+      if (intruder !== null) {
+        throw new Error(`Story ${intruder} rendered during the capture of ${shownId}`)
+      }
+    },
+
+    async scrollAreas(): Promise<ScrollArea[]> {
+      const { areas } = await answer<ScrollAreas>(SCROLL_AREAS, () => send(GET_SCROLL_AREAS), {
+        timeoutMs: SCROLL_AREAS_TIMEOUT_MS,
+      })
+
+      return areas
+    },
+
+    setAppearance: (appearance: Appearance) =>
+      send(SET_APPEARANCE, { appearance } satisfies SetAppearance),
+
+    close: () => channel.close(),
+  }
+}
+
+type Storybook = Awaited<ReturnType<typeof connectToStorybook>>
+
+type Pixels = Awaited<ReturnType<Screen['sample']>>
+
+/** The screen in every appearance of the run, switched in place. The simulator is in the first. */
+function createPhotographer(screen: Screen, storybook: Storybook) {
+  let current = outputs[0].appearance
+
+  return {
+    /**
+     * Writes the settled screen as `file` of each output. The appearance the screen is in comes
+     * first and the last one stays, so each is switched to once.
+     */
+    async shoot(targets: Output[], file: string, writes: Promise<unknown>[]) {
+      const isCurrent = ({ appearance }: Output) => appearance === current
+      const ordered = [
+        ...targets.filter(isCurrent),
+        ...targets.filter(target => !isCurrent(target)),
+      ]
+
+      for (const { appearance, dir } of ordered) {
+        if (appearance && appearance !== current) {
+          const changedFrom = await screen.sample()
+
+          storybook.setAppearance(appearance)
+          current = appearance
+          await screen.settle({ quietMs: QUIET_MS, changedFrom })
+        }
+
+        const { written } = await screen.save(path.join(dir, file))
+
+        writes.push(written)
+      }
+    },
+
+    /** Puts the screen in the appearance of `output` before what cannot be switched under way. */
+    use({ appearance }: Output) {
+      if (!appearance || appearance === current) return
+
+      storybook.setAppearance(appearance)
+      current = appearance
     },
   }
 }
 
-async function screenshot(simulator: Simulator, file: string) {
-  await $`xcrun simctl io ${simulator.udid} screenshot ${file}`.quiet()
-}
-
-/** A screenshot's pixels below the status bar band, as raw RGB(A). */
-async function readPixels(file: string) {
-  const image = sharp(file)
-  const { width, height } = await image.metadata()
-  const top = Math.ceil((height * STATUS_BAR_BAND_PERCENT) / 100)
-  const { data, info } = await image
-    .extract({ left: 0, top, width, height: height - top })
-    .raw()
-    .toBuffer({ resolveWithObject: true })
-
-  return { data, channels: info.channels, count: info.width * info.height }
-}
-
-type Pixels = Awaited<ReturnType<typeof readPixels>>
-
-/** The share of pixels, in percent, that differ between two screenshots below the status bar. */
-function comparePixels(a: Pixels, b: Pixels) {
-  if (a.data.length !== b.data.length) return 100
-
-  let changed = 0
-
-  for (let i = 0; i < a.data.length; i += a.channels) {
-    if (
-      Math.abs(a.data[i] - b.data[i]) > PIXEL_TOLERANCE ||
-      Math.abs(a.data[i + 1] - b.data[i + 1]) > PIXEL_TOLERANCE ||
-      Math.abs(a.data[i + 2] - b.data[i + 2]) > PIXEL_TOLERANCE
-    ) {
-      changed += 1
-    }
-  }
-
-  return (changed / a.count) * 100
-}
-
-const isSameScreen = async (baseline: string, current: string) => {
-  const [a, b] = await Promise.all([readPixels(baseline), readPixels(current)])
-
-  return comparePixels(a, b) < MOVED_MISMATCH_PERCENT
-}
-
-/** Whether a screenshot has nothing drawn below the status bar. */
-function isBlank({ data, channels, count }: Pixels) {
-  for (let channel = 0; channel < Math.min(channels, 3); channel += 1) {
-    let sum = 0
-    let squares = 0
-
-    for (let i = channel; i < data.length; i += channels) {
-      sum += data[i]
-      squares += data[i] * data[i]
-    }
-
-    const mean = sum / count
-
-    if (Math.sqrt(squares / count - mean * mean) >= BLANK_STDEV) return false
-  }
-
-  return true
+type Run = {
+  screen: Screen
+  storybook: Storybook
+  photographer: ReturnType<typeof createPhotographer>
 }
 
 /**
- * Screenshots the screen into `file` once it is drawn: not blank, and the same as the
- * screenshot before it. A fixed wait either wastes time or catches the screen half drawn.
+ * Whether an area may have more below. What the system keeps clear of the header moves the area
+ * up from the start (an offset below 0); what it keeps clear at the bottom is not known, and an
+ * area without the first has neither.
  */
-async function screenshotWhenDrawn(simulator: Simulator, file: string) {
-  const deadline = Date.now() + DRAW_TIMEOUT_MS
+const mayScroll = ({ offset, contentHeight, height }: ScrollArea) =>
+  contentHeight - offset > height - (offset === 0 ? 0 : MAX_BOTTOM_INSET)
 
-  await screenshot(simulator, file)
+const frameName = (n: number) => `${String(n).padStart(2, '0')}.png`
 
-  let previous = await readPixels(file)
+/** Screenshots a story, then scrolls and screenshots until its end. */
+async function captureStory(
+  { screen, storybook, photographer }: Run,
+  { id, story }: Capture,
+  writes: Promise<unknown>[],
+) {
+  await storybook.show(story.id)
 
-  for (;;) {
-    await sleep(DRAW_POLL_MS)
-    await screenshot(simulator, file)
+  let shown: Pixels = await screen.settle({ quietMs: STORY_QUIET_MS })
+  let areas = await storybook.scrollAreas()
+  let count = 1
 
-    const current = await readPixels(file)
-    const blank = isBlank(current)
+  await photographer.shoot(outputs, path.join(id, frameName(count)), writes)
 
-    if (!blank && comparePixels(previous, current) < MOVED_MISMATCH_PERCENT) return
-    if (Date.now() > deadline) {
-      throw new Error(
-        blank
-          ? `The screen stayed blank for ${DRAW_TIMEOUT_MS / 1000} s`
-          : `The screen was still changing after ${DRAW_TIMEOUT_MS / 1000} s`,
-      )
-    }
+  let hasMore = areas.some(mayScroll)
 
-    previous = current
+  while (hasMore && count < maxFrames) {
+    // Without the page's own appearance the comparison below would see only the switch.
+    if (outputs.length > 1) shown = await screen.sample()
+
+    const { pixels } = (await device.interactions.scroll({
+      direction: 'down',
+      amount: SCROLL_AMOUNT,
+      postGestureStabilization: false,
+    })) as { pixels: number }
+    const scrolled = await screen.settle({ quietMs: QUIET_MS })
+
+    if (screen.isSame(shown, scrolled)) break
+
+    const before = areas
+
+    areas = await storybook.scrollAreas()
+
+    const moves = areas.map(({ offset }, i) => offset - (before[i]?.offset ?? offset))
+
+    if (Math.max(...moves) > 0 && Math.max(...moves) < MIN_SCROLL) break
+
+    shown = scrolled
+    count += 1
+    await photographer.shoot(outputs, path.join(id, frameName(count)), writes)
+
+    // Past the content's end, stopped short of the scroll's distance: nothing is left below.
+    hasMore = !areas.some(
+      ({ offset, contentHeight, height }, i) =>
+        moves[i] > 0 && moves[i] < pixels * FULL_SCROLL && offset + height > contentHeight,
+    )
   }
-}
 
-/** Screenshots the story on screen, then scrolls and screenshots until its end. */
-async function captureStory(simulator: Simulator, dir: string) {
-  const frames: string[] = []
-  const frame = (n: number) => path.join(dir, `${String(n).padStart(2, '0')}.png`)
-
-  await sleep(settleMs)
-  await screenshotWhenDrawn(simulator, frame(1))
-  frames.push(frame(1))
-
-  while (frames.length < maxFrames) {
-    // agent-device does not see whether a scroll moved the page: the screenshots tell.
-    await agentDevice(['scroll', 'down', '0.8'])
-    await sleep(SCROLL_INDICATOR_FADE_MS)
-
-    const next = frame(frames.length + 1)
-
-    await screenshot(simulator, next)
-
-    if (await isSameScreen(frames[frames.length - 1], next)) {
-      await fs.rm(next)
-      break
-    }
-
-    frames.push(next)
-  }
-
-  return frames
+  return Array.from({ length: count }, (_, i) => path.join(id, frameName(i + 1)))
 }
 
 async function runStep(step: CaptureStep) {
   if ('press' in step) {
-    await agentDevice(['press', step.press, ...(step.settle ? ['--settle'] : [])])
+    await device.interactions.press({ selector: step.press })
   } else if ('tapText' in step) {
-    await agentDevice(['find', 'text', step.tapText, 'click'])
+    // A row and the text in it both match: a tap on either is the same.
+    await device.interactions.find({
+      locator: 'text',
+      query: step.tapText,
+      action: 'click',
+      first: true,
+    })
   } else if ('waitFor' in step) {
-    await agentDevice(['wait', `text="${step.waitFor}"`, '5000'])
+    await device.command.wait({ selector: `text="${step.waitFor}"`, timeoutMs: 5000 })
   } else {
-    await agentDevice(['fill', step.fill, step.text])
+    await device.interactions.fill({ selector: step.fill, text: step.text })
   }
 }
 
-/**
- * Takes the story on screen through a state's steps and screenshots the state. A transient
- * one is caught in screenshots taken back to back around its last step: the one that
- * differs most from both the screen before that step and the screen at rest after it.
- */
-async function captureState(simulator: Simulator, state: CaptureState, dir: string) {
-  const file = path.join(dir, '01.png')
-
-  // The steps act on the story once it is drawn; the screenshot is replaced below.
-  await sleep(settleMs)
-  await screenshotWhenDrawn(simulator, file)
+/** Takes the story through a state's steps and screenshots the state. */
+async function captureState(
+  { screen, storybook, photographer }: Run,
+  { id, story, state }: Capture & { state: CaptureState },
+  writes: Promise<unknown>[],
+) {
+  const file = path.join(id, frameName(1))
+  const open = async () => {
+    await storybook.show(story.id)
+    await screen.settle({ quietMs: STORY_QUIET_MS })
+  }
+  const run = async (steps: CaptureStep[]) => {
+    for (const step of steps) {
+      await runStep(step)
+      if ('press' in step && step.settle) await screen.settle({ quietMs: QUIET_MS })
+    }
+  }
 
   if (!state.transient) {
-    for (const step of state.steps) await runStep(step)
-
-    await sleep(settleMs)
-    await screenshotWhenDrawn(simulator, file)
+    await open()
+    await run(state.steps)
+    await screen.settle({ quietMs: STORY_QUIET_MS })
+    await photographer.shoot(outputs, file, writes)
 
     return [file]
   }
 
-  const steps = state.steps.slice(0, -1)
-  const lastStep = state.steps[state.steps.length - 1]
-  const shots: string[] = []
-  const rest = path.join(dir, 'rest.png')
-  const shoot = async () => {
-    const shot = path.join(dir, `burst-${shots.length}.png`)
+  // It is gone before the appearance could be switched over it: each one has its own.
+  for (const output of outputs) {
+    photographer.use(output)
+    await open()
+    await run(state.steps.slice(0, -1))
 
-    shots.push(shot)
-    await screenshot(simulator, shot)
-  }
+    const recording = await screen.record()
 
-  try {
-    for (const step of steps) await runStep(step)
+    try {
+      await run(state.steps.slice(-1))
+      await sleep(TRANSIENT_WINDOW_MS)
 
-    // The screen before the last step, then the burst while it runs and after it.
-    await shoot()
+      const rest = await screen.settle({ quietMs: QUIET_MS })
 
-    let stopAt = Number.POSITIVE_INFINITY
-    let stepError: unknown
-    const lastStepDone = runStep(lastStep)
-      .catch((error: unknown) => {
-        stepError = error ?? new Error(`State ${state.name}: its last step failed`)
-      })
-      .finally(() => {
-        stopAt = Date.now() + TRANSIENT_WINDOW_MS
-      })
-
-    while (Date.now() < stopAt) await shoot()
-    await lastStepDone
-    if (stepError !== undefined) throw stepError
-
-    await screenshotWhenDrawn(simulator, rest)
-
-    const [before, ...burst] = shots
-    const [beforePixels, restPixels] = await Promise.all([readPixels(before), readPixels(rest)])
-    let shown: string | undefined
-    let shownScore = TRANSIENT_MIN_PERCENT
-
-    for (const shot of burst) {
-      const pixels = await readPixels(shot)
-      const score = Math.min(comparePixels(beforePixels, pixels), comparePixels(restPixels, pixels))
-
-      if (score >= shownScore) {
-        shown = shot
-        shownScore = score
+      if (!(await recording.pick(rest, path.join(output.dir, file)))) {
+        throw new Error(`State ${state.name} did not show: nothing after its last step had it`)
       }
+    } finally {
+      await recording.stop()
     }
-
-    if (!shown) {
-      throw new Error(`State ${state.name} did not show: no screenshot after its last step had it`)
-    }
-
-    await fs.rename(shown, file)
-
-    return [file]
-  } finally {
-    await Promise.all([...shots, rest].map(shot => fs.rm(shot, { force: true })))
   }
+
+  return [file]
 }
 
 /** The manifest of an earlier run into the same directory, if there is one. */
-async function readManifest(): Promise<Manifest | undefined> {
-  const file = Bun.file(manifestPath)
+async function readManifest(dir: string): Promise<Manifest | undefined> {
+  const file = Bun.file(path.join(dir, 'manifest.json'))
 
   return (await file.exists()) ? ((await file.json()) as Manifest) : undefined
 }
 
+async function writeManifest(dir: string, simulator: Simulator, captured: CapturedStory[]) {
+  const earlier = await readManifest(dir)
+  const recaptured = new Set(captured.map(story => story.id))
+  const manifest: Manifest = {
+    generatedAt: new Date().toISOString(),
+    simulator,
+    stories: [...(earlier?.stories ?? []).filter(story => !recaptured.has(story.id)), ...captured],
+  }
+
+  await fs.writeFile(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2))
+}
+
+/** Empties the directories a capture writes into: an earlier run's files would pass for its own. */
+async function clearCapture(id: string) {
+  await Promise.all(
+    outputs.map(({ dir }) => fs.rm(path.join(dir, id), { recursive: true, force: true })),
+  )
+}
+
 async function main() {
+  const startedAt = Date.now()
   const simulator = await findSimulator()
   const captures = planCaptures(await listStories())
-  const earlier = await readManifest()
+  const captured: CapturedStory[] = []
+
+  // An app opened before Metro answers stays on its error page.
+  await fetchOnceUp(new URL('/status', options.metro).href)
 
   console.log(`${captures.length} captures on ${simulator.name}, into ${outDir}`)
 
-  await fs.mkdir(outDir, { recursive: true })
-
-  if (options.appearance) {
-    await $`xcrun simctl ui ${simulator.udid} appearance ${options.appearance}`.quiet()
-  }
-
+  await Promise.all(outputs.map(({ dir }) => fs.mkdir(dir, { recursive: true })))
   await $`xcrun simctl status_bar ${simulator.udid} override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100`.quiet()
 
-  const captured: CapturedStory[] = []
-  const channel = await connectToChannel()
+  const screen = await openScreen(simulator.udid, path.join(REPO_ROOT, 'tmp/capture'))
+  const storybook = await connectToStorybook()
+  const photographer = createPhotographer(screen, storybook)
+  const run: Run = { screen, storybook, photographer }
+
+  const [{ appearance }] = outputs
+
+  if (appearance) {
+    await $`xcrun simctl ui ${simulator.udid} appearance ${appearance}`.quiet()
+  }
 
   try {
-    await agentDevice([
-      'open',
-      Env.BUNDLE_ID,
-      DEV_CLIENT_URL,
-      '--relaunch',
-      '--no-snapshot',
-      '--platform',
-      'ios',
-      '--udid',
-      simulator.udid,
-    ])
+    await ensureDaemon({ stateDir })
+    // A run cut short leaves its session, which would refuse a new one.
+    await device.sessions.close().catch(() => {})
+    await device.apps.open({
+      app: Env.BUNDLE_ID,
+      url: DEV_CLIENT_URL,
+      relaunch: true,
+      snapshot: false,
+      postGestureStabilization: false,
+      platform: 'ios',
+      udid: simulator.udid,
+    })
 
     for (const [i, capture] of captures.entries()) {
-      const { story, state } = capture
-      const dir = path.join(outDir, capture.id)
+      const { id, story, state } = capture
       const entry: CapturedStory = {
-        id: capture.id,
+        id,
         storyId: story.id,
         state: state?.name,
         title: story.title,
@@ -555,72 +576,52 @@ async function main() {
         frames: [],
       }
 
-      let attempt = 0
+      for (let attempt = 1; attempt <= CAPTURE_ATTEMPTS; attempt += 1) {
+        const writes: Promise<unknown>[] = []
 
-      while (attempt < CAPTURE_ATTEMPTS) {
-        attempt += 1
         entry.error = undefined
-
-        // What an earlier run or attempt left here would pass for this one's screenshots.
-        await fs.rm(dir, { recursive: true, force: true })
-        await fs.mkdir(dir, { recursive: true })
+        await clearCapture(id)
+        await Promise.all(
+          outputs.map(({ dir }) => fs.mkdir(path.join(dir, id), { recursive: true })),
+        )
 
         try {
-          await selectStory(channel, story.id, {
-            remount: i === 0 || attempt > 1 || state !== undefined,
-            timeoutMs: i === 0 ? FIRST_STORY_RENDER_TIMEOUT_MS : STORY_RENDER_TIMEOUT_MS,
-          })
-
-          const watch = watchStory(channel, story.id)
-
-          try {
-            const frames = state
-              ? await captureState(simulator, state, dir)
-              : await captureStory(simulator, dir)
-
-            watch.check()
-            entry.frames = frames.map(file => path.relative(outDir, file))
-          } finally {
-            watch.stop()
-          }
-
+          entry.frames = state
+            ? await captureState(run, { ...capture, state }, writes)
+            : await captureStory(run, capture, writes)
+          storybook.checkUndisturbed()
+          await Promise.all(writes)
           break
         } catch (error) {
           entry.error = error instanceof Error ? error.message : String(error)
-          await fs.rm(dir, { recursive: true, force: true })
+          entry.frames = []
+          await Promise.allSettled(writes)
+          await clearCapture(id)
 
           if (attempt < CAPTURE_ATTEMPTS) {
-            console.log(`[${i + 1}/${captures.length}] ${capture.id}: ${entry.error}; again`)
+            console.log(`[${i + 1}/${captures.length}] ${id}: ${entry.error}; again`)
           }
         }
       }
 
       captured.push(entry)
       console.log(
-        `[${i + 1}/${captures.length}] ${capture.id}: ${entry.error ?? `${entry.frames.length} frame(s)`}`,
+        `[${i + 1}/${captures.length}] ${id}: ${entry.error ?? `${entry.frames.length} frame(s)`}`,
       )
     }
   } finally {
-    channel.close()
-    await agentDevice(['close']).catch(() => {})
+    storybook.close()
+    await device.sessions.close().catch(() => {})
     await $`xcrun simctl status_bar ${simulator.udid} clear`.quiet().nothrow()
-
-    const recaptured = new Set(captured.map(story => story.id))
-    const manifest: Manifest = {
-      generatedAt: new Date().toISOString(),
-      simulator,
-      stories: [
-        ...(earlier?.stories ?? []).filter(story => !recaptured.has(story.id)),
-        ...captured,
-      ],
-    }
-
-    await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2))
+    await Promise.all(outputs.map(({ dir }) => writeManifest(dir, simulator, captured)))
   }
 
   const failed = captured.filter(story => story.error)
+  const minutes = ((Date.now() - startedAt) / 60_000).toFixed(1)
 
-  console.log(`Done: ${captured.length - failed.length} captured, ${failed.length} failed.`)
+  console.log(
+    `Done in ${minutes} min: ${captured.length - failed.length} captured, ${failed.length} failed.`,
+  )
 }
 
 await main()

@@ -3,7 +3,7 @@ import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpoRoot, type Href } from 'expo-router'
 import { ctx } from 'expo-router/_ctx'
 import { resolveHref } from 'expo-router/build/link/href'
-import { type ComponentProps, createContext, type ReactNode, use, useState } from 'react'
+import { type ComponentProps, createContext, type ReactNode, use, useEffect, useState } from 'react'
 import type { StoreApi } from 'zustand'
 
 import { AppToasts } from '@/app-screens/components/AppToasts'
@@ -92,6 +92,17 @@ function StoryApp({
   overlay?: ReactNode
 }) {
   const [client] = useState(() => createStoryQueryClient(cache))
+  const [isMounting, setIsMounting] = useState(false)
+
+  // The story before leaves the screen first: with both in one commit, the native navigators of
+  // the new one now and then stay empty.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setIsMounting(true))
+
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  if (!isMounting) return null
 
   return (
     <StoryQueryClientContext value={client}>

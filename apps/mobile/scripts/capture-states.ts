@@ -161,7 +161,7 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
     { name: 'amount', steps: [CONTINUE] },
     { name: 'not-enough', steps: [CONTINUE, { fill: USDT_AMOUNT, text: '75' }] },
     { name: 'review', steps: toReview },
-    { name: 'fee-speed', steps: [...toReview, { tapText: 'Fee speed' }, { waitFor: 'Slow' }] },
+    { name: 'fee-speed', steps: [...toReview, { tapText: 'Fee speed' }, { waitFor: '26 sats' }] },
     { name: 'sent', steps: [...toReview, SEND, { waitFor: 'Done' }] },
   ],
   'app-screens-home-screens-send--unknown-address': [{ name: 'issue', steps: [CONTINUE] }],
@@ -174,7 +174,7 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
     { name: 'max-fee', steps: [CONTINUE, { tapText: 'Maximum fee' }, { waitFor: 'Save' }] },
   ],
   'app-screens-home-screens-receive--native-invoice': [
-    { name: 'expiry', steps: [{ tapText: 'Expiry' }, { waitFor: '30 days' }] },
+    { name: 'expiry', steps: [{ press: 'label="Expiry, 7 days"' }, { waitFor: '30 days' }] },
   ],
   'app-screens-home-screens-send--lightning-invoice-expired': [
     { name: 'review', steps: [CONTINUE] },

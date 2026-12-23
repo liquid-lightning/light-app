@@ -7,7 +7,7 @@
     "prebuild": "expo prebuild --clean",
     "start": "expo start --clear",
     "storybook": "STORYBOOK_ENABLED=true expo start --clear",
-    "storybook:capture": "STORYBOOK_ENABLED=true STORYBOOK_CAPTURE=true STORYBOOK_SERVER=false expo start --clear",
+    "storybook:capture": "STORYBOOK_ENABLED=true STORYBOOK_CAPTURE=true STORYBOOK_SERVER=false expo start --no-dev --minify",
     "storybook:screenshots": "bun scripts/capture-stories.ts",
     "android": "expo run:android --device",
     "ios": "expo run:ios --device",

@@ -197,11 +197,15 @@ export function createDappProvider({
     if (!decision.approved) throw dappErrors.userRejected('User rejected the connection request.')
 
     const approvedModel = await sessions.read()
+    const selectedAccountGroupId = trySelectedAccountGroupId(registry, approvedModel)
     const accountGroupIds = grantedAccountGroupIds(
       listConnectableAccountGroups(approvedModel),
-      trySelectedAccountGroupId(registry, approvedModel),
+      selectedAccountGroupId,
       decision.result,
     )
+    // The dapp's own from now on: selecting another account in the wallet does not move it.
+    const defaultAccountGroupId =
+      accountGroupIds.find(id => id === selectedAccountGroupId) ?? accountGroupIds[0]
 
     if (accountGroupIds.length === 0) {
       throw dappErrors.unauthorized('No account was approved for the session.')
@@ -244,7 +248,7 @@ export function createDappProvider({
       await sessions.update(model => {
         const granted = registry.grantDappSession({
           accountModel: model,
-          session: { accountGroupIds, expiresAt, requester, scopes },
+          session: { accountGroupIds, defaultAccountGroupId, expiresAt, requester, scopes },
         })
 
         stored = granted.dappSession
@@ -306,7 +310,7 @@ export function createDappProvider({
 
     try {
       const result = await served.dispatch({
-        accountGroupIds: session.accountGroupIds,
+        accounts: session,
         context: {
           authorization: { isGranted: granted => scope.methods[granted] === true },
           confirm: (shown, complete) =>

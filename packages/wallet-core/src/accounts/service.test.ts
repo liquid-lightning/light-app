@@ -4,7 +4,9 @@ import { createLocalRootKeyManagerState } from '../key-manager/state/local-root'
 import type { KeyManagerState } from '../key-manager/types'
 import type { WalletEventName } from '../ports'
 import type { AccountGroupId } from './account-registry/model/identifiers'
+import { RecoveryPhraseExistsError } from './errors'
 import { createAccountsService } from './service'
+import type { WalletSummary } from './types'
 
 const LOCAL_PHRASE =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
@@ -78,6 +80,57 @@ describe('the accounts service', () => {
       .catch((reason: unknown) => reason)
 
     expect(error).toHaveProperty('message', 'Enter a valid 12- or 24-word recovery phrase.')
+  })
+
+  test('refuses a phrase the device already has, naming its wallet', async () => {
+    const { getKeyManagerState, localGroupId, service } = setup()
+    const { accountModel } = getKeyManagerState()
+
+    const createdAgain = await service
+      .importAccount({ mnemonic: ` ${LOCAL_PHRASE.toUpperCase()} ` })
+      .catch((reason: unknown) => reason)
+
+    expect(createdAgain).toBeInstanceOf(RecoveryPhraseExistsError)
+    expect(createdAgain).toHaveProperty(
+      'walletId',
+      accountModel.accountGroups[localGroupId]!.walletId,
+    )
+
+    await service.importAccount({ mnemonic: IMPORTED_PHRASE })
+    const before = getKeyManagerState()
+
+    expect(
+      await service.importAccount({ mnemonic: IMPORTED_PHRASE }).catch((reason: unknown) => reason),
+    ).toBeInstanceOf(RecoveryPhraseExistsError)
+    expect(getKeyManagerState()).toBe(before)
+  })
+
+  test('names the next account of each wallet as creating it does', async () => {
+    const { service } = setup()
+    const [{ id: walletId, nextAccountName }] = service.getState().wallets as [WalletSummary]
+    const created = await service.createAccount({ walletId })
+
+    expect(nextAccountName).toBe('Account 2')
+    expect(
+      created.accountGroups.find(({ id }) => id === created.selectedAccountGroupId)?.name,
+    ).toBe(nextAccountName)
+    expect(created.wallets[0]?.nextAccountName).toBe('Account 3')
+  })
+
+  test('brings a removed account back as the next one', async () => {
+    const { getKeyManagerState, localGroupId, service } = setup()
+    const { walletId } = getKeyManagerState().accountModel.accountGroups[localGroupId]!
+
+    await service.createAccount({ walletId })
+    const removed = await service.removeAccount({ accountGroupId: localGroupId })
+
+    expect(removed.wallets[0]?.nextAccountName).toBe('Account 1')
+
+    const restored = await service.createAccount({ walletId })
+    const group = restored.accountGroups.find(({ id }) => id === restored.selectedAccountGroupId)
+
+    expect(group).toMatchObject({ groupIndex: 0, name: 'Account 1' })
+    expect(restored.wallets[0]?.nextAccountName).toBe('Account 3')
   })
 
   test('reveals the phrase of a wallet', async () => {

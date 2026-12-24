@@ -6,7 +6,7 @@ import { appStory } from '@/storybook/app-story'
 import { accountGroupFixture, seedSelection } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
-import { connectedDappsFixture } from '../fixtures'
+import { connectedDappsFixture } from '../../../fixtures'
 
 export default {} satisfies Meta
 

@@ -1,4 +1,3 @@
-import type { AccountGroupId } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
@@ -6,16 +5,16 @@ import { walletMutations } from '@/api/modules/wallet'
 import { emitter } from '@/core'
 
 /**
- * Disconnects dapps from one account. The core's message is not product copy:
+ * Disconnects dapps, from every account at once. The core's message is not product copy:
  * the mutation cache records the failure and the user gets a localized one.
  */
-export function useDisconnectDapp(accountGroupId: AccountGroupId) {
+export function useDisconnectDapp() {
   const { t } = useTranslation()
   const revoke = useMutation(walletMutations.revokeDappSession())
 
   const disconnect = (sessionId: string, onDisconnected?: () => void) => {
     revoke.mutate(
-      { sessionId, accountGroupId },
+      { sessionId },
       {
         onSuccess: onDisconnected,
         onError: () => {

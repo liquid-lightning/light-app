@@ -25,6 +25,7 @@ export const walletFixture = {
   id: 'wallet:storybook' as const,
   createdAt: FIXTURE_NOW - 30 * 24 * 3600_000,
   imported: false,
+  nextAccountName: 'Account 3',
 }
 
 export const accountGroupFixture: AccountGroupRecord = {

@@ -434,7 +434,7 @@ export function createLightningService({
   ): LightningStatus => {
     switch (phase) {
       case 'stopped':
-        return { state: 'asleep' }
+        return { custody: record.custody, state: 'asleep' }
       case 'failed':
         return { code: 'node-failed', state: 'failed' }
       // Not lost: being deleted, so "create a new node" is not offered.

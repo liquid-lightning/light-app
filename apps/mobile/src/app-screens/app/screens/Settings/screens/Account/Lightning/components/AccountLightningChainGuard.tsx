@@ -26,8 +26,8 @@ export function useAccountLightningChain() {
  * The guard of an account's Lightning on one network: the page works for
  * the account its URL names (`accountGroupId`, one of this wallet's; otherwise
  * back to Settings) on the network it names (`chainId`, one of the wallet's;
- * otherwise back to the account's Lightning, which picks one). Whether the
- * network offers Lightning is the page's to show.
+ * otherwise back to the account's Lightning, which lists them). Whether
+ * Lightning is on there is the page's to tell.
  */
 export function AccountLightningChainGuard({ children }: PropsWithChildren) {
   const { t } = useTranslation()

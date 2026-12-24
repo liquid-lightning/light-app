@@ -15,11 +15,32 @@ export type DappSessionRecord = {
   /** Who created the session; its requests are shown as this requester's. */
   requester: DappRequester
   accountGroupIds: AccountGroupId[]
+  /**
+   * The account a request that names none runs on, one of `accountGroupIds`. Sessions stored
+   * before it existed have none: the account selected in the wallet stands in.
+   */
+  defaultAccountGroupId?: AccountGroupId
   scopes: Record<ChainId, DappSessionChainScope>
   createdAt: TimestampMs
   updatedAt: TimestampMs
   /** Last use plus the session lifetime. */
   expiresAt: TimestampMs
+}
+
+/** `session` holding `accountGroupIds`; a default account that is not among them is dropped. */
+export function withDappSessionAccounts<
+  T extends Pick<DappSessionRecord, 'accountGroupIds' | 'defaultAccountGroupId'>,
+>(
+  { defaultAccountGroupId: _previous, ...session }: T,
+  accountGroupIds: readonly AccountGroupId[],
+  defaultAccountGroupId: AccountGroupId | undefined,
+) {
+  return {
+    ...session,
+    accountGroupIds: [...new Set(accountGroupIds)],
+    ...(defaultAccountGroupId !== undefined &&
+      accountGroupIds.includes(defaultAccountGroupId) && { defaultAccountGroupId }),
+  }
 }
 
 export function isLiveDappSession(session: DappSessionRecord, now: number): boolean {

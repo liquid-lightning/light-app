@@ -1,5 +1,5 @@
 import type { AccountModelState } from '../model/account-model'
-import type { DappSessionRecord } from '../model/dapp-session'
+import { type DappSessionRecord, withDappSessionAccounts } from '../model/dapp-session'
 import type { DappSessionId } from '../model/identifiers'
 
 export type UpdateDappSessionInput = {
@@ -20,8 +20,11 @@ export function updateDappSession(input: UpdateDappSessionInput): AccountModelSt
     dappSessions: {
       ...input.accountModel.dappSessions,
       [session.id]: {
-        ...session,
-        accountGroupIds: [...new Set(input.session.accountGroupIds)],
+        ...withDappSessionAccounts(
+          session,
+          input.session.accountGroupIds,
+          session.defaultAccountGroupId,
+        ),
         expiresAt: input.session.expiresAt,
         scopes: input.session.scopes,
         updatedAt: input.updatedAt,

@@ -113,7 +113,7 @@ async function setup({ enabled = true }: { enabled?: boolean } = {}) {
   })
   const call = (method: string, params?: unknown, granted?: readonly string[]) =>
     dapps.dispatch({
-      accountGroupIds: [ACCOUNT],
+      accounts: { accountGroupIds: [ACCOUNT] },
       chain: CHAIN,
       context: context(granted),
       network: 'Regtest',
@@ -305,7 +305,7 @@ describe('Lightning methods on dapp chains', () => {
 
     expect(
       await served.dispatch({
-        accountGroupIds: [ACCOUNT],
+        accounts: { accountGroupIds: [ACCOUNT] },
         context: granted,
         request: { method: METHODS.GET_INFO },
       }),

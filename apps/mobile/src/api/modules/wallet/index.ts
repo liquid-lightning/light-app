@@ -1,5 +1,6 @@
 import {
   CHAIN_FAMILIES,
+  isRecoveryPhraseExistsError,
   pendingTransfersStorageKey,
   type AccountGroupId,
   type AccountHoldings,
@@ -364,10 +365,23 @@ export const walletMutations = {
   importAccount: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'import-account'] as const,
-      mutationFn: (input: ImportAccountInput) => walletCore.accounts.importAccount(input),
+      mutationFn: async (input: ImportAccountInput) => {
+        try {
+          return { status: 'added', state: await walletCore.accounts.importAccount(input) } as const
+        } catch (error) {
+          // A phrase already on the device is an answer to the form, not a failure to record.
+          if (isRecoveryPhraseExistsError(error)) {
+            return { status: 'exists', walletId: error.walletId } as const
+          }
+
+          throw error
+        }
+      },
       gcTime: 0,
       onMutate: () => queryClient.cancelQueries({ queryKey: walletKeys.all }),
-      onSuccess: writeAccountsState,
+      onSuccess: result => {
+        if (result.status === 'added') writeAccountsState(result.state)
+      },
     }),
   removeAccount: () =>
     mutationOptions({
@@ -538,14 +552,27 @@ export const walletMutations = {
         })
       },
     }),
-  // Disconnecting or changing a policy emits `accountsChanged` or
+  // Disconnecting, or changing a session's accounts or policy, emits `accountsChanged` or
   // `dappSessionsUpdated`, which refetch the list too; settling refetches it
   // however the change ended.
   revokeDappSession: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'revoke-dapp-session'] as const,
+      mutationFn: (input: { sessionId: string }) => walletCore.dappSessions.revoke(input),
+      onSettled: () => invalidateDappSessions(),
+    }),
+  setDappSessionAccounts: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'set-dapp-session-accounts'] as const,
+      mutationFn: (input: { sessionId: string; accountGroupIds: AccountGroupId[] }) =>
+        walletCore.dappSessions.setAccounts(input),
+      onSettled: () => invalidateDappSessions(),
+    }),
+  setDappSessionDefaultAccount: () =>
+    mutationOptions({
+      mutationKey: [...walletKeys.mutations(), 'set-dapp-session-default-account'] as const,
       mutationFn: (input: { sessionId: string; accountGroupId: AccountGroupId }) =>
-        walletCore.dappSessions.revoke(input),
+        walletCore.dappSessions.setDefaultAccount(input),
       onSettled: () => invalidateDappSessions(),
     }),
   setDappSessionPolicy: () =>

@@ -1,8 +1,11 @@
 import type { AssetId, LightningScope, LightningStatus } from '@repo/wallet-core'
 import { useTranslation } from 'react-i18next'
 
-import { type ChannelRow, useChannelRows } from '@/app-screens/app/hooks/use-channel-rows'
 import { useLightningNodeStatus } from '@/app-screens/app/hooks/use-lightning-node-status'
+import {
+  type ChannelRow,
+  useChannelRows,
+} from '@/app-screens/app/screens/Home/hooks/use-channel-rows'
 
 export type LightningTone = 'accent' | 'warning' | 'danger' | 'muted'
 

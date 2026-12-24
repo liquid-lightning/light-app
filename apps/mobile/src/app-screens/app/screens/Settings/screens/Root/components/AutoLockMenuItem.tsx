@@ -1,10 +1,9 @@
 import type { AutoLockMinutes } from '@repo/wallet-core'
-import { TimerIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import type { TranslationKey } from '@/core/localization/resources'
 import { walletSessionStore } from '@/store/modules/wallet-session'
-import UiSelectListItem from '@/ui/UiSelect/list-item'
+import UiRadioGroupListItem from '@/ui/UiRadioGroup/list-item'
 
 // `label` holds the source key, not a translated string: this constant is
 // evaluated once at module scope, so translating here would freeze the copy at
@@ -22,8 +21,7 @@ export function AutoLockMenuItem() {
   const minutes = walletSessionStore.useAutoLockMinutes()
 
   return (
-    <UiSelectListItem
-      icon={TimerIcon}
+    <UiRadioGroupListItem
       title={t('Auto-lock')}
       options={AUTO_LOCK_OPTIONS.map(option => ({
         value: String(option.minutes),

@@ -6,7 +6,14 @@ import { appStory } from '@/storybook/app-story'
 import { accountGroupFixture, seedSelection } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
-import { connectedDappsFixture, liquidDappFixture, multichainDappFixture } from '../fixtures'
+import {
+  connectedDappsFixture,
+  liquidDappFixture,
+  manyAccountsFixture,
+  mismatchedDappFixture,
+  multichainDappFixture,
+  severalWalletsAccountsFixture,
+} from '../../../fixtures'
 
 export default {} satisfies Meta
 
@@ -24,9 +31,27 @@ export const Default = appStory({
   },
 })
 
-/** Two families, each under its heading; the origin unverified. */
+/** Two families, each under its heading, and two of the device's accounts; the origin unverified. */
 export const SeveralFamilies = appStory({
   route: itemRoute(multichainDappFixture.sessionId),
+  cache: client => {
+    seedSelection(client, { accounts: severalWalletsAccountsFixture })
+    client.setQueryData(walletQueries.dappSessions().queryKey, connectedDappsFixture)
+  },
+})
+
+/** More accounts than the sheet that chooses among them has room for. */
+export const ManyAccounts = appStory({
+  route: itemRoute(multichainDappFixture.sessionId),
+  cache: client => {
+    seedSelection(client, { accounts: manyAccountsFixture })
+    client.setQueryData(walletQueries.dappSessions().queryKey, connectedDappsFixture)
+  },
+})
+
+/** Not the site it claims to be. */
+export const Mismatched = appStory({
+  route: itemRoute(mismatchedDappFixture.sessionId),
   cache: client => {
     seedSelection(client)
     client.setQueryData(walletQueries.dappSessions().queryKey, connectedDappsFixture)

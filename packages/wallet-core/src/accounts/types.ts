@@ -7,6 +7,8 @@ export type WalletSummary = {
   createdAt: number
   /** Added from another recovery phrase, not the device's first one. */
   imported: boolean
+  /** The name its next account gets when none is given. */
+  nextAccountName: string
 }
 
 export type AccountsState = {

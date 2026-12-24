@@ -20,11 +20,19 @@ export type DappAccountScope = {
   targets: DappAccountTarget[]
 }
 
-/** The session's account groups that are in the wallet, in group order; the selected one first. */
-export function buildDappAccountScope(input: {
+/** The accounts a dapp session holds, as its record keeps them. */
+export type DappSessionAccounts = {
   accountGroupIds: readonly AccountGroupId[]
-  accountModel: AccountModelState
-}): DappAccountScope {
+  defaultAccountGroupId?: AccountGroupId
+}
+
+/**
+ * The session's account groups that are in the wallet, in group order, and its default one: the
+ * session's own, else the one selected in the wallet, else the first.
+ */
+export function buildDappAccountScope(
+  input: DappSessionAccounts & { accountModel: AccountModelState },
+): DappAccountScope {
   const { accountGroupIds, accountModel } = input
   const authorizedGroups = accountGroupIds
     .map(id => accountModel.accountGroups[id])
@@ -38,6 +46,7 @@ export function buildDappAccountScope(input: {
   })
 
   const defaultGroup =
+    authorizedGroups.find(group => group.id === input.defaultAccountGroupId) ??
     authorizedGroups.find(group => group.id === accountModel.selectedAccountGroupId) ??
     authorizedGroups[0]
 

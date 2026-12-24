@@ -27,6 +27,7 @@ export const multichainDappFixture: ConnectedDappView = {
   sessionId: 'session:storybook-swap',
   requester: verifiedRequesterFixture,
   accountGroupIds: [accountGroupFixture.id],
+  defaultAccountGroupId: accountGroupFixture.id,
   chains: [
     {
       chainId: liquidTestnetFixture.id,
@@ -65,6 +66,7 @@ export const unverifiedDappFixture: ConnectedDappView = {
     verified: { origin: 'https://market.example.org', validation: 'UNKNOWN' },
   },
   accountGroupIds: [accountGroupFixture.id, secondAccountGroupFixture.id],
+  defaultAccountGroupId: accountGroupFixture.id,
   chains: [
     {
       chainId: liquidTestnetFixture.id,
@@ -97,6 +99,7 @@ export const otherAccountDappFixture: ConnectedDappView = {
   ...multichainDappFixture,
   sessionId: 'session:storybook-other',
   accountGroupIds: [secondAccountGroupFixture.id],
+  defaultAccountGroupId: secondAccountGroupFixture.id,
 }
 
 export const dappSessionsFixture: ConnectedDappView[] = [

@@ -10,7 +10,7 @@ import { useState } from 'react'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { walletQueries } from '@/api/modules/wallet'
-import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
+import { RenameAccountSheet } from '@/app-screens/app/components/RenameAccountSheet'
 import { assetChoicesStore } from '@/store/modules/asset-choices'
 import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
@@ -383,7 +383,7 @@ export const NodeWaking = appStory({
 /** "Idle": the node sleeps until Lightning is used. */
 export const NodeIdle = appStory({
   route: '/',
-  cache: client => seedLightning(client, { state: 'asleep' }),
+  cache: client => seedLightning(client, { custody: 'service', state: 'asleep' }),
 })
 
 /** "Offline": the node failed. */
@@ -409,14 +409,14 @@ export const NodeUnreachable = appStory({
 export const RenameAccount = appStory({
   route: '/',
   cache: seedWalletWithActivity,
-  overlay: <OpenRenameAccountDialog />,
+  overlay: <OpenRenameAccountSheet />,
 })
 
-function OpenRenameAccountDialog() {
+function OpenRenameAccountSheet() {
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <RenameAccountDialog
+    <RenameAccountSheet
       accountGroupId={accountGroupFixture.id}
       name={accountGroupFixture.name}
       isOpen={isOpen}

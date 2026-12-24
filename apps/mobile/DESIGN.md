@@ -272,7 +272,7 @@ A restrained palette: tinted zinc neutrals in two tonal layers, one blue accent,
 
 ### Primary
 
-- **Current Blue** (oklch(0.6204 0.195 253.83), ≈ #0485F7): the same value in day and night. Lightning, links, and selection, never a button's fill: the selected tab bar icon, the focus outline, selected switch tracks, the text cursor, and the prefix icons of Settings rows (`text-accent`, 15 files). On Home it marks Lightning parts and links: the Lightning fill of the gauge and the groove, the zap of an active Lightning key, and the Lightning zap in the asset search. Its soft form fills avatar initials and soft chips; a 10% tint fills icon badges.
+- **Current Blue** (oklch(0.6204 0.195 253.83), ≈ #0485F7): the same value in day and night. Lightning, links, and selection, never a button's fill: the selected tab bar icon, the focus outline, selected switch tracks, the text cursor, and the zap of a running node in Settings. On Home it marks Lightning parts and links: the Lightning fill of the gauge and the groove, the zap of an active Lightning key, and the Lightning zap in the asset search. Its soft form fills soft chips; a 10% tint fills icon badges.
 
 ### Neutral
 
@@ -300,7 +300,7 @@ A restrained palette: tinted zinc neutrals in two tonal layers, one blue accent,
 
 ### Named Rules
 
-**The Role Token Rule.** Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in three places only: the QR code (#000000 on #ffffff, for scanner contrast), the Android fallback tint of `UiBlurCard`, and the generated avatar palette (DiceBear "Rings", CC0: the blues and zinc listed in `common/AssetIcon.tsx`, on the Control fill). The Intro bolt, the passcode wells, the biometric key, the lockout countdown, the asset gauge, the groove, and the Lightning key shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.
+**The Role Token Rule.** Color comes only from role tokens (`bg-surface`, `text-muted`, `bg-accent`, `*-soft`), so day and night resolve by themselves. Raw color values exist in three places only: the QR code (#000000 on #ffffff, for scanner contrast), the Android fallback tint of `UiBlurCard`, and the generated avatar palette (DiceBear, CC0: the blues and zincs listed in `common/GeneratedAvatar/generated-image.ts`, on the Control fill). The Intro bolt, the passcode wells, the biometric key, the lockout countdown, the asset gauge, the groove, and the Lightning key shade with black and white over the page background, and the bolt's foil takes Current Blue and Spark from their tokens.
 
 **The Spark Rule.** Spark is foil, never a control or a state. Pending Amber sits close to it, so Spark on a chip, badge, or text would read as a warning.
 
@@ -319,7 +319,7 @@ The scale follows Material 3 role names in `UiText`. Headlines and amounts are r
 ### Hierarchy
 
 - **Amount Display** (Geist Medium, 48/54, -1.5px): the asset amount inside the Home gauge, on the ring's baseline; the symbol after it is title-medium, regular, in Muted.
-- **Title Display** (Geist Medium, 28/34, -0.7px): the title of every onboarding and local auth page, and of the Reset app sheet.
+- **Title Display** (Geist Medium, 28/34, -0.7px): the title of every onboarding and local auth page, of the Reset app sheet, and of the sheets that are a task or a question of their own (`UiBottomSheetTitle`): the danger confirms, Rename account, Turn on Lightning, a setting's options.
 - **Display** (regular, 57/64 large, 36/44 small): the app name on the Intro screen and the faucet amount. Rare.
 - **Headline** (regular, 28/36 medium, 24/32 small): screen-level amounts (detail screens at 24) and page headings. headline-small is the third most used role.
 - **Title** (medium, 22/28 large, 16/24 medium, 14/20 small): sheet and card titles (16), activity amounts (14), stack header titles (16).
@@ -388,20 +388,20 @@ Borderless fields, 48px minimum height, 12px side padding, 14px radius, on the S
 
 ### Tabs (segmented control)
 
-A Fill track with 3px padding and 24px radius. The selected pill is the Segment color with a light shadow; labels are 16px medium, Muted when not selected. The pill springs between tabs (stiffness 1200, damping 120). Used for the asset page (Activity / Lightning) and Add account (Create / Import).
+A Fill track with 3px padding and 24px radius. The selected pill is the Segment color with a light shadow; labels are 16px medium, Muted when not selected. The pill springs between tabs (stiffness 1200, damping 120). Used for the asset page (Activity / Lightning) and the length of a recovery phrase (12 / 24 words).
 
 ### Navigation
 
 - **Tab bar:** the system tab bar (`NativeTabs`) with two sections, Home and Settings, and SF Symbols (`house.fill`, `gearshape.fill`). Selected tint is Current Blue; unselected is Muted. On iOS this is the system glass bar.
 - **Stack headers:** native headers with no shadow, a minimal back button, and a 16px medium title (`UiStackHeaderTitle`). Onboarding headers are transparent.
 - **Header actions:** native toolbar buttons and menus on iOS (round glass buttons); ghost icon-only sm buttons with 20px Lucide icons on Android.
-- **Sheets and menus:** heroui `BottomSheet` (native sheet with a grabber, Surface background, 20px content padding). The account switcher is a menu shown as a bottom sheet. Connect a dapp, dapps, and dapp requests are native modals; the scanner is a full-screen one.
+- **Sheets and menus:** heroui `BottomSheet` (native sheet with a grabber, Surface background, 20px content padding). A page opens its own through `UiBottomSheetControlled` (`isOpen`): the content mounts for each opening, and a sheet with work under way cannot be swiped away. The account switcher is a menu shown as a bottom sheet. Connect a dapp, dapps, and dapp requests are native modals; the scanner is a full-screen one.
 
 ### Feedback
 
 - **Alerts:** a row on a Surface (12px padding, 12px gap, 24px radius) with a status icon, a status-colored title, and a Muted description. Used in 33 files for custody notes, background payments, and failures.
 - **Toasts:** an Overlay card (24px radius, 16px padding) that springs in from the edge and stacks.
-- **Dialogs:** an Overlay card (20px padding, 24px radius) that scales in from 0.96 over 200ms on a 20% black backdrop. Used for danger confirms.
+- **Danger confirms (`DangerConfirmSheet`):** a sheet, never a dialog: the question as its title, the consequence in Muted, a Pending Amber line for what else is lost, then Cancel (tertiary) and the action (danger) side by side. The button that opens it is a quiet one at the page's end (`UiButtonGhostDanger`).
 - **Skeletons:** Muted at 30% with a 1.5s shimmer. Text lines 6px radius, buttons as pills.
 - **Empty and error regions (`UiEmpty`):** centered, a 40px icon tile, an 18px medium title, a Muted description, and a primary "Try again" button on errors.
 
@@ -427,7 +427,10 @@ A Fill track with 3px padding and 24px radius. The selected pill is the Segment 
 - **The node's own parameters (`ParameterList`):** Pay with parameters and Invoice with parameters look like Send's review and Receive's invoice: the money head or the big amount, then the facts with a default (Maximum fee, Expiry). The other parameters take no place until "Add a parameter" (a Current Blue row) adds one from a sheet, where each says in one line what it does; a set one is a fact row whose sheet can also remove it. A parameter that risks money keeps its Pending Amber alert on the page while it is set.
 - **Asset trigger (`AssetTrigger`, `AssetSearchSheet`):** above the gauge, a 28px avatar, the symbol (title-medium), the name (body-large, Muted), and a chevron down. It opens the asset search sheet: a search field, filter tags (heroui `TagGroup`, single selection), the Lightning zap in Current Blue, and the selected asset marked with the Settled Green check, as the account list marks the current account.
 - **Window pager (`AssetsCarouselDots`):** at most five dots. The current dot is 18×6 Foreground, others 6px Muted at 40%, and an edge dot shrinks to 4px when more slides lie beyond. It sits on the right of a row with "Updated …" and the eye toggle on the left, above the asset trigger.
-- **Asset icon (`common/AssetIcon`):** a DiceBear "Rings" (CC0) image in heroui's Avatar on the Control fill, in the raw palette of The Role Token Rule: a rounded square (radius 28% of the size) for assets with no logo. Accounts and dapps keep their initials avatar.
+- **Asset icon (`common/AssetIcon`):** a DiceBear (CC0) image in heroui's Avatar on the Control fill, in the raw palette of The Role Token Rule: a rounded square (radius 28% of the size) for assets with no logo.
+- **Generated avatars (`common/GeneratedAvatar`):** accounts and dapps get a round image from the same palette: `AccountAvatar` drawn from the account's id, so a rename keeps it, and `DappAvatar` from the dapp's site, so a dapp that takes another's name looks different. The person picks the style in Settings › Avatar style (Rings unless picked); assets follow it, and stay on Rings under Initials.
+- **Settings rows:** the root and the settings under it are cards of plain rows: the title, the current value in Muted, a chevron (`UiListGroupValueItem`), no icon. One choice of several opens a sheet of radios (`UiRadioGroupListItem`). An icon heads a row only where it has a state to tell (Lightning) or tells kinds apart (`UiDebossIcon`).
+- **A list never grows inside another page:** the parent shows one row, or a preview of at most three and an "All …" row with the count; the list has its own page (accounts, dapps, Lightning networks).
 - **Activity card (`ActivityPreview`):** a Card whose head ("Activity" and a chevron) is the link to the asset's page on Activity, then the 3 newest activity rows, each opening its transaction's page. No "Show all" footer.
 - **Activity row (`ActivityRow`):** a 20px Muted mark (arrow, zap, hourglass), the title (a payment's description, never its state) over a one-line Muted description; on the right the signed amount (title-small), under it the soft status chip (Pending, Paying, Failed) while it has one, then the time (body-small, Muted).
 - **Units:** one display unit for the native coins (BTC, L-BTC) everywhere they show, on-chain and on Lightning: whole coins by default, sats in Settings › Display unit. Issued assets read in their own symbol. A long sats amount steps the gauge's numerals down to fit the ring.
@@ -446,9 +449,9 @@ Lucide icons through `UiLucideIcon`: 20px in list prefixes and header buttons, 1
 
 ### Motion
 
-Short and functional. The press scale is 0.985 over 300ms; highlights take 200ms. Dialogs enter in 200ms and leave in 150ms. Switch tracks change color in 175ms. Tab pills and switch thumbs use stiff springs. Spinners turn once every ~0.9s. Only the Settings root animates on entry (fade up, staggered by 100ms). No haptics.
+Short and functional. The press scale is 0.985 over 300ms; highlights take 200ms. Switch tracks change color in 175ms. Tab pills and switch thumbs use stiff springs. Spinners turn once every ~0.9s. Only the Settings root animates on entry (fade up, staggered by 100ms). No haptics.
 
-**What both pages show moves between them** (`SHARED_MOVE`, 400ms, ease-out), there and back: the asset's icon and total from Home to its page, an activity row's mark into the pressed circle of the page it opens, a dapp's avatar from the dapps window to its page. At most two elements move at once, and none with Reduce Motion. The page is there at once with what the row knows; a move never waits for data. Settings, the steps inside a flow, sheets and tabs do not use it. A frame that clips its content (`PressableFeedback` does) hides what flies out of it on Android: let it overflow.
+**What both pages show moves between them** (`SHARED_MOVE`, 400ms, ease-out), there and back: the asset's icon and total from Home to its page, and an activity row's mark into the pressed circle of the page it opens. At most two elements move at once, and none with Reduce Motion. The page is there at once with what the row knows; a move never waits for data. Settings, the steps inside a flow, sheets and tabs do not use it. A frame that clips its content (`PressableFeedback` does) hides what flies out of it on Android: let it overflow.
 
 ## Do's and Don'ts
 

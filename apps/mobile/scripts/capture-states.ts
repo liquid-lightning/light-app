@@ -71,6 +71,105 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   'app-screens-settings-screens-wallet--default': [
     { name: 'confirm', steps: [showRecoveryPhrase] },
   ],
+  'app-screens-settings-screens-root--passcode-and-biometrics': [
+    {
+      name: 'authentication',
+      steps: [{ tapText: 'Authentication' }, { waitFor: 'Sheet Grabber' }],
+    },
+    { name: 'auto-lock', steps: [{ tapText: 'Auto-lock' }, { waitFor: '30 mins' }] },
+    { name: 'avatar-style', steps: [{ tapText: 'Avatar style' }, { waitFor: 'Constellation' }] },
+  ],
+  'app-screens-settings-screens-root--default': [
+    {
+      name: 'authentication',
+      steps: [{ tapText: 'Authentication' }, { waitFor: 'Sheet Grabber' }],
+    },
+  ],
+  'app-screens-settings-screens-accounts--several-phrases': [
+    {
+      name: 'add-account',
+      steps: [{ press: 'label="Add account"' }, { waitFor: 'Name (optional)' }],
+    },
+  ],
+  'app-screens-settings-screens-accounts--five-phrases': [
+    {
+      name: 'third-open',
+      steps: [{ press: 'label="Phrase 3, Imported account, Account 2, Account 3"', settle: true }],
+    },
+  ],
+  'app-screens-settings-screens-importphrase--default': [
+    { name: 'invalid-word', steps: [{ fill: 'label="Word 1"', text: 'xyzzy' }] },
+  ],
+  'app-screens-settings-screens-account-overview--lightning-on': [
+    {
+      name: 'rename',
+      steps: [{ press: 'label="Rename account"' }, { waitFor: 'Account name' }],
+    },
+    { name: 'remove', steps: [{ tapText: 'Remove account' }, { waitFor: 'Remove Account 1?' }] },
+  ],
+  'app-screens-settings-screens-account-overview--lightning-off-several': [
+    { name: 'turn-on', steps: [{ tapText: 'Turn on' }, { waitFor: 'Turn on Lightning' }] },
+    {
+      name: 'turn-on-confirm',
+      steps: [
+        { tapText: 'Turn on' },
+        { waitFor: 'Liquid' },
+        { press: 'role="button" label="Turn on Lightning"' },
+        { waitFor: '1' },
+      ],
+    },
+    // One network turned on: the sheet closes with a toast.
+    {
+      name: 'turn-on-done',
+      steps: [
+        { tapText: 'Turn on' },
+        { waitFor: 'Liquid' },
+        { press: 'role="button" label="Turn on Lightning"' },
+        { waitFor: '1' },
+        ...keys('1234'),
+        { waitFor: 'Lightning is on' },
+      ],
+    },
+    // Both: the one that failed stays in the sheet.
+    {
+      name: 'turn-on-failed',
+      steps: [
+        { tapText: 'Turn on' },
+        { waitFor: 'Liquid' },
+        { press: 'label="Liquid Testnet"', settle: true },
+        { press: 'role="button" label="Turn on Lightning"' },
+        { waitFor: '1' },
+        ...keys('1234'),
+        { waitFor: 'Custody' },
+      ],
+    },
+    {
+      name: 'custody',
+      steps: [
+        { press: 'label="Custody"' },
+        { waitFor: 'Your wallet keys never leave this phone.' },
+      ],
+    },
+  ],
+  'app-screens-settings-screens-account-lightning-list--default': [
+    { name: 'turn-on', steps: [{ tapText: 'Turn on' }, { waitFor: 'Turn on Lightning' }] },
+  ],
+  'app-screens-settings-screens-account-lightning-overview--node-failed': [
+    {
+      name: 'recreate',
+      steps: [
+        { tapText: 'Delete and create a new node' },
+        { waitFor: 'Delete and create a new node?' },
+      ],
+    },
+  ],
+  'app-screens-settings-screens-account-connecteddapps-item--several-families': [
+    { name: 'accounts', steps: [{ tapText: 'Accounts' }, { waitFor: 'Choose accounts' }] },
+    { name: 'default-account', steps: [{ tapText: 'Default account' }, { waitFor: 'Savings' }] },
+  ],
+  'app-screens-settings-screens-account-connecteddapps-item--many-accounts': [
+    { name: 'accounts', steps: [{ tapText: 'Accounts' }, { waitFor: 'Choose accounts' }] },
+  ],
   // The header's menus are native on iOS: nothing but a tap opens them.
   'app-screens-home-screens-overview--default': [
     { name: 'account-menu', steps: [{ press: 'label="Account"', settle: true }] },
@@ -182,6 +281,10 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   ],
   // Closing asks first, and whether the money goes on to the wallet.
   'app-screens-home-screens-lightning-channel--default': [
+    {
+      name: 'technical-details',
+      steps: [{ press: 'label="Technical details"', settle: true }],
+    },
     {
       name: 'close-confirm',
       steps: [{ tapText: 'Close channel' }, { waitFor: 'Close Channel 1?' }],

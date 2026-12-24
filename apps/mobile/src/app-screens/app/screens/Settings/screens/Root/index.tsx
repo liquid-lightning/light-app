@@ -1,6 +1,5 @@
-import { Link } from 'expo-router'
-import { ListGroup, Separator } from 'heroui-native'
-import { InfoIcon, LockIcon, NetworkIcon, ScrollTextIcon } from 'lucide-react-native'
+import { Button, ListGroup, Separator } from 'heroui-native'
+import { LockIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated'
 
@@ -10,20 +9,22 @@ import { logger } from '@/core/logging'
 import { shareLogs } from '@/core/logging/share'
 import { walletSessionStore } from '@/store/modules/wallet-session'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
-import UiListGroupSection from '@/ui/UiListGroup/section'
+import UiListGroupValueItem from '@/ui/UiListGroup/value-item'
 import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
-import { AccountsGroup } from './components/AccountsGroup'
+import { AccountsCard } from './components/AccountsCard'
 import { AutoLockMenuItem } from './components/AutoLockMenuItem'
+import { AvatarStyleMenuItem } from './components/AvatarStyleMenuItem'
 import { DisplayUnitMenuItem } from './components/DisplayUnitMenuItem'
 import { LangMenuItem } from './components/LangMenuItem'
 import { LocalAuthMethodMenuItem } from './components/LocalAuthMethodMenuItem'
+import { NetworksMenuItem } from './components/NetworksMenuItem'
 import { ThemeMenuItem } from './components/ThemeMenuItem'
 
 const log = logger.child({ module: 'settings' })
 
+/** The current account and the way to the others, then what the whole app is set to. */
 export default function SettingsScreen() {
   const { t } = useTranslation()
 
@@ -43,82 +44,60 @@ export default function SettingsScreen() {
 
   return (
     <UiPage showsVerticalScrollIndicator={false}>
-      <Animated.View entering={FadeInUp.duration(500).springify()}>
-        <UiText variant='title-large' className='text-foreground' role='heading'>
+      <Animated.View
+        entering={FadeInUp.duration(500).springify()}
+        className='flex-row items-center justify-between gap-3'
+      >
+        <UiText variant='headline-medium' className='font-display' role='heading'>
           {t('Settings')}
         </UiText>
+        <Button
+          variant='tertiary'
+          size='sm'
+          accessibilityLabel={t('Lock wallet')}
+          onPress={walletSessionStore.lock}
+        >
+          <UiLucideIcon as={LockIcon} size={16} className='text-foreground' />
+          <Button.Label>{t('Lock')}</Button.Label>
+        </Button>
       </Animated.View>
 
       <Animated.View entering={FadeInDown.duration(400).delay(100).springify()}>
-        <UiListGroupSection title={t('Wallet')}>
-          <UiListGroupPressableItem onPress={walletSessionStore.lock}>
-            <ListGroup.ItemPrefix>
-              <UiLucideIcon as={LockIcon} size={20} className='text-warning' />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle>{t('Lock wallet')}</ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-          </UiListGroupPressableItem>
-          <Separator />
-          <AutoLockMenuItem />
-          <Separator />
-          <Link href='/settings/networks' asChild>
-            <UiListGroupPressableItem>
-              <ListGroup.ItemPrefix>
-                <UiLucideIcon as={NetworkIcon} size={20} className='text-accent' />
-              </ListGroup.ItemPrefix>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle>{t('Networks')}</ListGroup.ItemTitle>
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix />
-            </UiListGroupPressableItem>
-          </Link>
-          <Separator />
-          <LocalAuthMethodMenuItem />
-        </UiListGroupSection>
+        <AccountsCard />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.duration(400).delay(200).springify()}>
-        <UiListGroupSection title={t('Preferences')}>
+        <ListGroup>
+          <LocalAuthMethodMenuItem />
+          <Separator />
+          <AutoLockMenuItem />
+        </ListGroup>
+      </Animated.View>
+
+      <Animated.View entering={FadeInDown.duration(400).delay(300).springify()}>
+        <ListGroup>
           <LangMenuItem />
           <Separator />
           <ThemeMenuItem />
           <Separator />
-          <DisplayUnitMenuItem />
-        </UiListGroupSection>
-      </Animated.View>
-
-      <Animated.View entering={FadeInDown.duration(400).delay(300).springify()}>
-        <AccountsGroup />
-      </Animated.View>
-
-      <Animated.View entering={FadeInDown.duration(400).delay(400).springify()}>
-        <UiListGroupSection title={t('Support')}>
-          <UiListGroupPressableItem onPress={() => void exportDiagnostics()}>
-            <ListGroup.ItemPrefix>
-              <UiLucideIcon as={ScrollTextIcon} size={20} className='text-muted' />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle>{t('Share Diagnostics')}</ListGroup.ItemTitle>
-              <ListGroup.ItemDescription>
-                {t('Send recent logs to support')}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </UiListGroupPressableItem>
+          <AvatarStyleMenuItem />
           <Separator />
-          <ListGroup.Item disabled>
-            <ListGroup.ItemPrefix>
-              <UiLucideIcon as={InfoIcon} size={20} className='text-muted' />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle>{t('About')}</ListGroup.ItemTitle>
-              <ListGroup.ItemDescription>
-                {t('Version {{version}}', { version: Config.RELEASE ?? '0.0.0' })}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-          </ListGroup.Item>
-        </UiListGroupSection>
+          <DisplayUnitMenuItem />
+          <Separator />
+          <NetworksMenuItem />
+        </ListGroup>
+      </Animated.View>
+
+      <Animated.View entering={FadeInDown.duration(400).delay(400).springify()} className='gap-4'>
+        <ListGroup>
+          <UiListGroupValueItem
+            title={t('Share diagnostics')}
+            onPress={() => void exportDiagnostics()}
+          />
+        </ListGroup>
+        <UiText variant='body-small' className='text-muted text-center'>
+          {t('Version {{version}}', { version: Config.RELEASE ?? '0.0.0' })}
+        </UiText>
       </Animated.View>
     </UiPage>
   )

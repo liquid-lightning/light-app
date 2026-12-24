@@ -10,7 +10,7 @@ import { useActionLabel } from '@/app-screens/app/screens/Home/hooks/use-action-
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'
 import { CopyCard } from '@/common/CopyCard'
 import { CopyFactRow } from '@/common/CopyFactRow'
-import { DangerConfirmDialog } from '@/common/DangerConfirmDialog'
+import { DangerConfirmSheet } from '@/common/DangerConfirmSheet'
 import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
 import { useActivityDates } from '@/common/use-activity-dates'
@@ -113,7 +113,7 @@ export function HeldDetails({ held, scopedChain, assetId, isReleasing, onRelease
         />
       </ListGroup>
 
-      <DangerConfirmDialog
+      <DangerConfirmSheet
         isOpen={isConfirming}
         onOpenChange={setIsConfirming}
         title={t('Release the coins?')}

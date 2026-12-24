@@ -1,19 +1,18 @@
-import { type ChainId, type DappRequester, isTestChain } from '@repo/wallet-core'
-import { Chip } from 'heroui-native'
+import type { ChainId, DappRequester } from '@repo/wallet-core'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { DappAvatar } from '@/common/DappAvatar'
 import {
   dappHost,
   dappName,
   DappVerification,
   ImpersonationNotice,
 } from '@/common/DappRequesterIdentity'
-import { TestNetworkChip } from '@/common/TestNetworkChip'
+import { NetworkChip } from '@/common/NetworkChip'
 import { useAppPaddings } from '@/theme/utils'
-import UiAvatarInitial from '@/ui/UiAvatar/initial'
 import { UiPage } from '@/ui/UiPage'
 import { UiText } from '@/ui/UiText'
 
@@ -59,7 +58,7 @@ export function ConfirmationLayout({
       >
         {requester !== undefined && name !== undefined && (
           <>
-            <UiAvatarInitial size='sm' name={name} />
+            <DappAvatar requester={requester} />
             <View className='flex-1'>
               <UiText variant='body-medium' numberOfLines={1}>
                 {name}
@@ -74,17 +73,9 @@ export function ConfirmationLayout({
           </>
         )}
         <View className='ml-auto max-w-1/2 items-end gap-1'>
-          {networks.map(network => {
-            if (isTestChain(network.id)) {
-              return <TestNetworkChip key={network.id} label={network.name} />
-            }
-
-            return (
-              <Chip key={network.id} size='sm' variant='soft' color='default'>
-                {network.name}
-              </Chip>
-            )
-          })}
+          {networks.map(({ id, name: networkName }) => (
+            <NetworkChip key={id} id={id} name={networkName} />
+          ))}
         </View>
       </View>
 

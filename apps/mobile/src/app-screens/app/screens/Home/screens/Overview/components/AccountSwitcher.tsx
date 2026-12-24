@@ -7,9 +7,9 @@ import { useTranslation } from 'react-i18next'
 import { Platform, View } from 'react-native'
 
 import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
-import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
+import { RenameAccountSheet } from '@/app-screens/app/components/RenameAccountSheet'
+import { AccountAvatar } from '@/common/AccountAvatar'
 import { emitter } from '@/core'
-import UiAvatarInitial from '@/ui/UiAvatar/initial'
 
 import { TestnetLink } from './TestnetLink'
 
@@ -90,7 +90,7 @@ export function AccountSwitcher() {
                     accessibilityLabel={t('Account')}
                     accessibilityValue={{ text: accountGroup.name }}
                   >
-                    <UiAvatarInitial size='sm' name={accountGroup.name} />
+                    <AccountAvatar account={accountGroup} />
                     <Button.Label numberOfLines={1}>{accountGroup.name}</Button.Label>
                   </Button>
                 </Menu.Trigger>
@@ -106,7 +106,7 @@ export function AccountSwitcher() {
                     >
                       {accountGroups.map(group => (
                         <Menu.Item key={group.id} id={group.id}>
-                          <UiAvatarInitial size='sm' name={group.name} />
+                          <AccountAvatar account={group} />
                           <Menu.ItemTitle>{group.name}</Menu.ItemTitle>
                           <Menu.ItemIndicator />
                         </Menu.Item>
@@ -126,7 +126,7 @@ export function AccountSwitcher() {
           </Stack.Toolbar>
         )
       })()}
-      <RenameAccountDialog
+      <RenameAccountSheet
         accountGroupId={accountGroup.id}
         name={accountGroup.name}
         isOpen={isRenaming}

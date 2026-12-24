@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { CoinsIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { type DisplayUnit, displayUnitStore } from '@/store/modules/display-unit'
-import UiSelectListItem from '@/ui/UiSelect/list-item'
+import UiRadioGroupListItem from '@/ui/UiRadioGroup/list-item'
 
 const UNITS: readonly DisplayUnit[] = ['coin', 'sat']
 
@@ -25,8 +24,7 @@ export function DisplayUnitMenuItem() {
   const coinLabel = [...coinSymbols].join(' / ') || t('Whole coins')
 
   return (
-    <UiSelectListItem
-      icon={CoinsIcon}
+    <UiRadioGroupListItem
       title={t('Display unit')}
       options={UNITS.map(value => ({ value, label: value === 'coin' ? coinLabel : t('sats') }))}
       value={unit}

@@ -1,96 +1,48 @@
-import { LightningError } from '@repo/wallet-core'
+import type { LightningStatus } from '@repo/wallet-core'
 import type { Meta } from '@storybook/react-native'
-import type { QueryClient } from '@tanstack/react-query'
 import type { Href } from 'expo-router'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import {
   nodeFailedStatusFixture,
-  offStatusFixture,
   seedLiquidLightning,
   startingStatusFixture,
-  unavailableLightningFixture,
 } from '@/app-screens/app/screens/Settings/screens/fixtures'
 import { appStory } from '@/storybook/app-story'
-import {
-  activeOnStatusFixture,
-  lightningAssetsFixture,
-  passiveOnStatusFixture,
-} from '@/storybook/fixtures/lightning'
+import { activeOnStatusFixture, passiveOnStatusFixture } from '@/storybook/fixtures/lightning'
 import {
   accountGroupFixture,
+  FIXTURE_NOW,
   liquidScopeFixture,
   liquidTestnetFixture,
   seedSelection,
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
-import {
-  channelsFixture,
-  liquidRegtestFixture,
-  liquidRegtestScopeFixture,
-  regtestSelectedChainsFixture,
-} from '../fixtures'
-
 export default {} satisfies Meta
 
-/** The account's Lightning on `chainId`. */
-function lightningRouteOf(chainId: string): Href {
-  return {
-    pathname: '/settings/account/[accountGroupId]/lightning/[chainId]',
-    params: { accountGroupId: accountGroupFixture.id, chainId },
-  }
+const lightningRoute: Href = {
+  pathname: '/settings/account/[accountGroupId]/lightning/[chainId]',
+  params: { accountGroupId: accountGroupFixture.id, chainId: liquidTestnetFixture.id },
 }
 
-const lightningRoute = lightningRouteOf(liquidTestnetFixture.id)
+const idleStatusFixture: LightningStatus = { state: 'asleep', custody: 'service' }
 
-/** Offered and off: the custody text and Enable. */
-export const Off = appStory({
-  route: lightningRoute,
-  cache: client => {
-    seedSelection(client)
-    seedLiquidLightning(client, { passive: offStatusFixture })
-  },
-})
+const wakingStatusFixture: LightningStatus = { state: 'waking', since: FIXTURE_NOW - 5_000 }
 
-/** The running node and its assets; its channels not read yet. */
-function seedRunning(client: QueryClient) {
-  seedSelection(client)
-  seedLiquidLightning(client, { passive: passiveOnStatusFixture, active: activeOnStatusFixture })
-  client.setQueryData(lightningQueries.assets(liquidScopeFixture).queryKey, lightningAssetsFixture)
-}
-
-/** Running, its channels grouped by asset (L-BTC and USDt), and Advanced. */
 export const Running = appStory({
   route: lightningRoute,
   cache: client => {
-    seedRunning(client)
-    client.setQueryData(lightningQueries.channels(liquidScopeFixture).queryKey, channelsFixture)
+    seedSelection(client)
+    seedLiquidLightning(client, { passive: passiveOnStatusFixture, active: activeOnStatusFixture })
   },
 })
 
-export const NoChannels = appStory({
+export const Idle = appStory({
   route: lightningRoute,
   cache: client => {
-    seedRunning(client)
-    client.setQueryData(lightningQueries.channels(liquidScopeFixture).queryKey, {
-      open: [],
-      closed: [],
-    })
-  },
-})
-
-export const ChannelsLoading = appStory({ route: lightningRoute, cache: seedRunning })
-
-export const ChannelsLoadFailed = appStory({
-  route: lightningRoute,
-  cache: client => {
-    seedRunning(client)
-    seedQueryError(
-      client,
-      lightningQueries.channels(liquidScopeFixture),
-      new LightningError('unavailable', 'The node did not answer'),
-    )
+    seedSelection(client)
+    seedLiquidLightning(client, { passive: idleStatusFixture, active: idleStatusFixture })
   },
 })
 
@@ -108,6 +60,14 @@ export const Starting = appStory({
   cache: client => {
     seedSelection(client)
     seedLiquidLightning(client, { passive: startingStatusFixture, active: startingStatusFixture })
+  },
+})
+
+export const Waking = appStory({
+  route: lightningRoute,
+  cache: client => {
+    seedSelection(client)
+    seedLiquidLightning(client, { passive: wakingStatusFixture, active: wakingStatusFixture })
   },
 })
 
@@ -135,29 +95,6 @@ export const Unreachable = appStory({
       new Error('Network request failed'),
     )
   },
-})
-
-/**
- * Liquid Regtest added and selected on Home, without Lightning: the picker lists every network,
- * and Liquid Testnet's node runs with its channels.
- */
-function seedSeveralNetworks(client: QueryClient) {
-  seedSelection(client, { chains: regtestSelectedChainsFixture })
-  seedLiquidLightning(client, { passive: passiveOnStatusFixture, active: activeOnStatusFixture })
-  client.setQueryData(
-    lightningQueries.availability(liquidRegtestScopeFixture).queryKey,
-    unavailableLightningFixture,
-  )
-  client.setQueryData(lightningQueries.assets(liquidScopeFixture).queryKey, lightningAssetsFixture)
-  client.setQueryData(lightningQueries.channels(liquidScopeFixture).queryKey, channelsFixture)
-}
-
-export const SeveralNetworks = appStory({ route: lightningRoute, cache: seedSeveralNetworks })
-
-/** Liquid Regtest picked: no service serves it, so no Enable. */
-export const Unavailable = appStory({
-  route: lightningRouteOf(liquidRegtestFixture.id),
-  cache: seedSeveralNetworks,
 })
 
 /** Whether the network offers Lightning still unknown. */

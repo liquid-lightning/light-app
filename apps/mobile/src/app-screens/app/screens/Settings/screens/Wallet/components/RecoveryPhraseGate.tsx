@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { revealRecoveryPhrase } from '@/api/modules/wallet'
-import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
+import { useConfirmLocalAuth } from '@/app-screens/app/hooks/use-confirm-local-auth'
 import { logger } from '@/core/logging'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiPage } from '@/ui/UiPage'

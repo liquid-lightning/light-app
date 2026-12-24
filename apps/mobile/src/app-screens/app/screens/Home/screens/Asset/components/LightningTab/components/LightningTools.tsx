@@ -3,11 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { type Href, Link } from 'expo-router'
 import { ListGroup, Separator } from 'heroui-native'
 import { DropletIcon, type LucideIcon, ReceiptTextIcon, ShieldIcon } from 'lucide-react-native'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import type { ScopedChain } from '@/api/modules/wallet'
+import { CustodySheet } from '@/app-screens/app/components/CustodySheet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { UiDebossIcon } from '@/ui/UiDebossIcon'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
@@ -31,6 +33,7 @@ export function LightningTools({ scopedChain: { chain, scope }, holding, isRunni
       invoices.filter(({ assetId, status }) => assetId === holding.assetId && status === 'unpaid')
         .length,
   }).data
+  const [isCustodyOpen, setIsCustodyOpen] = useState(false)
   const params = { accountGroupId: scope.accountGroupId, chainId: scope.chainId }
 
   return (
@@ -69,16 +72,17 @@ export function LightningTools({ scopedChain: { chain, scope }, holding, isRunni
         <UiLucideIcon as={ShieldIcon} size={16} className='text-muted mt-0.5' />
         <UiText variant='body-small' className='text-muted flex-1'>
           {t('The service holds your Lightning balance. Its operator can spend it.')}{' '}
-          <Link
-            href={{ pathname: '/settings/account/[accountGroupId]/lightning/[chainId]', params }}
-            asChild
+          <UiText
+            variant='body-small'
+            className='text-foreground font-medium'
+            role='button'
+            onPress={() => setIsCustodyOpen(true)}
           >
-            <UiText variant='body-small' className='text-foreground font-medium'>
-              {t('Custody')}
-            </UiText>
-          </Link>
+            {t('Custody')}
+          </UiText>
         </UiText>
       </View>
+      <CustodySheet isOpen={isCustodyOpen} onOpenChange={setIsCustodyOpen} />
     </View>
   )
 }

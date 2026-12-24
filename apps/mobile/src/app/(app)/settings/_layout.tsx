@@ -47,11 +47,12 @@ export default function SettingsLayout() {
       }}
     >
       <Stack.Screen name='index' options={{ headerShown: false }} />
+      <Stack.Screen name='accounts' options={{ title: t('Accounts') }} />
+      <Stack.Screen name='import-phrase' options={{ title: t('Import phrase') }} />
       <Stack.Screen
         name='account/[accountGroupId]/connected-dapps/index'
         options={{ title: t('Connected dapps') }}
       />
-      <Stack.Screen name='add-account' options={{ title: t('Add account') }} />
       <Stack.Screen name='networks/index' options={{ title: t('Networks') }} />
       <Stack.Screen name='networks/add' options={{ title: t('Add network') }} />
     </Stack>

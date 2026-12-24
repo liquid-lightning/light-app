@@ -1,37 +1,42 @@
 import type { AccountGroupRecord, AccountsState } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router'
-import { ListGroup, Separator, SkeletonGroup } from 'heroui-native'
-import { KeyRoundIcon, PencilIcon, PlugIcon, Trash2Icon } from 'lucide-react-native'
+import { ListGroup, Separator } from 'heroui-native'
+import { KeyRoundIcon, PencilIcon, Trash2Icon } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { RenameAccountDialog } from '@/app-screens/app/components/RenameAccountDialog'
+import { LightningOffCard } from '@/app-screens/app/components/LightningOffCard'
+import { RenameAccountSheet } from '@/app-screens/app/components/RenameAccountSheet'
+import { TurnOnLightningSheet } from '@/app-screens/app/components/TurnOnLightningSheet'
 import { useAccountLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
-import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
-import UiAvatarInitial from '@/ui/UiAvatar/initial'
+import { AccountAvatar } from '@/common/AccountAvatar'
+import { familyUi } from '@/common/chain-families'
+import { listWallets } from '@/common/wallets'
+import UiButtonGhostDanger from '@/ui/UiButton/ghost-danger'
+import { UiDebossIcon } from '@/ui/UiDebossIcon'
 import UiEmptyError from '@/ui/UiEmpty/error'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
-import UiListGroupPressableItemDanger from '@/ui/UiListGroup/pressable-item-danger'
-import UiListGroupSection from '@/ui/UiListGroup/section'
 import UiListGroupSectionSkeleton from '@/ui/UiListGroup/section-skeleton'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
-import { UiText } from '@/ui/UiText'
+import { UiStackHeaderButton } from '@/ui/UiStackHeaderButton'
+import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
 
-import { LightningMenuItem } from './components/LightningMenuItem'
-import { RemoveAccountDialog } from './components/RemoveAccountDialog'
+import { AccountDapps } from './components/AccountDapps'
+import { LightningRow } from './components/LightningRow'
+import { RemoveAccountSheet } from './components/RemoveAccountSheet'
 
-type OpenDialog = 'rename' | 'remove' | null
+type OpenSheet = 'rename' | 'remove' | 'lightning' | null
 
-/** One account's settings: its name, its connections and its removal. */
+/** One account's settings: its name, Lightning, recovery phrase, dapps and removal. */
 export default function AccountOverview() {
   const { t } = useTranslation()
   const { accountGroupId } = useLocalSearchParams<'/settings/account/[accountGroupId]'>()
   const accounts = useQuery(walletQueries.accounts())
+  // Removing it from here goes back once it is done.
+  const [isRemoving, setIsRemoving] = useState(false)
 
   const { data } = accounts
 
@@ -39,11 +44,8 @@ export default function AccountOverview() {
     return (
       <UiPage scrollEnabled={false}>
         <UiSkeleton label={t('Loading the accounts')}>
-          <View className='mb-2 items-center gap-3'>
-            <SkeletonGroup.Item className='size-16 rounded-full' />
-            <SkeletonGroup.Item className='h-7 w-40 rounded-md' />
-          </View>
-          <UiListGroupSectionSkeleton rows={3} prefix='icon' />
+          <UiSkeleton.List rows={2} prefix='avatar' hasDescription suffixLines={0} hasSeparators />
+          <UiListGroupSectionSkeleton rows={3} prefix='avatar' hasDescription />
         </UiSkeleton>
       </UiPage>
     )
@@ -64,122 +66,149 @@ export default function AccountOverview() {
   // The id comes from the URL, so it may name no account, or one just removed.
   const group = data.accountGroups.find(candidate => candidate.id === accountGroupId)
 
+  if (!group && isRemoving) return null
+
   if (!group) return <Redirect href='/settings' />
 
-  return <AccountOverviewContent group={group} accounts={data} />
+  return <AccountOverviewContent group={group} accounts={data} onRemovingChange={setIsRemoving} />
 }
 
 type ContentProps = {
   group: AccountGroupRecord
   accounts: AccountsState
+  onRemovingChange: (isRemoving: boolean) => void
 }
 
-function AccountOverviewContent({ group, accounts }: ContentProps) {
+function AccountOverviewContent({ group, accounts, onRemovingChange }: ContentProps) {
   const { t } = useTranslation()
-  const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
+  const [openSheet, setOpenSheet] = useState<OpenSheet>(null)
   // Lightning shows where a network of the wallet has a service, whichever is selected.
-  const lightningOffering = useAccountLightningChains(group.id).filter(chain => chain.isAvailable)
+  const lightning = useAccountLightningChains(group.id)
+  const enabled = lightning.filter(chain => chain.isEnabled)
+  const offered = lightning.flatMap(chain => (chain.isAvailable ? [chain.scopedChain] : []))
+  const [firstOffered] = offered
+
+  // Its row; none once every network has said it is off, which the card above tells.
+  const lightningRow = (() => {
+    if (enabled.length > 0) {
+      return (
+        <LightningRow
+          accountGroupId={group.id}
+          networkNames={enabled.map(({ scopedChain }) => scopedChain.chain.name)}
+        />
+      )
+    }
+
+    if (lightning.some(chain => chain.isPending)) {
+      return (
+        <UiSkeleton label={t('Loading')} className='gap-0'>
+          <UiSkeleton.Rows rows={1} prefix='avatar' hasDescription suffixLines={0} />
+        </UiSkeleton>
+      )
+    }
+
+    if (lightning.some(chain => chain.error)) {
+      return <LightningRow accountGroupId={group.id} networkNames={[]} />
+    }
+
+    return null
+  })()
 
   // A recovery phrase keeps at least one account.
   const canRemoveAccount = accounts.accountGroups.some(
     other => other.id !== group.id && other.walletId === group.walletId,
   )
-  const walletNumber =
-    listWallets(accounts).findIndex(wallet => wallet.walletId === group.walletId) + 1
+  const wallet = listWallets(accounts).find(({ walletId }) => walletId === group.walletId)
 
-  const dialogChange = (dialog: Exclude<OpenDialog, null>) => (isOpen: boolean) =>
-    setOpenDialog(isOpen ? dialog : null)
+  const sheetChange = (sheet: Exclude<OpenSheet, null>) => (isOpen: boolean) =>
+    setOpenSheet(isOpen ? sheet : null)
 
   return (
     <>
-      <Stack.Screen options={{ title: group.name }} />
+      <Stack.Screen
+        options={{
+          title: group.name,
+          headerTitle: () => (
+            <UiStackHeaderTitle leading={<AccountAvatar account={group} size={28} />}>
+              {group.name}
+            </UiStackHeaderTitle>
+          ),
+        }}
+      />
+      <UiStackHeaderButton
+        sfSymbol='pencil'
+        icon={PencilIcon}
+        label={t('Rename account')}
+        onPress={() => setOpenSheet('rename')}
+      />
 
       <UiPage>
-        <View className='mb-2 items-center gap-3'>
-          <UiAvatarInitial size='lg' name={group.name} />
-          <UiText variant='title-large' className='text-foreground text-center'>
-            {group.name}
-          </UiText>
-        </View>
+        {!lightningRow && firstOffered && (
+          <LightningOffCard
+            title={t('Lightning is off')}
+            symbol={familyUi(firstOffered.chain.family).nativeSymbol}
+            onTurnOn={() => setOpenSheet('lightning')}
+          />
+        )}
 
-        <UiListGroupSection title={t('Account')}>
-          <UiListGroupPressableItem onPress={() => setOpenDialog('rename')}>
-            <ListGroup.ItemPrefix>
-              <UiLucideIcon as={PencilIcon} size={20} className='text-accent' />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle>{t('Edit name')}</ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-          </UiListGroupPressableItem>
-          <Separator />
-          <Link
-            href={{
-              pathname: '/settings/account/[accountGroupId]/connected-dapps',
-              params: { accountGroupId: group.id },
-            }}
-            asChild
-          >
-            <UiListGroupPressableItem>
-              <ListGroup.ItemPrefix>
-                <UiLucideIcon as={PlugIcon} size={20} className='text-success' />
-              </ListGroup.ItemPrefix>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle>{t('Connected dapps')}</ListGroup.ItemTitle>
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix />
-            </UiListGroupPressableItem>
-          </Link>
-          <Separator />
+        <ListGroup>
+          {lightningRow && (
+            <>
+              {lightningRow}
+              <Separator />
+            </>
+          )}
           <Link
             href={{ pathname: '/settings/wallet/[walletId]', params: { walletId: group.walletId } }}
             asChild
           >
             <UiListGroupPressableItem>
               <ListGroup.ItemPrefix>
-                <UiLucideIcon as={KeyRoundIcon} size={20} className='text-warning' />
+                <UiDebossIcon icon={KeyRoundIcon} />
               </ListGroup.ItemPrefix>
               <ListGroup.ItemContent>
-                <ListGroup.ItemTitle>{t('Wallet')}</ListGroup.ItemTitle>
-                <ListGroup.ItemDescription>
-                  {t('Wallet {{number}}', { number: walletNumber })}
-                </ListGroup.ItemDescription>
+                <ListGroup.ItemTitle>{t('Recovery phrase')}</ListGroup.ItemTitle>
+                {wallet && (
+                  <ListGroup.ItemDescription>
+                    {t('Phrase {{number}}', { number: wallet.number })}
+                  </ListGroup.ItemDescription>
+                )}
               </ListGroup.ItemContent>
               <ListGroup.ItemSuffix />
             </UiListGroupPressableItem>
           </Link>
-          {lightningOffering.length > 0 && (
-            <>
-              <Separator />
-              <LightningMenuItem
-                accountGroupId={group.id}
-                isOn={lightningOffering.some(chain => chain.isEnabled)}
-              />
-            </>
-          )}
-        </UiListGroupSection>
+        </ListGroup>
+
+        <AccountDapps accountGroupId={group.id} />
 
         {canRemoveAccount && (
-          <UiListGroupSection title={t('Danger zone')}>
-            <UiListGroupPressableItemDanger
-              icon={Trash2Icon}
-              title={t('Remove account')}
-              onPress={() => setOpenDialog('remove')}
-            />
-          </UiListGroupSection>
+          <UiButtonGhostDanger icon={Trash2Icon} onPress={() => setOpenSheet('remove')}>
+            {t('Remove account')}
+          </UiButtonGhostDanger>
         )}
       </UiPage>
 
-      <RenameAccountDialog
+      <RenameAccountSheet
         accountGroupId={group.id}
         name={group.name}
-        isOpen={openDialog === 'rename'}
-        onOpenChange={dialogChange('rename')}
+        isOpen={openSheet === 'rename'}
+        onOpenChange={sheetChange('rename')}
       />
-      <RemoveAccountDialog
+      <RemoveAccountSheet
         accountGroupId={group.id}
         name={group.name}
-        isOpen={openDialog === 'remove'}
-        onOpenChange={dialogChange('remove')}
+        hasLightning={
+          enabled.length > 0 ||
+          (lightning.some(chain => chain.isPending || chain.error) ? undefined : false)
+        }
+        isOpen={openSheet === 'remove'}
+        onOpenChange={sheetChange('remove')}
+        onRemovingChange={onRemovingChange}
+      />
+      <TurnOnLightningSheet
+        isOpen={openSheet === 'lightning'}
+        onOpenChange={sheetChange('lightning')}
+        networks={offered}
       />
     </>
   )

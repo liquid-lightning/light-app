@@ -11,6 +11,7 @@ import { RootNavigationTheme } from '@/app-screens/components/RootNavigationThem
 import { RootProviders } from '@/app-screens/components/RootProviders'
 import { RootStack, type RootStackAccess } from '@/app-screens/components/RootStack'
 import { assetChoicesStore } from '@/store/modules/asset-choices'
+import { avatarStyleStore } from '@/store/modules/avatar-style'
 import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { localAuthStore } from '@/store/modules/local-auth'
@@ -78,6 +79,7 @@ export function resetDeviceState() {
   resetStore(localAuthStore.useLocalAuthStore)
   resetStore(hiddenAmountsStore.useStore)
   resetStore(displayUnitStore.useStore)
+  resetStore(avatarStyleStore.useStore)
   resetStore(walletConnectStore.useStore)
   resetStore(assetChoicesStore.useStore)
   resetStore(cameraDouble.useStore)

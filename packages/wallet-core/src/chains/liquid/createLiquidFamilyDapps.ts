@@ -33,13 +33,13 @@ export function createLiquidFamilyDapps({
 
     chainName: liquidChainLabel,
 
-    async dispatch({ accountGroupIds, chain, context, request }) {
+    async dispatch({ accounts: sessionAccounts, chain, context, request }) {
       const keyManagerState = keyManager.getUnlockedState()
 
       return walletRpcDispatcher.dispatch(request, {
         ...context,
         accountScope: buildDappAccountScope({
-          accountGroupIds,
+          ...sessionAccounts,
           accountModel: keyManagerState.accountModel,
         }),
         chain,

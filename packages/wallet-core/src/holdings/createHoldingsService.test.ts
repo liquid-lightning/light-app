@@ -374,7 +374,7 @@ describe('holdings', () => {
   test('leave Lightning loading while the node does not run', async () => {
     const node = createNode()
 
-    node.status = async () => ({ state: 'asleep' })
+    node.status = async () => ({ custody: 'service', state: 'asleep' })
 
     const holdings = await setup(node).holdings.refresh(ACCOUNT)
 

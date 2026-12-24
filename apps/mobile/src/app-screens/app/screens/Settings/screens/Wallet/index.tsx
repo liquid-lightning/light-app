@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router'
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
 import { usePreventScreenCapture } from 'expo-screen-capture'
 import { ListGroup } from 'heroui-native'
 import { PlusIcon, Trash2Icon } from 'lucide-react-native'
@@ -8,7 +8,8 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { walletQueries } from '@/api/modules/wallet'
-import { listWallets } from '@/app-screens/app/screens/Settings/wallets'
+import { AddAccountSheet } from '@/app-screens/app/screens/Settings/components/AddAccountSheet'
+import { listWallets } from '@/common/wallets'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
@@ -20,7 +21,7 @@ import { UiSkeleton } from '@/ui/UiSkeleton'
 
 import { RecoveryPhraseGate } from './components/RecoveryPhraseGate'
 import { RecoveryPhraseView } from './components/RecoveryPhraseView'
-import { RemoveWalletDialog } from './components/RemoveWalletDialog'
+import { RemoveWalletSheet } from './components/RemoveWalletSheet'
 
 /**
  * One wallet: show its recovery phrase once the user confirmed it's them, add
@@ -36,6 +37,7 @@ export default function WalletPage() {
   // Only ever in this state: never cached, stored or logged.
   const [phrase, setPhrase] = useState<string | null>(null)
   const [isRemoveOpen, setIsRemoveOpen] = useState(false)
+  const [isAddOpen, setIsAddOpen] = useState(false)
 
   const { data } = accounts
 
@@ -77,7 +79,7 @@ export default function WalletPage() {
 
   return (
     <>
-      <Stack.Screen options={{ title: t('Wallet {{number}}', { number: entry.number }) }} />
+      <Stack.Screen options={{ title: t('Phrase {{number}}', { number: entry.number }) }} />
 
       {(() => {
         if (phrase !== null) return <RecoveryPhraseView phrase={phrase} />
@@ -86,20 +88,15 @@ export default function WalletPage() {
           <RecoveryPhraseGate walletId={entry.walletId} onRevealed={setPhrase}>
             <View className='gap-6'>
               <UiListGroupSection title={t('Accounts')}>
-                <Link
-                  href={{ pathname: '/settings/add-account', params: { walletId: entry.walletId } }}
-                  asChild
-                >
-                  <UiListGroupPressableItem>
-                    <ListGroup.ItemPrefix>
-                      <UiLucideIcon as={PlusIcon} size={20} className='text-accent' />
-                    </ListGroup.ItemPrefix>
-                    <ListGroup.ItemContent>
-                      <ListGroup.ItemTitle>{t('Add account')}</ListGroup.ItemTitle>
-                    </ListGroup.ItemContent>
-                    <ListGroup.ItemSuffix />
-                  </UiListGroupPressableItem>
-                </Link>
+                <UiListGroupPressableItem onPress={() => setIsAddOpen(true)}>
+                  <ListGroup.ItemPrefix>
+                    <UiLucideIcon as={PlusIcon} size={20} className='text-accent' />
+                  </ListGroup.ItemPrefix>
+                  <ListGroup.ItemContent>
+                    <ListGroup.ItemTitle>{t('Add account')}</ListGroup.ItemTitle>
+                  </ListGroup.ItemContent>
+                  <ListGroup.ItemSuffix />
+                </UiListGroupPressableItem>
               </UiListGroupSection>
               <UiListGroupSection title={t('Danger zone')}>
                 <UiListGroupPressableItemDanger
@@ -113,7 +110,8 @@ export default function WalletPage() {
         )
       })()}
 
-      <RemoveWalletDialog
+      <AddAccountSheet isOpen={isAddOpen} onOpenChange={setIsAddOpen} wallet={entry} />
+      <RemoveWalletSheet
         walletId={entry.walletId}
         isLastWallet={wallets.length === 1}
         isOpen={isRemoveOpen}

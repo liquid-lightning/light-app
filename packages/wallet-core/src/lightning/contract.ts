@@ -41,7 +41,7 @@ export type LightningFailure =
 export type LightningStatus =
   | { state: 'off' }
   /** Passive only: the stored phase says the node is stopped. */
-  | { state: 'asleep' }
+  | { state: 'asleep'; custody: LightningCustody }
   | { state: 'connecting' }
   /** The node is starting and was never seen running from this phone. */
   | { state: 'starting'; since: number }

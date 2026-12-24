@@ -1,7 +1,6 @@
-import type { AccountGroupId } from '../../accounts/account-registry/model/identifiers'
 import { accountGroupName } from '../../accounts/accountGroups'
 import type { ChainRecord } from '../../chains/ChainRecord'
-import { buildDappAccountScope } from '../../dapps/dappAccountScope'
+import { buildDappAccountScope, type DappSessionAccounts } from '../../dapps/dappAccountScope'
 import type { KeyManagerStore } from '../../key-manager/storage/keyManagerStore'
 import type { Logger } from '../../ports'
 import { createWalletMethodRegistry } from '../../wallet-methods/createWalletMethodRegistry'
@@ -49,7 +48,7 @@ export type LightningDapps = {
    * account has no Lightning there. `network`: the chain's name as its family shows it.
    */
   dispatch: (input: {
-    accountGroupIds: readonly AccountGroupId[]
+    accounts: DappSessionAccounts
     chain: ChainRecord
     network: string
     context: WalletRpcBaseContext
@@ -84,9 +83,9 @@ export function createLightningDapps({
   >(LIGHTNING_DAPP_METHODS, context => ({ ...context, crypto, lightning, messages }), logger)
 
   return {
-    async dispatch({ accountGroupIds, chain, context, network, request }) {
+    async dispatch({ accounts, chain, context, network, request }) {
       const { accountModel } = keyManager.getUnlockedState()
-      const target = buildDappAccountScope({ accountGroupIds, accountModel }).default
+      const target = buildDappAccountScope({ ...accounts, accountModel }).default
 
       if (!target) {
         throw new WalletRpcUnauthorizedError(

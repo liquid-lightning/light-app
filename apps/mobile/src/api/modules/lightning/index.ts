@@ -400,17 +400,18 @@ export const lightningQueries = {
 export const clearUnresolvedPayment = (scope: LightningScope, request: string) =>
   walletCore.lightning.clearUnresolvedPayment(scope, request)
 
-// Each factory takes the scope its cache effects name. Writes the core
+// Each factory takes the scope its cache effects name, unless it says otherwise. Writes the core
 // announces with `lightningChanged` refetch the node's data through that
 // event on success, and through `invalidateNodeData` on failure.
 export const lightningMutations = {
   // Attaches the account's node, or registers one only when none exists.
-  enable: (scope: LightningScope) =>
+  // Takes the scope as its variable: one form turns on several networks.
+  enable: () =>
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'enable'] as const,
-      mutationFn: () => walletCore.lightning.enable(scope),
-      onSuccess: ({ status }) => writeNodeStatus(scope, status),
-      onError: () => {
+      mutationFn: (scope: LightningScope) => walletCore.lightning.enable(scope),
+      onSuccess: ({ status }, scope) => writeNodeStatus(scope, status),
+      onError: (_error, scope) => {
         void invalidateStatus(scope)
         void invalidateNodeData(scope)
       },

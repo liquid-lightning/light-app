@@ -37,8 +37,11 @@ import { removeAccountGroup, type RemoveAccountGroupInput } from './operations/r
 import { removeExpiredDappSessions } from './operations/removeExpiredDappSessions'
 import { removeWallet, type RemoveWalletInput } from './operations/removeWallet'
 import { resolveChainAccount } from './operations/resolveChainAccount'
-import { revokeAccountFromDappSession } from './operations/revokeAccountFromDappSession'
 import { revokeDappSession } from './operations/revokeDappSession'
+import {
+  setDappSessionAccounts,
+  type SetDappSessionAccountsInput,
+} from './operations/setDappSessionAccounts'
 import { setDappSessionMethodPolicy } from './operations/setDappSessionMethodPolicy'
 import { updateDappSession, type UpdateDappSessionInput } from './operations/updateDappSession'
 
@@ -160,18 +163,6 @@ export class AccountRegistry {
     return resolveChainAccount(input)
   }
 
-  revokeAccountFromDappSession(input: {
-    accountGroupId: AccountGroupId
-    accountModel: AccountModelState
-    sessionId: DappSessionId
-    updatedAt?: number
-  }) {
-    return revokeAccountFromDappSession({
-      ...input,
-      updatedAt: input.updatedAt ?? this.clock.now(),
-    })
-  }
-
   revokeDappSession(input: {
     accountModel: AccountModelState
     sessionId: DappSessionId
@@ -182,6 +173,10 @@ export class AccountRegistry {
 
   updateDappSession(input: RegistryInput<UpdateDappSessionInput, 'updatedAt'>) {
     return updateDappSession({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
+  }
+
+  setDappSessionAccounts(input: RegistryInput<SetDappSessionAccountsInput, 'updatedAt'>) {
+    return setDappSessionAccounts({ ...input, updatedAt: input.updatedAt ?? this.clock.now() })
   }
 
   setDappSessionMethodPolicy(input: {

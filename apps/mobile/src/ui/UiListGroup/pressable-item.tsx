@@ -11,7 +11,7 @@ type Props = Omit<ComponentProps<typeof PressableFeedback>, 'children' | 'asChil
 /**
  * A `ListGroup` row that acts as a button: press feedback and the button role,
  * as heroui recommends for pressable rows. Takes `onPress` itself, or from a
- * `Link asChild` or a `Select.Trigger asChild` around it.
+ * `Link asChild` around it.
  */
 export default function UiListGroupPressableItem({
   children,

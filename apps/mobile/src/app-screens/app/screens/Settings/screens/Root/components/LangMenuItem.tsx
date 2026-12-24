@@ -1,9 +1,8 @@
-import { GlobeIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { useSelectedLanguage } from '@/core'
 import { type Language, resources } from '@/core/localization/resources'
-import UiSelectListItem from '@/ui/UiSelect/list-item'
+import UiRadioGroupListItem from '@/ui/UiRadioGroup/list-item'
 
 // Endonyms: a language is named in its own language on a language picker, so
 // these are proper nouns rather than translatable copy.
@@ -22,8 +21,7 @@ export function LangMenuItem() {
   const { language, setLanguage } = useSelectedLanguage()
 
   return (
-    <UiSelectListItem
-      icon={GlobeIcon}
+    <UiRadioGroupListItem
       title={t('Language')}
       options={LANGUAGE_OPTIONS}
       value={language}

@@ -387,6 +387,7 @@ export const connectedDappsFixture: ConnectedDappView[] = [
       verified: { origin: 'https://sideswap.io', validation: 'VALID' },
     },
     accountGroupIds: [accountGroupFixture.id],
+    defaultAccountGroupId: accountGroupFixture.id,
     chains: [
       {
         chainId: liquidTestnetFixture.id,
@@ -407,6 +408,7 @@ export const connectedDappsFixture: ConnectedDappView[] = [
       verified: { origin: 'https://dex.example', validation: 'UNKNOWN' },
     },
     accountGroupIds: [accountGroupFixture.id],
+    defaultAccountGroupId: accountGroupFixture.id,
     chains: [],
     connectedAt: FIXTURE_NOW - 3600_000,
     expiresAt: FIXTURE_NOW + 7 * 24 * 3600_000,

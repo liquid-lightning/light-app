@@ -202,7 +202,10 @@ describe('status', () => {
     fake.calls.length = 0
     node().phase = 'stopped'
 
-    expect(await service.status(SCOPE, 'passive')).toEqual({ state: 'asleep' })
+    expect(await service.status(SCOPE, 'passive')).toEqual({
+      custody: 'service',
+      state: 'asleep',
+    })
 
     node().phase = 'running'
 

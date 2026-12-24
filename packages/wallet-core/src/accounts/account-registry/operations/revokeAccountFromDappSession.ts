@@ -1,4 +1,5 @@
 import type { AccountModelState } from '../model/account-model'
+import { withDappSessionAccounts } from '../model/dapp-session'
 import type { AccountGroupId, DappSessionId } from '../model/identifiers'
 
 export type RevokeAccountFromDappSessionInput = {
@@ -38,8 +39,7 @@ export function revokeAccountFromDappSession(
   }
 
   dappSessions[input.sessionId] = {
-    ...session,
-    accountGroupIds: remaining,
+    ...withDappSessionAccounts(session, remaining, session.defaultAccountGroupId),
     updatedAt,
   }
 

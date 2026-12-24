@@ -43,6 +43,13 @@ const source = {
   STORYBOOK_CAPTURE: process.env.STORYBOOK_CAPTURE,
 }
 
+/** Comma-separated values, one per ember deployment and in the same order in every variable. */
+const perDeployment = <T extends z.ZodType<string, string>>(value: T) =>
+  z
+    .string()
+    .transform(list => list.split(',').map(item => item.trim()))
+    .pipe(z.array(value))
+
 /** A PEM file's path (absolute or relative to apps/mobile), read into its contents. */
 const pemFile = z
   .string()
@@ -60,12 +67,14 @@ const client = z
     WALLETCONNECT_WALLET_URL: z.url().optional(),
     /** The wallet's icon that WalletKit shows to dApps; none when unset. */
     WALLETCONNECT_WALLET_ICON_URL: z.url().optional(),
-    /** A development ember deployment: gRPC URL, ember's network name, and the operator's CA, app certificate and app key (PEM files). */
-    LIGHTNING_EMBER_URL: z.url().optional(),
-    LIGHTNING_EMBER_NETWORK: z.enum(['liquid', 'liquid-testnet', 'liquid-regtest']).optional(),
-    LIGHTNING_EMBER_CA_PEM: pemFile.optional(),
-    LIGHTNING_EMBER_APP_CERT_PEM: pemFile.optional(),
-    LIGHTNING_EMBER_APP_KEY_PEM: pemFile.optional(),
+    /** Development ember deployments, one per network: gRPC URL, ember's network name, and the operator's CA, app certificate and app key (PEM files). */
+    LIGHTNING_EMBER_URL: perDeployment(z.url()).optional(),
+    LIGHTNING_EMBER_NETWORK: perDeployment(
+      z.enum(['liquid', 'liquid-testnet', 'liquid-regtest']),
+    ).optional(),
+    LIGHTNING_EMBER_CA_PEM: perDeployment(pemFile).optional(),
+    LIGHTNING_EMBER_APP_CERT_PEM: perDeployment(pemFile).optional(),
+    LIGHTNING_EMBER_APP_KEY_PEM: perDeployment(pemFile).optional(),
     /** Storybook for the screenshot run: no fullscreen button over the screens. */
     STORYBOOK_CAPTURE: z.stringbool().optional(),
   })
@@ -76,6 +85,27 @@ const client = z
       env.APP_ENV === 'regtest' ||
       Object.keys(env).every(key => !key.startsWith('LIGHTNING_EMBER_')),
     { message: 'LIGHTNING_EMBER_* are for dev and regtest only', path: ['APP_ENV'] },
+  )
+  .refine(
+    env => {
+      const counts = [
+        env.LIGHTNING_EMBER_URL,
+        env.LIGHTNING_EMBER_NETWORK,
+        env.LIGHTNING_EMBER_CA_PEM,
+        env.LIGHTNING_EMBER_APP_CERT_PEM,
+        env.LIGHTNING_EMBER_APP_KEY_PEM,
+      ].flatMap(list => (list ? [list.length] : []))
+
+      return new Set(counts).size <= 1
+    },
+    {
+      message: 'LIGHTNING_EMBER_* list as many deployments in every variable',
+      path: ['LIGHTNING_EMBER_URL'],
+    },
+  )
+  .refine(
+    ({ LIGHTNING_EMBER_NETWORK: networks = [] }) => new Set(networks).size === networks.length,
+    { message: 'One deployment per network', path: ['LIGHTNING_EMBER_NETWORK'] },
   )
 
 const buildTime = z.object({

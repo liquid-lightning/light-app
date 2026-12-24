@@ -41,7 +41,7 @@ export function PayWithPicker({
       ? [
           {
             value: AUTOMATIC,
-            icon: <UiDebossIcon icon={ZapIcon} isActive />,
+            icon: <UiDebossIcon icon={ZapIcon} tone='accent' isFilled />,
             label: t('Automatic'),
             description: t('Directly in {{symbol}}, or through a swap if you hold too little.', {
               symbol: requestAsset.symbol,

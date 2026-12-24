@@ -2,10 +2,13 @@ import type { AssetId, Holding } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router'
 import { Tabs } from 'heroui-native'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { LightningOffCard } from '@/app-screens/app/components/LightningOffCard'
+import { TurnOnLightningSheet } from '@/app-screens/app/components/TurnOnLightningSheet'
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { hasLightningPart } from '@/app-screens/app/screens/Home/asset-lightning'
@@ -22,7 +25,6 @@ import { AssetSkeleton } from './components/AssetSkeleton'
 import { AssetTotal } from './components/AssetTotal'
 import { ExplorerHeaderButton } from './components/ExplorerHeaderButton'
 import { FactChips } from './components/FactChips'
-import { LightningOffCard } from './components/LightningOffCard'
 import { LightningTab } from './components/LightningTab'
 import { TrustNotice } from './components/TrustNotice'
 
@@ -99,6 +101,7 @@ function AssetPage({ scopedChain, holding }: { scopedChain: ScopedChain; holding
   const { t } = useTranslation()
   const { tab: pickedTab } = useLocalSearchParams<'/asset'>()
   const { chain, scope } = scopedChain
+  const [isTurningOn, setIsTurningOn] = useState(false)
   // As Home's gauge: Lightning splits the total once it is on and takes part in the asset.
   const lightning = useLightning(scope)
   const showsLightning = lightning.isEnabled && hasLightningPart(holding)
@@ -120,7 +123,11 @@ function AssetPage({ scopedChain, holding }: { scopedChain: ScopedChain; holding
       <AssetActions holding={holding} />
       <AssetPlaceButtons holding={holding} />
       {isLightningOff && holding.isNative && (
-        <LightningOffCard scopedChain={scopedChain} holding={holding} />
+        <LightningOffCard
+          title={t('Lightning is off on {{network}}', { network: chain.name })}
+          symbol={holding.symbol}
+          onTurnOn={() => setIsTurningOn(true)}
+        />
       )}
       {/* Without Lightning, the activity is the page: no tabs. */}
       {showsLightning && (
@@ -162,6 +169,11 @@ function AssetPage({ scopedChain, holding }: { scopedChain: ScopedChain; holding
           </UiPage>
         )
       })()}
+      <TurnOnLightningSheet
+        isOpen={isTurningOn}
+        onOpenChange={setIsTurningOn}
+        networks={[scopedChain]}
+      />
     </>
   )
 }

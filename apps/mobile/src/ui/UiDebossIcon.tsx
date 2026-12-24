@@ -10,15 +10,24 @@ const SIZES = {
   md: { depth: 'medium', circle: 'size-10', icon: 20 },
 } as const
 
+const TONES = {
+  foreground: 'text-foreground',
+  accent: 'text-accent',
+  muted: 'text-muted',
+  danger: 'text-danger',
+} as const
+
 type Props = {
   icon: LucideIcon
   size?: keyof typeof SIZES
-  /** Filled in the accent colour: what it stands for is on. */
-  isActive?: boolean
+  /** Foreground unless set. */
+  tone?: keyof typeof TONES
+  /** The icon as a solid shape: what it stands for has a state, which its tone tells. */
+  isFilled?: boolean
 }
 
 /** An icon in a circle pressed into a raised surface: heads a list row or a sheet. */
-export function UiDebossIcon({ icon, size = 'md', isActive = false }: Props) {
+export function UiDebossIcon({ icon, size = 'md', tone = 'foreground', isFilled = false }: Props) {
   const { depth, circle, icon: iconSize } = SIZES[size]
 
   return (
@@ -26,8 +35,8 @@ export function UiDebossIcon({ icon, size = 'md', isActive = false }: Props) {
       <UiLucideIcon
         as={icon}
         size={iconSize}
-        className={isActive ? 'text-accent' : 'text-foreground'}
-        fill={isActive ? 'currentColor' : 'none'}
+        className={TONES[tone]}
+        fill={isFilled ? 'currentColor' : 'none'}
       />
     </UiDeboss>
   )

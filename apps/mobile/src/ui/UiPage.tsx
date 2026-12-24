@@ -88,7 +88,8 @@ function ScrollingPage({
 
   const scrollProps: ScrollViewProps = {
     keyboardShouldPersistTaps: 'handled',
-    contentInsetAdjustmentBehavior: 'automatic',
+    // iOS leaves a page that cannot scroll under the header unless told to inset it.
+    contentInsetAdjustmentBehavior: rest.scrollEnabled === false ? 'always' : 'automatic',
     ...rest,
     style: { flex: 1 },
     contentContainerStyle: [

@@ -117,6 +117,7 @@ const dappRequesterSchema = z.object({
 const dappSessionRecordSchema = z.object({
   accountGroupIds: z.array(accountGroupIdSchema),
   createdAt: timestampSchema,
+  defaultAccountGroupId: accountGroupIdSchema.optional(),
   expiresAt: timestampSchema,
   id: dappSessionIdSchema,
   requester: dappRequesterSchema,

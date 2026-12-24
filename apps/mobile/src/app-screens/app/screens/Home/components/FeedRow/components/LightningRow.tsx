@@ -11,18 +11,18 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { clearUnresolvedPayment, refreshLightningData } from '@/api/modules/lightning'
-import { ChannelStateChip } from '@/app-screens/app/components/ChannelStateChip'
 import { PaymentStatusChip } from '@/app-screens/app/components/LightningRecordStatusChips'
-import { useOperationText } from '@/app-screens/app/hooks/use-operation-text'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
+import { ChannelStateChip } from '@/app-screens/app/screens/Home/components/ChannelStateChip'
 import {
   invoiceTransitionTag,
   PAID_INVOICE_MARK,
   PAYMENT_MARKS,
   paymentTransitionTag,
 } from '@/app-screens/app/screens/Home/entry-mark'
-import { DangerConfirmDialog } from '@/common/DangerConfirmDialog'
+import { useOperationText } from '@/app-screens/app/screens/Home/hooks/use-operation-text'
+import { DangerConfirmSheet } from '@/common/DangerConfirmSheet'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { useActivityDates } from '@/common/use-activity-dates'
@@ -155,7 +155,7 @@ function Bolt12Row({ payment, scope }: { payment: LightningBolt12Payment; scope:
   return (
     <>
       <ActivityRow {...row} onPress={() => setIsClearOpen(true)} />
-      <DangerConfirmDialog
+      <DangerConfirmSheet
         isOpen={isClearOpen}
         onOpenChange={setIsClearOpen}
         title={t('Clear this payment?')}

@@ -1,9 +1,8 @@
-import { PaletteIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { Uniwind, useUniwind } from 'uniwind'
 
 import type { TranslationKey } from '@/core/localization/resources'
-import UiSelectListItem from '@/ui/UiSelect/list-item'
+import UiRadioGroupListItem from '@/ui/UiRadioGroup/list-item'
 
 type ThemeValue = 'light' | 'dark' | 'system'
 
@@ -22,8 +21,7 @@ export function ThemeMenuItem() {
   const activeTheme: ThemeValue = hasAdaptiveThemes ? 'system' : theme
 
   return (
-    <UiSelectListItem
-      icon={PaletteIcon}
+    <UiRadioGroupListItem
       title={t('Appearance')}
       options={THEME_OPTIONS.map(option => ({ value: option.value, label: t(option.label) }))}
       value={activeTheme}

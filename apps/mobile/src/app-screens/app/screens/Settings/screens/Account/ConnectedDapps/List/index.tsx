@@ -1,15 +1,15 @@
 import type { AccountGroupRecord } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { Redirect, useLocalSearchParams } from 'expo-router'
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router'
+import { ListGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { ConnectedDappsList } from '@/common/ConnectedDapps'
 import UiEmptyError from '@/ui/UiEmpty/error'
-import UiListGroupSection from '@/ui/UiListGroup/section'
-import UiListGroupSectionSkeleton from '@/ui/UiListGroup/section-skeleton'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
+import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
 
 /** The dapps connected to one account; each opens its permissions. */
 export default function ConnectedDappsListScreen() {
@@ -24,7 +24,7 @@ export default function ConnectedDappsListScreen() {
     return (
       <UiPage scrollEnabled={false}>
         <UiSkeleton label={t('Loading the accounts')}>
-          <UiListGroupSectionSkeleton rows={3} prefix='avatar' hasDescription suffixLines={1} />
+          <UiSkeleton.List rows={3} prefix='avatar' hasDescription suffixLines={0} hasSeparators />
         </UiSkeleton>
       </UiPage>
     )
@@ -51,19 +51,30 @@ export default function ConnectedDappsListScreen() {
 }
 
 function ConnectedDappsListContent({ group }: { group: AccountGroupRecord }) {
+  const { t } = useTranslation()
+  const title = t('Connected dapps')
+
   return (
-    <ConnectedDappsList
-      accountGroupId={group.id}
-      dappHref={sessionId => ({
-        pathname: '/settings/account/[accountGroupId]/connected-dapps/[sessionId]',
-        params: { accountGroupId: group.id, sessionId },
-      })}
-      renderState={state => <UiPage isCentered>{state}</UiPage>}
-      renderRows={rows => (
-        <UiPage>
-          <UiListGroupSection title={group.name}>{rows}</UiListGroupSection>
-        </UiPage>
-      )}
-    />
+    <>
+      <Stack.Screen
+        options={{
+          title,
+          headerTitle: () => <UiStackHeaderTitle subtitle={group.name}>{title}</UiStackHeaderTitle>,
+        }}
+      />
+      <ConnectedDappsList
+        accountGroupId={group.id}
+        dappHref={sessionId => ({
+          pathname: '/settings/account/[accountGroupId]/connected-dapps/[sessionId]',
+          params: { accountGroupId: group.id, sessionId },
+        })}
+        renderState={state => <UiPage isCentered>{state}</UiPage>}
+        renderRows={rows => (
+          <UiPage>
+            <ListGroup>{rows}</ListGroup>
+          </UiPage>
+        )}
+      />
+    </>
   )
 }

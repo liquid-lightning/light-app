@@ -15,21 +15,34 @@ const CHAIN_IDS = {
 
 /**
  * Where the ember credentials come from: for now the development config
- * (`LIGHTNING_EMBER_*`, all or none). The one place to replace when they are
- * delivered per user. Undefined without them: Lightning is unavailable.
+ * (`LIGHTNING_EMBER_*`, all or none; each a list with one entry per network). The
+ * one place to replace when they are delivered per user. Undefined without them:
+ * Lightning is unavailable.
  */
 function readLightningSetup(): LightningSetup | undefined {
   const {
-    LIGHTNING_EMBER_URL: url,
-    LIGHTNING_EMBER_NETWORK: network,
-    LIGHTNING_EMBER_CA_PEM: caPem,
-    LIGHTNING_EMBER_APP_CERT_PEM: appCertPem,
-    LIGHTNING_EMBER_APP_KEY_PEM: appKeyPem,
+    LIGHTNING_EMBER_URL: urls,
+    LIGHTNING_EMBER_NETWORK: networks,
+    LIGHTNING_EMBER_CA_PEM: caPems,
+    LIGHTNING_EMBER_APP_CERT_PEM: appCertPems,
+    LIGHTNING_EMBER_APP_KEY_PEM: appKeyPems,
   } = Config
 
-  if (!url || !network || !caPem || !appCertPem || !appKeyPem) return undefined
+  if (!urls || !networks || !caPems || !appCertPems || !appKeyPems) return undefined
 
-  return { endpoints: { [CHAIN_IDS[network]]: { url, caPem, appCertPem, appKeyPem } } }
+  // `env.ts` checked that the lists line up.
+  const endpoints = networks.flatMap((network, index) => {
+    const url = urls[index]
+    const caPem = caPems[index]
+    const appCertPem = appCertPems[index]
+    const appKeyPem = appKeyPems[index]
+
+    return url && caPem && appCertPem && appKeyPem
+      ? [[CHAIN_IDS[network], { url, caPem, appCertPem, appKeyPem }] as const]
+      : []
+  })
+
+  return { endpoints: Object.fromEntries(endpoints) }
 }
 
 export const lightningSetup = readLightningSetup()

@@ -2,6 +2,7 @@ import { type AccountModelIdCrypto, createAccountGroupId } from '../ids/createAc
 import type { AccountGroupRecord } from '../model/account-group'
 import type { AccountModelState } from '../model/account-model'
 import type { WalletId } from '../model/identifiers'
+import type { WalletRecord } from '../model/wallet'
 
 export type CreateNextAccountGroupInput = {
   accountModel: AccountModelState
@@ -21,6 +22,22 @@ export function defaultAccountGroupName(groupIndex: number): string {
   return `Account ${groupIndex + 1}`
 }
 
+/**
+ * The index the wallet's next account group takes: the lowest free one, so a removed account
+ * comes back. Its phrase is still on the device, and cannot be imported again to restore it.
+ */
+export function nextAccountGroupIndex(
+  { accountGroups }: Pick<AccountModelState, 'accountGroups'>,
+  { accountGroupIds }: Pick<WalletRecord, 'accountGroupIds'>,
+): number {
+  const taken = new Set(accountGroupIds.map(groupId => accountGroups[groupId]?.groupIndex ?? 0))
+  let index = 0
+
+  while (taken.has(index)) index += 1
+
+  return index
+}
+
 export function createNextAccountGroup(
   input: CreateNextAccountGroupInput,
 ): CreateNextAccountGroupResult {
@@ -30,13 +47,7 @@ export function createNextAccountGroup(
     throw new Error(`Wallet is not available: ${input.walletId}`)
   }
 
-  const nextGroupIndex =
-    wallet.accountGroupIds.reduce((max, groupId) => {
-      const groupIndex = input.accountModel.accountGroups[groupId]?.groupIndex ?? 0
-
-      return Math.max(max, groupIndex)
-    }, -1) + 1
-
+  const nextGroupIndex = nextAccountGroupIndex(input.accountModel, wallet)
   const now = input.createdAt
   const accountGroup: AccountGroupRecord = {
     chainAccountIds: [],

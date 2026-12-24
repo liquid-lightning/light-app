@@ -70,16 +70,15 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 
 **Known complexity to address (from the code).**
 
-- Lightning is split between Home and Settings. Enable it in Settings, and manage several channels in Settings.
+- Lightning is split between Home and Settings. Either turns it on; Home has the channels, Settings has the node and its expert tools, invoices and faucet.
 - Node state shows in four places.
 - Channel close and fee-balance rows are built twice.
 - Home Send and Receive overlap with the node-wallet Send and Receive.
 - Dapp session pages exist in two places.
-- "Import account" in Settings creates a new wallet.
 
 **Open decisions.**
 
-- Whether Send and dapp approvals need passcode or biometrics. Today only Enable Lightning, node reset, auth changes, and phrase reveal ask.
+- Whether Send and dapp approvals need passcode or biometrics. Today only Turn on Lightning, node reset, auth changes, and phrase reveal ask.
 
 ## Brand Commitments
 

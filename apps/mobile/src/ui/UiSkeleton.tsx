@@ -27,7 +27,7 @@ function SkeletonRoot({ label, className, children }: LoadingProps) {
 }
 
 type RowProps = {
-  /** A leading icon (20 px) or avatar (`UiAvatarInitial size='sm'`), as `ListGroup.ItemPrefix` holds it. */
+  /** A leading icon (20 px) or avatar (40 px), as `ListGroup.ItemPrefix` holds it. */
   prefix?: 'icon' | 'avatar'
   /** A second line under the title (`ListGroup.ItemDescription`). */
   hasDescription?: boolean

@@ -1,4 +1,5 @@
 import type { AccountGroupId } from '../accounts/account-registry/model/identifiers'
+import type { DappSessionAccounts } from '../dapps/dappAccountScope'
 import type { WalletEventPayload } from '../ports'
 import type { WalletRpcBaseContext, WalletRpcRequest } from '../wallet-rpc/types'
 import type { ChainRecordOf } from './ChainRecord'
@@ -35,11 +36,11 @@ export type FamilyDapps<F extends ChainFamily> = {
   /** The notifications that follow a change of the session's accounts. */
   notificationsAfter: (change: FamilyAccountsChange) => FamilyNotification[]
   /**
-   * Runs `request` on the family's registry for a dapp holding `accountGroupIds`; `context`
+   * Runs `request` on the family's registry for a dapp holding `accounts`; `context`
    * carries the caller's authorization, confirmation surface and requester.
    */
   dispatch: (input: {
-    accountGroupIds: readonly AccountGroupId[]
+    accounts: DappSessionAccounts
     chain: ChainRecordOf<F>
     context: WalletRpcBaseContext
     request: WalletRpcRequest

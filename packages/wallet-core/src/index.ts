@@ -15,6 +15,7 @@ export type { SecureVaultErrorCode } from './vault/errors'
 
 // Accounts
 export type * from './accounts/types'
+export { isRecoveryPhraseExistsError, RecoveryPhraseExistsError } from './accounts/errors'
 export type { AccountGroupRecord } from './accounts/account-registry/model/account-group'
 export type {
   AccountGroupId,

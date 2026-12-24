@@ -2,12 +2,18 @@ import { keyManagerSecretMaterial } from '../key-manager/secret-material'
 import { addImportedSeedToKeyManagerState } from '../key-manager/state/import-seed'
 import { removeWalletFromKeyManagerState } from '../key-manager/state/remove-wallet'
 import type { KeyManagerStore } from '../key-manager/storage/keyManagerStore'
+import type { KeyManagerState } from '../key-manager/types'
 import type { WalletEvents } from '../ports'
 import { createAccountRegistry, type AccountRegistryDependencies } from './account-registry'
 import type { AccountModelState } from './account-registry/model/account-model'
-import type { AccountGroupId } from './account-registry/model/identifiers'
+import type { AccountGroupId, WalletId } from './account-registry/model/identifiers'
+import {
+  defaultAccountGroupName,
+  nextAccountGroupIndex,
+} from './account-registry/operations/createNextAccountGroup'
 import { getSelectedAccountGroup } from './account-registry/operations/getSelectedAccountGroup'
 import { requireAccountGroup } from './accountGroups'
+import { RecoveryPhraseExistsError } from './errors'
 import type {
   AccountsState,
   CreateAccountInput,
@@ -33,9 +39,12 @@ export type AccountsService = {
   /** Emits `accountsChanged`. */
   setSelected: (input: SetSelectedAccountInput) => Promise<AccountsState>
   rename: (input: RenameAccountInput) => Promise<AccountsState>
-  /** Adds the next account group of the given wallet and selects it. */
+  /** Adds the given wallet's next account group (its lowest free index) and selects it. */
   createAccount: (input: CreateAccountInput) => Promise<AccountsState>
-  /** Adds a wallet for a valid 12- or 24-word phrase (stored normalized) and selects it. */
+  /**
+   * Adds a wallet for a valid 12- or 24-word phrase (stored normalized) and selects it. Rejects
+   * with a `RecoveryPhraseExistsError` for a phrase the device already has.
+   */
   importAccount: (input: ImportAccountInput) => Promise<AccountsState>
   removeAccount: (input: RemoveAccountInput) => Promise<AccountsState>
   /** Removes the wallet, its account groups and its secret. */
@@ -56,9 +65,26 @@ function readAccountsState(model: AccountModelState): AccountsState {
         id: wallet.id,
         createdAt: wallet.createdAt,
         imported: keySourceKind === 'imported-mnemonic' || keySourceKind === 'imported-private-key',
+        nextAccountName: defaultAccountGroupName(nextAccountGroupIndex(model, wallet)),
       }
     }),
   }
+}
+
+/** The wallet whose recovery phrase is `phrase` (normalized), when the device has one. */
+function walletIdOfPhrase(
+  { accountModel, secretMaterials }: KeyManagerState,
+  phrase: string,
+): WalletId | undefined {
+  return Object.values(accountModel.wallets).find(({ keySourceId }) => {
+    const secret = secretMaterials[keySourceId]
+
+    return (
+      secret !== undefined &&
+      secret.kind !== 'private-key' &&
+      keyManagerSecretMaterial.normalizeMnemonic(secret.value) === phrase
+    )
+  })?.id
 }
 
 export function createAccountsService(dependencies: AccountsServiceDependencies): AccountsService {
@@ -139,9 +165,17 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
       }
 
       const seedMaterial = keyManagerSecretMaterial.normalizeMnemonic(mnemonic)
-      const next = await keyManager.updateUnlockedState(current =>
-        addImportedSeedToKeyManagerState(current, { name, seedMaterial }, registryDependencies),
-      )
+      const next = await keyManager.updateUnlockedState(current => {
+        const existingWalletId = walletIdOfPhrase(current, seedMaterial)
+
+        if (existingWalletId !== undefined) throw new RecoveryPhraseExistsError(existingWalletId)
+
+        return addImportedSeedToKeyManagerState(
+          current,
+          { name, seedMaterial },
+          registryDependencies,
+        )
+      })
 
       events.emit('accountsChanged')
 

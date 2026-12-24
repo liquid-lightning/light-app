@@ -89,7 +89,7 @@ function NetworkRow({ icon, title, description, href, isActive = false }: RowPro
     <Link href={href} push asChild>
       <UiListGroupPressableItem role='link' accessibilityLabel={`${title}, ${description}`}>
         <ListGroup.ItemPrefix>
-          <UiDebossIcon icon={icon} isActive={isActive} />
+          <UiDebossIcon icon={icon} tone={isActive ? 'accent' : 'foreground'} isFilled={isActive} />
         </ListGroup.ItemPrefix>
         <ListGroup.ItemContent>
           <ListGroup.ItemTitle>{title}</ListGroup.ItemTitle>

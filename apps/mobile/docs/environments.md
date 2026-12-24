@@ -35,7 +35,9 @@ Lightning is available only on a network with an ember deployment. To use one:
    `LIGHTNING_EMBER_CA_PEM`, `LIGHTNING_EMBER_APP_CERT_PEM`, `LIGHTNING_EMBER_APP_KEY_PEM`:
    paths to the operator's PEM files, absolute or relative to `apps/mobile`. Keep the files
    outside the repository.
-2. Restart Metro (`bun run start`, which clears its cache).
+2. For several networks give each variable a comma-separated list, one entry per
+   deployment and in the same order in all five. A network takes one deployment.
+3. Restart Metro (`bun run start`, which clears its cache).
 
 Lightning stays off until all five are set. Config loading fails if any is set for
 `staging` or `production`: release builds embed their config in the binary.

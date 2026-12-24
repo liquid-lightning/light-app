@@ -1,31 +1,24 @@
-import {
-  BottomSheet,
-  type BottomSheetRef,
-  ControlField,
-  Description,
-  Label,
-  ListGroup,
-  Separator,
-} from 'heroui-native'
-import { FingerprintIcon, KeyRoundIcon, ShieldCheckIcon } from 'lucide-react-native'
-import { useRef } from 'react'
+import { ControlField, Description, Label, ListGroup, Separator } from 'heroui-native'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useConfirmLocalAuth } from '@/app-screens/app/screens/Settings/hooks/use-confirm-local-auth'
+import { useConfirmLocalAuth } from '@/app-screens/app/hooks/use-confirm-local-auth'
+import { useBiometricMethod } from '@/common/LocalAuthForm/use-biometric-method'
 import {
   BiometricStatuses,
   LocalAuthSetupRequests,
   localAuthStore,
   PasscodeStatuses,
 } from '@/store/modules/local-auth'
+import UiBottomSheetControlled from '@/ui/UiBottomSheet/controlled'
 import UiControlFieldListItem from '@/ui/UiControlField/list-item'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
+import UiListGroupValueItem from '@/ui/UiListGroup/value-item'
 
 export function LocalAuthMethodMenuItem() {
   const { t } = useTranslation()
-  const sheetRef = useRef<BottomSheetRef>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const { label: biometricName } = useBiometricMethod()
   const { confirm, element: confirmElement } = useConfirmLocalAuth()
 
   const passcodeStatus = localAuthStore.useLocalAuthStore(state => state.passcodeStatus)
@@ -73,66 +66,53 @@ export function LocalAuthMethodMenuItem() {
     disableBiometric()
   }
 
-  // Whole messages per state rather than fragments joined with '&': a
-  // translator must be able to reorder the pair and change the conjunction.
+  // Whole messages per state rather than fragments joined with a comma: a
+  // translator must be able to reorder the pair.
   const getSubtitle = () => {
-    if (isPasscodeEnabled && isBiometricsEnabled) return t('Passcode & Biometric')
+    if (isPasscodeEnabled && isBiometricsEnabled) {
+      return t('Passcode, {{biometric}}', { biometric: biometricName })
+    }
     if (isPasscodeEnabled) return t('Passcode')
-    if (isBiometricsEnabled) return t('Biometric')
+    if (isBiometricsEnabled) return biometricName
     return t('Not configured')
   }
 
   return (
     <>
-      <UiListGroupPressableItem onPress={() => void sheetRef.current?.present()}>
-        <ListGroup.ItemPrefix>
-          <UiLucideIcon as={ShieldCheckIcon} size={20} className='text-success' />
-        </ListGroup.ItemPrefix>
-        <ListGroup.ItemContent>
-          <ListGroup.ItemTitle>{t('Authentication')}</ListGroup.ItemTitle>
-          <ListGroup.ItemDescription>{getSubtitle()}</ListGroup.ItemDescription>
-        </ListGroup.ItemContent>
-        <ListGroup.ItemSuffix />
-      </UiListGroupPressableItem>
+      <UiListGroupValueItem
+        title={t('Authentication')}
+        value={getSubtitle()}
+        onPress={() => setIsOpen(true)}
+      />
 
-      <BottomSheet ref={sheetRef}>
-        <BottomSheet.Content>
-          <BottomSheet.Header>
-            <BottomSheet.Title className='text-center'>{t('Security Options')}</BottomSheet.Title>
-          </BottomSheet.Header>
-
-          <BottomSheet.Body className='mt-6'>
-            <ListGroup>
-              <UiControlFieldListItem
-                isSelected={isPasscodeEnabled}
-                isDisabled={isOnlyPasscodeEnabled}
-                onSelectedChange={() => void handleChangePasscodeStatus()}
-              >
-                <UiLucideIcon as={KeyRoundIcon} size={20} className='text-accent' />
-                <View className='flex-1'>
-                  <Label>{t('Passcode')}</Label>
-                  <Description>{t('4-digit PIN protection')}</Description>
-                </View>
-                <ControlField.Indicator />
-              </UiControlFieldListItem>
-              <Separator />
-              {/* Without an enrolled biometric there is nothing to switch on. */}
-              <UiControlFieldListItem
-                isSelected={isBiometricsEnabled}
-                isDisabled={!isBiometricsEnrolled || isOnlyBiometricsEnabled}
-                onSelectedChange={() => void handleChangeBiometricStatus()}
-              >
-                <UiLucideIcon as={FingerprintIcon} size={20} className='text-success' />
-                <View className='flex-1'>
-                  <Label>{t('Biometric')}</Label>
-                  <Description>{t('Face ID or Touch ID')}</Description>
-                </View>
-                {isBiometricsEnrolled && <ControlField.Indicator />}
-              </UiControlFieldListItem>
-            </ListGroup>
-          </BottomSheet.Body>
-        </BottomSheet.Content>
-      </BottomSheet>
+      <UiBottomSheetControlled isOpen={isOpen} onOpenChange={setIsOpen} title={t('Authentication')}>
+        <ListGroup variant='secondary'>
+          <UiControlFieldListItem
+            isSelected={isPasscodeEnabled}
+            isDisabled={isOnlyPasscodeEnabled}
+            onSelectedChange={() => void handleChangePasscodeStatus()}
+          >
+            <View className='flex-1'>
+              <Label>{t('Passcode')}</Label>
+              <Description>{t('4-digit PIN protection')}</Description>
+            </View>
+            <ControlField.Indicator />
+          </UiControlFieldListItem>
+          <Separator />
+          {/* Without an enrolled biometric there is nothing to switch on. */}
+          <UiControlFieldListItem
+            isSelected={isBiometricsEnabled}
+            isDisabled={!isBiometricsEnrolled || isOnlyBiometricsEnabled}
+            onSelectedChange={() => void handleChangeBiometricStatus()}
+          >
+            <View className='flex-1'>
+              <Label>{biometricName}</Label>
+              {!isBiometricsEnrolled && <Description>{t('Not set up on this phone')}</Description>}
+            </View>
+            {isBiometricsEnrolled && <ControlField.Indicator />}
+          </UiControlFieldListItem>
+        </ListGroup>
+      </UiBottomSheetControlled>
 
       {confirmElement}
     </>

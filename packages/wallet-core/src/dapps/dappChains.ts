@@ -4,6 +4,7 @@ import type { ChainFamily } from '../chains/families'
 import type { FamilyDapps } from '../chains/FamilyDapps'
 import type { LightningDapps } from '../lightning/dapps/createLightningDapps'
 import type { WalletRpcBaseContext, WalletRpcRequest } from '../wallet-rpc/types'
+import type { DappSessionAccounts } from './dappAccountScope'
 
 /** What the dApp core reads of each family: its dapp side, when it serves dapps. */
 export type DappChainFamilies = { [F in ChainFamily]: { dapps?: FamilyDapps<F> } }
@@ -21,9 +22,9 @@ export type DappChain = DappFamily & {
   name: string
   /** The CAIP-10 accounts of `accountGroupIds` on the chain, in that order. Unlocked only. */
   accountsOn: (accountGroupIds: readonly AccountGroupId[]) => Promise<string[]>
-  /** Runs `request` on the chain for a dapp holding `accountGroupIds`. */
+  /** Runs `request` on the chain for a dapp holding `accounts`. */
   dispatch: (input: {
-    accountGroupIds: readonly AccountGroupId[]
+    accounts: DappSessionAccounts
     context: WalletRpcBaseContext
     request: WalletRpcRequest
   }) => Promise<unknown>

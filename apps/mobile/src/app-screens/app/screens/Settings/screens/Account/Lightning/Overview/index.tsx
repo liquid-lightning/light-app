@@ -1,76 +1,100 @@
-import type { LightningScope } from '@repo/wallet-core'
-import { Stack } from 'expo-router'
-import { SkeletonGroup } from 'heroui-native'
+import { Link, Redirect, Stack } from 'expo-router'
+import { ListGroup, Separator, SkeletonGroup } from 'heroui-native'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useWalletSelection } from '@/api/modules/wallet'
+import { CustodySheet } from '@/app-screens/app/components/CustodySheet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { useAccountLightningChain } from '@/app-screens/app/screens/Settings/screens/Account/Lightning/components/AccountLightningChainGuard'
 import UiEmptyError from '@/ui/UiEmpty/error'
-import UiEmptyNoData from '@/ui/UiEmpty/no-data'
+import UiListGroupValueItem from '@/ui/UiListGroup/value-item'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
+import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
 
-import { CustodyAlert } from './components/CustodyAlert'
-import { EnableLightning } from './components/EnableLightning'
-import { LightningChannels } from './components/LightningChannels'
-import { NetworkSelect } from './components/NetworkSelect'
-import { NodeStatus } from './components/NodeStatus'
+import { NodeState } from './components/NodeState'
 
 /**
- * An account's Lightning on one network, picked on the page: the custody text,
- * Enable, and the node's status and channels once on; or that the network
- * offers no Lightning.
+ * An account's Lightning on one network: its node, who holds it, and the way to the node's
+ * advanced tools. Where it is not on, the page leads back to the list, which turns it on.
  */
 export default function AccountLightning() {
   const { t } = useTranslation()
-  const { scope } = useAccountLightningChain()
-
-  return (
-    <>
-      <Stack.Screen options={{ title: t('Lightning') }} />
-      <UiPage>
-        <NetworkSelect />
-        <ChainLightning scope={scope} />
-      </UiPage>
-    </>
-  )
-}
-
-/** The network's Lightning under the network picker: its own loading and failure in place. */
-function ChainLightning({ scope }: { scope: LightningScope }) {
-  const { t } = useTranslation()
+  const { chain, scope } = useAccountLightningChain()
+  const { accountGroups } = useWalletSelection()
   const lightning = useLightning(scope)
-
-  if (lightning.isPending) {
-    return (
-      <UiSkeleton label={t('Loading')}>
-        <SkeletonGroup.Item className='h-64 w-full rounded-3xl' />
-        <UiSkeleton.Button size='lg' />
-      </UiSkeleton>
-    )
-  }
-
-  // Not knowing whether the network offers Lightning, or whether it is on, must
-  // neither say it is unavailable nor offer Enable.
-  if (lightning.error) {
-    return <UiEmptyError title={t("Couldn't load Lightning")} onRetry={lightning.retry} />
-  }
-
-  if (!lightning.isAvailable) {
-    return <UiEmptyNoData title={t("Lightning isn't available on this network.")} />
-  }
-
-  const { isEnabled } = lightning
+  const [isCustodyOpen, setIsCustodyOpen] = useState(false)
+  const account = accountGroups.find(group => group.id === scope.accountGroupId)
 
   return (
     <>
-      {isEnabled && <NodeStatus scope={scope} />}
+      <Stack.Screen
+        options={{
+          title: t('Lightning'),
+          headerTitle: () => (
+            <UiStackHeaderTitle
+              subtitle={
+                account && t('{{name}} · {{network}}', { name: account.name, network: chain.name })
+              }
+            >
+              {t('Lightning')}
+            </UiStackHeaderTitle>
+          ),
+        }}
+      />
+      {(() => {
+        if (lightning.isPending) {
+          return (
+            <UiPage scrollEnabled={false}>
+              <UiSkeleton label={t('Loading')}>
+                <SkeletonGroup.Item className='h-28 w-full rounded-3xl' />
+                <UiSkeleton.List rows={2} suffixLines={0} hasSeparators />
+              </UiSkeleton>
+            </UiPage>
+          )
+        }
 
-      {isEnabled && <LightningChannels scope={scope} />}
+        // Not knowing whether it is on must not lead away.
+        if (lightning.error) {
+          return (
+            <UiPage isCentered>
+              <UiEmptyError title={t("Couldn't load Lightning")} onRetry={lightning.retry} />
+            </UiPage>
+          )
+        }
 
-      <CustodyAlert />
+        if (!lightning.isEnabled) {
+          return (
+            <Redirect
+              href={{
+                pathname: '/settings/account/[accountGroupId]/lightning',
+                params: { accountGroupId: scope.accountGroupId },
+              }}
+            />
+          )
+        }
 
-      {!isEnabled && <EnableLightning scope={scope} />}
+        return (
+          <UiPage>
+            <NodeState scope={scope} />
+            <ListGroup>
+              <UiListGroupValueItem title={t('Custody')} onPress={() => setIsCustodyOpen(true)} />
+              <Separator />
+              <Link
+                href={{
+                  pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced',
+                  params: { accountGroupId: scope.accountGroupId, chainId: scope.chainId },
+                }}
+                asChild
+              >
+                <UiListGroupValueItem title={t('Advanced')} />
+              </Link>
+            </ListGroup>
+            <CustodySheet isOpen={isCustodyOpen} onOpenChange={setIsCustodyOpen} />
+          </UiPage>
+        )
+      })()}
     </>
   )
 }

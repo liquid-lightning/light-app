@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import WalletSelectionGuard from '@/app-screens/components/WalletSelectionGuard'
 import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
-import { UiTransitionScreen } from '@/ui/UiTransitionScreen'
 
 // A deep link into a dapp's page still has the list underneath.
 export const unstable_settings = { initialRouteName: 'index' }
@@ -17,8 +16,6 @@ export default function DappsLayout() {
   return (
     <WalletSelectionGuard>
       <Stack
-        // A dapp's avatar moves from the list to its page.
-        screenLayout={({ children }) => <UiTransitionScreen>{children}</UiTransitionScreen>}
         screenOptions={{
           headerBackButtonDisplayMode: 'minimal',
           headerShadowVisible: false,

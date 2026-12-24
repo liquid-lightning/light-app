@@ -3,28 +3,41 @@ import {
   type AssetId,
   LIGHTNING_LABEL_ORIGIN,
   type LightningNodeActivity,
+  type LightningPaymentStatus,
 } from '@repo/wallet-core'
 import {
   ArrowDownLeftIcon,
   ArrowLeftRightIcon,
   ArrowUpRightIcon,
+  CheckIcon,
+  HourglassIcon,
   type LucideIcon,
+  XIcon,
   ZapIcon,
 } from 'lucide-react-native'
-import { Easing, ReduceMotion, SharedTransition } from 'react-native-reanimated'
 
-/** Pairs a transaction's mark in an activity row with the large one heading its page. */
+import type { MarkFaceProps } from '@/common/MoneyHead'
+
+/** An activity row's icon and, where another one heads the row's page, that one. */
+type EntryMark = { row: LucideIcon; head: MarkFaceProps }
+
+/** A Lightning payment's marks. */
+export const PAYMENT_MARKS: Record<LightningPaymentStatus, EntryMark> = {
+  pending: { row: HourglassIcon, head: { icon: ZapIcon, isPending: true } },
+  complete: { row: ZapIcon, head: { icon: CheckIcon, tone: 'success' } },
+  failed: { row: ZapIcon, head: { icon: XIcon, tone: 'danger' } },
+}
+
+/** A paid Lightning invoice's marks. */
+export const PAID_INVOICE_MARK: EntryMark = {
+  row: ZapIcon,
+  head: { icon: CheckIcon, tone: 'success' },
+}
+
+// Each pairs the mark in an activity row with the large one heading its page.
 export const entryTransitionTag = (txid: string) => `tx-${txid}`
-
-/**
- * How a row's mark grows into the transaction page's head and shrinks back: a transition uses
- * the builder of the view it starts from, so both marks get this one. The small icon crosses
- * over into the large pressed circle. Off with Reduce Motion: the marks then show in place.
- */
-export const ENTRY_TRANSITION = SharedTransition.duration(400)
-  .easing(Easing.out(Easing.cubic))
-  .fadeContent({ fadeOut: { end: 0.5 }, fadeIn: { duration: 200 } })
-  .reduceMotion(ReduceMotion.System)
+export const paymentTransitionTag = (paymentHash: string) => `payment-${paymentHash}`
+export const invoiceTransitionTag = (paymentHash: string) => `invoice-${paymentHash}`
 
 /** Whether a wallet transaction moved money between the wallet and its Lightning node. */
 export function isLightningMove(entry: ActivityEntry, node: LightningNodeActivity | null) {

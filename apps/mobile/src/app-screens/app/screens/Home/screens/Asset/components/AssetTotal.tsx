@@ -5,11 +5,10 @@ import { View } from 'react-native'
 
 import type { ScopedChain } from '@/api/modules/wallet'
 import { shareOf, splitOf } from '@/app-screens/app/screens/Home/asset-lightning'
-import { trustOf } from '@/app-screens/app/screens/Home/asset-trust'
+import { AssetAmount } from '@/app-screens/app/screens/Home/components/AssetAmount'
 import { HoldingSplitLegend } from '@/app-screens/app/screens/Home/components/HoldingSplitLegend'
-import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
+import { useAssetTotal } from '@/app-screens/app/screens/Home/hooks/use-asset-total'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
-import { UiText } from '@/ui/UiText'
 
 import { Groove } from './Groove'
 import { NodeSheet } from './NodeSheet'
@@ -29,13 +28,10 @@ type Props = {
  */
 export function AssetTotal({ scopedChain, holding, showsLightning }: Props) {
   const { t } = useTranslation()
-  const { format, unitOf } = useFormatAmount()
+  const { total, unit } = useAssetTotal(holding)
   const isHidden = hiddenAmountsStore.useStore(state => state.isHidden)
   const [isNodeOpen, setIsNodeOpen] = useState(false)
   const split = splitOf(holding)
-  const total = format(holding.total, holding)
-  // Nothing tells its decimals, and the title above already has its ID.
-  const unit = trustOf(holding) === 'unlisted' ? t('raw units') : unitOf(holding)
 
   return (
     <View className='gap-3'>
@@ -46,19 +42,8 @@ export function AssetTotal({ scopedChain, holding, showsLightning }: Props) {
             ? t('{{symbol}}, amount hidden', { symbol: holding.symbol })
             : t('{{amount}} {{symbol}}', { amount: total, symbol: unit })
         }
-        className='flex-row items-baseline gap-1.5'
       >
-        <UiText
-          variant='amount-display'
-          className='shrink tabular-nums'
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {total}
-        </UiText>
-        <UiText variant='title-medium' className='text-muted font-normal'>
-          {unit}
-        </UiText>
+        <AssetAmount holding={holding} align='start' />
       </View>
       {showsLightning && (
         <View className='gap-2'>

@@ -16,6 +16,12 @@ import { PaymentStatusChip } from '@/app-screens/app/components/LightningRecordS
 import { useOperationText } from '@/app-screens/app/hooks/use-operation-text'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
+import {
+  invoiceTransitionTag,
+  PAID_INVOICE_MARK,
+  PAYMENT_MARKS,
+  paymentTransitionTag,
+} from '@/app-screens/app/screens/Home/entry-mark'
 import { DangerConfirmDialog } from '@/common/DangerConfirmDialog'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
@@ -58,7 +64,11 @@ export function LightningRow({ item, scope }: Props) {
 
     return (
       <ActivityRow
-        icon={ZapIcon}
+        icon={PAID_INVOICE_MARK.row}
+        markTransition={{
+          tag: invoiceTransitionTag(invoice.paymentHash),
+          head: PAID_INVOICE_MARK.head,
+        }}
         title={invoice.description?.trim() || t('Received')}
         description={when}
         amount={
@@ -76,12 +86,13 @@ export function LightningRow({ item, scope }: Props) {
 
   const { detail } = item
   const asset = assets.find(detail.assetId)
-  const isPending = detail.status === 'pending'
+  const mark = PAYMENT_MARKS[detail.status]
   const description = detail.description?.trim()
 
   return (
     <ActivityRow
-      icon={isPending ? HourglassIcon : ZapIcon}
+      icon={mark.row}
+      markTransition={{ tag: paymentTransitionTag(detail.paymentHash), head: mark.head }}
       title={description || t('Sent')}
       description={when}
       amount={

@@ -9,9 +9,11 @@ import { View } from 'react-native'
 import type { ScopedChain } from '@/api/modules/wallet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { hasLightningPart, shareOf, splitOf } from '@/app-screens/app/screens/Home/asset-lightning'
+import { AssetAmount } from '@/app-screens/app/screens/Home/components/AssetAmount'
 import { HoldingSplitLegend } from '@/app-screens/app/screens/Home/components/HoldingSplitLegend'
 import { LightningMark } from '@/app-screens/app/screens/Home/components/LightningMark'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
+import { useAssetTotal } from '@/app-screens/app/screens/Home/hooks/use-asset-total'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
 import {
   type LightningState,
@@ -98,7 +100,8 @@ function SlideBody({
   lightning: LightningState | null
 }) {
   const { t } = useTranslation()
-  const { format, unitOf } = useFormatAmount()
+  const { format } = useFormatAmount()
+  const { total, unit } = useAssetTotal(holding)
   const isHidden = hiddenAmountsStore.useStore(state => state.isHidden)
   // The parts read at the total's precision, so they line up.
   const formatPart = (amount: string) =>
@@ -106,8 +109,6 @@ function SlideBody({
   const lightning = positionOf(holding, 'lightning')
   const split = splitOf(holding)
   const showsLightning = lightningState !== null
-  const total = format(holding.total, holding)
-  const unit = unitOf(holding)
 
   // What the channel can send and receive, in base units; its capacity is the inner ring's whole.
   const channelAmounts = lightning
@@ -179,23 +180,13 @@ function SlideBody({
             <AssetGauge width={width} shares={shares} channel={channel} />
             {/* The amount sits on the ring's baseline, inside its innermost track. */}
             <View
-              className='absolute inset-x-0 bottom-0 flex-row items-baseline justify-center gap-1.5'
+              className='absolute inset-x-0 bottom-0 justify-end'
               style={{
                 height: AMOUNT_HEIGHT,
                 paddingHorizontal: gaugeInsetOf(width, showsLightning) + AMOUNT_CLEARANCE,
               }}
             >
-              <UiText
-                variant='amount-display'
-                className='shrink'
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {total}
-              </UiText>
-              <UiText variant='title-medium' className='text-muted font-normal'>
-                {unit}
-              </UiText>
+              <AssetAmount holding={holding} align='center' />
             </View>
           </View>
           {hasLightning && (

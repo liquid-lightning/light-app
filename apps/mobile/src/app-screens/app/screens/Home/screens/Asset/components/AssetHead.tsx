@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import type { ScopedChain } from '@/api/modules/wallet'
-import { AssetIcon } from '@/common/AssetIcon'
+import { SharedAssetIcon } from '@/app-screens/app/screens/Home/components/SharedAssetIcon'
 import { shownAssetId } from '@/common/chain-families'
 import { useCopyToClipboard } from '@/common/use-copy-to-clipboard'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
@@ -30,7 +30,7 @@ export function AssetHead({ scopedChain, holding }: Props) {
 
   return (
     <View className='flex-row items-center gap-3'>
-      <AssetIcon assetId={holding.assetId} size={ICON_SIZE} />
+      <SharedAssetIcon assetId={holding.assetId} size={ICON_SIZE} />
       <UiText variant='title-large' className='shrink' numberOfLines={1}>
         {holding.name}
       </UiText>

@@ -1,24 +1,16 @@
-import { Stack, useIsFocused } from 'expo-router'
+import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import type { PropsWithChildren } from 'react'
-import { SharedTransitionBoundary } from 'react-native-reanimated'
 import { useUniwind } from 'uniwind'
 
 import { RootNavigationTheme } from '@/app-screens/components/RootNavigationTheme'
 import { GeneratedPhraseProvider } from '@/app-screens/onboarding/components/GeneratedPhraseProvider'
+import { UiTransitionScreen } from '@/ui/UiTransitionScreen'
 
 // A deep link into create, verify or import still has Intro underneath.
 export const unstable_settings = { initialRouteName: 'index' }
 
 // The steps that open from Intro.
 const INTRO_EXIT_OPTIONS = { animation: 'fade', animationMatchesGesture: true } as const
-
-// Each step is a boundary for shared element transitions, active while it shows.
-function ScreenBoundary({ children }: PropsWithChildren) {
-  const isFocused = useIsFocused()
-
-  return <SharedTransitionBoundary isActive={isFocused}>{children}</SharedTransitionBoundary>
-}
 
 // The generated phrase lives in this layout's provider: shared by create and
 // verify, never in the URL or storage, and gone once onboarding unmounts.
@@ -30,7 +22,8 @@ export default function OnboardingLayout() {
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <GeneratedPhraseProvider>
         <Stack
-          screenLayout={({ children }) => <ScreenBoundary>{children}</ScreenBoundary>}
+          // Intro's Create wallet moves to where Create saves the phrase.
+          screenLayout={({ children }) => <UiTransitionScreen>{children}</UiTransitionScreen>}
           screenOptions={{
             title: '',
             headerShadowVisible: false,

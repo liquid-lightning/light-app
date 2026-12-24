@@ -64,7 +64,7 @@ export function AssetEntryRow({ entry, node, scope, assetId }: Props) {
   return (
     <ActivityRow
       icon={entryIconOf(entry, node, assetId)}
-      markTransitionTag={entryTransitionTag(entry.txid)}
+      markTransition={{ tag: entryTransitionTag(entry.txid) }}
       title={title}
       badge={
         entry.timestamp === null && (

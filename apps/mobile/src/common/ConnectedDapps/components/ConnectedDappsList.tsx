@@ -5,12 +5,13 @@ import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { dappName } from '@/common/DappRequesterIdentity'
-import UiAvatarInitial from '@/ui/UiAvatar/initial'
+import UiAvatarInitialShared from '@/ui/UiAvatar/initial-shared'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import UiEmptyNoData from '@/ui/UiEmpty/no-data'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
+import { dappTransitionTag } from '../dapp-transition-tag'
 import { useConnectedDapps } from '../hooks/use-connected-dapps'
 
 const SKELETON_ROWS = 3
@@ -94,7 +95,11 @@ function DappRows({
         <Link href={dappHref(dapp.sessionId)} asChild>
           <UiListGroupPressableItem>
             <ListGroup.ItemPrefix>
-              <UiAvatarInitial size='sm' name={name} />
+              <UiAvatarInitialShared
+                size='sm'
+                name={name}
+                transitionTag={dappTransitionTag(dapp.sessionId)}
+              />
             </ListGroup.ItemPrefix>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle numberOfLines={1}>{name}</ListGroup.ItemTitle>

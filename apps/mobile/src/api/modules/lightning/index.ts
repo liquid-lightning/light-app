@@ -22,9 +22,11 @@ import {
   type CreateInvoiceInput,
   type FeeBalanceTopUpInput,
   isLightningError,
+  type LightningActivityItem,
   type LightningScope,
   type LightningService,
   type LightningStatus,
+  type MergedActivityPage,
   type MoveOperationInput,
   MSAT_PER_BASE_UNIT,
   type NodeMoveInput,
@@ -36,9 +38,11 @@ import {
   type RouteCheckInput,
 } from '@repo/wallet-core'
 import {
+  type InfiniteData,
   infiniteQueryOptions,
   keepPreviousData,
   mutationOptions,
+  type QueryClient,
   queryOptions,
 } from '@tanstack/react-query'
 import { AppState } from 'react-native'
@@ -179,6 +183,55 @@ function writeNodeStatus(scope: LightningScope, status: LightningStatus) {
   queryClient.setQueryData(lightningKeys.status(scope, 'active'), status)
   void queryClient.invalidateQueries({ queryKey: lightningKeys.status(scope, 'passive') })
 }
+
+function fromActivity<T>(
+  client: QueryClient,
+  scope: LightningScope,
+  recordOf: (item: LightningActivityItem) => T | false,
+): T | undefined {
+  const feeds = client.getQueriesData<InfiniteData<MergedActivityPage>>({
+    queryKey: lightningKeys.activity(scope),
+  })
+
+  for (const [, feed] of feeds) {
+    for (const page of feed?.pages ?? []) {
+      for (const item of page.items) {
+        const record = item.source === 'lightning' && recordOf(item.item)
+
+        if (record) return record
+      }
+    }
+  }
+
+  return undefined
+}
+
+/**
+ * A record as an activity feed last read it, for its page to open with. Give it as the query's
+ * `initialData` with `initialDataUpdatedAt: 0`, so the page still reads the record itself at once.
+ */
+export const paymentFromActivity = (
+  client: QueryClient,
+  scope: LightningScope,
+  paymentHash: string,
+) =>
+  fromActivity(
+    client,
+    scope,
+    item => item.kind === 'payment' && item.detail.paymentHash === paymentHash && item.detail,
+  )
+
+/** As `paymentFromActivity`; the feeds list paid invoices only. */
+export const invoiceFromActivity = (
+  client: QueryClient,
+  scope: LightningScope,
+  paymentHash: string,
+) =>
+  fromActivity(
+    client,
+    scope,
+    item => item.kind === 'invoice' && item.invoice.paymentHash === paymentHash && item.invoice,
+  )
 
 export const lightningQueries = {
   // Whether the network has a Lightning service; changes only with the network's

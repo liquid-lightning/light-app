@@ -91,7 +91,11 @@ export function AccountsGroup() {
                       {t('Wallet {{number}}', { number: wallet.number })}
                     </ListGroup.ItemTitle>
                   </ListGroup.ItemContent>
-                  {wallet.isImported && <Chip size='sm'>{t('Imported')}</Chip>}
+                  {wallet.isImported && (
+                    <Chip size='sm' variant='soft' color='default'>
+                      {t('Imported')}
+                    </Chip>
+                  )}
                   <ListGroup.ItemSuffix />
                 </UiListGroupPressableItem>
               </Link>
@@ -132,7 +136,11 @@ export function AccountsGroup() {
                         <ListGroup.ItemTitle numberOfLines={1}>{group.name}</ListGroup.ItemTitle>
                       </ListGroup.ItemContent>
                       <View className='flex-row items-center gap-2'>
-                        {isImported && <Chip size='sm'>{t('Imported')}</Chip>}
+                        {isImported && (
+                          <Chip size='sm' variant='soft' color='default'>
+                            {t('Imported')}
+                          </Chip>
+                        )}
                         {(() => {
                           if (isSelected) {
                             return (

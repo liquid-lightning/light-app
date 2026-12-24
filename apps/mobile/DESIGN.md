@@ -376,7 +376,7 @@ Pill-shaped, medium-weight labels, with a slight press scale.
 
 ### Chips
 
-Small rounded tags for state. Sizes sm (2px × 8px padding, 12px radius, 12px label), md (4px × 12px, 16px radius, 14px label), lg (6px × 16px, 24px radius, 16px label). Variants: primary (solid), soft (15% tint), secondary (Control fill), tertiary (transparent). In the app, every status chip is sm soft: green for running or active, amber for connecting or opening (with a spinner), neutral for idle or closing, red for offline.
+Small rounded tags for state. Sizes sm (2px × 8px padding, 12px radius, 12px label), md (4px × 12px, 16px radius, 14px label), lg (6px × 16px, 24px radius, 16px label). Variants: primary (solid), soft (15% tint), secondary (Control fill), tertiary (transparent). In the app, every status chip is sm soft: green for running or active, amber for connecting or opening (with a spinner), neutral for idle or closing, red for offline. A chip that only names a fact (Imported, Each time, Current) is neutral soft too.
 
 ### Cards and List Groups
 
@@ -447,6 +447,8 @@ Lucide icons through `UiLucideIcon`: 20px in list prefixes and header buttons, 1
 ### Motion
 
 Short and functional. The press scale is 0.985 over 300ms; highlights take 200ms. Dialogs enter in 200ms and leave in 150ms. Switch tracks change color in 175ms. Tab pills and switch thumbs use stiff springs. Spinners turn once every ~0.9s. Only the Settings root animates on entry (fade up, staggered by 100ms). No haptics.
+
+**What both pages show moves between them** (`SHARED_MOVE`, 400ms, ease-out), there and back: the asset's icon and total from Home to its page, an activity row's mark into the pressed circle of the page it opens, a dapp's avatar from the dapps window to its page. At most two elements move at once, and none with Reduce Motion. The page is there at once with what the row knows; a move never waits for data. Settings, the steps inside a flow, sheets and tabs do not use it. A frame that clips its content (`PressableFeedback` does) hides what flies out of it on Android: let it overflow.
 
 ## Do's and Don'ts
 

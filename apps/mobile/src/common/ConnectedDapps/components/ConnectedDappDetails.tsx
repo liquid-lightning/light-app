@@ -21,7 +21,7 @@ import { DangerConfirmDialog } from '@/common/DangerConfirmDialog'
 import { dappHost, dappName, DappVerification } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 import { emitter } from '@/core'
-import UiAvatarInitial from '@/ui/UiAvatar/initial'
+import UiAvatarInitialShared from '@/ui/UiAvatar/initial-shared'
 import UiControlFieldListItem from '@/ui/UiControlField/list-item'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
@@ -31,6 +31,7 @@ import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
+import { dappTransitionTag } from '../dapp-transition-tag'
 import { useDisconnectDapp } from '../hooks/use-disconnect-dapp'
 
 type ConnectedDappDetailsProps = {
@@ -137,7 +138,13 @@ function ConnectedDappItemContent({ group, dapps, sessionId, listHref }: Content
 
       <UiPage>
         <View className='mb-2 items-center gap-1'>
-          <UiAvatarInitial size='lg' name={name} className='mb-2' />
+          <View className='mb-2'>
+            <UiAvatarInitialShared
+              size='lg'
+              name={name}
+              transitionTag={dappTransitionTag(dapp.sessionId)}
+            />
+          </View>
           <UiText variant='title-large' className='text-foreground text-center' numberOfLines={1}>
             {name}
           </UiText>
@@ -321,7 +328,9 @@ function MethodPolicy({ dapp, policy }: { dapp: ConnectedDappView; policy: Famil
                     )}
                   </ListGroup.ItemContent>
                   <ListGroup.ItemSuffix>
-                    <Chip size='sm'>{t('Each time')}</Chip>
+                    <Chip size='sm' variant='soft' color='default'>
+                      {t('Each time')}
+                    </Chip>
                   </ListGroup.ItemSuffix>
                 </ListGroup.Item>
               </Fragment>

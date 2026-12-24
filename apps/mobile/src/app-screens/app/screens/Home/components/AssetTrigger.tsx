@@ -11,6 +11,9 @@ import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
+import { SharedAssetIcon } from './SharedAssetIcon'
+
+const ICON_SIZE = 28
 // As tall as the avatar with room for a press.
 const HEIGHT = 40
 
@@ -24,6 +27,8 @@ type Props = {
   /** Opens the list of every asset; the asset alone unless set. */
   onPress?: () => void
   isDisabled?: boolean
+  /** The icon moves to the asset's page and back. */
+  isIconShared?: boolean
 }
 
 /**
@@ -36,6 +41,7 @@ export function AssetTrigger({
   newCount = 0,
   onPress,
   isDisabled = false,
+  isIconShared = false,
 }: Props) {
   const { t } = useTranslation()
 
@@ -49,7 +55,11 @@ export function AssetTrigger({
 
       return (
         <>
-          <AssetIcon assetId={holding.assetId} size={28} />
+          {(() => {
+            if (isIconShared) return <SharedAssetIcon assetId={holding.assetId} size={ICON_SIZE} />
+
+            return <AssetIcon assetId={holding.assetId} size={ICON_SIZE} />
+          })()}
           <UiText variant='title-medium' numberOfLines={1}>
             {holding.symbol}
           </UiText>
@@ -97,7 +107,8 @@ export function AssetTrigger({
             accessibilityRole='button'
             accessibilityHint={t('Shows every asset')}
             className='max-w-full flex-row items-center gap-2 rounded-full px-2'
-            style={{ height: HEIGHT }}
+            // On Android the icon moves inside the frames that clip it, and this one would hide it.
+            style={{ height: HEIGHT, overflow: 'visible' }}
           >
             {content}
             {newCount > 0 && (

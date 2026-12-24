@@ -46,7 +46,9 @@ export function RouteCheckResult({ result, requested, nativeAsset }: Props) {
         <Card key={routeIndex}>
           <Card.Body className='gap-2'>
             <View className='flex-row items-center gap-2'>
-              <Chip size='sm'>{t('Part {{number}}', { number: routeIndex + 1 })}</Chip>
+              <Chip size='sm' variant='soft' color='default'>
+                {t('Part {{number}}', { number: routeIndex + 1 })}
+              </Chip>
               <UiText variant='body-small' className='text-muted flex-1'>
                 {t('{{count}} hop · delay {{delay}}', {
                   count: route.path.length,

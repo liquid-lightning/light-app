@@ -1,8 +1,9 @@
 import type { LightningInvoice, Msat } from '@repo/wallet-core'
-import { CheckIcon, ClockIcon, ZapIcon } from 'lucide-react-native'
+import { ClockIcon, ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 import { InvoiceStatusChip } from '@/app-screens/app/components/LightningRecordStatusChips'
+import { invoiceTransitionTag, PAID_INVOICE_MARK } from '@/app-screens/app/screens/Home/entry-mark'
 import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
@@ -51,7 +52,15 @@ export function InvoiceSummary({ invoice, asset }: Props) {
       case 'paid':
         return (
           <MoneyHead
-            mark={<MoneyMark icon={CheckIcon} tone='success' />}
+            mark={
+              <MoneyMark
+                {...PAID_INVOICE_MARK.head}
+                transition={{
+                  tag: invoiceTransitionTag(invoice.paymentHash),
+                  rowIcon: PAID_INVOICE_MARK.row,
+                }}
+              />
+            }
             label={t('Received')}
             amount={amountOf(invoice.received ?? invoice.amount)}
           >

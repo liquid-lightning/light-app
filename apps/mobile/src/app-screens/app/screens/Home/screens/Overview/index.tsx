@@ -133,6 +133,7 @@ function OverviewPage() {
             })}
             newCount={newCount}
             onPress={() => void searchRef.current?.present()}
+            isIconShared
           />
           {/* Edge to edge, so a slide swipes out of the page's padding. */}
           <View

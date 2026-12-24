@@ -1,19 +1,18 @@
 import { type Href, Link } from 'expo-router'
 import { ListGroup } from 'heroui-native'
 import type { LucideIcon } from 'lucide-react-native'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { View } from 'react-native'
-import Animated from 'react-native-reanimated'
 
-import { ENTRY_TRANSITION } from '@/app-screens/app/screens/Home/entry-mark'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiText } from '@/ui/UiText'
 
+import { ActivityMark, type ActivityMarkTransition } from './components/ActivityMark'
+
 type Props = {
   icon: LucideIcon
-  /** Pairs the icon with the mark heading the transaction's page, which it grows into. */
-  markTransitionTag?: string
+  /** Pairs the icon with the mark heading the row's page, which it grows into. */
+  markTransition?: ActivityMarkTransition
   title: string
   /** Under the amount, such as a status chip; the title and description keep their width. */
   badge?: ReactNode
@@ -34,7 +33,7 @@ type Props = {
 /** One transaction in an activity list; pressing it opens its details or its page, when it has one. */
 export function ActivityRow({
   icon,
-  markTransitionTag,
+  markTransition,
   title,
   badge,
   description,
@@ -43,22 +42,14 @@ export function ActivityRow({
   onPress,
   href,
 }: Props) {
+  // Tagged from its first press, for the way there and back. Home and the asset's page list the
+  // same rows: tagged all along, their marks would also move between those two.
+  const [isMarkShared, setIsMarkShared] = useState(false)
+
   const parts = (
     <>
       <ListGroup.ItemPrefix>
-        {(() => {
-          const mark = <UiLucideIcon as={icon} size={20} className='text-muted' />
-          if (markTransitionTag === undefined) return mark
-
-          return (
-            <Animated.View
-              sharedTransitionTag={markTransitionTag}
-              sharedTransitionStyle={ENTRY_TRANSITION}
-            >
-              {mark}
-            </Animated.View>
-          )
-        })()}
+        <ActivityMark icon={icon} transition={isMarkShared ? markTransition : undefined} />
       </ListGroup.ItemPrefix>
       <ListGroup.ItemContent>
         <ListGroup.ItemTitle numberOfLines={1}>{title}</ListGroup.ItemTitle>
@@ -85,7 +76,11 @@ export function ActivityRow({
 
   if (href === undefined && onPress === undefined) return <ListGroup.Item>{parts}</ListGroup.Item>
 
-  const row = <UiListGroupPressableItem onPress={onPress}>{parts}</UiListGroupPressableItem>
+  const row = (
+    <UiListGroupPressableItem onPress={onPress} onPressIn={() => setIsMarkShared(true)}>
+      {parts}
+    </UiListGroupPressableItem>
+  )
 
   if (href === undefined) return row
 

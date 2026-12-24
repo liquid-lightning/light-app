@@ -29,7 +29,7 @@ export function HeldRow({ held, scope }: Props) {
   return (
     <ActivityRow
       icon={LockIcon}
-      markTransitionTag={entryTransitionTag(held.txid)}
+      markTransition={{ tag: entryTransitionTag(held.txid) }}
       title={
         host === null
           ? t('{{action}} · a dapp', { action })

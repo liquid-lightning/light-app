@@ -1,9 +1,9 @@
 import type { LightningInvoice } from '@repo/wallet-core'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
-import { lightningQueries } from '@/api/modules/lightning'
+import { invoiceFromActivity, lightningQueries } from '@/api/modules/lightning'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { InvoiceSummary } from '@/app-screens/app/screens/Home/components/InvoiceSummary'
 import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
@@ -26,7 +26,13 @@ export default function LightningInvoicePage() {
   const { t } = useTranslation()
   const { paymentHash } = useLocalSearchParams<'/lightning/[chainId]/invoice/[paymentHash]'>()
   const { scope } = useLightningRouteChain()
-  const invoice = useQuery(lightningQueries.invoice(scope, paymentHash))
+  const client = useQueryClient()
+  const invoice = useQuery({
+    ...lightningQueries.invoice(scope, paymentHash),
+    // The row it was opened from: the page is whole at once, and the row's mark has where to land.
+    initialData: () => invoiceFromActivity(client, scope, paymentHash),
+    initialDataUpdatedAt: 0,
+  })
 
   return (
     <>

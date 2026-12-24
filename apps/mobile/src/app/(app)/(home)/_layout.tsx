@@ -1,11 +1,11 @@
-import { Stack, useIsFocused } from 'expo-router'
+import { Stack } from 'expo-router'
 import type { PropsWithChildren } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SharedTransitionBoundary } from 'react-native-reanimated'
 
 import { useWalletSelection } from '@/api/modules/wallet'
 import { LightningGuard } from '@/app-screens/app/screens/Home/screens/Lightning/components/LightningGuard'
 import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
+import { UiTransitionScreen } from '@/ui/UiTransitionScreen'
 
 // A deep link into an asset or a Lightning page still has the overview underneath.
 export const unstable_settings = { initialRouteName: 'index' }
@@ -13,21 +13,18 @@ export const unstable_settings = { initialRouteName: 'index' }
 // The routes that work on one chain's Lightning (`chainId`, a selected network).
 const LIGHTNING_ROUTES = 'lightning/[chainId]/'
 
-// Each screen is a boundary for shared element transitions, active while it shows: an activity
-// row grows into its transaction's page. The Lightning ones need Lightning enabled for the
-// selected account; they share this stack instead of having one of their own, whose first
-// screen would have no way back.
+// Elements move between the screens: the asset from Home to its page, a row's mark to the page
+// it opens. The Lightning ones need Lightning enabled for the selected account; they share this
+// stack instead of having one of their own, whose first screen would have no way back.
 function ScreenFrame({ routeName, children }: PropsWithChildren<{ routeName: string }>) {
-  const isFocused = useIsFocused()
-
   return (
-    <SharedTransitionBoundary isActive={isFocused}>
+    <UiTransitionScreen>
       {(() => {
         if (!routeName.startsWith(LIGHTNING_ROUTES)) return children
 
         return <LightningGuard>{children}</LightningGuard>
       })()}
-    </SharedTransitionBoundary>
+    </UiTransitionScreen>
   )
 }
 

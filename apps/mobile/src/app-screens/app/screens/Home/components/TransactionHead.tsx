@@ -1,8 +1,7 @@
 import { Chip } from 'heroui-native'
 import type { LucideIcon } from 'lucide-react-native'
-import Animated from 'react-native-reanimated'
 
-import { ENTRY_TRANSITION, entryTransitionTag } from '@/app-screens/app/screens/Home/entry-mark'
+import { entryTransitionTag } from '@/app-screens/app/screens/Home/entry-mark'
 import { MoneyHead, MoneyMark } from '@/common/MoneyHead'
 import { UiText } from '@/ui/UiText'
 
@@ -27,14 +26,7 @@ type Props = {
 export function TransactionHead({ txid, icon, title, amount, status, date }: Props) {
   return (
     <MoneyHead
-      mark={
-        <Animated.View
-          sharedTransitionTag={entryTransitionTag(txid)}
-          sharedTransitionStyle={ENTRY_TRANSITION}
-        >
-          <MoneyMark icon={icon} />
-        </Animated.View>
-      }
+      mark={<MoneyMark icon={icon} transition={{ tag: entryTransitionTag(txid) }} />}
       label={title}
       amount={amount}
     >

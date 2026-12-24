@@ -5,17 +5,18 @@ import {
   type PayableRequest,
   type PayInput,
 } from '@repo/wallet-core'
-import { useMutationState, useQuery } from '@tanstack/react-query'
+import { useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router'
 import { Button } from 'heroui-native'
-import { CheckIcon, XIcon, ZapIcon } from 'lucide-react-native'
+import { XIcon, ZapIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-import { lightningKeys, lightningQueries } from '@/api/modules/lightning'
+import { lightningKeys, lightningQueries, paymentFromActivity } from '@/api/modules/lightning'
 import { ActionPage } from '@/app-screens/app/components/ActionPage'
 import { PaymentStatusChip } from '@/app-screens/app/components/LightningRecordStatusChips'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+import { PAYMENT_MARKS, paymentTransitionTag } from '@/app-screens/app/screens/Home/entry-mark'
 import { RecordFallback } from '@/app-screens/app/screens/Home/screens/Lightning/components/RecordFallback'
 import { CopyFactRow } from '@/common/CopyFactRow'
 import { DetailList } from '@/common/DetailList'
@@ -38,7 +39,13 @@ export default function LightningPayment() {
   const { t } = useTranslation()
   const { paymentHash } = useLocalSearchParams<'/lightning/[chainId]/payment/[paymentHash]'>()
   const { scope } = useLightningRouteChain()
-  const payment = useQuery(lightningQueries.payment(scope, paymentHash))
+  const client = useQueryClient()
+  const payment = useQuery({
+    ...lightningQueries.payment(scope, paymentHash),
+    // The row it was opened from: the page is whole at once, and the row's mark has where to land.
+    initialData: () => paymentFromActivity(client, scope, paymentHash),
+    initialDataUpdatedAt: 0,
+  })
   // The Pay that opened this page: the core records the payment only once the
   // node runs, so until then the tracker follows the call itself.
   const pay = useMutationState({
@@ -189,19 +196,17 @@ function PaymentView({ payment, refetch }: ViewProps) {
   // The node reports an asset payment's inner invoice, which alone can't be paid again.
   const retried = status === 'failed' && asset?.isNative ? payment.bolt11 : null
 
+  const mark = PAYMENT_MARKS[status]
   const head = {
     pending: {
-      mark: <MoneyMark icon={ZapIcon} isPending />,
       label: t('Payment in progress'),
       text: t('The payment runs in the background. You can keep using the app.'),
     },
     complete: {
-      mark: <MoneyMark icon={CheckIcon} tone='success' />,
       label: t('You paid'),
       text: dates.date(payment.completedAt ?? payment.createdAt),
     },
     failed: {
-      mark: <MoneyMark icon={XIcon} tone='danger' />,
       label: t('Payment failed'),
       text: t("The payment didn't go through. Nothing was paid."),
     },
@@ -213,7 +218,12 @@ function PaymentView({ payment, refetch }: ViewProps) {
       actions={<PaymentActions assetId={asset?.assetId} retried={retried} />}
     >
       <MoneyHead
-        mark={head.mark}
+        mark={
+          <MoneyMark
+            {...mark.head}
+            transition={{ tag: paymentTransitionTag(payment.paymentHash), rowIcon: mark.row }}
+          />
+        }
         label={head.label}
         description={head.text}
         {...(asset &&

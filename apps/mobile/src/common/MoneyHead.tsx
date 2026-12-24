@@ -3,7 +3,9 @@ import { SkeletonGroup, Spinner } from 'heroui-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
+import Animated from 'react-native-reanimated'
 
+import { SHARED_MOVE } from '@/theme/shared-transition'
 import { UiDeboss } from '@/ui/UiDeboss'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiSkeleton } from '@/ui/UiSkeleton'
@@ -22,30 +24,91 @@ const markIconVariants = cva('', {
   defaultVariants: { tone: 'default' },
 })
 
-type MarkProps = VariantProps<typeof markIconVariants> & {
+export const MARK_SIZE = 64
+export const MARK_FACE_SIZE = 26
+
+/** The tags of the parts of a mark tagged `tag`, each moving on its own. */
+export const markTagsOf = (tag: string | undefined) => ({
+  circle: tag && `${tag}-circle`,
+  rowIcon: tag && `${tag}-row-icon`,
+  face: tag && `${tag}-face`,
+})
+
+export type MarkFaceProps = VariantProps<typeof markIconVariants> & {
   icon: LucideIcon
   isFilled?: boolean
   /** A spinner in the icon's place: it is still on its way. */
   isPending?: boolean
 }
 
-/** The pressed circle over an amount: what kind of move it is, or how it ended. */
-export function MoneyMark({ icon, tone, isFilled = false, isPending = false }: MarkProps) {
+/** What lies in a mark's circle. */
+export function MarkFace({ icon, tone, isFilled = false, isPending = false }: MarkFaceProps) {
   return (
-    <UiDeboss depth='deep' className='size-16 items-center justify-center'>
+    <View
+      className='items-center justify-center'
+      style={{ width: MARK_FACE_SIZE, height: MARK_FACE_SIZE }}
+    >
       {(() => {
         if (isPending) return <Spinner size='md' />
 
         return (
           <UiLucideIcon
             as={icon}
-            size={26}
+            size={MARK_FACE_SIZE}
             className={markIconVariants({ tone })}
             fill={isFilled ? 'currentColor' : 'none'}
           />
         )
       })()}
-    </UiDeboss>
+    </View>
+  )
+}
+
+type MarkProps = MarkFaceProps & {
+  /** Pairs it with the icon of the row that opens the page, which grows into it. */
+  transition?: {
+    tag: string
+    /** The row's icon, when the mark shows another. */
+    rowIcon?: LucideIcon
+  }
+}
+
+/** The pressed circle over an amount: what kind of move it is, or how it ended. */
+export function MoneyMark({ transition, ...face }: MarkProps) {
+  const tags = markTagsOf(transition?.tag)
+
+  return (
+    <View className='items-center justify-center' style={{ width: MARK_SIZE, height: MARK_SIZE }}>
+      {/* The press is held, not animated: Reanimated would turn its inner shadows outward. */}
+      <Animated.View
+        sharedTransitionTag={tags.circle}
+        sharedTransitionStyle={SHARED_MOVE}
+        className='absolute inset-0'
+      >
+        <UiDeboss depth='deep' className='flex-1' />
+      </Animated.View>
+      <Animated.View
+        sharedTransitionTag={transition?.rowIcon ? tags.face : tags.rowIcon}
+        sharedTransitionStyle={SHARED_MOVE}
+      >
+        <MarkFace {...face} />
+      </Animated.View>
+      {/* The row's icon fades away on this one, and back out of it. */}
+      {transition?.rowIcon && (
+        <Animated.View
+          sharedTransitionTag={tags.rowIcon}
+          sharedTransitionStyle={SHARED_MOVE}
+          className='absolute'
+          style={{
+            left: (MARK_SIZE - MARK_FACE_SIZE) / 2,
+            top: (MARK_SIZE - MARK_FACE_SIZE) / 2,
+            opacity: 0,
+          }}
+        >
+          <MarkFace icon={transition.rowIcon} />
+        </Animated.View>
+      )}
+    </View>
   )
 }
 

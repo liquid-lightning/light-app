@@ -1,13 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import {
-  BottomSheet,
-  type BottomSheetRef,
-  Input,
-  type InputRef,
-  Label,
-  TextField,
-} from 'heroui-native'
+import { BottomSheet, type BottomSheetRef, Input, type InputRef, TextField } from 'heroui-native'
 import { type RefObject, useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +9,7 @@ import { z } from 'zod'
 
 import { walletMutations } from '@/api/modules/wallet'
 import { emitter } from '@/core'
+import UiBottomSheetTitle from '@/ui/UiBottomSheet/title'
 import UiButtonPending from '@/ui/UiButton/pending'
 
 // Typed by the user, never translated: the confirmation is the same word in
@@ -109,12 +103,10 @@ function ResetAppForm({
   return (
     <View className='readable-column gap-6'>
       <View className='gap-2.5'>
-        <BottomSheet.Title className='font-display text-[28px] leading-[34px] tracking-[-0.7px]'>
-          {t('Reset app?')}
-        </BottomSheet.Title>
+        <UiBottomSheetTitle>{t('Reset app?')}</UiBottomSheetTitle>
         <BottomSheet.Description className='text-muted'>
           {t(
-            'This erases every wallet and the passcode on this phone. The funds stay on-chain; only their recovery phrases can bring them back.',
+            'All accounts and the passcode will be deleted from this device. You will need each recovery phrase to restore your funds.',
           )}
         </BottomSheet.Description>
       </View>
@@ -124,9 +116,10 @@ function ResetAppForm({
         name='confirmation'
         render={({ field: { value, onChange, onBlur } }) => (
           <TextField isDisabled={isBusy}>
-            <Label>{t('Type RESET to confirm')}</Label>
             <Input
               ref={inputRef}
+              accessibilityLabel={t('Type RESET to confirm')}
+              placeholder={t('Type RESET to confirm')}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
@@ -145,7 +138,8 @@ function ResetAppForm({
 
       <UiButtonPending
         size='lg'
-        variant='danger-soft'
+        // Quiet until the word is typed: only then can it erase anything.
+        variant={isValid ? 'danger' : 'tertiary'}
         isPending={isBusy}
         isDisabled={!isValid}
         onPress={() => void onSubmit()}

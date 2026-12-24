@@ -11,12 +11,14 @@ import { useTranslation } from 'react-i18next'
 
 import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationPage'
 import { ConfirmationDetails } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
+import { MainnetNotice } from '@/app-screens/dapp-request/screens/DappRequest/components/MainnetNotice'
 import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/confirmation-entry'
 import {
   type ShownAsset,
   useKnownAsset,
 } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { FamilyFeeDetails } from '@/common/chain-families'
 import { DetailList } from '@/common/DetailList'
@@ -32,6 +34,7 @@ type Props = { id: string; request: ConfirmationRequest; data: SendTransferConfi
 export function SendTransferRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
   const { isBusy } = useConfirmationEntry()
   const assetOf = useKnownAsset(data.assets, request.chain)
   const [speed, setSpeed] = useState<FeeSpeed>(DEFAULT_FEE_SPEED)
@@ -59,11 +62,12 @@ export function SendTransferRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
+      notice={<MainnetNotice chain={request.chain} symbol={asset.label} />}
       title={t('Send {{amount}}', { amount: asset.amountWithLabel(quote.amount) })}
       statement={
         recipientConfidential ? t('To a confidential address.') : t('To an explicit address.')
       }
-      signer={t('Signing with {{account}}', { account: data.account })}
+      signer={t('Signing with {{account}}', { account: signerName(data) })}
       confirmLabel={t('Send')}
       onConfirm={() => respond({ speed: quote.speed } satisfies FeeSpeedChoice)}
     >

@@ -10,31 +10,17 @@ import { UiText } from '@/ui/UiText'
 /** A titled group of a request's facts; its rows sit in one list card. */
 export function ConfirmationSection({
   title,
-  aside,
   children,
 }: {
   title: string
-  /** Shown right of the title; a string reads as a muted value. */
-  aside?: ReactNode
   /** `ConfirmationRow`s or other `ListGroup` items; without them, only the title row shows. */
   children?: ReactNode
 }) {
   return (
     <View className='gap-2'>
-      <View className='flex-row items-center justify-between gap-3 px-1'>
-        <UiText variant='label-medium' className='text-muted uppercase'>
-          {title}
-        </UiText>
-        {(() => {
-          if (typeof aside !== 'string') return aside
-
-          return (
-            <UiText variant='body-medium' className='text-muted'>
-              {aside}
-            </UiText>
-          )
-        })()}
-      </View>
+      <UiText variant='label-medium' className='text-muted px-1 uppercase'>
+        {title}
+      </UiText>
       {children !== undefined && <ListGroup>{children}</ListGroup>}
     </View>
   )

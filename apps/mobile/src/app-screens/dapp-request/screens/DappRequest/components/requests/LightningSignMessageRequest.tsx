@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationPage'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 
 import { TextBlock } from './TextBlock'
 
@@ -16,6 +17,7 @@ type Props = {
 export function LightningSignMessageRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
 
   return (
     <ConfirmationPage
@@ -24,7 +26,9 @@ export function LightningSignMessageRequest({ id, request, data }: Props) {
       statement={t(
         "Proves control of this account's Lightning node. Signing with the node key moves no funds.",
       )}
-      signer={t('Signing with {{account}}', { account: data.account })}
+      signer={t('Signing with {{account}}', {
+        account: signerName({ account: data.account, accountGroupId: data.scope.accountGroupId }),
+      })}
       confirmLabel={t('Sign')}
       onConfirm={() => respond()}
     >

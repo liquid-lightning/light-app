@@ -14,7 +14,12 @@ import { walletQueries } from '@/api/modules/wallet'
 import { type AssetChoice, assetChoicesStore } from '@/store/modules/asset-choices'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { appStory } from '@/storybook/app-story'
-import { activeOnStatusFixture, seedLightningOn } from '@/storybook/fixtures/lightning'
+import {
+  activeOnStatusFixture,
+  nodeHistoryFixture,
+  seedLightningOn,
+  seedNodeHistory,
+} from '@/storybook/fixtures/lightning'
 import {
   bitcoinScopeFixture,
   btcAssetIdFixture,
@@ -44,6 +49,7 @@ import {
   lbtcUnconfirmedPageFixture,
   lightningChannelsFixture,
   noLbtcChannelFixture,
+  nodeTransactionPageFixture,
   openingOperationFixture,
   operationsActivityPageFixture,
   seedLightningUnavailable,
@@ -169,6 +175,16 @@ export const OperationsActivity = appStory({
   cache: client => {
     seedLightningNode(client)
     seedMergedActivity(client, operationsActivityPageFixture)
+  },
+})
+
+/** Coins that came to the node's own address; a press opens the transaction. */
+export const NodeTransaction = appStory({
+  route,
+  cache: client => {
+    seedLightningNode(client)
+    seedMergedActivity(client, nodeTransactionPageFixture)
+    seedNodeHistory(client, nodeHistoryFixture)
   },
 })
 

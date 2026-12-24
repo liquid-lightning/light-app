@@ -1,11 +1,11 @@
+import type { ConfirmationAccount } from '../../../../../accounts/accountGroups'
 import { hasKind } from '../../../../../shared/guards'
 import type { LiquidSignPsetReview } from '../../../domain/pset/types'
 import type { KnownAsset } from '../../confirmationFacts'
 
 export const SIGN_PSET_CONFIRMATION_KIND = 'liquid.signPset'
 
-export type SignPsetConfirmationData = {
-  account: string
+export type SignPsetConfirmationData = ConfirmationAccount & {
   assets: Record<string, KnownAsset>
   broadcast: boolean
   kind: typeof SIGN_PSET_CONFIRMATION_KIND

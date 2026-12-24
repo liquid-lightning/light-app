@@ -54,7 +54,7 @@ export default function SettingsLayout() {
         options={{ title: t('Connected dapps') }}
       />
       <Stack.Screen name='networks/index' options={{ title: t('Networks') }} />
-      <Stack.Screen name='networks/add' options={{ title: t('Add network') }} />
+      <Stack.Screen name='networks/all' options={{ title: t('All networks') }} />
     </Stack>
   )
 }

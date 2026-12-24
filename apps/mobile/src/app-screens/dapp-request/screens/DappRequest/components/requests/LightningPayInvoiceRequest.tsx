@@ -6,9 +6,11 @@ import { View } from 'react-native'
 import { ConfirmationLayout } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationLayout'
 import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationPage'
 import { ConfirmationSection } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
+import { MainnetNotice } from '@/app-screens/dapp-request/screens/DappRequest/components/MainnetNotice'
 import { PreparingRequest } from '@/app-screens/dapp-request/screens/DappRequest/components/PreparingRequest'
 import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/confirmation-entry'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 import { RequestPreview } from '@/common/lightning/RequestPreview'
 import {
   type LightningDisplayAsset,
@@ -44,13 +46,17 @@ export function LightningPayInvoiceRequest({ id, request, data }: Props) {
 function PayInvoice({ id, request, data, asset }: Props & { asset: LightningDisplayAsset }) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
   const { format } = useMsatFormat()
 
   return (
     <ConfirmationPage
       request={request}
+      notice={<MainnetNotice chain={request.chain} symbol={asset.symbol} />}
       title={t('Pay {{amount}}', { amount: format(data.amount, asset, { hideable: false }) })}
-      signer={t('Paying from {{account}}', { account: data.account })}
+      signer={t('Paying from {{account}}', {
+        account: signerName({ account: data.account, accountGroupId: data.scope.accountGroupId }),
+      })}
       confirmLabel={t('Pay')}
       onConfirm={() => respond()}
     >

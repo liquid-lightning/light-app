@@ -6,7 +6,7 @@ import {
   type BitcoinGetAccountAddressesResult,
 } from '@repo/wallet-rpc'
 
-import { accountGroupName } from '../../../../accounts/accountGroups'
+import { type ConfirmationAccount, confirmationAccountOf } from '../../../../accounts/accountGroups'
 import { hasKind } from '../../../../shared/guards'
 import { createWalletMethod } from '../../../../wallet-methods/createWalletMethod'
 import type { BitcoinAccount } from '../../adapters/bdk/BitcoinAccount'
@@ -21,8 +21,7 @@ import {
 
 export const BITCOIN_GET_ACCOUNT_ADDRESSES_CONFIRMATION_KIND = 'bitcoin.getAccountAddresses'
 
-export type BitcoinGetAccountAddressesConfirmationData = {
-  account: string
+export type BitcoinGetAccountAddressesConfirmationData = ConfirmationAccount & {
   /** The account's first external address. */
   address: string
   kind: typeof BITCOIN_GET_ACCOUNT_ADDRESSES_CONFIRMATION_KIND
@@ -89,7 +88,7 @@ export const getBitcoinAccountAddresses = createWalletMethod<
 >({
   confirmation: ({ context, review }) => ({
     data: {
-      account: accountGroupName(
+      ...confirmationAccountOf(
         context.keyManagerState.accountModel,
         review.account.accountGroupId,
         review.account.accountIndex,

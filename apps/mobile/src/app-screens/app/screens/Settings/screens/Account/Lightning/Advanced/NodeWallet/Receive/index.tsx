@@ -7,6 +7,7 @@ import { View } from 'react-native'
 import { lightningQueries } from '@/api/modules/lightning'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
+import { NodeAssetsFailed, NodeAssetsLoader } from '@/app-screens/app/components/NodeAssetsLoader'
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { AddressPanel } from '@/common/AddressPanel'
@@ -15,8 +16,6 @@ import { QrSharePanelSkeleton } from '@/common/QrSharePanel'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
-
-import { NodeAssetsFailed, NodeAssetsLoader } from '../../components/NodeAssetsLoader'
 
 /** A fresh on-chain address of the node for one asset (light-app `ReceiveSheet`). */
 export default function NodeReceive() {

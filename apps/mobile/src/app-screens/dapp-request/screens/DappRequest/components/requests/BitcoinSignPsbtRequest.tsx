@@ -13,8 +13,10 @@ import {
   ConfirmationNote,
   ConfirmationRow,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
+import { MainnetNotice } from '@/app-screens/dapp-request/screens/DappRequest/components/MainnetNotice'
 import { useBitcoinAmount } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-bitcoin-amount'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { UiText } from '@/ui/UiText'
 
@@ -28,6 +30,7 @@ type Output = BitcoinSignPsbtConfirmationData['transaction']['outputs'][number]
 export function BitcoinSignPsbtRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
   const btc = useBitcoinAmount(request.chain)
 
   const { fee, inputs, netAmount, outputs } = data.transaction
@@ -51,9 +54,10 @@ export function BitcoinSignPsbtRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
+      notice={<MainnetNotice chain={request.chain} />}
       title={t('Sign a transaction')}
       statement={t('The dapp built this transaction.')}
-      signer={t('Signing with {{account}}', { account: data.account })}
+      signer={t('Signing with {{account}}', { account: signerName(data) })}
       confirmLabel={data.broadcast ? t('Sign and send') : t('Sign')}
       onConfirm={() => respond()}
     >

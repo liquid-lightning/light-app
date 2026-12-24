@@ -1,12 +1,13 @@
 import { Link } from 'expo-router'
 import { Alert, Button } from 'heroui-native'
+import { Trash2Icon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import type { GlobalError } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
+import UiButtonGhostDanger from '@/ui/UiButton/ghost-danger'
 import UiButtonPending from '@/ui/UiButton/pending'
 import { UiPage } from '@/ui/UiPage'
-import { UiText } from '@/ui/UiText'
 
 import { CHAIN_EXISTS_ERROR, type NetworkFormActions } from './use-network-form-actions'
 
@@ -20,8 +21,8 @@ type Props = {
 }
 
 /**
- * The page every family's network form fills with its fields: the family it adds a network of,
- * the root error (with the way to the network that already exists), removal and save.
+ * The page every family's network form fills with its fields: the root error (with the way to the
+ * network that already exists), save and removal.
  */
 export function NetworkFormShell({ actions, rootError, onSubmit, children }: Props) {
   const { t } = useTranslation()
@@ -33,32 +34,26 @@ export function NetworkFormShell({ actions, rootError, onSubmit, children }: Pro
       isKeyboardAware
       footer={
         <>
-          {actions.isRemovable && (
-            <UiButtonPending
-              variant='danger'
-              isPending={actions.isRemoving}
-              isDisabled={actions.isBusy}
-              onPress={() => void actions.remove()}
-            >
-              {actions.removeLabel}
-            </UiButtonPending>
-          )}
           <UiButtonPending
+            size='lg'
             isPending={actions.isSaving}
             isDisabled={actions.isBusy}
             onPress={onSubmit}
           >
             {actions.submitLabel}
           </UiButtonPending>
+          {actions.isRemovable && (
+            <UiButtonGhostDanger
+              icon={Trash2Icon}
+              isDisabled={actions.isBusy}
+              onPress={() => void actions.remove()}
+            >
+              {actions.removeLabel}
+            </UiButtonGhostDanger>
+          )}
         </>
       }
     >
-      {!actions.isEditing && (
-        <UiText variant='body-medium' className='text-muted'>
-          {t('Protocol: {{name}}', { name: actions.familyName })}
-        </UiText>
-      )}
-
       {children}
 
       {rootError?.message !== undefined && (

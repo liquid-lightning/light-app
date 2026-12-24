@@ -5,8 +5,8 @@ import type { Href } from 'expo-router'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { appStory } from '@/storybook/app-story'
+import { seedNodeRunning } from '@/storybook/fixtures/lightning'
 import {
-  accountGroupFixture,
   lbtcAssetIdFixture,
   liquidScopeFixture,
   liquidTestnetFixture,
@@ -14,13 +14,11 @@ import {
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
-import { seedNodeRunning } from '../fixtures'
-
 export default {} satisfies Meta
 
 const route: Href = {
-  pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/faucet',
-  params: { accountGroupId: accountGroupFixture.id, chainId: liquidTestnetFixture.id },
+  pathname: '/lightning/[chainId]/faucet',
+  params: { chainId: liquidTestnetFixture.id },
 }
 
 const HOUR_MS = 3_600_000
@@ -54,9 +52,8 @@ export const Default = appStory({ route, cache: client => seedFaucet(client, cla
 /** The issued asset picked. */
 export const IssuedAsset = appStory({
   route: {
-    pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/faucet',
+    pathname: '/lightning/[chainId]/faucet',
     params: {
-      accountGroupId: accountGroupFixture.id,
       chainId: liquidTestnetFixture.id,
       assetId: usdtAssetIdFixture,
     },

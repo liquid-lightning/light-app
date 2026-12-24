@@ -1,7 +1,7 @@
 import type { BitcoinPsbtDetails, BitcoinPsbtLike, BitcoinSighashType } from '@repo/wallet-native'
 import { BITCOIN_WALLET_RPC_METHODS, type BitcoinSignPsbtResult } from '@repo/wallet-rpc'
 
-import { accountGroupName } from '../../../../accounts/accountGroups'
+import { type ConfirmationAccount, confirmationAccountOf } from '../../../../accounts/accountGroups'
 import { hasKind } from '../../../../shared/guards'
 import { createWalletMethod } from '../../../../wallet-methods/createWalletMethod'
 import {
@@ -48,8 +48,7 @@ export type BitcoinPsbtReview = {
   }[]
 }
 
-export type BitcoinSignPsbtConfirmationData = {
-  account: string
+export type BitcoinSignPsbtConfirmationData = ConfirmationAccount & {
   /** The one sighash type besides ALL the signatures may use, when the dapp declared one. */
   allowedSighash?: number
   broadcast: boolean
@@ -172,7 +171,7 @@ export const signBitcoinPsbt = createWalletMethod<
   confirmation: ({ context, params, review }) => ({
     confirmLabel: params.broadcast ? 'Sign and send' : 'Sign',
     data: {
-      account: accountGroupName(
+      ...confirmationAccountOf(
         context.keyManagerState.accountModel,
         review.account.accountGroupId,
         review.account.accountIndex,

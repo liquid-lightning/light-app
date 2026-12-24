@@ -11,7 +11,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { clearUnresolvedPayment, refreshLightningData } from '@/api/modules/lightning'
+import { useWalletSelection } from '@/api/modules/wallet'
 import { PaymentStatusChip } from '@/app-screens/app/components/LightningRecordStatusChips'
+import { NodeTransactionSheet } from '@/app-screens/app/components/NodeTransactionSheet'
+import { useNodeTransactionTitle } from '@/app-screens/app/hooks/use-node-transaction-title'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
 import { ChannelStateChip } from '@/app-screens/app/screens/Home/components/ChannelStateChip'
@@ -173,7 +176,7 @@ function Bolt12Row({ payment, scope }: { payment: LightningBolt12Payment; scope:
 /**
  * A transaction of the node's own wallets, as light-app's recent activity
  * (`MainTab.kt:150-190`): a fee balance top-up as a move between the node's own
- * wallets, else what it received or sent. Pressing it opens it in the node's history.
+ * wallets, else what it received or sent. Pressing it opens its details in a sheet.
  */
 function NodeTransactionRow({
   activity,
@@ -188,37 +191,34 @@ function NodeTransactionRow({
   const { assetOf } = useLightningAssets(scope)
   const signed = useSignedMsat()
   const dates = useActivityDates()
+  const titleOf = useNodeTransactionTitle()
+  const [isOpen, setIsOpen] = useState(false)
+  const chain = useWalletSelection().chains.find(({ id }) => id === scope.chainId)
   const { transaction, kind, amount } = activity
   const asset = assetOf(activity.assetId)
-  const isTopUp = kind === 'fee-top-up'
-
-  const title = (() => {
-    if (isTopUp) return t('Fee balance top-up')
-
-    return amount.startsWith('-')
-      ? t('Sent {{symbol}}', { symbol: asset.symbol })
-      : t('Received {{symbol}}', { symbol: asset.symbol })
-  })()
 
   return (
-    <ActivityRow
-      icon={LinkIcon}
-      title={title}
-      description={
-        transaction.blockHeight === null
-          ? t('Node on-chain · Confirming…')
-          : t('Node on-chain · {{when}}', { when: dates.time(at) })
-      }
-      amount={signed({ amount, transfer: isTopUp }, asset)}
-      href={{
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/history',
-        params: {
-          accountGroupId: scope.accountGroupId,
-          chainId: scope.chainId,
-          txid: transaction.txid,
-        },
-      }}
-    />
+    <>
+      <ActivityRow
+        icon={LinkIcon}
+        title={titleOf({ kind, amount, symbol: asset.symbol })}
+        description={
+          transaction.blockHeight === null
+            ? t('Node on-chain · Confirming…')
+            : t('Node on-chain · {{when}}', { when: dates.time(at) })
+        }
+        amount={signed({ amount, transfer: kind === 'fee-top-up' }, asset)}
+        onPress={() => setIsOpen(true)}
+      />
+      {chain && (
+        <NodeTransactionSheet
+          isOpen={isOpen}
+          onOpenChange={setIsOpen}
+          scopedChain={{ chain, scope }}
+          txid={transaction.txid}
+        />
+      )}
+    </>
   )
 }
 

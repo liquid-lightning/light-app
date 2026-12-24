@@ -5,16 +5,16 @@ import type { QueryClient } from '@tanstack/react-query'
 import { walletQueries } from '@/api/modules/wallet'
 import { appStory } from '@/storybook/app-story'
 import { passiveOnStatusFixture } from '@/storybook/fixtures/lightning'
-import { accountsFixture, seedSelection } from '@/storybook/fixtures/wallet'
-
 import {
-  connectedDappsFixture,
+  accountsFixture,
+  seedSelection,
   importedAccountGroupFixture,
   importedWalletFixture,
   manyAccountsFixture,
-  seedLiquidLightning,
   severalWalletsAccountsFixture,
-} from '../fixtures'
+} from '@/storybook/fixtures/wallet'
+
+import { connectedDappsFixture, seedLiquidLightning } from '../fixtures'
 
 export default {} satisfies Meta
 

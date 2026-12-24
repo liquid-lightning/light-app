@@ -3,6 +3,7 @@ import type { Href } from 'expo-router'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { appStory } from '@/storybook/app-story'
+import { seedNodeRunning } from '@/storybook/fixtures/lightning'
 import {
   accountGroupFixture,
   lbtcAssetIdFixture,
@@ -11,8 +12,6 @@ import {
   usdtAssetIdFixture,
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
-
-import { seedNodeRunning } from '../../fixtures'
 
 export default {} satisfies Meta
 

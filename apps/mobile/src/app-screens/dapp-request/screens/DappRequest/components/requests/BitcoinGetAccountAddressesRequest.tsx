@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationPage'
 import { ConfirmationRow } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 
 type Props = {
   id: string
@@ -19,6 +20,7 @@ type Props = {
 export function BitcoinGetAccountAddressesRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
 
   return (
     <ConfirmationPage
@@ -29,7 +31,7 @@ export function BitcoinGetAccountAddressesRequest({ id, request, data }: Props) 
       onConfirm={() => respond()}
     >
       <ListGroup>
-        <ConfirmationRow label={t('Account')} value={data.account} />
+        <ConfirmationRow label={t('Account')} value={signerName(data)} />
         <Separator />
         <ConfirmationRow label={t('Address')} value={data.address} isMono />
       </ListGroup>

@@ -10,9 +10,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationPage'
+import { MainnetNotice } from '@/app-screens/dapp-request/screens/DappRequest/components/MainnetNotice'
 import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/confirmation-entry'
 import { useBitcoinAmount } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-bitcoin-amount'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
@@ -26,6 +28,7 @@ type Props = { id: string; request: ConfirmationRequest; data: BitcoinSendTransf
 export function BitcoinSendTransferRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
   const { isBusy } = useConfirmationEntry()
   const btc = useBitcoinAmount(request.chain)
   const [speed, setSpeed] = useState<FeeSpeed>(DEFAULT_FEE_SPEED)
@@ -38,8 +41,9 @@ export function BitcoinSendTransferRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
+      notice={<MainnetNotice chain={request.chain} symbol={BITCOIN_NATIVE_ASSET.symbol} />}
       title={t('Send {{amount}}', { amount: btc.amountWithLabel(data.amount) })}
-      signer={t('Signing with {{account}}', { account: data.account })}
+      signer={t('Signing with {{account}}', { account: signerName(data) })}
       confirmLabel={t('Send')}
       onConfirm={() => respond({ speed: quote?.speed ?? DEFAULT_FEE_SPEED })}
     >

@@ -13,8 +13,10 @@ import {
   ConfirmationNote,
   ConfirmationRow,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
+import { MainnetNotice } from '@/app-screens/dapp-request/screens/DappRequest/components/MainnetNotice'
 import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { useFormatUnits } from '@/common/use-format-units'
 import { UiText } from '@/ui/UiText'
@@ -30,6 +32,7 @@ type Output = SignPsetConfirmationData['transaction']['outputs'][number]
 export function SignPsetRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
   const assetOf = useKnownAsset(data.assets, request.chain)
   const formatUnits = useFormatUnits()
   const notes = usePsetNotes()
@@ -104,9 +107,10 @@ export function SignPsetRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
+      notice={<MainnetNotice chain={request.chain} />}
       title={t('Sign a transaction')}
       statement={t('The dapp built this transaction.')}
-      signer={t('Signing with {{account}}', { account: data.account })}
+      signer={t('Signing with {{account}}', { account: signerName(data) })}
       confirmLabel={data.broadcast ? t('Sign and send') : t('Sign')}
       onConfirm={() => respond()}
     >

@@ -26,11 +26,8 @@ type Options<T extends FieldValues> = {
 
 /** What the shared parts of a network form read from `useNetworkFormActions`. */
 export type NetworkFormActions = {
-  familyName: string
-  isEditing: boolean
   isRemovable: boolean
   isSaving: boolean
-  isRemoving: boolean
   isBusy: boolean
   submitLabel: string
   removeLabel: string
@@ -128,7 +125,7 @@ export function useNetworkFormActions<T extends FieldValues>({
       return
     }
 
-    router.dismissTo('/settings/networks')
+    router.dismissTo('/settings/networks/all')
   }
 
   // A custom network is removed without asking.
@@ -144,15 +141,12 @@ export function useNetworkFormActions<T extends FieldValues>({
       return
     }
 
-    router.dismissTo('/settings/networks')
+    router.dismissTo('/settings/networks/all')
   }
 
   return {
-    familyName,
-    isEditing,
     isRemovable,
     isSaving,
-    isRemoving,
     isBusy,
     submitLabel,
     removeLabel,

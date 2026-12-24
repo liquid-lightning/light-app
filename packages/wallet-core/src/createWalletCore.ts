@@ -91,14 +91,14 @@ export type WalletCore = {
   session: WalletSession
   /** Account groups, wallets and recovery phrases. */
   accounts: AccountsService
-  /** Networks of every family, and the selected network of each family. */
+  /** Networks of every family, and the ones shown. */
   chains: ChainsService
   /** The same wallet flows on every chain family, for one (account, chain) scope at a time. */
   wallet: WalletService
   /** The portfolio of one (account, chain) scope, of any family. */
   portfolio: PortfolioService
   /**
-   * What an account holds on each family's selected chain, wherever its money is (on-chain, on
+   * What an account holds on every network shown, wherever its money is (on-chain, on
    * its Lightning node); emits `holdingsChanged`.
    */
   holdings: HoldingsService
@@ -278,13 +278,9 @@ export function createWalletCore({
     logger,
     onLocked: session.onLocked,
     selectedChains: async () => {
-      const state = await chains.getState()
+      const { chains: known, selected } = await chains.getState()
 
-      return CHAIN_FAMILIES.flatMap(family =>
-        state.chains.filter(
-          chain => chain.family === family && chain.id === state.selected[family],
-        ),
-      )
+      return selected.flatMap(chainId => known.find(({ id }) => id === chainId) ?? [])
     },
     sources: {
       lightning: createLightningHoldingsSource({

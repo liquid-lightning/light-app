@@ -20,16 +20,16 @@ import {
   liquidScopeFixture,
   secondAccountGroupFixture,
   seedSelection,
+  importedAccountGroupFixture,
+  severalWalletsAccountsFixture,
 } from '@/storybook/fixtures/wallet'
 import { seedMutation, seedQueryError } from '@/storybook/query-cache'
 
 import {
   connectedDappsFixture,
-  importedAccountGroupFixture,
   offStatusFixture,
   seedLiquidLightning,
   seedNetworkLightning,
-  severalWalletsAccountsFixture,
 } from '../../fixtures'
 import {
   allLiquidChainsFixture,

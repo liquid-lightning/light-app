@@ -1,6 +1,6 @@
 import { BITCOIN_WALLET_RPC_METHODS, type BitcoinSendTransferResult } from '@repo/wallet-rpc'
 
-import { accountGroupName } from '../../../../accounts/accountGroups'
+import { type ConfirmationAccount, confirmationAccountOf } from '../../../../accounts/accountGroups'
 import { hasKind } from '../../../../shared/guards'
 import { createWalletMethod } from '../../../../wallet-methods/createWalletMethod'
 import {
@@ -27,8 +27,7 @@ export const BITCOIN_SEND_TRANSFER_CONFIRMATION_KIND = 'bitcoin.sendTransfer'
  * A dapp's transfer as its confirmation shows it, quoted at each fee speed. The person's choice
  * is a `FeeSpeedChoice`; without one it goes at `DEFAULT_FEE_SPEED`.
  */
-export type BitcoinSendTransferConfirmationData = {
-  account: string
+export type BitcoinSendTransferConfirmationData = ConfirmationAccount & {
   /** Sats. */
   amount: string
   kind: typeof BITCOIN_SEND_TRANSFER_CONFIRMATION_KIND
@@ -68,7 +67,7 @@ export const sendBitcoinTransfer = createWalletMethod<
   confirmation: ({ context, params, review }) => ({
     confirmLabel: 'Send',
     data: {
-      account: accountGroupName(
+      ...confirmationAccountOf(
         context.keyManagerState.accountModel,
         review.account.accountGroupId,
         review.account.accountIndex,

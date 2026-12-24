@@ -3,14 +3,13 @@ import type { Meta } from '@storybook/react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { appStory } from '@/storybook/app-story'
+import { seedNodeRunning } from '@/storybook/fixtures/lightning'
 import {
   accountGroupFixture,
   FIXTURE_NOW,
   liquidScopeFixture,
   liquidTestnetFixture,
 } from '@/storybook/fixtures/wallet'
-
-import { seedNodeRunning } from '../fixtures'
 
 export default {} satisfies Meta
 

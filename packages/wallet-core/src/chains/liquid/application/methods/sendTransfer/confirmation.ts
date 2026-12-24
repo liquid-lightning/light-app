@@ -1,3 +1,4 @@
+import type { ConfirmationAccount } from '../../../../../accounts/accountGroups'
 import { hasKind } from '../../../../../shared/guards'
 import type { KnownAsset } from '../../confirmationFacts'
 import type { SpeedQuote } from '../../feeSpeeds'
@@ -11,8 +12,7 @@ export type SendReviewData = {
   recipientConfidential: boolean
 }
 
-export type SendTransferConfirmationData = {
-  account: string
+export type SendTransferConfirmationData = ConfirmationAccount & {
   assetId: string
   assets: Record<string, KnownAsset>
   feeAssetId: string

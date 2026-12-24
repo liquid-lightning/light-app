@@ -73,7 +73,7 @@ export type Holding = {
   actions: HoldingAction[]
 }
 
-/** Each family's selected chain for the account, with every source's state there. */
+/** A network shown, with every source's state for the account there. */
 export type HoldingsChain = {
   chainId: ChainId
   family: ChainFamily
@@ -82,7 +82,7 @@ export type HoldingsChain = {
 
 export type AccountHoldings = {
   accountGroupId: AccountGroupId
-  /** In `CHAIN_FAMILIES` order. */
+  /** In the order of `ChainsState.selected`. */
   chains: HoldingsChain[]
   /**
    * Null until some source on some chain is ready. Then: per chain in `chains` order, the

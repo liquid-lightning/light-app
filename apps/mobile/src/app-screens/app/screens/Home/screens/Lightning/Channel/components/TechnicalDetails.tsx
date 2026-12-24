@@ -1,5 +1,6 @@
 import type { ChainRecord, LightningChannel, Msat } from '@repo/wallet-core'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 
 import { explorerTxUrl, shownAssetId } from '@/common/chain-families'
 import { CopyFactRow } from '@/common/CopyFactRow'
@@ -30,10 +31,10 @@ export function TechnicalDetails({ chain, channel, asset }: Props) {
   const fundingUrl = channel.fundingTxid && explorerTxUrl(chain, channel.fundingTxid)
 
   return (
-    <UiAccordionSection>
+    <UiAccordionSection isCard>
       <UiAccordionSection.Trigger title={t('Technical details')} />
-      <UiAccordionSection.Content>
-        <DetailList>
+      <UiAccordionSection.Content className='px-0'>
+        <DetailList variant='transparent'>
           <DetailRow label={t('State')} value={channel.providerState} />
           <DetailRow label={t('Connected')} value={channel.peerConnected ? t('Yes') : t('No')} />
           <DetailRow label={t('Ours')} value={format(channel.ours, asset, full)} />
@@ -67,7 +68,11 @@ export function TechnicalDetails({ chain, channel, asset }: Props) {
             />
           )}
         </DetailList>
-        {fundingUrl && <ExplorerButton label={t('View on explorer')} url={fundingUrl} />}
+        {fundingUrl && (
+          <View className='px-5'>
+            <ExplorerButton label={t('View on explorer')} url={fundingUrl} />
+          </View>
+        )}
       </UiAccordionSection.Content>
     </UiAccordionSection>
   )

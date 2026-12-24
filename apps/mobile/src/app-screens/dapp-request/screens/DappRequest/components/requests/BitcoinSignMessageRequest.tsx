@@ -8,6 +8,7 @@ import {
   ConfirmationRow,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 
 import { TextBlock } from './TextBlock'
 
@@ -17,13 +18,14 @@ type Props = { id: string; request: ConfirmationRequest; data: BitcoinSignMessag
 export function BitcoinSignMessageRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
 
   return (
     <ConfirmationPage
       request={request}
       title={t('Sign a message')}
       statement={t('Proves control of an address in this account. Signing moves no funds.')}
-      signer={t('Signing with {{account}}', { account: data.account })}
+      signer={t('Signing with {{account}}', { account: signerName(data) })}
       confirmLabel={t('Sign')}
       onConfirm={() => respond()}
     >

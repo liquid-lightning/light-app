@@ -27,6 +27,25 @@ export function requireAccountGroup(
   return group
 }
 
+/** The account a dapp request runs on, as its confirmation names it. */
+export type ConfirmationAccount = {
+  /** Its name; two recovery phrases may each have one of the same name. */
+  account: string
+  /** Absent only where the account has no group to look up. */
+  accountGroupId?: AccountGroupId
+}
+
+export function confirmationAccountOf(
+  accountModel: AccountModelState,
+  accountGroupId: AccountGroupId | undefined,
+  groupIndex: number,
+): ConfirmationAccount {
+  return {
+    account: accountGroupName(accountModel, accountGroupId, groupIndex),
+    ...(accountGroupId !== undefined && { accountGroupId }),
+  }
+}
+
 /** The account group's name as the person knows it; its default name when it has none. */
 export function accountGroupName(
   accountModel: AccountModelState,

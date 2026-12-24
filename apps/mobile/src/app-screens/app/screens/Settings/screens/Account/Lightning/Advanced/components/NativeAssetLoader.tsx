@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { NodeAssetsFailed, NodeAssetsLoader } from '@/app-screens/app/components/NodeAssetsLoader'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
-
-import { NodeAssetsFailed, NodeAssetsLoader } from './NodeAssetsLoader'
 
 /** A page of the node's own parameters, which it takes for its native asset only. */
 export function NativeAssetLoader({

@@ -84,7 +84,6 @@ Nothing in the code can tell these today, and no screen may show them:
 - Why a Lightning payment failed ("they are offline or have no room").
 - "They sent 35 of the 40 you asked for": an address is not tied to a requested amount.
 - Minutes until a payment, a move or a channel is done.
-- Turning a network off. Today each family has one selected network; there is no off state.
 - Ethereum and any network that is not Bitcoin or Liquid.
 
 ## Not states but features

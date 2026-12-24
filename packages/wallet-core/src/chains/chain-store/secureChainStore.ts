@@ -16,7 +16,7 @@ export const CHAIN_STORE_RECORD = {
 } as const
 
 /**
- * Custom chain records and the selected chain per family, in the vault. Every method takes an
+ * Custom chain records and which networks show, in the vault. Every method takes an
  * optional explicit storage (used while a session is being created); otherwise the json store's
  * default (the unlocked vault) applies.
  */
@@ -34,8 +34,9 @@ export type SecureChainStore = {
     chain: ChainRecord,
     storage?: SecureVaultStorage,
   ) => Promise<ChainStoreState>
-  setUnlockedSelection: (
-    selection: Pick<ChainStoreState, 'selectedChainIds' | 'testChainIds'>,
+  /** Reads and writes in one step, so quick changes one after another all count. */
+  updateUnlockedSelection: (
+    change: (state: ChainStoreState) => Partial<Pick<ChainStoreState, 'isTest' | 'testChainIds'>>,
     storage?: SecureVaultStorage,
   ) => Promise<ChainStoreState>
 }
@@ -83,7 +84,7 @@ export function createSecureChainStore({
       ),
     setUnlockedChainRecord: (chain, storage) =>
       update(state => ({ ...state, chains: { ...state.chains, [chain.id]: chain } }), storage),
-    setUnlockedSelection: (selection, storage) =>
-      update(state => ({ ...state, ...selection }), storage),
+    updateUnlockedSelection: (change, storage) =>
+      update(state => ({ ...state, ...change(state) }), storage),
   }
 }

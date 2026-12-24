@@ -13,7 +13,7 @@ related_targets:
 
 # Settings: the whole route (working brief)
 
-Status, 24 Dec 2026: **sections 1–10 are approved and built** (they carry a check mark in the drawings). 11–37 are drawn, not approved, not built. Code starts only after the owner has approved a section. A "yes" to one screen is not a yes to the rest.
+Status, 25 Dec 2026: **sections 1–10 and 25–37 are approved and built** (they carry a check mark in the drawings). 11–24 (the node's Advanced) are drawn, not approved, not built. Code starts only after the owner has approved a section. A "yes" to one screen is not a yes to the rest.
 
 - **Mode:** Operate. World: DESIGN.md "The Quiet Instrument".
 - **Drawings:** `tmp/settings/v3/index.html`, laid out as the route tree: page, sheets, states, short messages. Local, ignored by git.
@@ -25,7 +25,7 @@ Status, 24 Dec 2026: **sections 1–10 are approved and built** (they carry a ch
 
 One group at a time: the owner looks at it → changes → approval → next group.
 
-Built: 1–10. Next, with the owner: Advanced (11–20), the recovery phrase (25), Networks (26–28), what Home opens (29–34), dapp requests (35, 36), and the lock screen's reset (37).
+Built: 1–10, 25–37. Next, with the owner: Advanced (11–24).
 
 A built section sets `done` on its route in `tmp/settings/tree/screens.ts`.
 
@@ -48,9 +48,12 @@ Section numbers are those of the drawings.
 | `…/node`, `/history`, `/utxos` | 15, 19, 20 | History names the move, as Home's activity does, not the transaction ID |
 | `…/node-wallet`, `/receive`, `/send` | 16–18 | Drawn again; see Open |
 | `settings/wallet/[walletId]` | 25 | Hidden words, passcode, words; removing the last phrase is the reset |
-| `settings/networks`, `/[chainId]`, `/add` | 26–28 | Test networks switch, "Show on Home", servers one level deeper |
-| `…/advanced/invoices`, `/faucet` | 31, 33 | Move to Home |
+| `settings/networks`, `/all`, `/[chainId]`, `/add` | 26–28 | Test networks switch, "Show on Home"; `/all` is the new list with the servers, where the protocol of a new network is chosen in a sheet |
+| `…/advanced/invoices`, `/faucet` | 31, 33 | Moved to Home, for one token |
 | `…/invoice/[paymentHash]`, `/channels/[channelId]` | 32, 34 | Home's pages stay, Settings' copies go; the channel gets "Technical details" |
+| `(home)/`, `/asset` | 29, 30 | The account menu groups by phrase; a node transaction opens in a sheet, the same one as in the node's history |
+| `dapps/`, `dapp-request` | 35, 36 | A close button; up to three accounts listed, more in a sheet; the real-money notice; the account named with its phrase |
+| `(local-auth)/lockscreen` | 37 | The reset sheet it shares with removing the last phrase |
 | `(local-auth)/set-passcode`, `/enable-biometrics` | 2, 3 | Nothing |
 
 ## Where new data comes from
@@ -66,9 +69,9 @@ Checked in the code on 24 Dec 2026. A screen must not show what this table canno
 | Changing a connected dapp's accounts | `updateDappSession` runs only when the dapp asks | built: `dappSessions.setAccounts`; the dapp is told by `wallet_sessionChanged` |
 | Default account of a dapp | Today: the account selected on Home, else the first | built: `defaultAccountGroupId` on the session, `dappSessions.setDefaultAccount` |
 | "This recovery phrase is already added" | Compare with the phrases in the unlocked vault | built: `RecoveryPhraseExistsError` |
-| Several test networks at once | The core keeps one per family | needs core work |
-| "Mainnet transaction" | The request's chain and the test-network switch | exists, needs the notice |
-| "Signing with Account 1 · Phrase 1" | The request carries the account's name only | needs its id from the core |
+| Several test networks at once | Today: one per family | built: `chains.setTestChainShown`; `ChainsState.selected` lists the networks shown. The last one shown stays on; a new custom one starts off |
+| "Mainnet transaction" | The request's chain and the test-network switch | built: `MainnetNotice` |
+| "Signing with Account 1 · Phrase 1" | Today: the request carries the account's name only | built: `accountGroupId` beside the name |
 
 ## The owner's decisions
 
@@ -90,6 +93,7 @@ Checked in the code on 24 Dec 2026. A screen must not show what this table canno
 - 24 Dec: the reset sheet is one shared sheet.
 - 24 Dec: drawings use the real code and real data, and follow the route hierarchy.
 - Recovery phrases use the onboarding components.
+- 25 Dec: 25–37 go together, since they depend on 1–10.
 
 ## Rejected: do not bring back
 

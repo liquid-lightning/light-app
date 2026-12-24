@@ -8,7 +8,7 @@ import { loadWalletNativeHost } from '../testing/walletNativeHost'
 import { bitcoinChainSettingsSchema } from './bitcoin/chains/BitcoinChainRecord'
 import { createBitcoinChainIdentifier } from './bitcoin/chains/createBitcoinChainIdentifier'
 import { createBuiltInBitcoinChains } from './bitcoin/chains/createBuiltInBitcoinChains'
-import { createEmptyChainStoreState } from './chain-store/ChainStoreState'
+import { createEmptyChainStoreState, parseChainStoreState } from './chain-store/ChainStoreState'
 import type { SecureChainStore } from './chain-store/secureChainStore'
 import type { ChainRecord } from './ChainRecord'
 import {
@@ -82,8 +82,8 @@ function setup(backends: Record<string, Backend>) {
 
       return state
     },
-    setUnlockedSelection: async selection => {
-      state = { ...state, ...selection }
+    updateUnlockedSelection: async change => {
+      state = { ...state, ...change(state) }
 
       return state
     },
@@ -245,61 +245,140 @@ describe('editing a network', () => {
   })
 })
 
-describe('the selected network', () => {
-  test("is each family's first built-in network until one is picked", async () => {
-    const { chains } = setup({})
+describe('the networks shown', () => {
+  const MAIN = [LIQUID_MAINNET_CHAIN_ID, BITCOIN_MAINNET_CHAIN_ID]
+  const TEST = [LIQUID_TESTNET_CHAIN_ID, BITCOIN_SIGNET_CHAIN_ID]
 
-    expect((await chains.getState()).selected).toEqual({
-      bitcoin: BITCOIN_MAINNET_CHAIN_ID,
-      liquid: LIQUID_MAINNET_CHAIN_ID,
+  /** A wallet with a custom Liquid test network of its own. */
+  async function withCustom() {
+    const context = setup({ 'https://node.example': CUSTOM_GENESIS })
+
+    await context.chains.addChain({ chain: context.custom('https://node.example') })
+
+    return context
+  }
+
+  test('are the main ones, or the built-in test ones: never both', async () => {
+    const { chains, changed } = await withCustom()
+
+    expect(await chains.getState()).toMatchObject({ isTest: false, selected: MAIN })
+    expect(await chains.setTestNetworks({ isTest: true })).toMatchObject({
+      isTest: true,
+      selected: TEST,
     })
-  })
-
-  const MAIN = { bitcoin: BITCOIN_MAINNET_CHAIN_ID, liquid: LIQUID_MAINNET_CHAIN_ID }
-  const TEST = { bitcoin: BITCOIN_SIGNET_CHAIN_ID, liquid: LIQUID_TESTNET_CHAIN_ID }
-
-  test('moves every family between the main and the test networks together', async () => {
-    const { chains, changed } = setup({})
-
-    expect((await chains.setSelected({ chainId: LIQUID_TESTNET_CHAIN_ID })).selected).toEqual(TEST)
-    expect((await chains.setSelected({ chainId: BITCOIN_MAINNET_CHAIN_ID })).selected).toEqual(MAIN)
-    expect(changed).toEqual([
-      { chainId: LIQUID_TESTNET_CHAIN_ID },
-      { chainId: BITCOIN_MAINNET_CHAIN_ID },
-    ])
-  })
-
-  test('comes back to the test network a family last had', async () => {
-    const { chains, custom } = setup({ 'https://node.example': CUSTOM_GENESIS })
-    const { chainId } = await chains.addChain({ chain: custom('https://node.example') })
-
-    await chains.setSelected({ chainId })
     expect(await chains.setTestNetworks({ isTest: false })).toMatchObject({
       isTest: false,
       selected: MAIN,
     })
-    expect(await chains.setTestNetworks({ isTest: true })).toMatchObject({
+    expect(changed).toHaveLength(2)
+  })
+
+  test('are several of one family at once, in the order of the families', async () => {
+    const { chains, changed } = await withCustom()
+
+    await chains.setTestNetworks({ isTest: true })
+
+    expect(
+      (await chains.setTestChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })).selected,
+    ).toEqual([LIQUID_TESTNET_CHAIN_ID, CUSTOM_CHAIN_ID, BITCOIN_SIGNET_CHAIN_ID])
+    expect(changed.at(-1)).toEqual({ chainId: CUSTOM_CHAIN_ID })
+  })
+
+  test('keep the test ones turned on while the main ones show', async () => {
+    const { chains } = await withCustom()
+
+    await chains.setTestNetworks({ isTest: true })
+    await chains.setTestChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })
+    await chains.setTestChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
+    await chains.setTestNetworks({ isTest: false })
+
+    expect((await chains.setTestNetworks({ isTest: true })).selected).toEqual([
+      LIQUID_TESTNET_CHAIN_ID,
+      CUSTOM_CHAIN_ID,
+    ])
+  })
+
+  test('count every change made at once', async () => {
+    const { chains } = await withCustom()
+
+    await chains.setTestNetworks({ isTest: true })
+    await Promise.all([
+      chains.setTestChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true }),
+      chains.setTestChainShown({ chainId: LIQUID_TESTNET_CHAIN_ID, isShown: false }),
+    ])
+
+    expect((await chains.getState()).selected).toEqual([CUSTOM_CHAIN_ID, BITCOIN_SIGNET_CHAIN_ID])
+  })
+
+  test('refuse to turn off the last one, a main network or an unknown one', async () => {
+    const { chains } = setup({})
+
+    await chains.setTestNetworks({ isTest: true })
+    await chains.setTestChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
+
+    for (const chainId of [LIQUID_TESTNET_CHAIN_ID, LIQUID_MAINNET_CHAIN_ID, CUSTOM_CHAIN_ID]) {
+      expect(
+        await rejectionOf(chains.setTestChainShown({ chainId, isShown: false })),
+      ).toBeInstanceOf(Error)
+    }
+
+    expect((await chains.getState()).selected).toEqual([LIQUID_TESTNET_CHAIN_ID])
+  })
+
+  test('come back to the built-in ones when the last one shown is removed', async () => {
+    const { chains } = await withCustom()
+
+    await chains.setTestNetworks({ isTest: true })
+    await chains.setTestChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })
+    await chains.setTestChainShown({ chainId: LIQUID_TESTNET_CHAIN_ID, isShown: false })
+    await chains.setTestChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
+
+    expect(await chains.removeChain({ chainId: CUSTOM_CHAIN_ID })).toMatchObject({
       isTest: true,
-      selected: { ...TEST, liquid: chainId },
+      selected: TEST,
     })
   })
+})
 
-  test('puts a store that mixed real and test networks on the test ones', async () => {
-    const { chains, store } = setup({})
-
-    // As written before the families were switched together.
-    await store.setUnlockedSelection({
-      selectedChainIds: { liquid: LIQUID_TESTNET_CHAIN_ID },
-      testChainIds: {},
-    })
-    expect((await chains.getState()).selected).toEqual(TEST)
+describe('a store that selected one network per family', () => {
+  const versionOne = (selection: object) => ({
+    chains: {
+      [CUSTOM_CHAIN_ID]: { family: 'liquid', id: CUSTOM_CHAIN_ID, name: 'Mine', settings: {} },
+    },
+    selectedChainIds: {},
+    updatedAt: 7,
+    version: 1,
+    ...selection,
   })
 
-  test('stays on the test networks when the selected one is removed', async () => {
-    const { chains, custom } = setup({ 'https://node.example': CUSTOM_GENESIS })
-    const { chainId } = await chains.addChain({ chain: custom('https://node.example') })
+  test('keeps the test networks it had, shown or not', () => {
+    const testChainIds = { bitcoin: BITCOIN_SIGNET_CHAIN_ID, liquid: CUSTOM_CHAIN_ID }
 
-    await chains.setSelected({ chainId })
-    expect((await chains.removeChain({ chainId })).selected).toEqual(TEST)
+    expect(
+      parseChainStoreState(versionOne({ selectedChainIds: testChainIds, testChainIds })),
+    ).toMatchObject({
+      isTest: true,
+      testChainIds: [CUSTOM_CHAIN_ID, BITCOIN_SIGNET_CHAIN_ID],
+      version: 2,
+    })
+    expect(
+      parseChainStoreState(
+        versionOne({
+          selectedChainIds: { bitcoin: BITCOIN_MAINNET_CHAIN_ID, liquid: LIQUID_MAINNET_CHAIN_ID },
+          testChainIds,
+        }),
+      ),
+    ).toMatchObject({ isTest: false, testChainIds: [CUSTOM_CHAIN_ID, BITCOIN_SIGNET_CHAIN_ID] })
+  })
+
+  test('gives a family without one, or whose network is gone, its built-in test network', () => {
+    expect(
+      parseChainStoreState(
+        versionOne({ chains: {}, selectedChainIds: { liquid: CUSTOM_CHAIN_ID } }),
+      ),
+    ).toMatchObject({
+      isTest: true,
+      testChainIds: [LIQUID_TESTNET_CHAIN_ID, BITCOIN_SIGNET_CHAIN_ID],
+    })
   })
 })

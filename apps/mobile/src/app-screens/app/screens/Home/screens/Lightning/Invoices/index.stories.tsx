@@ -5,8 +5,8 @@ import type { Href } from 'expo-router'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { appStory } from '@/storybook/app-story'
+import { seedNodeRunning } from '@/storybook/fixtures/lightning'
 import {
-  accountGroupFixture,
   FIXTURE_NOW,
   lbtcAssetIdFixture,
   liquidScopeFixture,
@@ -15,13 +15,11 @@ import {
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
-import { seedNodeRunning } from '../fixtures'
-
 export default {} satisfies Meta
 
 const route: Href = {
-  pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/invoices',
-  params: { accountGroupId: accountGroupFixture.id, chainId: liquidTestnetFixture.id },
+  pathname: '/lightning/[chainId]/invoices',
+  params: { chainId: liquidTestnetFixture.id },
 }
 
 const HOUR_MS = 3_600_000

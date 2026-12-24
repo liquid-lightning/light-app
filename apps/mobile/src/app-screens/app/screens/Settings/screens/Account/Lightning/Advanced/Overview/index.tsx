@@ -4,10 +4,8 @@ import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
   BoxIcon,
-  DropletIcon,
   HistoryIcon,
   type LucideIcon,
-  ReceiptTextIcon,
   RouteIcon,
   ServerIcon,
   WalletIcon,
@@ -17,7 +15,6 @@ import { useTranslation } from 'react-i18next'
 
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
-import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
@@ -26,8 +23,8 @@ import { UiPage } from '@/ui/UiPage'
 type Item = { href: Href; icon: LucideIcon; title: string; description: string | null }
 
 /**
- * The node as a tool: its on-chain wallet, invoices, outputs, history, payments and
- * invoices with its own parameters, routes and info.
+ * The node as a tool: its on-chain wallet, outputs, history, payments and invoices with their
+ * own parameters, routes and info.
  */
 export default function Advanced() {
   const { t } = useTranslation()
@@ -42,7 +39,6 @@ export default function Advanced() {
 function AdvancedItems() {
   const { t } = useTranslation()
   const { chain, scope } = useLightningRouteChain()
-  const { isTestNetwork } = useLightning(scope)
   const { native } = useLightningAssets(scope)
 
   const items: Item[] = [
@@ -54,15 +50,6 @@ function AdvancedItems() {
       icon: WalletIcon,
       title: t('Node wallet'),
       description: t('Receive and send on-chain from the node'),
-    },
-    {
-      href: {
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/invoices',
-        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-      },
-      icon: ReceiptTextIcon,
-      title: t('Invoices'),
-      description: t('Invoices you created'),
     },
     {
       href: {
@@ -121,19 +108,6 @@ function AdvancedItems() {
       title: t('Node info'),
       description: t('Node ID, network, version and peers'),
     },
-    ...(isTestNetwork
-      ? [
-          {
-            href: {
-              pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/faucet',
-              params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-            },
-            icon: DropletIcon,
-            title: t('Faucet'),
-            description: t('Test coins for this network'),
-          } satisfies Item,
-        ]
-      : []),
   ]
 
   return (

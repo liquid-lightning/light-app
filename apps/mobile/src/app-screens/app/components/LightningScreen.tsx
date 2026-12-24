@@ -13,9 +13,12 @@ import {
 } from '@/app-screens/app/hooks/use-lightning-node-status'
 import { useAppPaddings } from '@/theme/utils'
 import UiEmptyError from '@/ui/UiEmpty/error'
+import { UiStackHeaderTitle } from '@/ui/UiStackHeaderTitle'
 
 type Props = PropsWithChildren<{
   title: string
+  /** What the page is of, under its title: "L-BTC · Liquid Testnet". */
+  subtitle?: string
   headerRight?: () => ReactNode
   /** The faucet: test networks only. */
   requiresTestNetwork?: boolean
@@ -26,10 +29,24 @@ type Props = PropsWithChildren<{
  * the node's gate its content waits behind. The route layout already keeps
  * Lightning hidden unless the account enabled it.
  */
-export function LightningScreen({ title, headerRight, requiresTestNetwork, children }: Props) {
+export function LightningScreen({
+  title,
+  subtitle,
+  headerRight,
+  requiresTestNetwork,
+  children,
+}: Props) {
   return (
     <>
-      <Stack.Screen options={{ title, headerRight }} />
+      <Stack.Screen
+        options={{
+          title,
+          headerRight,
+          ...(subtitle !== undefined && {
+            headerTitle: () => <UiStackHeaderTitle subtitle={subtitle}>{title}</UiStackHeaderTitle>,
+          }),
+        }}
+      />
       <NodeGate requiresTestNetwork={requiresTestNetwork}>{children}</NodeGate>
     </>
   )

@@ -109,19 +109,24 @@ export const createProcessLiquidConfidentialTransaction = (
     SpeedReviews,
     LiquidProcessConfidentialTransactionResult
   >({
-    confirmation: async ({ context, params, review }) => ({
-      data: {
-        assets: await readKnownAssets(context, await dependencies.resolveAccount(context)),
-        broadcast: params.broadcast,
-        kind: PROCESS_CT_CONFIRMATION_KIND,
-        network: liquidChainLabel(context.chain),
-        speeds: review.map(({ review: atSpeed, ...rate }) => ({
-          ...rate,
-          shown: toShownConfirmation(atSpeed.confirmation),
-        })),
-      } satisfies ProcessCtConfirmationData,
-      title: 'Perform a contract action?',
-    }),
+    confirmation: async ({ context, params, review }) => {
+      const account = await dependencies.resolveAccount(context)
+
+      return {
+        data: {
+          ...(account.accountGroupId !== undefined && { accountGroupId: account.accountGroupId }),
+          assets: await readKnownAssets(context, account),
+          broadcast: params.broadcast,
+          kind: PROCESS_CT_CONFIRMATION_KIND,
+          network: liquidChainLabel(context.chain),
+          speeds: review.map(({ review: atSpeed, ...rate }) => ({
+            ...rate,
+            shown: toShownConfirmation(atSpeed.confirmation),
+          })),
+        } satisfies ProcessCtConfirmationData,
+        title: 'Perform a contract action?',
+      }
+    },
     execute: async ({ choice, context, params, review: speeds }) => {
       const speed = chosenSpeed(choice)
       const review = speeds.find(candidate => candidate.speed === speed)!.review

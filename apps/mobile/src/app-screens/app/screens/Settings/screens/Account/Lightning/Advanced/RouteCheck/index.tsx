@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
+import { NodeAssetsFailed, NodeAssetsLoader } from '@/app-screens/app/components/NodeAssetsLoader'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
-import { NodeAssetsFailed, NodeAssetsLoader } from '../components/NodeAssetsLoader'
 import { RouteCheckForm } from './components/RouteCheckForm'
 
 /** A dry run of routing a payment between two nodes (light-app `CheckRouteSheet`). */

@@ -34,7 +34,7 @@ export function LightningTools({ scopedChain: { chain, scope }, holding, isRunni
         .length,
   }).data
   const [isCustodyOpen, setIsCustodyOpen] = useState(false)
-  const params = { accountGroupId: scope.accountGroupId, chainId: scope.chainId }
+  const params = { chainId: scope.chainId, assetId: holding.assetId }
 
   return (
     <View className='gap-3'>
@@ -46,7 +46,7 @@ export function LightningTools({ scopedChain: { chain, scope }, holding, isRunni
             waiting ? t('{{count}} waiting to be paid', { count: waiting }) : t('None waiting')
           }
           href={{
-            pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/invoices',
+            pathname: '/lightning/[chainId]/invoices',
             params,
           }}
         />
@@ -61,8 +61,8 @@ export function LightningTools({ scopedChain: { chain, scope }, holding, isRunni
                 symbol: holding.symbol,
               })}
               href={{
-                pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/faucet',
-                params: { ...params, assetId: holding.assetId },
+                pathname: '/lightning/[chainId]/faucet',
+                params,
               }}
             />
           </>

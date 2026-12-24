@@ -6,6 +6,7 @@ import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { SHARED_MOVE } from '@/theme/shared-transition'
+import { cn } from '@/theme/utils'
 import { UiDeboss } from '@/ui/UiDeboss'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiSkeleton } from '@/ui/UiSkeleton'
@@ -113,7 +114,8 @@ export function MoneyMark({ transition, ...face }: MarkProps) {
 }
 
 type Props = {
-  mark: ReactNode
+  /** None for an amount nothing happens to yet. */
+  mark?: ReactNode
   /** What happens or happened: "You send". */
   label: string
   /** Its number and, muted beside it, its unit; none when the amount is not known. */
@@ -131,7 +133,7 @@ export function MoneyHead({ mark, label, amount, children, description }: Props)
       {mark}
       <UiText
         variant='body-large'
-        className='text-muted mt-3.5 text-center'
+        className={cn('text-muted text-center', mark !== undefined && 'mt-3.5')}
         numberOfLines={2}
         role='heading'
       >
@@ -169,6 +171,8 @@ export function MoneyHead({ mark, label, amount, children, description }: Props)
 }
 
 type SkeletonProps = {
+  /** The page's head has a mark over its label. */
+  hasMark?: boolean
   /** The page's head has a chip or a date under the amount. */
   hasStatus?: boolean
   /** The page's head ends with a description. */
@@ -176,11 +180,15 @@ type SkeletonProps = {
 }
 
 /** A `MoneyHead` still reading, line for line. Inside `UiSkeleton`. */
-export function MoneyHeadSkeleton({ hasStatus = false, hasDescription = false }: SkeletonProps) {
+export function MoneyHeadSkeleton({
+  hasMark = true,
+  hasStatus = false,
+  hasDescription = false,
+}: SkeletonProps) {
   return (
     <View className='items-center'>
-      <SkeletonGroup.Item className='size-16 rounded-full' />
-      <UiSkeleton.Line className='mt-3.5 w-24' />
+      {hasMark && <SkeletonGroup.Item className='mb-3.5 size-16 rounded-full' />}
+      <UiSkeleton.Line className='w-24' />
       <SkeletonGroup.Item className='mt-1.5 h-[54px] w-48 rounded-xl' />
       {hasStatus && <SkeletonGroup.Item className='mt-3 h-6 w-28 rounded-full' />}
       {hasDescription && <UiSkeleton.Line className='mt-3 w-2/3' isSmall />}

@@ -52,6 +52,60 @@ export const accountsFixture: AccountsState = {
   wallets: [walletFixture],
 }
 
+export const importedWalletFixture = {
+  id: 'wallet:storybook-imported' as const,
+  createdAt: walletFixture.createdAt + 7 * 24 * 3600_000,
+  imported: true,
+  nextAccountName: 'Account 2',
+}
+
+export const importedAccountGroupFixture: AccountGroupRecord = {
+  chainAccountIds: [],
+  createdAt: importedWalletFixture.createdAt,
+  groupIndex: 0,
+  id: 'account-group:storybook-imported',
+  kind: 'multichain',
+  name: 'Imported',
+  updatedAt: importedWalletFixture.createdAt,
+  walletId: importedWalletFixture.id,
+}
+
+/** Two recovery phrases on the device: the created one and an imported one. */
+export const severalWalletsAccountsFixture: AccountsState = {
+  accountGroups: [...accountsFixture.accountGroups, importedAccountGroupFixture],
+  selectedAccountGroupId: accountsFixture.selectedAccountGroupId,
+  wallets: [...accountsFixture.wallets, importedWalletFixture],
+}
+
+const DAY_MS = 24 * 3600_000
+
+/** Five phrases with three accounts each, named as the wallet names them. */
+export const manyAccountsFixture: AccountsState = {
+  ...accountsFixture,
+  accountGroups: [
+    ...accountsFixture.accountGroups,
+    { ...accountGroupFixture, groupIndex: 2, id: 'account-group:storybook-3', name: 'Account 3' },
+    ...[2, 3, 4, 5].flatMap(phrase =>
+      ['Imported account', 'Account 2', 'Account 3'].map((name, groupIndex) => ({
+        ...accountGroupFixture,
+        groupIndex,
+        id: `account-group:storybook-${phrase}-${groupIndex}` as const,
+        name,
+        walletId: `wallet:storybook-${phrase}` as const,
+      })),
+    ),
+  ],
+  wallets: [
+    ...accountsFixture.wallets,
+    ...[2, 3, 4, 5].map(phrase => ({
+      ...importedWalletFixture,
+      id: `wallet:storybook-${phrase}` as const,
+      createdAt: importedWalletFixture.createdAt + phrase * DAY_MS,
+      nextAccountName: 'Account 4',
+    })),
+  ],
+}
+
 export const liquidTestnetFixture: ChainRecord = {
   family: 'liquid',
   id: LIQUID_TESTNET_CHAIN_ID,
@@ -77,7 +131,7 @@ export const bitcoinSignetFixture: ChainRecord = {
 export const chainsFixture: ChainsState = {
   chains: [liquidTestnetFixture, bitcoinSignetFixture],
   isTest: true,
-  selected: { liquid: liquidTestnetFixture.id, bitcoin: bitcoinSignetFixture.id },
+  selected: [liquidTestnetFixture.id, bitcoinSignetFixture.id],
 }
 
 export const liquidScopeFixture: WalletScope = {

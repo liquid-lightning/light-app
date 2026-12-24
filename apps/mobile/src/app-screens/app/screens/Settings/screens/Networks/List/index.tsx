@@ -1,159 +1,75 @@
-import { CHAIN_FAMILIES, isTestChain, type ChainsState } from '@repo/wallet-core'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link, Stack } from 'expo-router'
-import { Button, Description, ListGroup, Separator, Tabs } from 'heroui-native'
+import { type ChainRecord, isTestChain } from '@repo/wallet-core'
+import { Link } from 'expo-router'
+import { Button, ListGroup, Separator } from 'heroui-native'
 import { PlusIcon } from 'lucide-react-native'
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { walletMutations, walletQueries } from '@/api/modules/wallet'
-import { familyUi } from '@/common/chain-families'
-import { emitter } from '@/core'
-import UiEmptyError from '@/ui/UiEmpty/error'
+import { inNetworkOrder } from '@/app-screens/app/hooks/use-lightning-chains'
+import { chainServerHost } from '@/common/chain-families'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
+import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import UiListGroupSection from '@/ui/UiListGroup/section'
-import UiListGroupSectionSkeleton from '@/ui/UiListGroup/section-skeleton'
-import { UiPage } from '@/ui/UiPage'
-import { UiSkeleton } from '@/ui/UiSkeleton'
 
-import { NetworkRow, SelectableNetworkRow } from './components/NetworkRow'
+import { ChainsLoader } from '../components/ChainsLoader'
+import { ProtocolSheet } from './components/ProtocolSheet'
 
-/**
- * The networks the wallet uses: the main ones, or the test ones with one to pick per family. The
- * segment switches every family at once, so Home never shows a real coin beside a test one.
- */
+/** Every network of the wallet with the server it is read from, and the way to add one. */
 export default function NetworkList() {
   const { t } = useTranslation()
-  const chains = useQuery(walletQueries.chains())
+  const [isAdding, setIsAdding] = useState(false)
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Link href='/settings/networks/add' asChild>
-              <Button variant='ghost' size='sm' isIconOnly accessibilityLabel={t('Add network')}>
-                <UiLucideIcon as={PlusIcon} size={20} className='text-foreground' />
-              </Button>
-            </Link>
-          ),
-        }}
-      />
-      {(() => {
-        const { data } = chains
+      <ChainsLoader>
+        {({ chains }) => {
+          const inOrder = inNetworkOrder(chains)
 
-        if (!data && chains.isPending) {
           return (
-            <UiPage scrollEnabled={false}>
-              <UiSkeleton label={t('Loading networks')}>
-                <UiListGroupSectionSkeleton rows={2} prefix='icon' hasDescription />
-              </UiSkeleton>
-            </UiPage>
-          )
-        }
-
-        if (!data) {
-          return (
-            <UiPage isCentered>
-              <UiEmptyError
-                title={t("Couldn't load networks")}
-                onRetry={() => void chains.refetch()}
-                isRetrying={chains.isFetching}
+            <>
+              <NetworkSection
+                title={t('Mainnet')}
+                chains={inOrder.filter(({ id }) => !isTestChain(id))}
               />
-            </UiPage>
+              <NetworkSection
+                title={t('Testnet')}
+                chains={inOrder.filter(({ id }) => isTestChain(id))}
+              />
+              <Button variant='ghost' onPress={() => setIsAdding(true)}>
+                <UiLucideIcon as={PlusIcon} size={18} className='text-foreground' />
+                <Button.Label>{t('Add network')}</Button.Label>
+              </Button>
+            </>
           )
-        }
-
-        return <Networks state={data} />
-      })()}
+        }}
+      </ChainsLoader>
+      <ProtocolSheet isOpen={isAdding} onOpenChange={setIsAdding} />
     </>
   )
 }
 
-function Networks({ state }: { state: ChainsState }) {
-  const { t } = useTranslation()
-  const setTestNetworks = useMutation(walletMutations.setTestNetworks())
-  const selectChain = useMutation(walletMutations.selectChain())
-  const isPending = setTestNetworks.isPending || selectChain.isPending
-  // The segment moves with the press, before the wallet has switched.
-  const isTest = setTestNetworks.isPending ? setTestNetworks.variables.isTest : state.isTest
-
-  const settle = async (switching: Promise<ChainsState>) => {
-    try {
-      await switching
-    } catch {
-      void emitter.emit('error', { message: t("Couldn't switch the network. Try again.") })
-    }
-  }
-
+function NetworkSection({ title, chains }: { title: string; chains: ChainRecord[] }) {
   return (
-    <UiPage>
-      <Tabs
-        value={isTest ? 'testnet' : 'mainnet'}
-        onValueChange={next => {
-          if (isPending || (next === 'testnet') === state.isTest) return
-
-          void settle(setTestNetworks.mutateAsync({ isTest: next === 'testnet' }))
-        }}
-      >
-        <Tabs.List className='self-stretch'>
-          <Tabs.Indicator />
-          <Tabs.Trigger value='mainnet' className='flex-1'>
-            <Tabs.Label>{t('Mainnet')}</Tabs.Label>
-          </Tabs.Trigger>
-          <Tabs.Trigger value='testnet' className='flex-1'>
-            <Tabs.Label>{t('Testnet')}</Tabs.Label>
-          </Tabs.Trigger>
-        </Tabs.List>
-      </Tabs>
-      {(() => {
-        const shown = state.chains.filter(chain => isTestChain(chain.id) === isTest)
-
-        // Each family has one main network: nothing to pick.
-        if (!isTest) {
-          return (
-            <ListGroup>
-              {shown.map((chain, index) => (
-                <Fragment key={chain.id}>
-                  {index > 0 && <Separator />}
-                  <NetworkRow chain={chain} />
-                </Fragment>
-              ))}
-            </ListGroup>
-          )
-        }
-
-        return (
-          <>
-            <Description>{t('Home shows test coins. They have no value.')}</Description>
-            {CHAIN_FAMILIES.map(family => (
-              <UiListGroupSection key={family} title={familyUi(family).name}>
-                {shown
-                  .filter(chain => chain.family === family)
-                  .map((chain, index) => {
-                    const isSelected = state.selected[family] === chain.id
-
-                    return (
-                      <Fragment key={chain.id}>
-                        {index > 0 && <Separator />}
-                        <SelectableNetworkRow
-                          chain={chain}
-                          isSelected={isSelected}
-                          isDisabled={isPending}
-                          onSelect={() => {
-                            if (!isSelected) {
-                              void settle(selectChain.mutateAsync({ chainId: chain.id }))
-                            }
-                          }}
-                        />
-                      </Fragment>
-                    )
-                  })}
-              </UiListGroupSection>
-            ))}
-          </>
-        )
-      })()}
-    </UiPage>
+    <UiListGroupSection title={title}>
+      {chains.map((chain, index) => (
+        <Fragment key={chain.id}>
+          {index > 0 && <Separator />}
+          <Link
+            href={{ pathname: '/settings/networks/[chainId]', params: { chainId: chain.id } }}
+            asChild
+          >
+            <UiListGroupPressableItem>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle numberOfLines={1}>{chain.name}</ListGroup.ItemTitle>
+                <ListGroup.ItemDescription numberOfLines={1}>
+                  {chainServerHost(chain)}
+                </ListGroup.ItemDescription>
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix />
+            </UiListGroupPressableItem>
+          </Link>
+        </Fragment>
+      ))}
+    </UiListGroupSection>
   )
 }

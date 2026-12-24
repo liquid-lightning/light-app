@@ -26,7 +26,7 @@ type Step =
 const NO_AMOUNT: AmountDraft = { amount: undefined, sendAll: false }
 
 /**
- * Sends a holding of the account, on any family's selected network: to whom, how much, its
+ * Sends a holding of the account, on any network shown: to whom, how much, its
  * review, then the receipt. The recipient decides how it goes: on-chain to an address, or over
  * Lightning to a request, which names its own amount.
  */

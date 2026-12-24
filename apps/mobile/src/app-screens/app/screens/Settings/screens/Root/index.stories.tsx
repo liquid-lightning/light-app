@@ -4,9 +4,13 @@ import { AuthenticationType } from 'expo-local-authentication'
 import { BiometricStatuses, localAuthStore, PasscodeStatuses } from '@/store/modules/local-auth'
 import { appStory } from '@/storybook/app-story'
 import { passiveOnStatusFixture } from '@/storybook/fixtures/lightning'
-import { seedHoldings, seedSelection } from '@/storybook/fixtures/wallet'
+import {
+  seedHoldings,
+  seedSelection,
+  severalWalletsAccountsFixture,
+} from '@/storybook/fixtures/wallet'
 
-import { offStatusFixture, seedLiquidLightning, severalWalletsAccountsFixture } from '../fixtures'
+import { offStatusFixture, seedLiquidLightning } from '../fixtures'
 
 export default {} satisfies Meta
 

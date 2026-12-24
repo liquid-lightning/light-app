@@ -7,7 +7,7 @@ import {
   type BitcoinSignMessageResult,
 } from '@repo/wallet-rpc'
 
-import { accountGroupName } from '../../../../accounts/accountGroups'
+import { type ConfirmationAccount, confirmationAccountOf } from '../../../../accounts/accountGroups'
 import { base64ToBytes } from '../../../../shared/base64'
 import { hasKind } from '../../../../shared/guards'
 import { createWalletMethod } from '../../../../wallet-methods/createWalletMethod'
@@ -23,8 +23,7 @@ import { type ParsedBitcoinSignMessageParams, parseBitcoinSignMessageParams } fr
 
 export const BITCOIN_SIGN_MESSAGE_CONFIRMATION_KIND = 'bitcoin.signMessage'
 
-export type BitcoinSignMessageConfirmationData = {
-  account: string
+export type BitcoinSignMessageConfirmationData = ConfirmationAccount & {
   /** The address whose key signs. */
   address: string
   kind: typeof BITCOIN_SIGN_MESSAGE_CONFIRMATION_KIND
@@ -84,7 +83,7 @@ export const signBitcoinMessage = createWalletMethod<
   confirmation: ({ context, params, review }) => ({
     confirmLabel: 'Sign',
     data: {
-      account: accountGroupName(
+      ...confirmationAccountOf(
         context.keyManagerState.accountModel,
         review.account.accountGroupId,
         review.account.accountIndex,

@@ -11,7 +11,7 @@ import type {
   AddChainResult,
   ChainsState,
   RemoveChainInput,
-  SetSelectedChainInput,
+  SetTestChainShownInput,
   SetTestNetworksInput,
   UpdateChainInput,
 } from './types'
@@ -19,16 +19,14 @@ import type {
 export type ChainsService = {
   addChain: (input: AddChainInput) => Promise<AddChainResult>
   getState: () => Promise<ChainsState>
-  /** A removed selected network gives way to its family's first built-in test network. */
+  /** Removing the last test network shown brings back the built-in ones. */
   removeChain: (input: RemoveChainInput) => Promise<ChainsState>
   /**
-   * Selects the chain for its family and emits `chainChanged`. Real and test coins never mix: the
-   * other families move with it, to their main network, or to the test one they last had.
+   * Turns one test network on or off beside the others and emits `chainChanged`. It counts once
+   * the test networks show; the last one shown cannot be turned off.
    */
-  setSelected: (input: SetSelectedChainInput) => Promise<ChainsState>
-  /**
-   * Selects every family's main network, or the test one it last had, and emits `chainChanged`.
-   */
+  setTestChainShown: (input: SetTestChainShownInput) => Promise<ChainsState>
+  /** Shows the main networks, or the test ones last turned on, and emits `chainChanged`. */
   setTestNetworks: (input: SetTestNetworksInput) => Promise<ChainsState>
   updateChain: (input: UpdateChainInput) => Promise<ChainsState>
 }
@@ -80,72 +78,44 @@ export function createChainsService({
       settings: settingsOf(family, { name, settings }),
     }) as ChainRecord
 
-  const builtInOf = (family: ChainFamily, isTest: boolean): ChainId => {
-    const chain = families[family].builtInChains.find(({ id }) => isTestChain(id) === isTest)
-
-    if (!chain) throw new Error(`The ${family} family lacks a built-in network.`)
-
-    return chain.id
-  }
-
-  /** `chainIdOf` each family. */
-  const byFamily = (chainIdOf: (family: ChainFamily) => ChainId) =>
-    Object.fromEntries(
-      CHAIN_FAMILIES.map(family => [family, chainIdOf(family)]),
-    ) as ChainsState['selected']
-
-  /** Each family's test network: the one it has selected, else the one it last had, else built in. */
-  const testChainsOf = (store: ChainStoreState, known: ReadonlyMap<ChainId, ChainRecord>) =>
-    byFamily(family => {
-      const picked = [store.selectedChainIds[family], store.testChainIds[family]].find(
-        id => id !== undefined && isTestChain(id) && known.get(id)?.family === family,
-      )
-
-      return picked ?? builtInOf(family, true)
-    })
-
-  const getState = async (): Promise<ChainsState> => {
-    const store = await chainStore.getUnlockedChainStoreState()
-    const byId = new Map<ChainId, ChainRecord>()
-
-    for (const chain of builtInChains) byId.set(chain.id, chain)
+  /** Every network of the wallet: the built-in ones as edited, then the custom ones. */
+  const chainsOf = (store: ChainStoreState): ChainRecord[] => {
+    const byId = new Map(builtInChains.map(chain => [chain.id, chain]))
 
     for (const stored of Object.values(store.chains)) {
       byId.set(stored.id, recordOf(stored.family, stored))
     }
 
-    // One family on a test network puts all of them there, so no real coin shows beside a test one.
-    const isTest = Object.values(store.selectedChainIds).some(isTestChain)
+    return [...byId.values()]
+  }
+
+  const isBuiltIn = (chainId: ChainId) => builtInChains.some(({ id }) => id === chainId)
+
+  /** The test networks turned on; the built-in ones until some are, or once none is left. */
+  const shownTestChainsOf = (store: ChainStoreState, chains: ChainRecord[]): ChainRecord[] => {
+    const testChains = chains.filter(({ id }) => isTestChain(id))
+    const shown = testChains.filter(({ id }) => store.testChainIds.includes(id))
+
+    return shown.length > 0 ? shown : testChains.filter(({ id }) => isBuiltIn(id))
+  }
+
+  const stateOf = (store: ChainStoreState): ChainsState => {
+    const chains = chainsOf(store)
+    const shown = store.isTest
+      ? shownTestChainsOf(store, chains)
+      : chains.filter(({ id }) => !isTestChain(id))
 
     return {
-      chains: [...byId.values()],
-      isTest,
-      selected: isTest ? testChainsOf(store, byId) : byFamily(family => builtInOf(family, false)),
-    }
-  }
-
-  const select = async (
-    { isTest }: SetTestNetworksInput,
-    picked?: ChainRecord,
-  ): Promise<ChainsState> => {
-    const { chains } = await getState()
-    const testChainIds = {
-      ...testChainsOf(
-        await chainStore.getUnlockedChainStoreState(),
-        new Map(chains.map(chain => [chain.id, chain])),
+      chains,
+      isTest: store.isTest,
+      selected: CHAIN_FAMILIES.flatMap(family =>
+        shown.filter(chain => chain.family === family).map(({ id }) => id),
       ),
-      ...(isTest && picked && { [picked.family]: picked.id }),
     }
-
-    await chainStore.setUnlockedSelection({
-      selectedChainIds: isTest ? testChainIds : byFamily(family => builtInOf(family, false)),
-      testChainIds,
-    })
-
-    events.emit('chainChanged', { chainId: picked?.id })
-
-    return getState()
   }
+
+  const getState = async (): Promise<ChainsState> =>
+    stateOf(await chainStore.getUnlockedChainStoreState())
 
   /** The id of the network `chain` reaches, read through its family; `previous` on an edit. */
   const identify = <F extends ChainFamily>(
@@ -176,7 +146,7 @@ export function createChainsService({
     },
     getState,
     removeChain: async ({ chainId }) => {
-      if (builtInChains.some(candidate => candidate.id === chainId)) {
+      if (isBuiltIn(chainId)) {
         throw new Error(`Built-in networks cannot be removed: ${chainId}`)
       }
 
@@ -189,15 +159,36 @@ export function createChainsService({
 
       return getState()
     },
-    setSelected: async ({ chainId }) => {
-      const known = await getState()
-      const chain = known.chains.find(candidate => candidate.id === chainId)
+    setTestChainShown: async ({ chainId, isShown }) => {
+      const store = await chainStore.updateUnlockedSelection(state => {
+        const chains = chainsOf(state)
 
-      if (!chain) throw new Error(`Unknown chain: ${chainId}`)
+        if (!isTestChain(chainId) || !chains.some(({ id }) => id === chainId)) {
+          throw new Error(`Unknown test network: ${chainId}`)
+        }
 
-      return select({ isTest: isTestChain(chainId) }, chain)
+        const others = shownTestChainsOf(state, chains).flatMap(({ id }) =>
+          id === chainId ? [] : [id],
+        )
+
+        if (!isShown && others.length === 0) {
+          throw new Error('The last test network shown cannot be turned off.')
+        }
+
+        return { testChainIds: isShown ? [...others, chainId] : others }
+      })
+
+      events.emit('chainChanged', { chainId })
+
+      return stateOf(store)
     },
-    setTestNetworks: input => select(input),
+    setTestNetworks: async ({ isTest }) => {
+      const store = await chainStore.updateUnlockedSelection(() => ({ isTest }))
+
+      events.emit('chainChanged')
+
+      return stateOf(store)
+    },
     updateChain: async ({ chain }) => {
       const known = await getState()
       const existing = known.chains.find(candidate => candidate.id === chain.id)

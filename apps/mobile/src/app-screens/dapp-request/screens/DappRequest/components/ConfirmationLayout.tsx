@@ -23,6 +23,8 @@ type Props = {
   /** The requesting dapp: its name when given, its host, and how far the transport vouched for it. */
   requester?: DappRequester
   networks?: readonly ShownNetwork[]
+  /** What to know before anything asked, under the page's own notice of an impersonating dapp. */
+  notice?: ReactNode
   title: string
   statement?: ReactNode
   children?: ReactNode
@@ -37,6 +39,7 @@ type Props = {
 export function ConfirmationLayout({
   requester,
   networks = [],
+  notice,
   title,
   statement,
   children,
@@ -81,6 +84,7 @@ export function ConfirmationLayout({
 
       <UiPage isKeyboardAware contentInsetAdjustmentBehavior='never' className='gap-4'>
         {requester !== undefined && <ImpersonationNotice requester={requester} />}
+        {notice}
         <View className='gap-1'>
           <UiText variant='headline-small' role='heading'>
             {title}

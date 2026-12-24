@@ -13,6 +13,8 @@ export function useSignedMsat() {
   return (
     { amount, transfer }: Pick<NodeTransactionLine, 'amount' | 'transfer'>,
     asset: MsatDisplayAsset,
+    /** Without its unit, for a layout that sets it apart. */
+    { bare = false } = {},
   ) => {
     const isOut = amount.startsWith('-')
     const sign = (() => {
@@ -21,6 +23,6 @@ export function useSignedMsat() {
       return isOut ? 'out' : 'in'
     })()
 
-    return format(isOut ? amount.slice(1) : amount, asset, { hideable: false, sign })
+    return format(isOut ? amount.slice(1) : amount, asset, { bare, hideable: false, sign })
   }
 }

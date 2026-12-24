@@ -32,7 +32,7 @@ export type CaptureState = {
 const keys = (digits: string): CaptureStep[] =>
   [...digits].map(digit => ({ press: `label="${digit}"` }))
 
-const showRecoveryPhrase: CaptureStep = { press: 'label="Show recovery phrase"', settle: true }
+const showRecoveryPhrase: CaptureStep = { press: 'label="Show phrase"', settle: true }
 
 const USDT_AMOUNT = 'label="Amount (USDt)" editable=true'
 const CONTINUE: CaptureStep = { press: 'label="Continue"', settle: true }
@@ -70,6 +70,22 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   ],
   'app-screens-settings-screens-wallet--default': [
     { name: 'confirm', steps: [showRecoveryPhrase] },
+    // The only phrase: its removal is the app's reset.
+    { name: 'reset', steps: [{ tapText: 'Remove phrase' }, { waitFor: 'Reset app?' }] },
+    {
+      name: 'reset-typed',
+      steps: [
+        { tapText: 'Remove phrase' },
+        { waitFor: 'Reset app?' },
+        { fill: 'label="Type RESET to confirm" editable=true', text: 'RESET' },
+      ],
+    },
+  ],
+  'app-screens-settings-screens-wallet--one-of-several-with-lightning': [
+    { name: 'remove', steps: [{ tapText: 'Remove phrase' }, { waitFor: 'Remove Phrase 1?' }] },
+  ],
+  'app-screens-settings-screens-networks-list--default': [
+    { name: 'protocol', steps: [{ tapText: 'Add network' }, { waitFor: 'Protocol' }] },
   ],
   'app-screens-settings-screens-root--passcode-and-biometrics': [
     {
@@ -179,6 +195,9 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
       steps: [{ tapText: 'Liquid Bitcoin' }, { waitFor: 'Assets' }],
     },
   ],
+  'app-screens-home-screens-overview--five-phrases': [
+    { name: 'account-menu', steps: [{ press: 'label="Account"', settle: true }] },
+  ],
   // Tokens anyone could have sent, apart from the expected ones.
   'app-screens-home-screens-overview--other-tokens': [
     {
@@ -227,12 +246,21 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   'app-screens-home-screens-scan--address-from-home': [
     { name: 'scanned', steps: [{ press: 'label="Scan"' }, { waitFor: 'Send BTC' }] },
   ],
+  'app-screens-home-screens-asset--node-transaction': [
+    {
+      name: 'details',
+      steps: [{ tapText: 'Node on-chain' }, { waitFor: 'Transaction' }],
+    },
+  ],
   // An unknown outcome can be cleared, once its consequence is confirmed.
   'app-screens-home-screens-asset--unresolved-offer': [
     {
       name: 'clear-confirm',
       steps: [{ tapText: 'Podcast tip' }, { waitFor: 'Clear this payment?' }],
     },
+  ],
+  'dapp-request-screens-dapprequest--connect-many-accounts': [
+    { name: 'accounts', steps: [{ tapText: 'Choose accounts' }, { waitFor: 'Phrase 2' }] },
   ],
   'dapps-screens-item--unverified': [
     {

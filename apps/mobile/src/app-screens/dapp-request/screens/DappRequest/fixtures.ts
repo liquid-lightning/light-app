@@ -47,6 +47,7 @@ import {
   liquidScopeFixture,
   liquidTestnetFixture,
   listedHoldingFixture,
+  manyAccountsFixture,
   secondAccountGroupFixture,
   usdtAssetIdFixture,
 } from '@/storybook/fixtures/wallet'
@@ -56,6 +57,7 @@ const usdt = assetReference(usdtAssetIdFixture)
 const axn = assetReference(listedHoldingFixture.assetId)
 
 const account = accountGroupFixture.name
+const accountGroupId = accountGroupFixture.id
 const network = liquidTestnetFixture.name
 
 const confidentialAddress =
@@ -135,6 +137,20 @@ export const connectRequest: ConfirmationRequest = {
   requester: swapDappFixture,
 }
 
+/** Fifteen accounts of five phrases, two of them chosen: the rest is in the sheet. */
+export const manyAccountsConnectRequest: ConfirmationRequest = {
+  data: {
+    ...connectData,
+    accounts: manyAccountsFixture.accountGroups.map(({ id, name }, index) => ({
+      id,
+      isConnected: index === 1,
+      isCurrent: index === 0,
+      name,
+    })),
+  } satisfies DappConnectConfirmationData,
+  requester: swapDappFixture,
+}
+
 export const impersonatingConnectRequest: ConfirmationRequest = {
   data: { ...connectData, requester: impersonatingDappFixture },
   requester: impersonatingDappFixture,
@@ -159,6 +175,7 @@ export const multichainConnectRequest: ConfirmationRequest = {
 
 const sendData = (assetId: string, amount: string): SendTransferConfirmationData => ({
   account,
+  accountGroupId,
   assetId,
   assets,
   feeAssetId: lbtc,
@@ -185,6 +202,8 @@ export const sameTickerSendRequest: ConfirmationRequest = {
   chain: onMainnet,
 }
 
+export const mainnetSendRequest: ConfirmationRequest = { ...sendRequest, chain: onMainnet }
+
 export const impersonatingSendRequest: ConfirmationRequest = {
   ...liquidRequest(sendData(usdt, '6000000000')),
   requester: impersonatingDappFixture,
@@ -193,6 +212,7 @@ export const impersonatingSendRequest: ConfirmationRequest = {
 /** A swap the dapp built: USDt and the fee out, AXN in. */
 export const signPsetRequest = liquidRequest({
   account,
+  accountGroupId,
   assets,
   broadcast: false,
   kind: SIGN_PSET_CONFIRMATION_KIND,
@@ -224,6 +244,7 @@ const fromDapp = <T>(value: T) => ({ origin: 'dapp', value })
 
 /** A contract action, described by the dapp's manifest. */
 export const contractRequest = liquidRequest({
+  accountGroupId,
   assets,
   broadcast: true,
   kind: PROCESS_CT_CONFIRMATION_KIND,
@@ -317,6 +338,7 @@ export const readBalanceRequest = liquidRequest({ kind: 'liquid.getBalance' })
 
 export const bitcoinSendRequest = bitcoinRequest({
   account,
+  accountGroupId,
   amount: '150000',
   kind: BITCOIN_SEND_TRANSFER_CONFIRMATION_KIND,
   network: bitcoinSignetFixture.name,
@@ -332,6 +354,7 @@ export const bitcoinSendRequest = bitcoinRequest({
 
 export const bitcoinSignPsbtRequest = bitcoinRequest({
   account,
+  accountGroupId,
   broadcast: true,
   kind: BITCOIN_SIGN_PSBT_CONFIRMATION_KIND,
   network: bitcoinSignetFixture.name,
@@ -349,6 +372,7 @@ export const bitcoinSignPsbtRequest = bitcoinRequest({
 
 export const bitcoinSignMessageRequest = bitcoinRequest({
   account,
+  accountGroupId,
   address: signetAddress,
   kind: BITCOIN_SIGN_MESSAGE_CONFIRMATION_KIND,
   message: 'Sign in to swap.example.com',
@@ -358,6 +382,7 @@ export const bitcoinSignMessageRequest = bitcoinRequest({
 
 export const bitcoinAddressesRequest = bitcoinRequest({
   account,
+  accountGroupId,
   address: signetAddress,
   kind: BITCOIN_GET_ACCOUNT_ADDRESSES_CONFIRMATION_KIND,
   network: bitcoinSignetFixture.name,

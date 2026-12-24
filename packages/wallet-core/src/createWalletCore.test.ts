@@ -158,11 +158,13 @@ async function addRegtest(core: WalletCore) {
   })
 }
 
-/** Adds the regtest network as a user would, then selects it. */
-async function selectRegtest(core: WalletCore) {
+/** Adds the regtest network as a user would, then shows it beside the other test networks. */
+async function showRegtest(core: WalletCore) {
   const { chainId } = await addRegtest(core)
 
-  return core.chains.setSelected({ chainId })
+  await core.chains.setTestNetworks({ isTest: true })
+
+  return core.chains.setTestChainShown({ chainId, isShown: true })
 }
 
 /** The selected account on regtest. */
@@ -224,10 +226,11 @@ describe('a wallet driven only through createWalletCore', () => {
     expect(accountGroups).toMatchObject([{ groupIndex: 0, kind: 'multichain', name: 'Account 1' }])
     expect(selectedAccountGroupId).toBe(accountGroups[0]!.id)
 
-    expect((await selectRegtest(core)).selected).toEqual({
-      bitcoin: BITCOIN_SIGNET_CHAIN_ID,
-      liquid: LIQUID_REGTEST_CHAIN_ID,
-    })
+    expect((await showRegtest(core)).selected).toEqual([
+      LIQUID_TESTNET_CHAIN_ID,
+      LIQUID_REGTEST_CHAIN_ID,
+      BITCOIN_SIGNET_CHAIN_ID,
+    ])
 
     const scope = regtestScope(core)
     const portfolio = await core.portfolio.refresh(scope)
@@ -298,6 +301,7 @@ describe('a wallet driven only through createWalletCore', () => {
       'accountsChanged',
       'accountsChanged',
       'chainChanged',
+      'chainChanged',
     ])
 
     expect(await core.session.reset()).toMatchObject({ hasVault: false, isUnlocked: false })
@@ -316,7 +320,7 @@ describe('a send from a funded regtest wallet', () => {
     const { core } = setup(offline.native)
 
     await core.session.create({ seedMaterial: fixtures.ABANDON, idempotencyKey: 'create-abandon' })
-    await selectRegtest(core)
+    await showRegtest(core)
 
     const scope = regtestScope(core)
 
@@ -420,7 +424,7 @@ describe('a send from a funded regtest wallet', () => {
 })
 
 describe('the wallet of a scope', () => {
-  test("is its chain's family's, on that chain whichever network the family has selected", async () => {
+  test("is its chain's family's, on that chain whether the wallet shows it or not", async () => {
     const offline = offlineRegtestLwk()
     const { core } = setup(offline.native)
 
@@ -430,7 +434,7 @@ describe('the wallet of a scope', () => {
     const { selected } = await core.chains.getState()
     const scope = regtestScope(core)
 
-    expect(selected).toEqual({ bitcoin: BITCOIN_MAINNET_CHAIN_ID, liquid: LIQUID_MAINNET_CHAIN_ID })
+    expect(selected).toEqual([LIQUID_MAINNET_CHAIN_ID, BITCOIN_MAINNET_CHAIN_ID])
     expect((await core.portfolio.refresh(scope)).data?.assets).toContainEqual(
       expect.objectContaining({ amount: expect.not.stringMatching(/^0$/u), isNative: true }),
     )

@@ -16,8 +16,7 @@ import {
   Input,
   InputGroup,
   Label,
-  Radio,
-  RadioGroup,
+  Tabs,
   TextField,
 } from 'heroui-native'
 import { useMemo, useState } from 'react'
@@ -218,56 +217,34 @@ function NetworkSettingsForm({
         </>
       )}
 
-      {isRegtest && (
-        <Controller
-          control={control}
-          name='policyAsset'
-          render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-            <TextField isDisabled={actions.isBusy} isInvalid={!!error}>
-              <Label>{t('Policy asset (L-BTC)')}</Label>
-              <Input
-                ref={ref}
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                autoCapitalize='none'
-                autoCorrect={false}
-                spellCheck={false}
-              />
-              <Description>
-                {t(
-                  'The L-BTC asset ID on this network. Leave empty to use the default regtest asset.',
-                )}
-              </Description>
-              <FieldError>{error?.message}</FieldError>
-            </TextField>
-          )}
-        />
-      )}
-
       <View className='gap-3'>
         <Label>{t('Backend')}</Label>
         <Controller
           control={control}
           name='backend'
           render={({ field: { value, onChange } }) => (
-            <RadioGroup
-              accessibilityLabel={t('Backend')}
+            <Tabs
               value={value}
-              isDisabled={actions.isBusy}
               onValueChange={next => {
                 const backend = BACKENDS.find(candidate => candidate === next)
 
                 if (backend) onChange(backend)
               }}
             >
-              {BACKENDS.map(backend => (
-                <RadioGroup.Item key={backend} value={backend}>
-                  <Label>{BACKEND_NAMES[backend]}</Label>
-                  <Radio />
-                </RadioGroup.Item>
-              ))}
-            </RadioGroup>
+              <Tabs.List className='self-stretch' accessibilityLabel={t('Backend')}>
+                <Tabs.Indicator />
+                {BACKENDS.map(backend => (
+                  <Tabs.Trigger
+                    key={backend}
+                    value={backend}
+                    className='flex-1'
+                    isDisabled={actions.isBusy}
+                  >
+                    <Tabs.Label>{BACKEND_NAMES[backend]}</Tabs.Label>
+                  </Tabs.Trigger>
+                ))}
+              </Tabs.List>
+            </Tabs>
           )}
         />
         <Controller
@@ -301,9 +278,36 @@ function NetworkSettingsForm({
         />
       </View>
 
+      {isRegtest && (
+        <Controller
+          control={control}
+          name='policyAsset'
+          render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+            <TextField isDisabled={actions.isBusy} isInvalid={!!error}>
+              <Label>{t('Policy asset (L-BTC)')}</Label>
+              <Input
+                ref={ref}
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                autoCapitalize='none'
+                autoCorrect={false}
+                spellCheck={false}
+              />
+              <Description>
+                {t(
+                  'The L-BTC asset ID on this network. Leave empty to use the default regtest asset.',
+                )}
+              </Description>
+              <FieldError>{error?.message}</FieldError>
+            </TextField>
+          )}
+        />
+      )}
+
       <HeadersField control={control} isDisabled={actions.isBusy} />
 
-      <UiAccordionSection isOpen={isAdvancedOpen} onOpenChange={setIsAdvancedOpen}>
+      <UiAccordionSection isCard isOpen={isAdvancedOpen} onOpenChange={setIsAdvancedOpen}>
         <UiAccordionSection.Trigger title={t('Advanced settings')} />
         <UiAccordionSection.Content>
           <Controller

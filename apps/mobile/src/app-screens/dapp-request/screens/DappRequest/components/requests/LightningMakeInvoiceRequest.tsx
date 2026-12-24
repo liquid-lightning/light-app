@@ -6,6 +6,7 @@ import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest
 import { ConfirmationRow } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
 import { PreparingRequest } from '@/app-screens/dapp-request/screens/DappRequest/components/PreparingRequest'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 
@@ -24,6 +25,7 @@ type Props = {
 export function LightningMakeInvoiceRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
   const { format } = useMsatFormat()
   const assets = useLightningAssets(data.scope)
   const listed = assets.find(data.assetId)
@@ -40,7 +42,9 @@ export function LightningMakeInvoiceRequest({ id, request, data }: Props) {
       request={request}
       title={t('Create an invoice?')}
       statement={t('The dapp gets an invoice that pays this account. Creating it moves no funds.')}
-      signer={t('Invoice for {{account}}', { account: data.account })}
+      signer={t('Invoice for {{account}}', {
+        account: signerName({ account: data.account, accountGroupId: data.scope.accountGroupId }),
+      })}
       confirmLabel={t('Create')}
       onConfirm={() => respond()}
     >

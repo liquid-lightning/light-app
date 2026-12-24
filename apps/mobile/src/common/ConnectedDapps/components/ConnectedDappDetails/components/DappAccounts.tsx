@@ -5,11 +5,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { walletMutations } from '@/api/modules/wallet'
+import { ChooseAccountsSheet } from '@/common/ChooseAccountsSheet'
 import { emitter } from '@/core'
 import UiListGroupValueItem from '@/ui/UiListGroup/value-item'
 import UiRadioGroupListItem from '@/ui/UiRadioGroup/list-item'
-
-import { ChooseAccountsSheet } from './ChooseAccountsSheet'
 
 type Props = {
   dapp: ConnectedDappView

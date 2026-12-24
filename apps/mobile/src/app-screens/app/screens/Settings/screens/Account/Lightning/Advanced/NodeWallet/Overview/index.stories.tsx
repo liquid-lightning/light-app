@@ -5,14 +5,13 @@ import { lightningQueries } from '@/api/modules/lightning'
 import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { appStory } from '@/storybook/app-story'
+import { seedNodeRunning } from '@/storybook/fixtures/lightning'
 import {
   accountGroupFixture,
   liquidScopeFixture,
   liquidTestnetFixture,
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
-
-import { seedNodeRunning } from '../../fixtures'
 
 export default {} satisfies Meta
 

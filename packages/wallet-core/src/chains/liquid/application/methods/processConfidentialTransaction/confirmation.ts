@@ -1,12 +1,14 @@
 import { BLINDING_WORDS, type ShownConfirmation } from '@repo/tx-manifest'
 
+import type { ConfirmationAccount } from '../../../../../accounts/accountGroups'
 import { isRecord } from '../../../../../shared/guards'
 import { FEE_SPEEDS, type SpeedRate } from '../../../../../wallet/feeSpeeds'
 import type { KnownAsset } from '../../confirmationFacts'
 
 export const PROCESS_CT_CONFIRMATION_KIND = 'liquid.processConfidentialTransaction'
 
-export type ProcessCtConfirmationData = {
+/** Each reviewed action names its account; the id is the wallet's own. */
+export type ProcessCtConfirmationData = Pick<ConfirmationAccount, 'accountGroupId'> & {
   assets: Record<string, KnownAsset>
   broadcast: boolean
   kind: typeof PROCESS_CT_CONFIRMATION_KIND

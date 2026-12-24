@@ -1,5 +1,4 @@
 import {
-  CHAIN_FAMILIES,
   isRecoveryPhraseExistsError,
   pendingTransfersStorageKey,
   type AccountGroupId,
@@ -24,7 +23,7 @@ import {
   type RevealRecoveryPhraseInput,
   type SendTransferInput,
   type SetSelectedAccountInput,
-  type SetSelectedChainInput,
+  type SetTestChainShownInput,
   type SetTestNetworksInput,
   type TransferQuote,
   type UpdateChainInput,
@@ -60,8 +59,8 @@ const HELD_TRANSACTIONS_POLL_MS = 30_000
 /**
  * Every account and network pair (`WalletScope`) has its own activity, held
  * transactions and pending transfers; every call names its
- * scope, and so does every key. Holdings are per account, over each family's
- * selected network, which their key names too.
+ * scope, and so does every key. Holdings are per account, over the networks
+ * shown, which their key names too.
  */
 export const walletKeys = {
   all: ['wallet'] as const,
@@ -117,7 +116,7 @@ function invalidateSyncedData(scope: WalletScope) {
   for (const listener of syncedListeners) listener(scope)
 }
 
-/** The selection holdings are read for: the account, on each family's selected network. */
+/** The selection holdings are read for: the account, on every network shown. */
 type HoldingsSelection = Pick<WalletSelection, 'accountGroup' | 'selected'>
 
 const holdingsKeyOf = ({ accountGroup, selected }: HoldingsSelection) =>
@@ -244,7 +243,7 @@ export const walletQueries = {
       queryKey: walletKeys.dappSessions(),
       queryFn: () => walletCore.dappSessions.list(),
     }),
-  // What the account holds on each family's selected network, from every source:
+  // What the account holds on every network shown, from every source:
   // the one read of the account's assets. `holdingsChanged` refetches as each
   // source lands; a lock drops it with every wallet key.
   holdings: (selection: HoldingsSelection) => {
@@ -423,17 +422,18 @@ export const walletMutations = {
       mutationKey: [...walletKeys.mutations(), 'reset'] as const,
       mutationFn: walletSessionStore.reset,
     }),
-  selectChain: () =>
+  // Shows a test network on Home beside the others, or takes it off.
+  setTestChainShown: () =>
     mutationOptions({
-      mutationKey: [...walletKeys.mutations(), 'select-chain'] as const,
-      mutationFn: (input: SetSelectedChainInput) => walletCore.chains.setSelected(input),
+      mutationKey: [...walletKeys.mutations(), 'set-test-chain-shown'] as const,
+      mutationFn: (input: SetTestChainShownInput) => walletCore.chains.setTestChainShown(input),
       onSuccess: state => {
         if (!walletCore.session.getStatus().isUnlocked) return
 
         queryClient.setQueryData(walletQueries.chains().queryKey, state)
       },
     }),
-  // Every family moves together: the main networks, or the test ones last used.
+  // The main networks, or the test ones last turned on: never both.
   setTestNetworks: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'set-test-networks'] as const,
@@ -445,7 +445,7 @@ export const walletMutations = {
       },
     }),
   // Adding or editing a network emits no core event: the cache takes the
-  // returned state. Editing the selected network changes how its data is read.
+  // returned state. Editing a network shown changes how its data is read.
   addChain: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'add-chain'] as const,
@@ -469,11 +469,11 @@ export const walletMutations = {
           queryKey: walletKeys.all,
           predicate: query => query.queryKey[3] === chain.id,
         })
-        // The holdings read the selected networks; the core announces no edit.
+        // The holdings read the networks shown; the core announces no edit.
         void queryClient.invalidateQueries({ queryKey: walletKeys.holdingsLists() })
       },
     }),
-  // Removing the selected network moves the selection back to a built-in one.
+  // Removing the last test network shown brings back the built-in ones.
   removeChain: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'remove-chain'] as const,
@@ -487,7 +487,7 @@ export const walletMutations = {
           queryKey: walletKeys.all,
           predicate: query => query.queryKey[3] === chainId,
         })
-        // The holdings read the selected networks; the core announces no removal.
+        // The holdings read the networks shown; the core announces no removal.
         void queryClient.invalidateQueries({ queryKey: walletKeys.holdingsLists() })
       },
     }),
@@ -595,22 +595,18 @@ export const walletMutations = {
 /** A chain, and the scope of an account on it. */
 export type ScopedChain = { chain: ChainRecord; scope: WalletScope }
 
-/** The selected account and each family's selected network, with the lists they are picked from. */
+/** The selected account and the networks shown, with the lists they come from. */
 export type WalletSelection = {
   accountGroup: AccountGroupRecord
   accountGroups: AccountGroupRecord[]
   chains: ChainRecord[]
-  /** Each family's selected network with the selected account on it, in `CHAIN_FAMILIES` order. */
+  /**
+   * The networks shown, with the selected account on each: the main ones, or the test ones turned
+   * on, maybe several of one family. In `ChainsState.selected` order; never empty.
+   */
   selected: ScopedChain[]
-  /** Whether the selected networks are the test ones, every family's. */
+  /** Whether the networks shown are the test ones. */
   isTest: boolean
-}
-
-/** Each family's selected network, in `CHAIN_FAMILIES` order; one missing leaves it out. */
-function selectedChainsOf(state: ChainsState): ChainRecord[] {
-  return CHAIN_FAMILIES.flatMap(family =>
-    state.chains.filter(chain => chain.family === family && chain.id === state.selected[family]),
-  )
 }
 
 function useSelectionQueries() {
@@ -629,19 +625,19 @@ function toWalletSelection(
   const accountGroup = accounts.accountGroups.find(
     group => group.id === accounts.selectedAccountGroupId,
   )
-  const selectedChains = selectedChainsOf(chains)
 
-  if (!accountGroup || selectedChains.length !== CHAIN_FAMILIES.length) return null
+  if (!accountGroup) return null
 
   return {
     accountGroup,
     accountGroups: accounts.accountGroups,
     chains: chains.chains,
     isTest: chains.isTest,
-    selected: selectedChains.map(chain => ({
-      chain,
-      scope: { accountGroupId: accountGroup.id, chainId: chain.id },
-    })),
+    selected: chains.selected.flatMap(chainId => {
+      const chain = chains.chains.find(({ id }) => id === chainId)
+
+      return chain ? [{ chain, scope: { accountGroupId: accountGroup.id, chainId } }] : []
+    }),
   }
 }
 
@@ -665,7 +661,7 @@ export function useWalletSelectionStatus() {
   }
 }
 
-/** The selected account and network, for screens rendered inside the selection guard. */
+/** The selected account and the networks shown, for screens rendered inside the selection guard. */
 export function useWalletSelection(): WalletSelection {
   const { accounts, chains } = useSelectionQueries()
   const selection = toWalletSelection(accounts.data, chains.data)

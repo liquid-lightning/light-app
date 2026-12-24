@@ -8,7 +8,7 @@ import type { Meta } from '@storybook/react-native'
 import { appStory } from '@/storybook/app-story'
 import { showConfirmation } from '@/storybook/fixtures/confirmation'
 import { seedLightningOn } from '@/storybook/fixtures/lightning'
-import { seedHoldings, seedSelection } from '@/storybook/fixtures/wallet'
+import { manyAccountsFixture, seedHoldings, seedSelection } from '@/storybook/fixtures/wallet'
 
 import {
   bitcoinAddressesRequest,
@@ -23,7 +23,9 @@ import {
   impersonatingSendRequest,
   lightningReceipt,
   lightningSignMessageRequest,
+  mainnetSendRequest,
   makeInvoiceRequest,
+  manyAccountsConnectRequest,
   multichainConnectRequest,
   payInvoiceRequest,
   readBalanceRequest,
@@ -42,11 +44,14 @@ export default {} satisfies Meta
 
 const ID = 'confirmation'
 
-const page = (active: Parameters<typeof showConfirmation>[0]) =>
+const page = (
+  active: Parameters<typeof showConfirmation>[0],
+  selection?: Parameters<typeof seedSelection>[1],
+) =>
   appStory({
     route: '/dapp-request',
     cache: client => {
-      seedSelection(client)
+      seedSelection(client, selection)
       seedHoldings(client)
       seedLightningOn(client)
     },
@@ -55,12 +60,19 @@ const page = (active: Parameters<typeof showConfirmation>[0]) =>
 
 const review = (request: ConfirmationRequest) => page({ id: ID, stage: 'review', request })
 
+/** With accounts of several recovery phrases on the device. */
+const reviewOfSeveral = (request: ConfirmationRequest) =>
+  page({ id: ID, stage: 'review', request }, { accounts: manyAccountsFixture })
+
 const ended = (request: ConfirmationRequest, outcome: ConfirmationOutcome) =>
   page({ id: ID, stage: 'outcome', request, outcome })
 
 export const Preparing = page({ id: ID, stage: 'preparing', requester: swapDappFixture })
 
 export const Connect = review(connectRequest)
+
+/** More accounts than fit: the chosen ones, and a sheet to choose from. */
+export const ConnectManyAccounts = reviewOfSeveral(manyAccountsConnectRequest)
 
 export const ConnectTwoNetworks = review(multichainConnectRequest)
 
@@ -72,6 +84,12 @@ export const Send = review(sendRequest)
 
 /** On the main network, a token with USDt's ticker that is not USDt. */
 export const SendSameTicker = review(sameTickerSendRequest)
+
+/** Real coins, while Home shows the test networks. */
+export const SendMainnet = review(mainnetSendRequest)
+
+/** The account named with its phrase. */
+export const SendSeveralPhrases = reviewOfSeveral(sendRequest)
 
 export const SendImpersonating = review(impersonatingSendRequest)
 

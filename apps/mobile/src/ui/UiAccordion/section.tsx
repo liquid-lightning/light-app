@@ -13,6 +13,8 @@ type RootProps = {
   /** Controlled: whether the section is open, with `onOpenChange`. */
   isOpen?: boolean
   onOpenChange?: (isOpen: boolean) => void
+  /** On a card of its own, for a section among a page's cards and fields. */
+  isCard?: boolean
   className?: string
   /** The section's `Trigger` and `Content`. */
   children: ReactNode
@@ -23,12 +25,14 @@ function UiAccordionSection({
   defaultOpen = false,
   isOpen,
   onOpenChange,
+  isCard = false,
   className,
   children,
 }: RootProps) {
   return (
     <Accordion
       selectionMode='single'
+      variant={isCard ? 'surface' : 'default'}
       className={className}
       defaultValue={defaultOpen ? SECTION : undefined}
       {...(isOpen !== undefined && { value: isOpen ? SECTION : '' })}

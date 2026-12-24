@@ -37,7 +37,7 @@ function useScopedLightning(chains: ScopedChain[]) {
 }
 
 /**
- * The selected account's Lightning on each family's selected network, in
+ * The selected account's Lightning on every network shown, in
  * `CHAIN_FAMILIES` order: the network with the account on it, and its gate
  * (`useLightning`). Lightning is per chain: a chain offers it when a service
  * serves it, and the account enables it there. Renders inside the wallet
@@ -48,13 +48,23 @@ export function useLightningChains() {
 }
 
 /**
- * An account's Lightning on every network of the wallet, whichever is
- * selected, in `inNetworkOrder`. Renders inside the wallet selection guard.
+ * An account's Lightning on every network of the wallet, shown or not, in
+ * `inNetworkOrder`. Renders inside the wallet selection guard.
  */
 export function useAccountLightningChains(accountGroupId: AccountGroupId) {
+  return useAccountsLightningChains([accountGroupId])
+}
+
+/** `useAccountLightningChains` of several accounts, one account's networks after another's. */
+export function useAccountsLightningChains(accountGroupIds: readonly AccountGroupId[]) {
   const { chains } = useWalletSelection()
 
   return useScopedLightning(
-    inNetworkOrder(chains).map(chain => ({ chain, scope: { accountGroupId, chainId: chain.id } })),
+    accountGroupIds.flatMap(accountGroupId =>
+      inNetworkOrder(chains).map(chain => ({
+        chain,
+        scope: { accountGroupId, chainId: chain.id },
+      })),
+    ),
   )
 }

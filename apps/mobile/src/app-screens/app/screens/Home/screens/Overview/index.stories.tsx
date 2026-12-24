@@ -26,6 +26,7 @@ import {
   liquidScopeFixture,
   liquidTestnetFixture,
   listedHoldingFixture,
+  manyAccountsFixture,
   sameTickerHoldingFixture,
   seedHoldings,
   seedSelection,
@@ -152,6 +153,15 @@ function seedLightningWithoutNode(client: QueryClient) {
 }
 
 export const Default = appStory({ route: '/', cache: seedWalletWithActivity })
+
+/** Accounts of five recovery phrases in the account menu. */
+export const FivePhrases = appStory({
+  route: '/',
+  cache: client => {
+    seedWalletWithActivity(client)
+    seedSelection(client, { accounts: manyAccountsFixture })
+  },
+})
 
 export const Loading = appStory({
   route: '/',

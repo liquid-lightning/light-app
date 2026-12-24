@@ -1,6 +1,6 @@
 import type { LightningFaucet } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Alert, ListGroup, SkeletonGroup, Surface } from 'heroui-native'
+import { Alert, Surface } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -10,9 +10,11 @@ import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAl
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useNow } from '@/app-screens/app/hooks/use-now'
 import { CopyCard } from '@/common/CopyCard'
+import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
+import { MoneyHead, MoneyHeadSkeleton } from '@/common/MoneyHead'
 import UiButtonPending from '@/ui/UiButton/pending'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import UiEmptyNoData from '@/ui/UiEmpty/no-data'
@@ -78,11 +80,8 @@ export function FaucetPanel({ asset }: { asset: LightningDisplayAsset }) {
 export function FaucetPanelSkeleton() {
   return (
     <>
-      <View className='items-center gap-1'>
-        <SkeletonGroup.Item className='h-11 w-40 rounded-lg' />
-        <UiSkeleton.Line className='w-16' isSmall />
-      </View>
-      <UiSkeleton.List rows={3} />
+      <MoneyHeadSkeleton hasMark={false} />
+      <UiSkeleton.List rows={3} hasSeparators />
       <UiSkeleton.Button />
     </>
   )
@@ -97,7 +96,7 @@ function EnabledFaucet({
 }) {
   const { t } = useTranslation()
   const { scope } = useLightningRouteChain()
-  const { format } = useMsatFormat()
+  const { format, unitLabel } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   // A refused claim leaves the faucet read again in the cache, so its wait shows.
   const claim = useMutation(lightningMutations.claimFaucet(scope))
@@ -134,14 +133,15 @@ function EnabledFaucet({
 
   return (
     <View className='gap-6'>
-      <View className='items-center gap-1'>
-        <UiText variant='display-small'>{format(faucet.amount, asset, { hideable: false })}</UiText>
-        <UiText variant='caption2' className='text-muted'>
-          {t('per claim')}
-        </UiText>
-      </View>
+      <MoneyHead
+        label={t('per claim')}
+        amount={{
+          value: format(faucet.amount, asset, { bare: true, hideable: false }),
+          unit: unitLabel(asset),
+        }}
+      />
 
-      <ListGroup>
+      <DetailList>
         <DetailRow
           label={t('Faucet balance')}
           value={format(faucet.balance, asset, { hideable: false })}
@@ -154,7 +154,7 @@ function EnabledFaucet({
           label={t('Sent to')}
           value={asset.isNative ? t('Lightning wallet') : t('Asset wallet')}
         />
-      </ListGroup>
+      </DetailList>
 
       {claimed && (
         <View className='gap-2'>
@@ -162,7 +162,7 @@ function EnabledFaucet({
             <Alert.Indicator />
             <Alert.Content>
               <Alert.Title>
-                {t('Sent {{amount}} ✓', {
+                {t('Sent {{amount}}', {
                   amount: format(claimed.amount, asset, { hideable: false }),
                 })}
               </Alert.Title>
@@ -205,6 +205,7 @@ function EnabledFaucet({
               </Alert>
             )}
             <UiButtonPending
+              size='lg'
               isPending={claim.isPending}
               pendingLabel={t('Sending…')}
               isDisabled={isTooLittle}

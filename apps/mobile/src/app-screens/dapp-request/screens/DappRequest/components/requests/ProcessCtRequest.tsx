@@ -16,9 +16,11 @@ import {
   ConfirmationNote,
   DappProvided,
 } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
+import { MainnetNotice } from '@/app-screens/dapp-request/screens/DappRequest/components/MainnetNotice'
 import { useConfirmationEntry } from '@/app-screens/dapp-request/screens/DappRequest/confirmation-entry'
 import { useKnownAsset } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-known-asset'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
+import { useSignerName } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-signer-name'
 import { AssetBalanceChanges } from '@/common/AssetBalanceChanges'
 import { FamilyFeeDetails } from '@/common/chain-families'
 import { DetailList } from '@/common/DetailList'
@@ -41,6 +43,7 @@ type BlindingWord = Shown['publishedAmounts'][number]['reason']['value']
 export function ProcessCtRequest({ id, request, data }: Props) {
   const { t } = useTranslation()
   const respond = useRespond(id)
+  const signerName = useSignerName()
   const { isBusy } = useConfirmationEntry()
   const assetOf = useKnownAsset(data.assets, request.chain)
   const notes = usePsetNotes()
@@ -145,6 +148,7 @@ export function ProcessCtRequest({ id, request, data }: Props) {
   return (
     <ConfirmationPage
       request={request}
+      notice={<MainnetNotice chain={request.chain} />}
       title={readable(shown.action.value)}
       statement={
         shown.summary !== undefined && (
@@ -159,7 +163,9 @@ export function ProcessCtRequest({ id, request, data }: Props) {
           </View>
         )
       }
-      signer={t('Signing with {{account}}', { account: shown.account.value })}
+      signer={t('Signing with {{account}}', {
+        account: signerName({ account: shown.account.value, accountGroupId: data.accountGroupId }),
+      })}
       confirmLabel={data.broadcast ? t('Sign and send') : t('Sign')}
       onConfirm={() => respond({ speed: speed.speed } satisfies FeeSpeedChoice)}
     >

@@ -2,9 +2,8 @@ import type { Meta } from '@storybook/react-native'
 import type { Href } from 'expo-router'
 
 import { appStory } from '@/storybook/app-story'
+import { seedNodeRunning } from '@/storybook/fixtures/lightning'
 import { accountGroupFixture, liquidTestnetFixture } from '@/storybook/fixtures/wallet'
-
-import { seedNodeRunning } from '../fixtures'
 
 export default {} satisfies Meta
 

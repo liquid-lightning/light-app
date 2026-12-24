@@ -1,4 +1,4 @@
-import { accountGroupName } from '../../../../../accounts/accountGroups'
+import { confirmationAccountOf } from '../../../../../accounts/accountGroups'
 import { transferChanges } from '../../../../../shared/TransactionReceipt'
 import { createWalletMethod } from '../../../../../wallet-methods/createWalletMethod'
 import { SEND_TRANSFER_ACTION } from '../../../../../wallet/activityActions'
@@ -44,7 +44,7 @@ export const sendLiquidTransfer = createWalletMethod<
   confirmation: async ({ context, review }) => ({
     confirmLabel: 'Send',
     data: {
-      account: accountGroupName(
+      ...confirmationAccountOf(
         context.keyManagerState.accountModel,
         review.account.accountGroupId,
         review.account.accountGroupIndex ?? 0,

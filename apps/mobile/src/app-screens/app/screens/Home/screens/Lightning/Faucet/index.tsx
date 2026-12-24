@@ -3,13 +3,14 @@ import { SkeletonGroup, TagGroup } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
+import { NodeAssetsFailed, NodeAssetsLoader } from '@/app-screens/app/components/NodeAssetsLoader'
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
-import { NodeAssetsFailed, NodeAssetsLoader } from '../components/NodeAssetsLoader'
 import { FaucetPanel, FaucetPanelSkeleton } from './components/FaucetPanel'
 
 /**
@@ -18,9 +19,10 @@ import { FaucetPanel, FaucetPanelSkeleton } from './components/FaucetPanel'
  */
 export default function Faucet() {
   const { t } = useTranslation()
+  const { chain } = useLightningRouteChain()
 
   return (
-    <LightningScreen title={t('Faucet')} requiresTestNetwork>
+    <LightningScreen title={t('Faucet')} subtitle={chain.name} requiresTestNetwork>
       <NodeAssetsLoader>
         {({ assets, isError, refetch }) => {
           if (assets === undefined && isError) return <NodeAssetsFailed onRetry={refetch} />

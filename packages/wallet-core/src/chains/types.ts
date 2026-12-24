@@ -1,11 +1,14 @@
 import type { ChainDraft, ChainId, ChainRecord } from './ChainRecord'
-import type { ChainFamily } from './families'
 
-/** The wallet's networks, and the selected one of each family. */
+/** The wallet's networks, and the ones it shows. */
 export type ChainsState = {
   chains: ChainRecord[]
-  selected: Record<ChainFamily, ChainId>
-  /** Whether the selected networks are the test ones: every family's, or none's. */
+  /**
+   * The networks shown, by family in `CHAIN_FAMILIES` order, then in the order of `chains`; never
+   * empty. Real and test coins never mix: every main network, or the test ones turned on.
+   */
+  selected: ChainId[]
+  /** Whether the shown networks are the test ones. */
   isTest: boolean
 }
 
@@ -13,8 +16,9 @@ export type SetTestNetworksInput = {
   isTest: boolean
 }
 
-export type SetSelectedChainInput = {
+export type SetTestChainShownInput = {
   chainId: ChainId
+  isShown: boolean
 }
 
 export type UpdateChainInput = {

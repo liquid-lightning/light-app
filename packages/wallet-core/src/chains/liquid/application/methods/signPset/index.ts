@@ -1,4 +1,4 @@
-import { accountGroupName } from '../../../../../accounts/accountGroups'
+import { confirmationAccountOf } from '../../../../../accounts/accountGroups'
 import { createWalletMethod } from '../../../../../wallet-methods/createWalletMethod'
 import {
   WALLET_RPC_ERROR_REASONS,
@@ -40,7 +40,7 @@ export const signLiquidPset = createWalletMethod<
     return {
       confirmLabel: params.broadcast ? 'Sign and send' : 'Sign',
       data: {
-        account: accountGroupName(
+        ...confirmationAccountOf(
           context.keyManagerState.accountModel,
           review.account.accountGroupId,
           review.account.accountGroupIndex ?? 0,

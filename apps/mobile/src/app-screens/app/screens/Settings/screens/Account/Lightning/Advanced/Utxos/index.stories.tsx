@@ -5,6 +5,7 @@ import type { Href } from 'expo-router'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { appStory } from '@/storybook/app-story'
+import { nodeInfoFixture, seedNodeRunning } from '@/storybook/fixtures/lightning'
 import {
   accountGroupFixture,
   liquidScopeFixture,
@@ -12,7 +13,7 @@ import {
 } from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
-import { nodeInfoFixture, seedNodeRunning, utxosFixture } from '../fixtures'
+import { utxosFixture } from '../fixtures'
 
 export default {} satisfies Meta
 

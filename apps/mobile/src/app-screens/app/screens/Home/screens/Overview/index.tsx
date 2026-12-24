@@ -37,7 +37,7 @@ import { assetsSlotsOf, onchainStatesOf, selectedSlotOf, type SlotSelection } fr
 /**
  * Home reads one asset like an instrument (plan §7.0.1): the selected asset over a gauge of its
  * total, split into the wallet's part and Lightning's, its channel and the channel's state
- * inside; the carousel swipes between every family's assets on its selected network, and the
+ * inside; the carousel swipes between the assets of every network shown, and the
  * asset list jumps to any of them. Tokens anyone could have sent wait in that list, which counts
  * the new ones. Then the asset's Send and Receive and its newest activity.
  * The gauge opens the asset's page, its state pill the page's Lightning. The selection starts

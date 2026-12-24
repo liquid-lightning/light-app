@@ -24,7 +24,6 @@ export default function NetworkItem() {
           <UiSkeleton.Field />
           <UiSkeleton.Field />
           <UiSkeleton.Field />
-          <UiSkeleton.Field />
           <UiSkeleton.Button />
         </UiSkeleton>
       </UiPage>
@@ -46,7 +45,7 @@ export default function NetworkItem() {
   // The id comes from the URL, so it may name no network, or one just removed.
   const chain = data.chains.find(candidate => candidate.id === chainId)
 
-  if (!chain) return <Redirect href='/settings/networks' />
+  if (!chain) return <Redirect href='/settings/networks/all' />
 
   return (
     <>

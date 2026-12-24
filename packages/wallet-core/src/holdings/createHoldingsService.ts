@@ -16,13 +16,13 @@ export type HoldingsServiceDependencies = {
   isUnlocked: () => boolean
   /** The session's lock (and reset) announcement. */
   onLocked: (listener: () => void) => () => void
-  /** Each family's selected chain, in `CHAIN_FAMILIES` order. Rejects while locked. */
+  /** The networks shown, in the order of `ChainsState.selected`. Rejects while locked. */
   selectedChains: () => Promise<readonly ChainRecord[]>
   sources: HoldingsSources
 }
 
 /**
- * The account's holdings on each family's selected chain, composed of its sources. Each source
+ * The account's holdings on every network shown, composed of its sources. Each source
  * reads and refreshes on its own; `holdingsChanged` fires whenever one's read of the account
  * changed, after a selection change and after `lightningChanged`.
  */

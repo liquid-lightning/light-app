@@ -6,18 +6,20 @@ import {
   type DappConnectResult,
   type DappMethod,
 } from '@repo/wallet-core'
-import { Chip, ControlField, Description, Label, ListGroup, Separator } from 'heroui-native'
+import { ControlField, Description, Label, Separator } from 'heroui-native'
 import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
+import { ConfirmationPage } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationPage'
+import { ConfirmationSection } from '@/app-screens/dapp-request/screens/DappRequest/components/ConfirmationParts'
 import { useRespond } from '@/app-screens/dapp-request/screens/DappRequest/hooks/use-respond'
 import { dappHost, dappName } from '@/common/DappRequesterIdentity'
 import { useWalletMethodPresentation } from '@/common/use-wallet-method-presentation'
 import UiControlFieldListItem from '@/ui/UiControlField/list-item'
+import { UiText } from '@/ui/UiText'
 
-import { ConfirmationPage } from '../ConfirmationPage'
-import { ConfirmationSection } from '../ConfirmationParts'
+import { ConnectAccounts } from './components/ConnectAccounts'
 
 type Props = { id: string; request: ConfirmationRequest; data: DappConnectConfirmationData }
 
@@ -59,8 +61,13 @@ export function DappConnectRequest({ id, request, data }: Props) {
 
   const host = dappHost(data.requester) ?? dappName(data.requester, t)
 
-  const toggleAccount = (accountId: AccountGroupId, isSelected: boolean) =>
-    setGrantedAccounts(current => withToggle(current, accountId, isSelected))
+  const titleOf = ({ family, chains }: FamilyRequest) => {
+    if (familyRequests.length === 1) return t('Allow without approval')
+
+    return t('Allow without approval on {{family}}', {
+      family: presentation.familyName(family) ?? chains.map(chain => chain.name).join(', '),
+    })
+  }
 
   const toggleMethod = (key: string, isSelected: boolean) =>
     setGrantedMethods(current => withToggle(current, key, isSelected))
@@ -88,64 +95,21 @@ export function DappConnectRequest({ id, request, data }: Props) {
       request={request}
       networks={data.chains.map(({ chainId, name }) => ({ id: chainId, name }))}
       title={t('Connect to {{host}}', { host })}
-      statement={t(
-        'The dapp sees the accounts you choose. Every payment and signature still needs approval.',
-      )}
+      statement={t('The dapp sees the accounts you choose.')}
       confirmLabel={t('Connect')}
       canConfirm={grantedAccounts.size > 0}
       onConfirm={connect}
     >
-      <ConfirmationSection title={t('Accounts')}>
-        {data.accounts.length === 0 && (
-          <ListGroup.Item>
-            <ListGroup.ItemContent>
-              <ListGroup.ItemDescription>{t('No accounts available.')}</ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-          </ListGroup.Item>
-        )}
-        {data.accounts.map((account, index) => {
-          const isSelected = grantedAccounts.has(account.id)
-          const tag = (() => {
-            if (account.isCurrent) return t('Current')
-            if (account.isConnected) return t('Connected')
-            return undefined
-          })()
-
-          return (
-            <Fragment key={account.id}>
-              {index > 0 && <Separator />}
-              <UiControlFieldListItem
-                isSelected={isSelected}
-                onSelectedChange={next => toggleAccount(account.id, next)}
-              >
-                <ControlField.Indicator variant='checkbox' />
-                <Label className='flex-1'>
-                  <Label.Text numberOfLines={1}>{account.name}</Label.Text>
-                </Label>
-                {tag !== undefined && (
-                  <Chip size='sm' variant='soft' color='default'>
-                    {tag}
-                  </Chip>
-                )}
-              </UiControlFieldListItem>
-            </Fragment>
-          )
-        })}
-      </ConfirmationSection>
+      <ConnectAccounts
+        accounts={data.accounts}
+        chosenIds={grantedAccounts}
+        onChange={setGrantedAccounts}
+      />
 
       {familyRequests
         .filter(group => group.reads.length > 0)
         .map(group => (
-          <ConfirmationSection
-            key={group.family}
-            title={t('Allow without approval')}
-            aside={
-              familyRequests.length > 1
-                ? (presentation.familyName(group.family) ??
-                  group.chains.map(chain => chain.name).join(', '))
-                : undefined
-            }
-          >
+          <ConfirmationSection key={group.family} title={titleOf(group)}>
             {group.reads.map((method, index) => {
               const key = familyMethodKey(group.family, method.id)
               const isSelected = grantedMethods.has(key)
@@ -172,6 +136,10 @@ export function DappConnectRequest({ id, request, data }: Props) {
             })}
           </ConfirmationSection>
         ))}
+
+      <UiText variant='body-small' className='text-muted px-1'>
+        {t('Every payment and signature still needs approval.')}
+      </UiText>
     </ConfirmationPage>
   )
 }

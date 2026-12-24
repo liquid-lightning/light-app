@@ -1,14 +1,15 @@
 import type { LightningNodeHistoryEntry } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { BottomSheet, Chip, ListGroup, Separator } from 'heroui-native'
-import { Fragment } from 'react'
+import { Chip, ListGroup, Separator } from 'heroui-native'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
+import { NodeTransactionSheet } from '@/app-screens/app/components/NodeTransactionSheet'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useActivityDates } from '@/common/use-activity-dates'
@@ -20,8 +21,6 @@ import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
-
-import { NodeTransactionSheetContent } from './components/NodeTransactionSheetContent'
 
 /**
  * The node's on-chain transactions, both of its wallets merged (light-app
@@ -39,7 +38,8 @@ export default function History() {
 
 function HistoryView() {
   const { t } = useTranslation()
-  const { scope } = useLightningRouteChain()
+  const scopedChain = useLightningRouteChain()
+  const { scope } = scopedChain
   const history = useQuery(lightningQueries.nodeHistory(scope))
   // The tip counts confirmations.
   const node = useQuery(lightningQueries.node(scope))
@@ -50,8 +50,11 @@ function HistoryView() {
   // Rows name their assets from the node's list.
   const nativeAssetId = providerAssets.data ? native?.assetId : undefined
   const entries = nativeAssetId === undefined ? undefined : history.data
-  // The open transaction is the URL's, so a link from the feed opens it too.
-  const selected = entries?.find(entry => entry.transaction.txid === txid)
+  // The open transaction is the URL's; its sheet keeps it while going down.
+  const openTxid = entries?.find(entry => entry.transaction.txid === txid)?.transaction.txid
+  const [shownTxid, setShownTxid] = useState(openTxid)
+
+  if (openTxid !== undefined && openTxid !== shownTxid) setShownTxid(openTxid)
 
   const refresh = () => Promise.all([history.refetch(), node.refetch(), providerAssets.refetch()])
 
@@ -92,19 +95,15 @@ function HistoryView() {
           )
         })()}
       </UiPage>
-      {/* Mounted per transaction, presenting as it mounts; dismissing it drops the param. */}
-      {selected && nativeAssetId !== undefined && (
-        <BottomSheet
-          key={selected.transaction.txid}
-          initialDetentIndex={0}
-          onDidDismiss={() => router.setParams({ txid: undefined })}
-        >
-          <NodeTransactionSheetContent
-            entry={selected}
-            nativeAssetId={nativeAssetId}
-            tip={node.data?.blockHeight ?? null}
-          />
-        </BottomSheet>
+      {shownTxid !== undefined && (
+        <NodeTransactionSheet
+          isOpen={openTxid !== undefined}
+          onOpenChange={next => {
+            if (!next) router.setParams({ txid: undefined })
+          }}
+          scopedChain={scopedChain}
+          txid={shownTxid}
+        />
       )}
     </>
   )

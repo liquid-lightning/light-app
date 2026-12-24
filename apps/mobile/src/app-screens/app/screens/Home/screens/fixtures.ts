@@ -19,6 +19,7 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { walletQueries } from '@/api/modules/wallet'
+import { confirmedUtxoFixture, nodeHistoryFixture } from '@/storybook/fixtures/lightning'
 import {
   accountGroupFixture,
   bitcoinScopeFixture,
@@ -470,6 +471,29 @@ export const operationsActivityPageFixture: MergedActivityPage = {
       source: 'lightning',
       item: { kind: 'operation', at: operation.createdAt, operation },
     })),
+    ...lbtcMergedActivityPageFixture.items,
+  ],
+  nextCursor: null,
+}
+
+/** Coins sent to the node's own address, in the feed over the rest. */
+export const nodeTransactionPageFixture: MergedActivityPage = {
+  items: [
+    ...nodeHistoryFixture
+      .filter(({ transaction }) => transaction.txid === confirmedUtxoFixture.txid)
+      .map(({ transaction }): MergedActivityItem => ({
+        source: 'lightning',
+        item: {
+          kind: 'node-transaction',
+          at: FIXTURE_NOW - 2 * 3_600_000,
+          activity: {
+            transaction,
+            kind: 'move',
+            assetId: lbtcAssetIdFixture,
+            amount: '50000000',
+          },
+        },
+      })),
     ...lbtcMergedActivityPageFixture.items,
   ],
   nextCursor: null,

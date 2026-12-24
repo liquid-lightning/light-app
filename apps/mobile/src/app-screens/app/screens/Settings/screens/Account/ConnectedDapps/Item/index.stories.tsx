@@ -3,16 +3,19 @@ import type { Href } from 'expo-router'
 
 import { walletQueries } from '@/api/modules/wallet'
 import { appStory } from '@/storybook/app-story'
-import { accountGroupFixture, seedSelection } from '@/storybook/fixtures/wallet'
+import {
+  accountGroupFixture,
+  seedSelection,
+  manyAccountsFixture,
+  severalWalletsAccountsFixture,
+} from '@/storybook/fixtures/wallet'
 import { seedQueryError } from '@/storybook/query-cache'
 
 import {
   connectedDappsFixture,
   liquidDappFixture,
-  manyAccountsFixture,
   mismatchedDappFixture,
   multichainDappFixture,
-  severalWalletsAccountsFixture,
 } from '../../../fixtures'
 
 export default {} satisfies Meta

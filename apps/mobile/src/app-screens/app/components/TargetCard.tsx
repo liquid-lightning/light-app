@@ -22,7 +22,8 @@ export function TargetCard({ icon, title, description, isDisabled, onChange }: P
 
   return (
     <ListGroup>
-      <ListGroup.Item>
+      {/* As one element, the row would hide its button from VoiceOver. */}
+      <ListGroup.Item accessible={false}>
         <ListGroup.ItemPrefix>
           <UiDebossIcon icon={icon} />
         </ListGroup.ItemPrefix>

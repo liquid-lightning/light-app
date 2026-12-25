@@ -37,7 +37,8 @@ export function NetworkRow({ scopedChain: { chain, scope }, status, onRetry, onT
     const isOff = status !== undefined
 
     return (
-      <ListGroup.Item>
+      // As one element, the row would hide its button from VoiceOver.
+      <ListGroup.Item accessible={false}>
         <ListGroup.ItemPrefix>
           <UiDebossIcon icon={ZapIcon} tone='muted' isFilled />
         </ListGroup.ItemPrefix>

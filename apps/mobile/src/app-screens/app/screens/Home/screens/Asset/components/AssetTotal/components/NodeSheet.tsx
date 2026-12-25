@@ -188,7 +188,8 @@ function NodeMoney({
             {rows.map((row, index) => (
               <Fragment key={row.key}>
                 {index > 0 && <Separator />}
-                <ListGroup.Item>
+                {/* As one element, the row would hide its button from VoiceOver. */}
+                <ListGroup.Item accessible={row.action === undefined}>
                   <ListGroup.ItemContent>
                     <ListGroup.ItemTitle>{row.title}</ListGroup.ItemTitle>
                     <ListGroup.ItemDescription>{row.description}</ListGroup.ItemDescription>

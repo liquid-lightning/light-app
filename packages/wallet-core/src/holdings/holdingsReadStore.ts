@@ -128,6 +128,8 @@ export type HoldingsReadStore = {
     /** Forgets the scope's Lightning read (Lightning disabled there). */
     remove: (scope: WalletScope) => Promise<void>
   }
+  /** How many assets the account held some of in the scope's last reads; reads nothing anew. */
+  countHeld: (scope: WalletScope) => Promise<number>
   /** Forgets every read of a removed account group. */
   removeAccount: (accountGroupId: AccountGroupId) => Promise<void>
 }
@@ -222,6 +224,15 @@ export function createHoldingsReadStore({
   }
 
   return {
+    async countHeld({ accountGroupId, chainId }) {
+      const reads = (await recordOf(accountGroupId))?.chains[chainId]
+      const held = [
+        ...(reads?.onchain?.data.assets ?? []).filter(({ amount }) => BigInt(amount) > 0n),
+        ...(reads?.lightning?.positions ?? []).filter(({ isEmpty }) => !isEmpty),
+      ]
+
+      return new Set(held.map(({ assetId }) => assetId)).size
+    },
     lightning: {
       load: scope => load(scope, 'lightning'),
       async remove(scope) {

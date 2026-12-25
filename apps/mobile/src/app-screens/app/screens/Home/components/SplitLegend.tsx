@@ -1,41 +1,40 @@
-import type { Holding } from '@repo/wallet-core'
 import { PressableFeedback } from 'heroui-native'
 import { InfoIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type StyleProp, View, type ViewStyle } from 'react-native'
 
-import { splitOf } from '@/app-screens/app/screens/Home/asset-lightning'
+import { tokenSplitOf } from '@/app-screens/app/screens/Home/asset-lightning'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
+import { heldPlacesOf, type Token } from '@/app-screens/app/screens/Home/tokens'
 import { cn } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
 type Props = {
-  holding: Holding
+  token: Token
   /** Makes "On node" a button to what the node holds. */
   onNodePress?: () => void
   style?: StyleProp<ViewStyle>
 }
 
 /**
- * A holding's split named in three columns, in the total's unit: in the wallet, on the node, in
+ * A token's split named in three columns, in the total's unit: in the wallet, on the node, in
  * Lightning; or that the node's side couldn't load, or its skeleton while it loads.
  */
-export function HoldingSplitLegend({ holding, onNodePress, style }: Props) {
+export function SplitLegend({ token, onNodePress, style }: Props) {
   const { t } = useTranslation()
   const { format } = useFormatAmount()
-  const split = splitOf(holding)
+  const split = tokenSplitOf(token)
   // The parts read at the total's precision, so they line up.
-  const formatPart = (amount: string) =>
-    format(amount, holding, { minimumFractionOf: holding.total })
+  const formatPart = (amount: string) => format(amount, token, { minimumFractionOf: token.total })
 
   if (!split) {
     return (
       <View className='flex-row items-center justify-between gap-4 py-1' style={style}>
         {(() => {
-          if (holding.failed.includes('lightning')) {
+          if (heldPlacesOf(token).some(({ holding }) => holding.failed.includes('lightning'))) {
             return (
               <UiText variant='body-small' className='text-muted'>
                 {t("Couldn't load Lightning")}

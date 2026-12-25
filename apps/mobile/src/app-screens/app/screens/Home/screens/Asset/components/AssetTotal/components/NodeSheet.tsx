@@ -1,18 +1,17 @@
-import type { Holding } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
 import { type Href, router } from 'expo-router'
-import { BottomSheet, type BottomSheetRef, Button, ListGroup, Separator } from 'heroui-native'
+import { BottomSheet, Button, ListGroup, Separator } from 'heroui-native'
 import { ArrowDownLeftIcon, ArrowUpRightIcon, ServerIcon } from 'lucide-react-native'
-import { Fragment, type ReactNode, useRef } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import type { ScopedChain } from '@/api/modules/wallet'
 import { useLightningNodeStatus } from '@/app-screens/app/hooks/use-lightning-node-status'
 import { splitOf } from '@/app-screens/app/screens/Home/asset-lightning'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
 import { useChannelRows } from '@/app-screens/app/screens/Home/hooks/use-channel-rows'
+import type { HeldPlace } from '@/app-screens/app/screens/Home/tokens'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
 import { UiDebossIcon } from '@/ui/UiDebossIcon'
@@ -21,47 +20,39 @@ import UiLinkButtonAccent from '@/ui/UiLinkButton/accent'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
+import { TotalSheet, useLeaveSheets } from './TotalSheet'
+
 type Props = {
-  /** Setting it mounts the sheet, which presents itself; it closes itself and reports it. */
-  isOpen: boolean
-  onOpenChange: (isOpen: boolean) => void
-  scopedChain: ScopedChain
-  holding: Holding
+  place: HeldPlace
+  /** Names the node by its network, where the token has several. */
+  namesNetwork: boolean
+  onClosed: () => void
 }
 
 /**
  * What the node holds of the asset on chain, between the wallet and the channels: what stays
  * there and why, what is free, what is on its way, and the ways to send it out or add to it.
  */
-export function NodeSheet({ isOpen, onOpenChange, ...rest }: Props) {
-  const sheetRef = useRef<BottomSheetRef>(null)
-
-  if (!isOpen) return null
-
-  const leaveTo = (href: Href) => {
-    sheetRef.current?.dismiss().catch(() => {})
-    router.push(href)
-  }
-
+export function NodeSheet({ onClosed, ...money }: Props) {
   return (
-    <BottomSheet ref={sheetRef} initialDetentIndex={0} onDidDismiss={() => onOpenChange(false)}>
-      <BottomSheet.Content>
-        <BottomSheet.Body>
-          <NodeMoney {...rest} onLeave={leaveTo} />
-        </BottomSheet.Body>
-      </BottomSheet.Content>
-    </BottomSheet>
+    <TotalSheet onClosed={onClosed}>
+      <NodeMoney {...money} />
+    </TotalSheet>
   )
 }
 
 type Row = { key: string; title: string; description: string; value: string; action?: ReactNode }
 
 function NodeMoney({
-  scopedChain: { chain, scope },
-  holding,
-  onLeave,
-}: Pick<Props, 'scopedChain' | 'holding'> & { onLeave: (href: Href) => void }) {
+  place: {
+    scopedChain: { chain, scope },
+    holding,
+  },
+  namesNetwork,
+}: Omit<Props, 'onClosed'>) {
   const { t } = useTranslation()
+  const leave = useLeaveSheets()
+  const onLeave = (href: Href) => leave(() => router.push(href))
   const { format } = useMsatFormat()
   const isRunning = useLightningNodeStatus(scope).status?.state === 'on'
   const { native } = useLightningAssets(scope, isRunning)
@@ -80,7 +71,7 @@ function NodeMoney({
     symbol: holding.symbol,
   }
   const params = { chainId: chain.id, assetId: holding.assetId }
-  const node = `${splitOf(holding)?.node ?? '0'}000`
+  const amount = format(`${splitOf(holding)?.node ?? '0'}000`, asset)
   const moving = positionOf(holding, 'lightning')?.amounts.moving ?? '0'
   // The channels whose money is between places: "Channel 2 in · Channel 3 back to wallet".
   const travelling = (channels ?? []).flatMap(({ operation, number }) => {
@@ -157,7 +148,9 @@ function NodeMoney({
         <UiDebossIcon icon={ServerIcon} />
         <View className='flex-1 gap-0.5'>
           <BottomSheet.Title>
-            {t('On your node · {{amount}}', { amount: format(node, asset) })}
+            {namesNetwork
+              ? t('On your {{network}} node · {{amount}}', { amount, network: chain.name })
+              : t('On your node · {{amount}}', { amount })}
           </BottomSheet.Title>
           <BottomSheet.Description>
             {t('On-chain funds on your Lightning node. They are used to open channels.')}

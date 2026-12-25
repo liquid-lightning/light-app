@@ -9,7 +9,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from 'expo-router'
 import { Alert, Button, Input, Label, TextField } from 'heroui-native'
 import { ZapIcon } from 'lucide-react-native'
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
@@ -28,6 +28,8 @@ import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiText } from '@/ui/UiText'
 
 type Props = {
+  /** The page's way in and its network, over the amount. */
+  header: ReactNode
   scope: LightningScope
   asset: LightningDisplayAsset
   /** The most the asset's channels can take in now. */
@@ -36,7 +38,7 @@ type Props = {
 }
 
 /** An invoice to be paid over Lightning: how much, what for, and for the native asset, how long. */
-export function InvoiceForm({ scope, asset, canReceive, onCreated }: Props) {
+export function InvoiceForm({ header, scope, asset, canReceive, onCreated }: Props) {
   const { t } = useTranslation()
   const { format, parse } = useMsatFormat()
   const readAmount = useReadMsatAmount()
@@ -104,6 +106,7 @@ export function InvoiceForm({ scope, asset, canReceive, onCreated }: Props) {
       render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
         <AmountEntry
           asset={asset}
+          header={header}
           assetSlot={
             <View className='flex-row items-center gap-2'>
               <UiLucideIcon as={ZapIcon} size={18} className='text-accent' fill='currentColor' />

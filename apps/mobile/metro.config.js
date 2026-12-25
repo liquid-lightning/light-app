@@ -99,6 +99,10 @@ const storybookDoubles = {
   'react-native-mmkv': path.join(storybookDoublesDir, 'react-native-mmkv.ts'),
   'react-native-vision-camera': path.join(storybookDoublesDir, 'react-native-vision-camera.tsx'),
 }
+// The app's own list of known assets, with a token on more networks than the wallet has yet. Only
+// the family that reads the list gets the double, which reads the list itself.
+const liquidFamilyDir = path.resolve(__dirname, 'src/common/chain-families/liquid') + path.sep
+const knownAssetsDouble = path.join(storybookDoublesDir, 'known-liquid-assets.ts')
 const wrappedResolveRequest = config.resolver.resolveRequest
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
@@ -112,6 +116,14 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 
   if (moduleName === 'three' || moduleName === 'three/webgpu') {
     return { type: 'sourceFile', filePath: threeWebGPUPath }
+  }
+
+  if (
+    isStorybook &&
+    moduleName === './known-assets' &&
+    context.originModulePath.startsWith(liquidFamilyDir)
+  ) {
+    return { type: 'sourceFile', filePath: knownAssetsDouble }
   }
 
   if (isStorybook && Object.hasOwn(storybookDoubles, moduleName)) {

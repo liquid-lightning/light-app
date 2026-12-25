@@ -31,7 +31,8 @@ export type AssetOption = {
   name: string
   /** What the row says of it under its symbol, before its network; its name unless set. */
   subtitle?: string
-  network: Pick<ChainRecord, 'id' | 'name'>
+  /** The networks it is on, never none, with its asset there. */
+  networks: readonly (Pick<ChainRecord, 'id' | 'name'> & { assetId: AssetId })[]
   /** How much of it there is, formatted. */
   amount: string
   /** The amount is in raw units: nothing tells its decimals. */
@@ -71,13 +72,14 @@ type Props = {
 // Fewer characters are in nearly every asset ID, by chance.
 const MIN_ID_QUERY = 4
 
-const matches = ({ assetId, name, symbol }: AssetOption, query: string) => {
+const matches = ({ name, networks, symbol }: AssetOption, query: string) => {
   const needle = query.trim().toLowerCase()
 
   return (
     symbol.toLowerCase().includes(needle) ||
     name.toLowerCase().includes(needle) ||
-    (needle.length >= MIN_ID_QUERY && assetReference(assetId).toLowerCase().includes(needle))
+    (needle.length >= MIN_ID_QUERY &&
+      networks.some(({ assetId }) => assetReference(assetId).toLowerCase().includes(needle)))
   )
 }
 
@@ -101,7 +103,7 @@ export function AssetSearchSheet({
   const [showsHidden, setShowsHidden] = useState(false)
 
   const networks = assets
-    .map(({ network }) => network)
+    .flatMap(asset => asset.networks)
     .filter(({ id }, index, all) => all.findIndex(other => other.id === id) === index)
   const canFilterLightning = assets.some(({ hasLightning }) => hasLightning)
 
@@ -112,7 +114,7 @@ export function AssetSearchSheet({
     ...(networks.length > 1 ? networks : []).map(({ id, name }) => ({
       id,
       label: name,
-      keeps: ({ network }: AssetOption) => network.id === id,
+      keeps: (option: AssetOption) => option.networks.some(network => network.id === id),
     })),
     ...(canFilterLightning
       ? [
@@ -254,8 +256,15 @@ function AssetOptionRow({ asset, isSelected, showsNetwork, onPress }: AssetOptio
   const description = (() => {
     if (asset.copiesKnownSymbol) return t('Same ticker, different asset')
     const name = asset.subtitle ?? asset.name
+    const [network, ...others] = asset.networks
 
-    return showsNetwork ? t('{{name}} · {{network}}', { name, network: asset.network.name }) : name
+    if (!showsNetwork || !network) return name
+
+    return t('{{name}} · {{network}}', {
+      name,
+      network:
+        others.length > 0 ? t('{{count}} network', { count: asset.networks.length }) : network.name,
+    })
   })()
 
   return (

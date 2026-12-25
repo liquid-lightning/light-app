@@ -35,13 +35,13 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 - Phone in hand, often in a short session: pay, receive, check status.
 - A Lightning payment can run in the background ("keep using the app while it routes"). The node can be asleep or waking, so many screens show a short waiting state.
 - Dapp requests arrive from a web page over WalletConnect (QR, pasted link, or `wc:` / `lightspear://` deep link), including while the app is locked.
-- The wallet shows either the main networks or the test ones (Liquid Testnet, Bitcoin Signet, custom regtest), never both. On the test ones, one network is selected per chain family, and Home carries a Testnet mark. A dapp's request names its own network, whichever the wallet shows.
+- The wallet shows either the main networks or the test ones (Liquid Testnet, Bitcoin Signet, custom regtest), never both. Each is turned on or off for Home, and one always stays on; Home carries a Testnet mark on the test ones. A dapp's request names its own network, whichever the wallet shows.
 - One scanner on Home reads an address, a Lightning invoice or a WalletConnect link.
 - Anyone can send a Liquid token. Home shows native coins, assets the app or the network's registry names, assets on Lightning and what the person chose. A token that copies a known ticker and one no registry names wait under Other tokens.
 
 ## Capabilities and Constraints
 
-**Model.** Wallet (one recovery phrase) → accounts → one chain account per network → holdings (an asset on a chain, with an on-chain part and a Lightning part). Lightning exists per account × Liquid network.
+**Model.** Wallet (one recovery phrase) → accounts → one chain account per network → holdings (an asset on a chain, with an on-chain part and a Lightning part). A token the app's own list has on several networks reads as one, with the sum of its holdings. Lightning exists per account × Liquid network.
 
 **Zones.**
 

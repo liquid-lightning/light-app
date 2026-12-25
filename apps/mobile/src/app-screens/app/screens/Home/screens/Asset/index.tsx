@@ -1,18 +1,18 @@
-import type { AssetId, Holding } from '@repo/wallet-core'
-import { useQuery } from '@tanstack/react-query'
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router'
 import { Tabs } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import { type ScopedChain, useWalletSelection } from '@/api/modules/wallet'
 import { LightningOffCard } from '@/app-screens/app/components/LightningOffCard'
 import { TurnOnLightningSheet } from '@/app-screens/app/components/TurnOnLightningSheet'
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
-import { hasLightningPart } from '@/app-screens/app/screens/Home/asset-lightning'
 import { AssetActions } from '@/app-screens/app/screens/Home/components/AssetActions'
+import { useLightningPlaces } from '@/app-screens/app/screens/Home/hooks/use-lightning-places'
+import { useTokens } from '@/app-screens/app/screens/Home/hooks/use-tokens'
+import { mainPlaceOf, spreadOf, type Token, tokenWith } from '@/app-screens/app/screens/Home/tokens'
 import { explorerAssetUrl } from '@/common/chain-families'
 import { assetChainId } from '@/helpers/caip'
 import UiEmptyError from '@/ui/UiEmpty/error'
@@ -32,52 +32,28 @@ import { TrustNotice } from './components/TrustNotice'
 const TABS = ['activity', 'lightning'] as const
 
 /**
- * One asset (`assetId`) on its network: what it is (its head and fact chips), its total split
- * between the wallet and Lightning, what to know before trusting it, its Send and Receive and
- * where it shows, and its activity; once Lightning takes part in it, two tabs,
- * its activity and its Lightning, the URL's `tab` picking one. An id of no selected network, or
- * one the network does not hold, leads back to Home.
+ * One token, named by its asset on any of its networks (`assetId`), on every network at once:
+ * what it is (its head and fact chips), its total split between the wallet and Lightning and,
+ * unfolded, between its networks, what to know before trusting it, its Send and Receive and where
+ * it shows, and its activity; once Lightning takes part in it, two tabs, its activity and its
+ * Lightning, the URL's `tab` picking one. An id of no selected network, or one the account does
+ * not hold, leads back to Home.
  */
 export default function Asset() {
+  const { t } = useTranslation()
   const assetId = useAssetIdParam()
   const { selected } = useWalletSelection()
-  const scopedChain =
-    assetId === undefined
-      ? undefined
-      : selected.find(({ chain }) => chain.id === assetChainId(assetId))
+  const { tokens, holdings } = useTokens()
+  const token = tokenWith(tokens, assetId)
+  const chainId = assetId === undefined ? undefined : assetChainId(assetId)
 
-  if (!assetId || !scopedChain) return <Redirect href='/' />
+  if (!selected.some(({ chain }) => chain.id === chainId)) return <Redirect href='/' />
 
-  return <AssetLoader key={assetId} scopedChain={scopedChain} assetId={assetId} />
-}
+  if (token) return <AssetPage key={token.id} token={token} />
 
-function AssetLoader({ scopedChain, assetId }: { scopedChain: ScopedChain; assetId: AssetId }) {
-  const { t } = useTranslation()
-  const holdings = useQuery({
-    ...walletQueries.holdings(useWalletSelection()),
-    select: ({ assets, chains }) => ({
-      holding: assets?.find(candidate => candidate.assetId === assetId),
-      // A source of the asset's network still reads: the asset may show up yet.
-      isReading:
-        assets === null ||
-        chains.some(
-          chain =>
-            chain.chainId === scopedChain.chain.id &&
-            Object.values(chain.sources).some(source => source?.state === 'loading'),
-        ),
-    }),
-  })
   const { data } = holdings
 
-  const skeleton = (
-    <UiPage scrollEnabled={false}>
-      <AssetSkeleton />
-    </UiPage>
-  )
-
-  if (data === undefined && holdings.isPending) return skeleton
-
-  if (data === undefined) {
+  if (data === undefined && !holdings.isPending) {
     return (
       <UiPage isCentered>
         <UiEmptyError
@@ -90,43 +66,65 @@ function AssetLoader({ scopedChain, assetId }: { scopedChain: ScopedChain; asset
     )
   }
 
-  if (!data.holding && data.isReading) return skeleton
+  // A source of the asset's network still reads: the asset may show up yet.
+  const isReading =
+    !data?.assets ||
+    data.chains.some(
+      chain =>
+        chain.chainId === chainId &&
+        Object.values(chain.sources).some(source => source?.state === 'loading'),
+    )
 
-  if (!data.holding) return <Redirect href='/' />
+  if (!isReading) return <Redirect href='/' />
 
-  return <AssetPage scopedChain={scopedChain} holding={data.holding} />
+  return (
+    <UiPage scrollEnabled={false}>
+      <AssetSkeleton />
+    </UiPage>
+  )
 }
 
-function AssetPage({ scopedChain, holding }: { scopedChain: ScopedChain; holding: Holding }) {
+function AssetPage({ token }: { token: Token }) {
   const { t } = useTranslation()
   const { tab: pickedTab } = useLocalSearchParams<'/asset'>()
-  const { chain, scope } = scopedChain
-  const [isTurningOn, setIsTurningOn] = useState(false)
+  const [turningOn, setTurningOn] = useState<ScopedChain | null>(null)
+  const isSpread = spreadOf(token).length > 1
+  // What is said of one asset is said of the one with the most.
+  const main = mainPlaceOf(token)
+  const { chain, scope } = main.scopedChain
+  const { holding } = main
   // As Home's gauge: Lightning splits the total once it is on and takes part in the asset.
+  const lightningPlaces = useLightningPlaces(token)
+  const showsLightning = lightningPlaces.length > 0
   const lightning = useLightning(scope)
-  const showsLightning = lightning.isEnabled && hasLightningPart(holding)
-  // Offered on the network and not turned on: told on its coin, where Lightning starts.
-  const isLightningOff = lightning.isAvailable && lightning.status?.state === 'off'
+  // Offered on the network and not turned on: told on its coin, where Lightning starts. Of
+  // several networks, each one's sheet tells it.
+  const isLightningOff =
+    !isSpread && holding.isNative && lightning.isAvailable && lightning.status?.state === 'off'
   const tab =
     TABS.find(
       candidate => candidate === pickedTab && (candidate !== 'lightning' || showsLightning),
     ) ?? 'activity'
-  const explorerUrl = explorerAssetUrl(chain, holding.assetId)
+  const explorerUrl = isSpread ? null : explorerAssetUrl(chain, holding.assetId)
 
   // The head scrolls with the tab under it: the activity list's header, or the page's top.
   const header = (
     <View className='gap-4'>
-      <AssetHead scopedChain={scopedChain} holding={holding} />
-      <FactChips scopedChain={scopedChain} holding={holding} />
-      <AssetTotal scopedChain={scopedChain} holding={holding} showsLightning={showsLightning} />
+      <AssetHead token={token} place={isSpread ? null : main} />
+      <FactChips scopedChain={main.scopedChain} holding={holding} showsNetwork={!isSpread} />
+      <AssetTotal
+        token={token}
+        lightningPlaces={lightningPlaces}
+        onTurnOnLightning={setTurningOn}
+      />
       <TrustNotice chain={chain} holding={holding} />
-      <AssetActions holding={holding} />
+      <AssetActions token={token} />
       <AssetPlaceButtons holding={holding} />
-      {isLightningOff && holding.isNative && (
+      {isLightningOff && (
         <LightningOffCard
           title={t('Lightning is off on {{network}}', { network: chain.name })}
-          symbol={holding.symbol}
-          onTurnOn={() => setIsTurningOn(true)}
+          symbol={token.symbol}
+          onTurnOn={() => setTurningOn(main.scopedChain)}
         />
       )}
       {/* Without Lightning, the activity is the page: no tabs. */}
@@ -149,30 +147,25 @@ function AssetPage({ scopedChain, holding }: { scopedChain: ScopedChain; holding
 
   return (
     <>
-      <Stack.Screen options={{ title: holding.symbol }} />
+      <Stack.Screen options={{ title: token.symbol }} />
       {explorerUrl !== null && <ExplorerHeaderButton url={explorerUrl} />}
       {(() => {
         if (tab === 'activity') {
-          return (
-            <ActivityTab
-              scopedChain={scopedChain}
-              assetId={holding.assetId}
-              header={<View className='pt-4'>{header}</View>}
-            />
-          )
+          return <ActivityTab token={token} header={<View className='pt-4'>{header}</View>} />
         }
 
         return (
           <UiPage>
             {header}
-            <LightningTab scopedChain={scopedChain} holding={holding} />
+            <LightningTab token={token} places={lightningPlaces} onTurnOnLightning={setTurningOn} />
           </UiPage>
         )
       })()}
       <TurnOnLightningSheet
-        isOpen={isTurningOn}
-        onOpenChange={setIsTurningOn}
-        networks={[scopedChain]}
+        isOpen={turningOn !== null}
+        onOpenChange={() => setTurningOn(null)}
+        // Read as it opens: closing keeps its last content.
+        networks={turningOn ? [turningOn] : []}
       />
     </>
   )

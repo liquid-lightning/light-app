@@ -279,7 +279,7 @@ describe('the networks shown', () => {
     await chains.setTestNetworks({ isTest: true })
 
     expect(
-      (await chains.setTestChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })).selected,
+      (await chains.setChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })).selected,
     ).toEqual([LIQUID_TESTNET_CHAIN_ID, CUSTOM_CHAIN_ID, BITCOIN_SIGNET_CHAIN_ID])
     expect(changed.at(-1)).toEqual({ chainId: CUSTOM_CHAIN_ID })
   })
@@ -288,8 +288,8 @@ describe('the networks shown', () => {
     const { chains } = await withCustom()
 
     await chains.setTestNetworks({ isTest: true })
-    await chains.setTestChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })
-    await chains.setTestChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
+    await chains.setChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })
+    await chains.setChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
     await chains.setTestNetworks({ isTest: false })
 
     expect((await chains.setTestNetworks({ isTest: true })).selected).toEqual([
@@ -303,23 +303,45 @@ describe('the networks shown', () => {
 
     await chains.setTestNetworks({ isTest: true })
     await Promise.all([
-      chains.setTestChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true }),
-      chains.setTestChainShown({ chainId: LIQUID_TESTNET_CHAIN_ID, isShown: false }),
+      chains.setChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true }),
+      chains.setChainShown({ chainId: LIQUID_TESTNET_CHAIN_ID, isShown: false }),
     ])
 
     expect((await chains.getState()).selected).toEqual([CUSTOM_CHAIN_ID, BITCOIN_SIGNET_CHAIN_ID])
   })
 
-  test('refuse to turn off the last one, a main network or an unknown one', async () => {
+  test('are the main ones not turned off, while the test ones show and after', async () => {
+    const { chains, changed } = setup({})
+
+    expect(
+      (await chains.setChainShown({ chainId: LIQUID_MAINNET_CHAIN_ID, isShown: false })).selected,
+    ).toEqual([BITCOIN_MAINNET_CHAIN_ID])
+    expect(changed).toEqual([{ chainId: LIQUID_MAINNET_CHAIN_ID }])
+    expect(
+      await rejectionOf(
+        chains.setChainShown({ chainId: BITCOIN_MAINNET_CHAIN_ID, isShown: false }),
+      ),
+    ).toBeInstanceOf(Error)
+
+    expect((await chains.setTestNetworks({ isTest: true })).selected).toEqual(TEST)
+    expect((await chains.setTestNetworks({ isTest: false })).selected).toEqual([
+      BITCOIN_MAINNET_CHAIN_ID,
+    ])
+    expect(
+      (await chains.setChainShown({ chainId: LIQUID_MAINNET_CHAIN_ID, isShown: true })).selected,
+    ).toEqual(MAIN)
+  })
+
+  test('refuse to turn off the last test one or an unknown one', async () => {
     const { chains } = setup({})
 
     await chains.setTestNetworks({ isTest: true })
-    await chains.setTestChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
+    await chains.setChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
 
-    for (const chainId of [LIQUID_TESTNET_CHAIN_ID, LIQUID_MAINNET_CHAIN_ID, CUSTOM_CHAIN_ID]) {
-      expect(
-        await rejectionOf(chains.setTestChainShown({ chainId, isShown: false })),
-      ).toBeInstanceOf(Error)
+    for (const chainId of [LIQUID_TESTNET_CHAIN_ID, CUSTOM_CHAIN_ID]) {
+      expect(await rejectionOf(chains.setChainShown({ chainId, isShown: false }))).toBeInstanceOf(
+        Error,
+      )
     }
 
     expect((await chains.getState()).selected).toEqual([LIQUID_TESTNET_CHAIN_ID])
@@ -329,9 +351,9 @@ describe('the networks shown', () => {
     const { chains } = await withCustom()
 
     await chains.setTestNetworks({ isTest: true })
-    await chains.setTestChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })
-    await chains.setTestChainShown({ chainId: LIQUID_TESTNET_CHAIN_ID, isShown: false })
-    await chains.setTestChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
+    await chains.setChainShown({ chainId: CUSTOM_CHAIN_ID, isShown: true })
+    await chains.setChainShown({ chainId: LIQUID_TESTNET_CHAIN_ID, isShown: false })
+    await chains.setChainShown({ chainId: BITCOIN_SIGNET_CHAIN_ID, isShown: false })
 
     expect(await chains.removeChain({ chainId: CUSTOM_CHAIN_ID })).toMatchObject({
       isTest: true,

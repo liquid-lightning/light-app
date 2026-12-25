@@ -18,9 +18,11 @@ import { assetIssuer, familyUi } from '@/common/chain-families'
 import { type Fact, FactChip } from './components/FactChip'
 
 type Props = {
-  /** The network the asset is on, with the account. */
+  /** The network the facts are read on, with the account. */
   scopedChain: ScopedChain
   holding: Holding
+  /** Names the network: left out where the token is on several. */
+  showsNetwork: boolean
 }
 
 /**
@@ -28,7 +30,7 @@ type Props = {
  * (the app's list, only the registry, or nothing); its issuer; its network, dashed on a test one.
  * Each opens a popover that explains it.
  */
-export function FactChips({ scopedChain, holding }: Props) {
+export function FactChips({ scopedChain, holding, showsNetwork }: Props) {
   const { t } = useTranslation()
   const { chain } = scopedChain
   const family = familyUi(chain.family).name
@@ -105,19 +107,23 @@ export function FactChips({ scopedChain, holding }: Props) {
             ),
           },
         ]),
-    {
-      key: 'network',
-      icon: NetworkIcon,
-      iconClassName: 'text-muted',
-      label: chain.name,
-      title: chain.name,
-      description: isTest
-        ? t(
-            'A network for trying things out. Its coins have no value and never move to the main network.',
-          )
-        : t('The main {{family}} network, where coins have real value.', { family }),
-      isDashed: isTest,
-    },
+    ...(showsNetwork
+      ? [
+          {
+            key: 'network',
+            icon: NetworkIcon,
+            iconClassName: 'text-muted',
+            label: chain.name,
+            title: chain.name,
+            description: isTest
+              ? t(
+                  'A network for trying things out. Its coins have no value and never move to the main network.',
+                )
+              : t('The main {{family}} network, where coins have real value.', { family }),
+            isDashed: isTest,
+          },
+        ]
+      : []),
   ]
 
   return (

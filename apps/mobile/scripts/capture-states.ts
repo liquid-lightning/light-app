@@ -67,6 +67,9 @@ const toRouteDetails: CaptureStep[] = [
   CONTINUE,
 ]
 
+/** The total of a token on several networks unfolds to them. */
+const UNFOLD: CaptureStep = { press: 'label="8 networks"', settle: true }
+
 const createInvoice: CaptureStep[] = [
   { fill: USDT_AMOUNT, text: '10' },
   { press: 'label="Create invoice"', settle: true },
@@ -268,9 +271,48 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
       ],
     },
   ],
-  // The code in view is an address: the scanner hands it over to Send, with Home under it.
+  // The code in view is an address: Send asks what to send to it, with Home under it.
   'app-screens-home-screens-scan--address-from-home': [
-    { name: 'scanned', steps: [{ press: 'label="Scan"' }, { waitFor: 'Send BTC' }] },
+    { name: 'scanned', steps: [{ press: 'label="Scan"' }, { waitFor: 'Assets' }] },
+  ],
+  // The total unfolds to its networks; each opens its sheet, the rest a list of theirs.
+  'app-screens-home-screens-asset--several-networks': [
+    { name: 'open', steps: [UNFOLD] },
+    {
+      name: 'network',
+      steps: [UNFOLD, { tapText: 'Liquid' }, { waitFor: 'Liquid · 45 USDt' }],
+    },
+    {
+      name: 'network-lightning-off',
+      steps: [UNFOLD, { tapText: 'Arbitrum' }, { waitFor: 'Arbitrum · 12 USDt' }],
+    },
+    {
+      name: 'more',
+      steps: [UNFOLD, { tapText: '5 more networks' }, { waitFor: 'Networks · 136 USDt' }],
+    },
+    // Lightning on two networks: which node first.
+    { name: 'nodes', steps: [{ tapText: 'On node' }, { waitFor: 'On your nodes · 5 USDt' }] },
+    {
+      name: 'node',
+      steps: [
+        { tapText: 'On node' },
+        { waitFor: 'On your nodes · 5 USDt' },
+        { tapText: 'Liquid node' },
+        { waitFor: 'On your Liquid node · 5 USDt' },
+      ],
+    },
+  ],
+  'app-screens-home-screens-asset--several-networks-one-failed': [
+    { name: 'open', steps: [{ press: 'label="Couldn\'t sync, 8 networks"', settle: true }] },
+  ],
+  'app-screens-home-screens-asset--four-networks': [
+    { name: 'open', steps: [{ press: 'label="4 networks"', settle: true }] },
+  ],
+  'app-screens-home-screens-asset--several-networks-lightning': [
+    {
+      name: 'open-on',
+      steps: [{ tapText: 'Open a channel' }, { waitFor: 'Open a channel on' }],
+    },
   ],
   'app-screens-home-screens-asset--node-transaction': [
     {
@@ -378,10 +420,7 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
   'app-screens-home-screens-send--outcome-unknown': [
     { name: 'unknown', steps: [...toReview, SEND, { waitFor: 'Try again' }] },
   ],
-  'app-screens-home-screens-send--lightning-invoice': [
-    { name: 'review', steps: [CONTINUE] },
-    { name: 'max-fee', steps: [CONTINUE, { tapText: 'Maximum fee' }, { waitFor: 'Save' }] },
-  ],
+  'app-screens-home-screens-send--lightning-invoice': [{ name: 'review', steps: [CONTINUE] }],
   'app-screens-home-screens-receive--native-invoice': [
     { name: 'expiry', steps: [{ press: 'label="Expiry, 7 days"' }, { waitFor: '30 days' }] },
   ],
@@ -399,6 +438,16 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
     { name: 'amount', steps: [CONTINUE] },
     { name: 'above-limit', steps: [CONTINUE, { fill: LBTC_AMOUNT, text: '0.5' }] },
     { name: 'review', steps: [CONTINUE, { fill: LBTC_AMOUNT, text: '0.0002' }, CONTINUE] },
+    {
+      name: 'max-fee',
+      steps: [
+        CONTINUE,
+        { fill: LBTC_AMOUNT, text: '0.0002' },
+        CONTINUE,
+        { tapText: 'Maximum fee' },
+        { waitFor: 'Save' },
+      ],
+    },
   ],
   'app-screens-home-screens-send--lightning-offer': [{ name: 'review', steps: [CONTINUE] }],
   'app-screens-home-screens-send--lightning-offer-any-amount': [
@@ -463,6 +512,23 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
     },
   ],
   'app-screens-home-screens-send--lightning-token-invoice': [{ name: 'review', steps: [CONTINUE] }],
+  'app-screens-home-screens-send--several-networks': [
+    { name: 'search', steps: [{ fill: 'label="Search networks"', text: 'sol' }] },
+    { name: 'picked', steps: [{ tapText: 'Ethereum' }, { waitFor: 'Recipient' }] },
+    { name: 'picked-plain', steps: [{ tapText: 'Arbitrum' }, { waitFor: 'Recipient' }] },
+  ],
+  'app-screens-home-screens-send--several-networks-address': [
+    { name: 'amount', steps: [CONTINUE] },
+  ],
+  'app-screens-home-screens-send--several-networks-wrong-address': [
+    { name: 'refused', steps: [CONTINUE] },
+  ],
+  'app-screens-home-screens-send--several-networks-invoice': [
+    { name: 'review', steps: [CONTINUE] },
+  ],
+  'app-screens-home-screens-receive--several-networks': [
+    { name: 'pick', steps: [{ tapText: 'Ethereum' }, { waitFor: 'Receive on' }] },
+  ],
   'app-screens-home-screens-receive--address': [
     { name: 'copied-toast', steps: [{ press: 'label="Copy"', settle: true }] },
   ],

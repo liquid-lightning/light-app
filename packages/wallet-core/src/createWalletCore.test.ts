@@ -164,7 +164,7 @@ async function showRegtest(core: WalletCore) {
 
   await core.chains.setTestNetworks({ isTest: true })
 
-  return core.chains.setTestChainShown({ chainId, isShown: true })
+  return core.chains.setChainShown({ chainId, isShown: true })
 }
 
 /** The selected account on regtest. */

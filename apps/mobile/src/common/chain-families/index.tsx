@@ -7,6 +7,8 @@ import {
   type PortfolioAsset,
 } from '@repo/wallet-core'
 
+import { assetChainId } from '@/helpers/caip'
+
 import { bitcoinUi } from './bitcoin'
 import type { ChainFamilyUi } from './chain-family-ui'
 import { liquidUi } from './liquid'
@@ -52,6 +54,20 @@ export function assetIssuer(asset: PortfolioAsset) {
 /** Whether the app itself vouches for an issued asset, by its id. */
 export function isKnownAsset(family: ChainFamily, assetId: AssetId) {
   return familyUi(family).knownAssets.some(known => known.assetId === assetId)
+}
+
+/** The token a known asset is on every network it is issued on; null for any other asset. */
+export function sharedTokenOf(family: ChainFamily, assetId: AssetId) {
+  return familyUi(family).knownAssets.find(known => known.assetId === assetId)?.token ?? null
+}
+
+/** The asset a shared token is on `chain`; null where the app's list names none. */
+export function tokenAssetOn(chain: ChainRecord, token: string) {
+  const known = familyUi(chain.family).knownAssets.find(
+    candidate => candidate.token === token && assetChainId(candidate.assetId) === chain.id,
+  )
+
+  return known?.assetId ?? null
 }
 
 /**

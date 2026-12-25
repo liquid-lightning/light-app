@@ -17,6 +17,8 @@ type Props = {
   /** "Amount" unless the page pays another one than the request's. */
   amountLabel?: string
   isExpired?: boolean
+  /** The network it is paid on, where the page does not say. */
+  network?: string
 }
 
 // light-app shortens a node id to its ends (`Format.kt` shortId).
@@ -29,6 +31,7 @@ export function RequestPreview({
   showsAmount = true,
   amountLabel,
   isExpired = false,
+  network,
 }: Props) {
   const { t } = useTranslation()
   const amountTitle = amountLabel ?? t('Amount')
@@ -38,12 +41,15 @@ export function RequestPreview({
   const amountText = (amount: string | null) =>
     amount === null ? t('Any amount') : format(amount, requestAsset, { hideable: false })
 
+  const networkRow = network !== undefined && <DetailRow label={t('Network')} value={network} />
+
   switch (request.kind) {
     case 'bolt11':
       return (
         <DetailList>
           {showsAmount && <DetailRow label={amountTitle} value={amountText(request.amount)} />}
           <DetailRow label={t('Description')} value={request.description ?? '—'} />
+          {networkRow}
           <DetailRow label={t('Payee')} value={shortId(request.payee, SHORT_ID_KEEP)} />
           <DetailRow
             label={isExpired ? t('Expired') : t('Expires')}
@@ -60,6 +66,7 @@ export function RequestPreview({
           />
           {showsAmount && <DetailRow label={amountTitle} value={amountText(request.amount)} />}
           <DetailRow label={t('Description')} value={request.description ?? '—'} />
+          {networkRow}
           {request.issuer !== null && <DetailRow label={t('Issuer')} value={request.issuer} />}
         </DetailList>
       )
@@ -68,6 +75,7 @@ export function RequestPreview({
         <DetailList>
           {showsAmount && <DetailRow label={t('Invoice')} value={amountText(request.amount)} />}
           <DetailRow label={t('Asset')} value={requestAsset.name} />
+          {networkRow}
         </DetailList>
       )
   }

@@ -22,8 +22,8 @@ import {
   type RenameAccountInput,
   type RevealRecoveryPhraseInput,
   type SendTransferInput,
+  type SetChainShownInput,
   type SetSelectedAccountInput,
-  type SetTestChainShownInput,
   type SetTestNetworksInput,
   type TransferQuote,
   type UpdateChainInput,
@@ -71,6 +71,9 @@ export const walletKeys = {
     [...walletKeys.holdingsLists(), accountGroupId] as const,
   holdings: (accountGroupId: AccountGroupId, chainIds: readonly ChainId[]) =>
     [...walletKeys.accountHoldings(accountGroupId), chainIds] as const,
+  // Under the account's holdings, so whatever reads those again reads this again.
+  heldCount: ({ accountGroupId, chainId }: WalletScope) =>
+    [...walletKeys.accountHoldings(accountGroupId), 'held-count', chainId] as const,
   activities: () => [...walletKeys.all, 'activity'] as const,
   scopeActivities: ({ accountGroupId, chainId }: WalletScope) =>
     [...walletKeys.activities(), accountGroupId, chainId] as const,
@@ -258,6 +261,12 @@ export const walletQueries = {
       refetchOnWindowFocus: true,
     })
   },
+  // How many assets the account held on a network when it was last read, shown now or not.
+  heldCount: (scope: WalletScope) =>
+    queryOptions({
+      queryKey: walletKeys.heldCount(scope),
+      queryFn: () => walletCore.holdings.countHeld(scope),
+    }),
   // Reads the last scan, so it changes only when a sync finishes.
   activity: (scope: WalletScope, assetId: AssetId) =>
     infiniteQueryOptions({
@@ -422,11 +431,11 @@ export const walletMutations = {
       mutationKey: [...walletKeys.mutations(), 'reset'] as const,
       mutationFn: walletSessionStore.reset,
     }),
-  // Shows a test network on Home beside the others, or takes it off.
-  setTestChainShown: () =>
+  // Shows a network on Home beside the others of its kind, or takes it off.
+  setChainShown: () =>
     mutationOptions({
-      mutationKey: [...walletKeys.mutations(), 'set-test-chain-shown'] as const,
-      mutationFn: (input: SetTestChainShownInput) => walletCore.chains.setTestChainShown(input),
+      mutationKey: [...walletKeys.mutations(), 'set-chain-shown'] as const,
+      mutationFn: (input: SetChainShownInput) => walletCore.chains.setChainShown(input),
       onSuccess: state => {
         if (!walletCore.session.getStatus().isUnlocked) return
 

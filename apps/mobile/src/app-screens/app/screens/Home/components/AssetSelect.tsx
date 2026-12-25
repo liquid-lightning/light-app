@@ -7,16 +7,19 @@ import { type AssetOption, AssetSearchSheet } from './AssetSearchSheet'
 
 type Props = {
   assets: readonly AssetOption[]
-  value: AssetId
+  /** Undefined while none is picked. */
+  value: AssetId | undefined
   onChange: (assetId: AssetId) => void
+  /** The list is up as the page opens, for a step that starts with it. */
+  opensOnMount?: boolean
   /** What opens the list, given how; undefined when there is no other asset to pick. */
   children: (open: (() => void) | undefined) => ReactNode
 }
 
 /** Picks the asset a move is in, from the same list as Home's. */
-export function AssetSelect({ assets, value, onChange, children }: Props) {
+export function AssetSelect({ assets, value, onChange, opensOnMount = false, children }: Props) {
   const sheetRef = useRef<BottomSheetRef>(null)
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(opensOnMount)
 
   if (assets.length <= 1) return children(undefined)
 

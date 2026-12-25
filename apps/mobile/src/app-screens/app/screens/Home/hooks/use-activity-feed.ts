@@ -24,6 +24,10 @@ import { useLightning } from '@/app-screens/app/hooks/use-lightning'
  */
 export type FeedItem = MergedActivityItem
 
+/** When the row happened (Unix ms); 0 while it has not. */
+export const feedItemTime = (item: FeedItem) =>
+  item.source === 'wallet' ? (item.entry.timestamp ?? 0) * 1000 : item.item.at
+
 // A transfer sent from this app, shown as the entry the scan will report.
 function toPendingEntry(transfer: PendingTransfer): ActivityEntry {
   return {
@@ -153,6 +157,7 @@ export function useActivityFeed(scope: WalletScope, assetId: AssetId) {
         pendingTransfers.refetch(),
         lightning.isEnabled && !showsLightning && merged.refetch(),
       ]),
+    hasNextPage: history.hasNextPage,
     isFetchingNextPage: history.isFetchingNextPage,
     fetchNextPage: () => {
       if (history.hasNextPage && !history.isFetchingNextPage) void history.fetchNextPage()

@@ -74,7 +74,7 @@ import {
   type OperationTimer,
 } from './operations/createLightningOperations'
 import type { LightningOperationRecords } from './operations/operationRecords'
-import { readPaymentInput } from './paymentInput'
+import { looksLikeRequest, readPaymentInput } from './paymentInput'
 import { createPendingPayments, type PendingPayment } from './pendingPayments'
 import { assetReadiness, combinedReadiness } from './readiness'
 
@@ -108,6 +108,11 @@ export type LightningService = {
   balances: (scope: LightningScope) => Promise<LightningBalances>
 
   parsePaymentInput: (scope: LightningScope, text: string) => Promise<PaymentInput>
+  /**
+   * Whether the text looks like a Lightning request of the chain, Lightning enabled there or not:
+   * what to turn it on for. False on a chain without Lightning.
+   */
+  looksLikeRequest: (scope: LightningScope, text: string) => Promise<boolean>
   createInvoice: (scope: LightningScope, input: CreateInvoiceInput) => Promise<LightningInvoice>
   invoice: (scope: LightningScope, paymentHash: string) => Promise<LightningInvoice>
   /** Created invoices, every status, newest first. */
@@ -887,6 +892,20 @@ export function createLightningService({
         ids,
         invoicePrefix: context.network.invoicePrefix,
         readAddress: context.readAddress,
+        readAssetInvoice: value => client.readAssetInvoice(value, ids.providerNative),
+        uriSchemes: context.uriSchemes,
+      })
+    },
+
+    async looksLikeRequest(scope, text) {
+      const context = await contextOf(scope)
+
+      if (!context?.network) return false
+
+      const ids = context.assetIds()
+
+      return looksLikeRequest(text, {
+        invoicePrefix: context.network.invoicePrefix,
         readAssetInvoice: value => client.readAssetInvoice(value, ids.providerNative),
         uriSchemes: context.uriSchemes,
       })

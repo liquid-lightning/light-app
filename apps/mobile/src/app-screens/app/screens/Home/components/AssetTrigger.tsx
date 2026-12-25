@@ -20,6 +20,8 @@ const HEIGHT = 40
 type Props = {
   /** Undefined while its network still syncs, which shows its place. */
   holding: Holding | undefined
+  /** None is picked yet: it asks for one instead of showing that it syncs. */
+  isUnpicked?: boolean
   /** The holding's network, named in place of the asset where another one has the same coin. */
   network?: string
   /** Stands in for a holding that could not be read: its network's name. */
@@ -39,6 +41,7 @@ type Props = {
  */
 export function AssetTrigger({
   holding,
+  isUnpicked = false,
   network,
   failedName,
   newCount = 0,
@@ -76,6 +79,8 @@ export function AssetTrigger({
         </>
       )
     }
+
+    if (isUnpicked) return <UiText variant='title-medium'>{t('Choose an asset')}</UiText>
 
     if (failedName !== undefined) {
       return (

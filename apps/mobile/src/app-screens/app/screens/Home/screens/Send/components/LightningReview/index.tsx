@@ -361,6 +361,7 @@ function PayForm({
         requestAsset={requestAsset}
         showsAmount={false}
         isExpired={isExpired}
+        network={chain.name}
       />
 
       {isExpired && (

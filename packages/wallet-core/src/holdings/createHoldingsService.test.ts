@@ -240,6 +240,7 @@ function setup(node = createNode(), items = new Map<string, string>(), scan = de
     clock,
     events,
     holdings,
+    lastReads,
     lock: () => {
       session.unlocked = false
 
@@ -281,6 +282,22 @@ const holdingOf = (holdings: AccountHoldings, assetId: string): Holding | undefi
   holdings.assets?.find(holding => holding.assetId === assetId)
 
 describe('holdings', () => {
+  test('count what a network held at its last read, without reading it again', async () => {
+    const { holdings, lastReads, node } = setup()
+
+    expect(await lastReads.countHeld({ accountGroupId: ACCOUNT, chainId: LIQUID })).toBe(0)
+
+    await holdings.refresh(ACCOUNT)
+    await settle()
+
+    const { statusReads } = node
+
+    // The wallet's L-BTC, and two assets only the node has; empty ones do not count.
+    expect(await lastReads.countHeld({ accountGroupId: ACCOUNT, chainId: LIQUID })).toBe(3)
+    expect(await lastReads.countHeld({ accountGroupId: ACCOUNT, chainId: BITCOIN })).toBe(1)
+    expect(node.statusReads).toBe(statusReads)
+  })
+
   test('list each chain’s wallet assets, native first, then assets only the node holds', async () => {
     const holdings = await setup().holdings.refresh(ACCOUNT)
 

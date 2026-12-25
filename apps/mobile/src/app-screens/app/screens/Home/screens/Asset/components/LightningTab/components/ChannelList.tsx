@@ -1,66 +1,75 @@
-import type { Holding, LightningScope } from '@repo/wallet-core'
-import { type Href, Link } from 'expo-router'
+import type { Holding } from '@repo/wallet-core'
+import { Link } from 'expo-router'
 import { Button, ListGroup, Separator, Spinner } from 'heroui-native'
 import { PlusIcon } from 'lucide-react-native'
-import { Fragment } from 'react'
+import { type ComponentProps, Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { ChannelStateChip } from '@/app-screens/app/screens/Home/components/ChannelStateChip'
+import type { PlaceLightning } from '@/app-screens/app/screens/Home/components/LightningStates'
 import type { ChannelRow } from '@/app-screens/app/screens/Home/hooks/use-channel-rows'
 import { phaseOf } from '@/app-screens/app/screens/Home/hooks/use-lightning-state'
 import { useOperationText } from '@/app-screens/app/screens/Home/hooks/use-operation-text'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
+import { cn } from '@/theme/utils'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import UiListGroupSectionTitle from '@/ui/UiListGroup/section-title'
 import { UiText } from '@/ui/UiText'
 
-type Props = {
-  scope: LightningScope
-  holding: Holding
-  /** Never empty. */
-  rows: ChannelRow[]
-  /** The node answers: channels can be opened, and the figures are current. */
-  isRunning: boolean
-}
+import { OpenChannel } from './OpenChannel'
 
-/** The asset's channels in the order they opened, each to its page, and the way to open another. */
-export function ChannelList({ scope, holding, rows, isRunning }: Props) {
+type Props = {
+  /** Each network with the token's channels there; one channel at least among them. */
+  states: readonly PlaceLightning[]
+  /** Names each channel's network, where the token has several. */
+  namesNetwork: boolean
+} & Pick<ComponentProps<typeof OpenChannel>, 'token' | 'onTurnOnLightning'>
+
+/**
+ * The token's channels, each network's in the order they opened, each to its page, and the way to
+ * open another. Those of a node that does not answer are the last known, dimmed.
+ */
+export function ChannelList({ states, namesNetwork, token, onTurnOnLightning }: Props) {
   const { t } = useTranslation()
-  const openHref: Href = {
-    pathname: '/lightning/[chainId]/open-channel',
-    params: { chainId: scope.chainId, assetId: holding.assetId },
-  }
+  const isAnyRunning = states.some(({ isRunning }) => isRunning)
+  const rows = states.flatMap(({ place, channels, isRunning }) =>
+    (channels.rows ?? []).map(row => ({ row, place, isRunning })),
+  )
 
   return (
     <View
-      className={isRunning ? undefined : 'opacity-50'}
-      pointerEvents={isRunning ? 'auto' : 'none'}
+      className={isAnyRunning ? undefined : 'opacity-50'}
+      pointerEvents={isAnyRunning ? 'auto' : 'none'}
     >
       <UiListGroupSectionTitle
         title={t('Channels')}
         action={
-          <Link href={openHref} asChild>
-            <Button variant='ghost' size='sm' isDisabled={!isRunning}>
+          <OpenChannel token={token} onTurnOnLightning={onTurnOnLightning}>
+            <Button variant='ghost' size='sm' isDisabled={!isAnyRunning}>
               <UiLucideIcon as={PlusIcon} size={16} className='text-accent' />
               <Button.Label className='text-accent'>{t('Open a channel')}</Button.Label>
             </Button>
-          </Link>
+          </OpenChannel>
         }
       />
       <ListGroup>
-        {rows.map((row, index) => (
-          <Fragment key={row.id}>
+        {rows.map(({ row, place, isRunning }, index) => (
+          <Fragment key={`${place.assetId}:${row.id}`}>
             {index > 0 && <Separator />}
             <Link
               href={{
                 pathname: '/lightning/[chainId]/channel/[channelId]',
-                params: { chainId: scope.chainId, channelId: row.id },
+                params: { chainId: place.scopedChain.chain.id, channelId: row.id },
               }}
               asChild
             >
-              <UiListGroupPressableItem>
+              <UiListGroupPressableItem
+                isDisabled={!isRunning}
+                // With no node answering the whole list is dimmed.
+                itemClassName={cn(isAnyRunning && !isRunning && 'opacity-50')}
+              >
                 <ListGroup.ItemContent className='gap-1'>
                   <View className='flex-row items-center gap-2'>
                     <ListGroup.ItemTitle>
@@ -68,7 +77,11 @@ export function ChannelList({ scope, holding, rows, isRunning }: Props) {
                     </ListGroup.ItemTitle>
                     <ChannelStateChip channel={row.channel} operation={row.operation} />
                   </View>
-                  <RowState row={row} holding={holding} />
+                  <RowState
+                    row={row}
+                    holding={place.holding}
+                    network={namesNetwork ? place.scopedChain.chain.name : undefined}
+                  />
                 </ListGroup.ItemContent>
                 <ListGroup.ItemSuffix />
               </UiListGroupPressableItem>
@@ -81,7 +94,15 @@ export function ChannelList({ scope, holding, rows, isRunning }: Props) {
 }
 
 /** A channel in one line: its figures, how far its operation is, or why it waits. */
-function RowState({ row, holding }: { row: ChannelRow; holding: Holding }) {
+function RowState({
+  row,
+  holding,
+  network,
+}: {
+  row: ChannelRow
+  holding: Holding
+  network: string | undefined
+}) {
   const { t } = useTranslation()
   const { format } = useMsatFormat()
   const text = useOperationText()
@@ -122,7 +143,7 @@ function RowState({ row, holding }: { row: ChannelRow; holding: Holding }) {
     <View className='flex-row items-center gap-1.5'>
       {isMoving && <Spinner size='sm' className='size-3.5' />}
       <UiText variant='body-small' className='text-muted shrink' numberOfLines={1}>
-        {line}
+        {network === undefined ? line : t('{{network}} · {{line}}', { line, network })}
       </UiText>
     </View>
   )

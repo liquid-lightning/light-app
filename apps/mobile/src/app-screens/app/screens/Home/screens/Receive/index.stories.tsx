@@ -7,6 +7,8 @@ import { lightningMutations } from '@/api/modules/lightning'
 import { walletQueries } from '@/api/modules/wallet'
 import { appStory } from '@/storybook/app-story'
 import { seedLightningOn } from '@/storybook/fixtures/lightning'
+import { tokenOn } from '@/storybook/fixtures/token-network-ids'
+import { scopeOn, seedTokenNetworks } from '@/storybook/fixtures/token-networks'
 import {
   bitcoinScopeFixture,
   btcAssetIdFixture,
@@ -62,15 +64,9 @@ function seedLiquidWithLightning(client: QueryClient) {
   seedLightningOn(client)
 }
 
-/** Two ways to receive: which one. */
-export const ChooseNetwork = appStory({
-  route: receiveRoute(usdtAssetIdFixture),
-  cache: seedLiquidWithLightning,
-})
-
 /** USDt has no channel yet: Lightning leads to opening one. */
-export const ChooseNetworkNoChannel = appStory({
-  route: receiveRoute(usdtAssetIdFixture),
+export const InvoiceNoChannel = appStory({
+  route: receiveRoute(usdtAssetIdFixture, 'lightning'),
   cache: client => {
     seedLiquidWithLightning(client)
     seedHoldings(client)
@@ -112,6 +108,31 @@ export const UnreadNetwork = appStory({
     seedLiquid(client)
     seedHoldings(client, { ...holdingsFixture, assets: null })
   },
+})
+
+function seedSeveralNetworks(client: QueryClient) {
+  seedTokenNetworks(client)
+  for (const name of ['Ethereum', 'Arbitrum'] as const) {
+    client.setQueryData(walletQueries.receiveAddress(scopeOn(name)).queryKey, liquidAddressFixture)
+  }
+}
+
+/** On eight networks: the address on the one with the most of it, and the list to pick another. */
+export const SeveralNetworks = appStory({
+  route: receiveRoute(tokenOn('Ethereum')),
+  cache: seedSeveralNetworks,
+})
+
+/** An invoice on the network picked, for what its channels have room for. */
+export const SeveralNetworksInvoice = appStory({
+  route: receiveRoute(tokenOn('Ethereum'), 'lightning'),
+  cache: seedSeveralNetworks,
+})
+
+/** Lightning is off on the network picked. */
+export const SeveralNetworksLightningOff = appStory({
+  route: receiveRoute(tokenOn('Arbitrum'), 'lightning'),
+  cache: seedSeveralNetworks,
 })
 
 export const Loading = appStory({

@@ -1,7 +1,8 @@
-import type { AccountHoldings, ChainId, Holding } from '@repo/wallet-core'
+import type { AccountHoldings, ChainId } from '@repo/wallet-core'
 import type { UseQueryResult } from '@tanstack/react-query'
 
 import type { ScopedChain } from '@/api/modules/wallet'
+import type { Token } from '@/app-screens/app/screens/Home/tokens'
 
 /**
  * One slide of the assets carousel. Each selected network always yields its native asset, so
@@ -9,7 +10,7 @@ import type { ScopedChain } from '@/api/modules/wallet'
  * data shows as an error there.
  */
 export type AssetsSlot =
-  | { kind: 'holding'; key: string; scopedChain: ScopedChain; holding: Holding }
+  | { kind: 'token'; key: string; token: Token }
   | { kind: 'placeholder'; key: string; scopedChain: ScopedChain }
   | { kind: 'error'; key: string; scopedChain: ScopedChain }
 
@@ -32,13 +33,15 @@ export function onchainStatesOf(
 }
 
 /**
- * The carousel's slides, per selected network in order: its holdings once its wallet sync is
- * ready; a placeholder while it syncs or the holdings are not read yet; an error when it failed
- * with no data (or the holdings could not be read), followed by what other sources hold there.
+ * The carousel's slides, per selected network in order: the tokens that lead on it once its
+ * wallet sync is ready; a placeholder while it syncs or the holdings are not read yet; an error
+ * when it failed with no data (or the holdings could not be read), followed by what other sources
+ * hold there. A token on several networks is one slide.
  */
 export function assetsSlotsOf(
   selected: readonly ScopedChain[],
   holdings: UseQueryResult<AccountHoldings>,
+  tokens: readonly Token[],
 ): AssetsSlot[] {
   const { data } = holdings
   const onchainStates = onchainStatesOf(selected, data)
@@ -52,29 +55,28 @@ export function assetsSlotsOf(
       return [{ kind: 'placeholder', key, scopedChain }]
     }
 
-    const holdingSlots = (data?.assets ?? [])
-      .filter(holding => holding.chainId === scopedChain.chain.id)
-      .map((holding): AssetsSlot => ({
-        kind: 'holding',
-        key: holding.assetId,
-        scopedChain,
-        holding,
-      }))
+    const tokenSlots = tokens
+      .filter(({ lead }) => lead.chainId === scopedChain.chain.id)
+      .map((token): AssetsSlot => ({ kind: 'token', key: token.id, token }))
 
-    if (state.state === 'error') return [{ kind: 'error', key, scopedChain }, ...holdingSlots]
+    if (state.state === 'error') return [{ kind: 'error', key, scopedChain }, ...tokenSlots]
 
-    return holdingSlots
+    return tokenSlots
   })
 }
 
+/** The network a slide stands for: a token's first. */
+const slotChainId = (slot: AssetsSlot) =>
+  slot.kind === 'token' ? slot.token.lead.chainId : slot.scopedChain.chain.id
+
 /**
  * The selected slide: the one with the selection's key; once a network's placeholder gave way to
- * its holdings, that network's first (its native asset); otherwise the selection's position.
+ * its tokens, that network's first (its native asset); otherwise the selection's position.
  */
 export function selectedSlotOf(slots: readonly AssetsSlot[], selection: SlotSelection) {
   return (
     slots.find(slot => slot.key === selection.key) ??
-    slots.find(slot => chainSlotKey(slot.scopedChain.chain.id) === selection.key) ??
+    slots.find(slot => chainSlotKey(slotChainId(slot)) === selection.key) ??
     slots[Math.min(selection.index, slots.length - 1)]
   )
 }

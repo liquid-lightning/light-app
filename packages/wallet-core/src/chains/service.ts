@@ -11,7 +11,7 @@ import type {
   AddChainResult,
   ChainsState,
   RemoveChainInput,
-  SetTestChainShownInput,
+  SetChainShownInput,
   SetTestNetworksInput,
   UpdateChainInput,
 } from './types'
@@ -22,11 +22,11 @@ export type ChainsService = {
   /** Removing the last test network shown brings back the built-in ones. */
   removeChain: (input: RemoveChainInput) => Promise<ChainsState>
   /**
-   * Turns one test network on or off beside the others and emits `chainChanged`. It counts once
-   * the test networks show; the last one shown cannot be turned off.
+   * Turns one network on or off beside the others of its kind, main or test, and emits
+   * `chainChanged`. It counts once its kind shows; the last one on cannot be turned off.
    */
-  setTestChainShown: (input: SetTestChainShownInput) => Promise<ChainsState>
-  /** Shows the main networks, or the test ones last turned on, and emits `chainChanged`. */
+  setChainShown: (input: SetChainShownInput) => Promise<ChainsState>
+  /** Shows the main networks or the test ones, those last on, and emits `chainChanged`. */
   setTestNetworks: (input: SetTestNetworksInput) => Promise<ChainsState>
   updateChain: (input: UpdateChainInput) => Promise<ChainsState>
 }
@@ -99,11 +99,17 @@ export function createChainsService({
     return shown.length > 0 ? shown : testChains.filter(({ id }) => isBuiltIn(id))
   }
 
+  /** The main networks not turned off; every one should none be left. */
+  const shownMainChainsOf = (store: ChainStoreState, chains: ChainRecord[]): ChainRecord[] => {
+    const mainChains = chains.filter(({ id }) => !isTestChain(id))
+    const shown = mainChains.filter(({ id }) => !store.hiddenMainChainIds.includes(id))
+
+    return shown.length > 0 ? shown : mainChains
+  }
+
   const stateOf = (store: ChainStoreState): ChainsState => {
     const chains = chainsOf(store)
-    const shown = store.isTest
-      ? shownTestChainsOf(store, chains)
-      : chains.filter(({ id }) => !isTestChain(id))
+    const shown = store.isTest ? shownTestChainsOf(store, chains) : shownMainChainsOf(store, chains)
 
     return {
       chains,
@@ -159,23 +165,27 @@ export function createChainsService({
 
       return getState()
     },
-    setTestChainShown: async ({ chainId, isShown }) => {
+    setChainShown: async ({ chainId, isShown }) => {
       const store = await chainStore.updateUnlockedSelection(state => {
         const chains = chainsOf(state)
 
-        if (!isTestChain(chainId) || !chains.some(({ id }) => id === chainId)) {
-          throw new Error(`Unknown test network: ${chainId}`)
+        if (!chains.some(({ id }) => id === chainId)) {
+          throw new Error(`Unknown network: ${chainId}`)
         }
 
-        const others = shownTestChainsOf(state, chains).flatMap(({ id }) =>
-          id === chainId ? [] : [id],
-        )
+        const isTest = isTestChain(chainId)
+        const shownOf = isTest ? shownTestChainsOf : shownMainChainsOf
+        const others = shownOf(state, chains).flatMap(({ id }) => (id === chainId ? [] : [id]))
 
         if (!isShown && others.length === 0) {
-          throw new Error('The last test network shown cannot be turned off.')
+          throw new Error('The last network shown cannot be turned off.')
         }
 
-        return { testChainIds: isShown ? [...others, chainId] : others }
+        if (isTest) return { testChainIds: isShown ? [...others, chainId] : others }
+
+        const hidden = state.hiddenMainChainIds.filter(id => id !== chainId)
+
+        return { hiddenMainChainIds: isShown ? hidden : [...hidden, chainId] }
       })
 
       events.emit('chainChanged', { chainId })

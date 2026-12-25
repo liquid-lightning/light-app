@@ -3,8 +3,9 @@ import { View } from 'react-native'
 import { cn } from '@/theme/utils'
 import { UiDeboss } from '@/ui/UiDeboss'
 
-// The groove's height, and its fills' inset from the walls.
-const HEIGHT = 10
+/** The groove's height. */
+export const GROOVE_HEIGHT = 10
+// Its fills' inset from the walls.
 const INSET = 2
 
 type Segment = {
@@ -33,14 +34,14 @@ export function Groove({ segments }: Props) {
       on='raised'
       accessibilityRole='image'
       className='flex-row overflow-hidden'
-      style={{ height: HEIGHT, padding: INSET, gap: INSET }}
+      style={{ height: GROOVE_HEIGHT, padding: INSET, gap: INSET }}
     >
       {filled.map((segment, index) => (
         <View
           // The segments are positional: the same index is the same part of the split.
           key={index}
           className={cn('rounded-full', segment.className)}
-          style={{ flexGrow: segment.share, flexBasis: 0, minWidth: HEIGHT - INSET * 2 }}
+          style={{ flexGrow: segment.share, flexBasis: 0, minWidth: GROOVE_HEIGHT - INSET * 2 }}
         />
       ))}
       {/* The rest of the length stays empty. */}

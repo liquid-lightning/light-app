@@ -51,6 +51,29 @@ function normalise(text: string, uriSchemes: readonly string[]): string {
   return /^ln/i.test(value) ? value.toLowerCase() : value
 }
 
+/**
+ * Whether the text is a Lightning request of the chain's network by its look alone: nothing is
+ * decoded, so it needs no node and does not say the request can be paid.
+ */
+export function looksLikeRequest(
+  text: string,
+  {
+    invoicePrefix,
+    readAssetInvoice,
+    uriSchemes,
+  }: Pick<ReadPaymentInputDependencies, 'invoicePrefix' | 'readAssetInvoice' | 'uriSchemes'>,
+): boolean {
+  const value = normalise(text, uriSchemes)
+  const isBolt11 = (candidate: string) =>
+    candidate.startsWith(invoicePrefix) && BOLT11_SHAPE.test(candidate)
+
+  if (BOLT12.test(value) || isBolt11(value)) return true
+
+  const wrapped = readAssetInvoice(value)
+
+  return wrapped !== null && 'invoice' in wrapped && isBolt11(wrapped.invoice.bolt11.toLowerCase())
+}
+
 async function decodeOrInvalid(
   decode: ReadPaymentInputDependencies['decode'],
   request: string,

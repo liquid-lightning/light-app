@@ -20,6 +20,13 @@ import { assetReference } from '@/helpers/caip'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { appStory } from '@/storybook/app-story'
 import { seedLightningOn } from '@/storybook/fixtures/lightning'
+import { tokenOn } from '@/storybook/fixtures/token-network-ids'
+import {
+  type NetworkName,
+  scopeOn,
+  seedTokenNetworks,
+  TOKEN_NETWORKS,
+} from '@/storybook/fixtures/token-networks'
 import {
   bitcoinScopeFixture,
   btcAssetIdFixture,
@@ -281,14 +288,79 @@ export const LightningOffer = invoiceStory(offerFixture)
 
 export const LightningOfferAnyAmount = invoiceStory({ ...offerFixture, amount: null })
 
-/** An invoice priced in USDt: Automatic, or either asset. */
-export const LightningTokenInvoice = invoiceStory({
-  kind: 'asset-invoice',
+const tokenInvoiceFixture = {
+  kind: 'asset-invoice' as const,
   wrapped: 'lnasset1qusdt25pjq8xz7pp58ad3e0p7e9w0h7d4m3q6u2v5s3c9l0k2j4h6g8f0d2s4a6z8x0c2q',
   bolt11,
   assetId: usdtAssetIdFixture,
   amount: '1250000000000',
   paymentHash: '7c2e91a4b5d6c7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e04bd',
+}
+
+/** An invoice priced in USDt: Automatic, or either asset. */
+export const LightningTokenInvoice = invoiceStory(tokenInvoiceFixture)
+
+/** USDt on eight networks, `recipient` pasted: a liquid address, one of Solana's, or an invoice. */
+const networksStory = (recipient?: string, network?: NetworkName) =>
+  appStory({
+    route: {
+      pathname: '/send',
+      params: { assetId: tokenOn(network ?? 'Ethereum'), ...(recipient && { recipient }) },
+    },
+    cache: client => {
+      seedTokenNetworks(client)
+      if (recipient === undefined) return
+
+      const isInvoice = recipient === tokenInvoiceFixture.wrapped
+      const isKnownOn = (name: NetworkName) =>
+        !isInvoice && (recipient === foreignAddress ? name === 'Solana' : name === 'Liquid')
+
+      for (const name of TOKEN_NETWORKS) {
+        const scope = scopeOn(name)
+        const invoice = {
+          ...tokenInvoiceFixture,
+          assetId: tokenOn(name),
+          amount: name === 'Ethereum' ? '12000000000' : '1200000000000',
+        }
+
+        client.setQueryData(
+          walletQueries.paymentInput(scope, recipient).queryKey,
+          isKnownOn(name)
+            ? { status: 'valid', request: reviewFixture.recipient }
+            : { status: 'invalid' },
+        )
+        client.setQueryData(lightningQueries.looksLikeRequest(scope, recipient).queryKey, isInvoice)
+        client.setQueryData(
+          lightningQueries.paymentInput(scope, recipient).queryKey,
+          isInvoice ? invoice : { kind: 'invalid', reason: 'unrecognized' },
+        )
+        client.setQueryData(
+          lightningQueries.quote(scope, { request: invoice, fromAssetId: null }).queryKey,
+          usdtInLbtcQuote,
+        )
+      }
+    },
+  })
+
+/** On several networks: which one is asked first, nothing picked. */
+export const SeveralNetworks = networksStory()
+
+/** An address of the network picked, with money of the token elsewhere. */
+export const SeveralNetworksAddress = networksStory(address, 'Liquid')
+
+/** An address of another network: refused, the network stays. */
+export const SeveralNetworksWrongAddress = networksStory(foreignAddress, 'Ethereum')
+
+/** An invoice paid by Lightning of the network picked. */
+export const SeveralNetworksInvoice = networksStory(tokenInvoiceFixture.wrapped, 'Ethereum')
+
+/** An invoice where Lightning is off: the way to turn it on. */
+export const SeveralNetworksLightningOff = networksStory(tokenInvoiceFixture.wrapped, 'Arbitrum')
+
+/** A scanned address with nothing picked: what to send is asked. */
+export const ScannedAddress = appStory({
+  route: { pathname: '/send', params: { recipient: address } },
+  cache: seedForm,
 })
 
 export const Loading = appStory({ route: '/send', cache: seedSelection })

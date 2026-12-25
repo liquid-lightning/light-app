@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import type { BottomSheetRef } from 'heroui-native'
 import { useRef, useState } from 'react'
@@ -6,12 +6,7 @@ import { RefreshControl, View } from 'react-native'
 import type { CarouselRef } from 'react-native-reanimated-carousel'
 
 import { refreshLightningData } from '@/api/modules/lightning'
-import {
-  isFailedSource,
-  useWalletSelection,
-  walletMutations,
-  walletQueries,
-} from '@/api/modules/wallet'
+import { isFailedSource, useWalletSelection, walletMutations } from '@/api/modules/wallet'
 import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
 import {
   AssetActions,
@@ -22,6 +17,8 @@ import { AssetTrigger } from '@/app-screens/app/screens/Home/components/AssetTri
 import { sharesCoinName } from '@/app-screens/app/screens/Home/holdings'
 import { useAssetOption } from '@/app-screens/app/screens/Home/hooks/use-asset-option'
 import { useAssetPlaces } from '@/app-screens/app/screens/Home/hooks/use-asset-places'
+import { useTokens } from '@/app-screens/app/screens/Home/hooks/use-tokens'
+import { type Token, tokenWith } from '@/app-screens/app/screens/Home/tokens'
 import { assetChoicesStore } from '@/store/modules/asset-choices'
 import { useAppPaddings } from '@/theme/utils'
 import { UiPage } from '@/ui/UiPage'
@@ -38,8 +35,8 @@ import { assetsSlotsOf, onchainStatesOf, selectedSlotOf, type SlotSelection } fr
 /**
  * Home reads one asset like an instrument (plan §7.0.1): the selected asset over a gauge of its
  * total, split into the wallet's part and Lightning's, its channel and the channel's state
- * inside; the carousel swipes between the assets of every network shown, and the
- * asset list jumps to any of them. Tokens anyone could have sent wait in that list, which counts
+ * inside; the carousel swipes between the assets of every network shown, one on several of them
+ * being one slide, and the asset list jumps to any of them. Tokens anyone could have sent wait in that list, which counts
  * the new ones. Then the asset's Send and Receive and its newest activity.
  * The gauge opens the asset's page, its state pill the page's Lightning. The selection starts
  * over on another account, which the header picks, or network, which Settings do; on the test
@@ -65,7 +62,7 @@ function OverviewPage() {
   const appPaddings = useAppPaddings()
   const selection = useWalletSelection()
   const { selected: scopedChains } = selection
-  const holdings = useQuery(walletQueries.holdings(selection))
+  const { tokens, holdings } = useTokens()
   const lightningChains = useLightningChains().flatMap(({ scopedChain, isEnabled }) =>
     isEnabled ? [scopedChain] : [],
   )
@@ -79,11 +76,13 @@ function OverviewPage() {
   const searchRef = useRef<BottomSheetRef>(null)
   const carouselRef = useRef<CarouselRef>(null)
 
-  const allSlots = assetsSlotsOf(scopedChains, holdings)
-  const listed = allSlots.flatMap(slot => (slot.kind === 'holding' ? [slot] : []))
-  const newCount = listed.filter(({ holding }) => isNew(holding)).length
+  const allSlots = assetsSlotsOf(scopedChains, holdings, tokens)
+  const listed = allSlots.flatMap(slot => (slot.kind === 'token' ? [slot.token] : []))
+  const newCount = listed.filter(({ lead }) => isNew(lead)).length
   // Every network keeps at least its native asset, its placeholder or its error.
-  const slots = allSlots.filter(slot => slot.kind !== 'holding' || placeOf(slot.holding) === 'home')
+  const slots = allSlots.filter(
+    slot => slot.kind !== 'token' || placeOf(slot.token.lead) === 'home',
+  )
   const selectedSlot = selectedSlotOf(slots, carouselSelection)
   const selectedIndex = Math.max(
     0,
@@ -98,9 +97,20 @@ function OverviewPage() {
       state => state?.state === 'loading' || (state?.state === 'ready' && state.isRefreshing),
     )
   const syncedAts = onchainStates.map(state => (state?.state === 'ready' ? state.syncedAt : null))
-  const failedNames = scopedChains.flatMap(({ chain }, index) =>
-    isFailedSource(onchainStates[index]) ? [chain.name] : [],
-  )
+  const namesWhere = (matches: (state: (typeof onchainStates)[number]) => boolean) =>
+    scopedChains.flatMap(({ chain }, index) => (matches(onchainStates[index]) ? [chain.name] : []))
+  const failedNames = namesWhere(isFailedSource)
+  // Their part is missing from the amounts, unlike a network's that syncs over the last ones.
+  const unreadNames = namesWhere(state => state?.state === 'loading')
+
+  // Two networks may each have a coin of one name: only the network tells them apart.
+  const networkNameOf = ({ lead }: Token) =>
+    sharesCoinName(
+      lead,
+      listed.map(token => token.lead),
+    )
+      ? scopedChains.find(({ chain }) => chain.id === lead.chainId)?.chain.name
+      : undefined
 
   return (
     <>
@@ -122,18 +132,19 @@ function OverviewPage() {
           {/* How the sync goes and the amounts toggle on one side; the carousel's dots on the other. */}
           <View className='h-8 flex-row items-center justify-between gap-3'>
             <View className='shrink flex-row items-center gap-1'>
-              <SyncStatus isSyncing={isSyncing} syncedAts={syncedAts} failedNames={failedNames} />
+              <SyncStatus
+                isSyncing={isSyncing}
+                syncedAts={syncedAts}
+                failedNames={failedNames}
+                unreadNames={unreadNames}
+              />
               <HiddenAmountsToggle />
             </View>
             <AssetsCarouselDots count={slots.length} index={selectedIndex} />
           </View>
           <AssetTrigger
-            holding={selectedSlot?.kind === 'holding' ? selectedSlot.holding : undefined}
-            {...(selectedSlot?.kind === 'holding' &&
-              sharesCoinName(
-                selectedSlot.holding,
-                listed.map(({ holding }) => holding),
-              ) && { network: selectedSlot.scopedChain.chain.name })}
+            holding={selectedSlot?.kind === 'token' ? selectedSlot.token.lead : undefined}
+            network={selectedSlot?.kind === 'token' ? networkNameOf(selectedSlot.token) : undefined}
             {...(selectedSlot?.kind === 'error' && {
               failedName: selectedSlot.scopedChain.chain.name,
             })}
@@ -161,7 +172,7 @@ function OverviewPage() {
           if (!selectedSlot) return null
 
           // A network still syncing, or failed to, has no asset to send yet; its address is known.
-          if (selectedSlot.kind !== 'holding') {
+          if (selectedSlot.kind !== 'token') {
             return (
               <>
                 <UnreadNetworkActions chainId={selectedSlot.scopedChain.chain.id} />
@@ -173,32 +184,24 @@ function OverviewPage() {
 
           return (
             <>
-              <AssetActions holding={selectedSlot.holding} />
-              <ActivityPreview
-                key={selectedSlot.key}
-                scopedChain={selectedSlot.scopedChain}
-                assetId={selectedSlot.holding.assetId}
-              />
+              <AssetActions token={selectedSlot.token} />
+              <ActivityPreview key={selectedSlot.key} token={selectedSlot.token} />
             </>
           )
         })()}
       </UiPage>
       <AssetSearchSheet
         ref={searchRef}
-        assets={listed.map(({ holding, scopedChain }) => assetOptionOf(holding, scopedChain.chain))}
-        selectedId={selectedSlot?.key}
+        assets={listed.map(assetOptionOf)}
+        selectedId={selectedSlot?.kind === 'token' ? selectedSlot.token.lead.assetId : undefined}
         onDismissed={() =>
-          markSeen(
-            listed.flatMap(({ holding }) =>
-              placeOf(holding) === 'other' ? [holding.assetId] : [],
-            ),
-          )
+          markSeen(listed.flatMap(({ lead }) => (placeOf(lead) === 'other' ? [lead.assetId] : [])))
         }
         onPick={assetId => {
           void searchRef.current?.dismiss()
 
-          // A holding's slide is keyed by its asset.
-          const index = slots.findIndex(slot => slot.key === assetId)
+          const key = tokenWith(listed, assetId)?.id
+          const index = slots.findIndex(slot => slot.key === key)
 
           // A token kept off Home has no slide: its page is where it is looked at.
           if (index === -1) {
@@ -208,7 +211,7 @@ function OverviewPage() {
           }
 
           carouselRef.current?.scrollTo({ index, animated: false })
-          setCarouselSelection({ key: assetId, index })
+          setCarouselSelection({ key, index })
         }}
       />
     </>

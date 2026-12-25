@@ -13,7 +13,15 @@ import type { ComponentType } from 'react'
 export type DappMethodCopy = { label: string; description: string }
 
 /** An asset the app itself vouches for, by its id on its network. */
-export type KnownAsset = { assetId: AssetId; symbol: string }
+export type KnownAsset = {
+  assetId: AssetId
+  symbol: string
+  /**
+   * The token it is, the same word on every network its issuer names: their amounts are one
+   * balance. None for a test coin, which is worth nothing and is never a real one.
+   */
+  token?: string
+}
 
 /**
  * What the app shows of one chain family: every product screen renders a family through this,

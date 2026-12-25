@@ -1,12 +1,18 @@
-import type { Holding, PayableRequest } from '@repo/wallet-core'
-import { useQuery } from '@tanstack/react-query'
+import type { PayableRequest } from '@repo/wallet-core'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 
 import { createIdempotencyKey } from '@/api/idempotency-key'
-import { type ScopedChain, useWalletSelection, walletQueries } from '@/api/modules/wallet'
+import type { ScopedChain } from '@/api/modules/wallet'
 import { useAssetIdParam } from '@/app-screens/app/hooks/use-asset-id-param'
 import { isEmptied, positionOf } from '@/app-screens/app/screens/Home/holdings'
+import { useTokens } from '@/app-screens/app/screens/Home/hooks/use-tokens'
+import {
+  type HeldPlace,
+  heldPlacesOf,
+  type Token,
+  tokenWith,
+} from '@/app-screens/app/screens/Home/tokens'
 
 import type { ChainTarget } from './chain-target'
 import { type AmountDraft, AmountStep } from './components/AmountStep'
@@ -15,6 +21,7 @@ import { LightningReview } from './components/LightningReview'
 import { type RecipientDraft, RecipientStep } from './components/RecipientStep'
 import { type SentTransfer, SendResult } from './components/SendResult'
 import { type ReviewedTransfer, SendReview } from './components/SendReview'
+import { onlyAssetOf } from './send-places'
 
 type Step =
   | { name: 'recipient' }
@@ -26,83 +33,87 @@ type Step =
 const NO_AMOUNT: AmountDraft = { amount: undefined, sendAll: false }
 
 /**
- * Sends a holding of the account, on any network shown: to whom, how much, its
+ * Sends a token of the account: on which network, when it is on several, to whom, how much, its
  * review, then the receipt. The recipient decides how it goes: on-chain to an address, or over
- * Lightning to a request, which names its own amount.
+ * Lightning to a request, which names its own amount. Neither picks the network or the token:
+ * addresses of different networks can look the same.
  */
 export default function Send() {
   const requestedAssetId = useAssetIdParam()
-  const holdings = useQuery(walletQueries.holdings(useWalletSelection()))
+  const { tokens, holdings } = useTokens()
   // Each network lists its native asset first; a token already spent has nothing to send, unless
   // the person came from its page.
-  const [firstAsset, ...otherAssets] = (holdings.data?.assets ?? []).filter(
-    holding => !isEmptied(holding) || holding.assetId === requestedAssetId,
+  const requested = tokenWith(tokens, requestedAssetId)
+  const [firstToken, ...otherTokens] = tokens.filter(
+    token => token === requested || heldPlacesOf(token).some(({ holding }) => !isEmptied(holding)),
   )
 
   // Until a source read the account's assets there is nothing to send, only how the reads go.
-  if (!firstAsset) return <HoldingsPlaceholder holdings={holdings} />
+  if (!firstToken) return <HoldingsPlaceholder holdings={holdings} />
 
-  return <SendFlow assets={[firstAsset, ...otherAssets]} requestedAssetId={requestedAssetId} />
+  return <SendFlow tokens={[firstToken, ...otherTokens]} requestedAssetId={requestedAssetId} />
 }
 
 type FlowProps = {
-  /** The account's holdings, each network's native asset first. */
-  assets: readonly [Holding, ...Holding[]]
-  /** Preselected when it is one of `assets`. */
+  /** The account's tokens, each network's native asset first. */
+  tokens: readonly [Token, ...Token[]]
+  /** Preselects its token; with a recipient to fill in, its network too. */
   requestedAssetId: string | undefined
 }
 
-function SendFlow({ assets, requestedAssetId }: FlowProps) {
-  const { selected } = useWalletSelection()
+function SendFlow({ tokens, requestedAssetId }: FlowProps) {
   // A request to fill in, such as an invoice whose payment failed; a scanned one goes on by itself.
   const { recipient: requested, continues } = useLocalSearchParams<{
     recipient?: string
     continues?: 'true'
   }>()
   const [isContinuing, setIsContinuing] = useState(continues === 'true')
-  const [recipient, setRecipient] = useState<RecipientDraft>(() => ({
-    assetId: assets.find(asset => asset.assetId === requestedAssetId)?.assetId ?? assets[0].assetId,
-    recipient: requested ?? '',
-  }))
+  const [recipient, setRecipient] = useState<RecipientDraft>(() => {
+    const asked = tokenWith(tokens, requestedAssetId)
+    // A recipient with no asset came from Home's scanner, where nothing was picked: neither here.
+    const token = asked ?? (requested !== undefined && tokens.length > 1 ? undefined : tokens[0])
+
+    return {
+      tokenId: token?.id ?? null,
+      assetId:
+        asked && requested !== undefined && requestedAssetId !== undefined
+          ? requestedAssetId
+          : ((token && onlyAssetOf(token)) ?? null),
+      recipient: requested ?? '',
+    }
+  })
   const [amount, setAmount] = useState<AmountDraft>(NO_AMOUNT)
   const [step, setStep] = useState<Step>({ name: 'recipient' })
 
-  // Every holding is of a selected network: the account's on its chain.
-  const scopedChainOf = (holding: Holding) => {
-    const scopedChain = selected.find(({ chain }) => chain.id === holding.chainId)
-
-    if (!scopedChain) throw new Error('Send lists the holdings of the selected networks only')
-
-    return scopedChain
-  }
-
-  const targetOf = (holding: Holding, address: string): ChainTarget => {
-    const native = assets.find(({ chainId, isNative }) => isNative && chainId === holding.chainId)
-    const feeAsset = native && positionOf(native, 'onchain')?.asset
+  const targetOf = (token: Token, place: HeldPlace, address: string): ChainTarget => {
+    const { holding, scopedChain } = place
+    const native = tokens
+      .flatMap(heldPlacesOf)
+      .find(({ holding: { chainId, isNative } }) => isNative && chainId === holding.chainId)
+    const feeAsset = native && positionOf(native.holding, 'onchain')?.asset
     const asset = positionOf(holding, 'onchain')?.asset
 
     // Only a holding of the wallet's own is read as a target, on a network it has then read.
     if (!asset || !feeAsset) throw new Error('A synced network lists its native asset')
 
-    return { address, asset, feeAsset, holding, scopedChain: scopedChainOf(holding) }
+    return { address, asset, feeAsset, holding, scopedChain, token }
   }
 
   switch (step.name) {
     case 'recipient':
       return (
         <RecipientStep
-          assets={assets}
-          scopedChainOf={scopedChainOf}
+          tokens={tokens}
           draft={recipient}
           continuesOnMount={isContinuing}
-          onAddress={({ holding, address, amount: asked }, draft) => {
+          onAddress={({ token, place, address, amount: asked }, draft) => {
             setIsContinuing(false)
             // Another asset or a link's own amount starts the amount over; else it is kept.
             if (asked !== undefined || draft.assetId !== recipient.assetId) {
               setAmount({ amount: asked, sendAll: false })
             }
             setRecipient(draft)
-            setStep({ name: 'amount', target: targetOf(holding, address) })
+            setStep({ name: 'amount', target: targetOf(token, place, address) })
           }}
           onLightningRequest={(target, draft) => {
             setIsContinuing(false)

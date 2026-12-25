@@ -3,7 +3,11 @@ import { describe, expect, test } from 'bun:test'
 import type { LightningAddressCheck } from './chainAdapter'
 import type { DecodedBolt11, DecodedBolt12, PaymentInputInvalidReason } from './contract'
 import { LightningError } from './errors'
-import { readPaymentInput, type ReadPaymentInputDependencies } from './paymentInput'
+import {
+  looksLikeRequest,
+  readPaymentInput,
+  type ReadPaymentInputDependencies,
+} from './paymentInput'
 import { readWrappedAssetInvoice } from './providers/ember/wrappedAssetInvoice'
 
 const CHAIN_ID = 'bip122:test'
@@ -68,6 +72,32 @@ const wrap = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('ba
 
 const wrapper = (fields: Record<string, unknown> = {}) =>
   wrap({ amount_msat: 5000, asset: TOKEN, bolt11: BOLT11, payment_hash: HASH, v: 1, ...fields })
+
+describe('a request told by its look, without the node', () => {
+  const invoice = 'lnbcrt10u1pqqqsyqcyq5rqwzqf'
+
+  test('is a BOLT11 of the network, an offer or an asset invoice over one', () => {
+    const given = dependencies()
+
+    for (const text of [
+      invoice,
+      `lightning:${invoice.toUpperCase()}`,
+      `bitcoin:${ADDRESS}?lightning=${invoice}`,
+      OFFER,
+      wrapper({ bolt11: invoice }),
+    ]) {
+      expect(looksLikeRequest(text, given)).toBe(true)
+    }
+
+    expect(given.decoded).toEqual([])
+  })
+
+  test("is not an address, another network's invoice or half of one", () => {
+    for (const text of [ADDRESS, 'lnbc10u1pqqqsyqcyq5rqwzqf', 'lnbcrt', 'lnurl1dp68gurn', '']) {
+      expect(looksLikeRequest(text, dependencies())).toBe(false)
+    }
+  })
+})
 
 describe('a BOLT11 and its wrapped asset invoice read differently', () => {
   test('the bare BOLT11 is a request in the native asset, decoded by the node', async () => {

@@ -1,4 +1,3 @@
-import type { AssetId } from '@repo/wallet-core'
 import { FlashList } from '@shopify/flash-list'
 import { useMutation } from '@tanstack/react-query'
 import { Alert, Button, Separator, Spinner } from 'heroui-native'
@@ -6,13 +5,11 @@ import { type ReactElement, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, View } from 'react-native'
 
-import { type ScopedChain, useWalletSelection, walletMutations } from '@/api/modules/wallet'
+import { useWalletSelection, walletMutations } from '@/api/modules/wallet'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
-import {
-  type FeedItem,
-  useActivityFeed,
-} from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
+import { feedItemTime } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
+import type { TokenFeed, TokenFeedItem } from '@/app-screens/app/screens/Home/token-feed'
 import { useActivityDates } from '@/common/use-activity-dates'
 import { useAppPaddings } from '@/theme/utils'
 import { UiCardSlice } from '@/ui/UiCardSlice'
@@ -23,17 +20,18 @@ import { UiText } from '@/ui/UiText'
 
 type Item =
   | { type: 'section'; key: string; label: string }
-  | { type: 'feed'; key: string; item: FeedItem }
+  | { type: 'feed'; key: string; row: TokenFeedItem }
   | { type: 'element'; key: string; element: ReactElement }
   | { type: 'row'; key: string; element: ReactElement }
 
-const toListItem = (item: FeedItem): Item => ({ type: 'feed', key: feedItemKey(item), item })
+const toListItem = (row: TokenFeedItem): Item => ({
+  type: 'feed',
+  key: `${row.place.assetId}:${feedItemKey(row.item)}`,
+  row,
+})
 
 type Props = {
-  /** The network the activity is on, with the account. */
-  scopedChain: ScopedChain
-  /** The asset whose activity shows. */
-  assetId: AssetId
+  feed: TokenFeed
   /** The empty state's note, naming what would show here. */
   emptyDescription: string
   /** Rows the screen owns, listed first under "Pending". */
@@ -45,15 +43,14 @@ type Props = {
 }
 
 /**
- * One asset's activity on its network: what waits first, then confirmed
+ * One token's activity: what waits first, then confirmed
  * transactions by day, loading older pages on scroll, with the asset's
  * Lightning payments and paid invoices once Lightning is on. Pressing a
  * row opens its page. Every row is
  * told from the asset's side: sent or received, with the pending state on it.
  */
 export function ActivityList({
-  scopedChain,
-  assetId,
+  feed,
   emptyDescription,
   leadingPending = [],
   onRefresh,
@@ -61,7 +58,6 @@ export function ActivityList({
 }: Props) {
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
-  const feed = useActivityFeed(scopedChain.scope, assetId)
   const { status, pending, confirmed, lightningFailure } = feed
   const dates = useActivityDates()
   const lightningErrorMessage = useLightningErrorMessage()
@@ -80,8 +76,7 @@ export function ActivityList({
 
   const items: Item[] = []
 
-  // Only shown beside wallet rows: the wallet's own failure is the empty state.
-  if (lightningFailure && status === 'ready') {
+  if (lightningFailure) {
     items.push({
       type: 'element',
       key: 'lightning-failure',
@@ -144,17 +139,15 @@ export function ActivityList({
   // The feed arrives newest first, so each day is one run of rows.
   let currentDay: string | null = null
 
-  for (const feedItem of confirmed) {
-    const day = dates.day(
-      feedItem.source === 'wallet' ? (feedItem.entry.timestamp ?? 0) * 1000 : feedItem.item.at,
-    )
+  for (const row of confirmed) {
+    const day = dates.day(feedItemTime(row.item))
 
     if (day !== currentDay) {
       items.push({ type: 'section', key: `section-${day}`, label: day })
       currentDay = day
     }
 
-    items.push(toListItem(feedItem))
+    items.push(toListItem(row))
   }
 
   const emptyState = <UiEmptyNoData title={t('No activity yet')} description={emptyDescription} />
@@ -191,7 +184,9 @@ export function ActivityList({
     const row = (() => {
       if (item.type === 'row') return item.element
 
-      return <FeedRow item={item.item} scope={scopedChain.scope} assetId={assetId} />
+      const { item: feedItem, place } = item.row
+
+      return <FeedRow item={feedItem} scope={place.scopedChain.scope} assetId={place.assetId} />
     })()
 
     return (
@@ -206,7 +201,7 @@ export function ActivityList({
     <FlashList
       data={items}
       keyExtractor={item => item.key}
-      getItemType={item => (item.type === 'feed' ? item.item.source : item.type)}
+      getItemType={item => (item.type === 'feed' ? item.row.item.source : item.type)}
       renderItem={renderItem}
       ListHeaderComponent={header}
       ListEmptyComponent={emptyState}

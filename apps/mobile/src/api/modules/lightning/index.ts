@@ -75,6 +75,8 @@ export const lightningKeys = {
   balances: (scope: LightningScope) => [...lightningKeys.scope(scope), 'balances'] as const,
   paymentInput: (scope: LightningScope, text: string) =>
     [...lightningKeys.scope(scope), 'payment-input', text] as const,
+  looksLikeRequest: (scope: LightningScope, text: string) =>
+    [...lightningKeys.scope(scope), 'looks-like-request', text] as const,
   invoices: (scope: LightningScope) => [...lightningKeys.scope(scope), 'invoices'] as const,
   invoice: (scope: LightningScope, paymentHash: string) =>
     [...lightningKeys.scope(scope), 'invoice', paymentHash] as const,
@@ -271,6 +273,13 @@ export const lightningQueries = {
     queryOptions({
       queryKey: lightningKeys.paymentInput(scope, text),
       queryFn: () => walletCore.lightning.parsePaymentInput(scope, text),
+      staleTime: Infinity,
+    }),
+  // Told by the text alone, Lightning on there or not; the same text always reads the same.
+  looksLikeRequest: (scope: LightningScope, text: string) =>
+    queryOptions({
+      queryKey: lightningKeys.looksLikeRequest(scope, text),
+      queryFn: () => walletCore.lightning.looksLikeRequest(scope, text),
       staleTime: Infinity,
     }),
   // Created invoices, every status, newest first.

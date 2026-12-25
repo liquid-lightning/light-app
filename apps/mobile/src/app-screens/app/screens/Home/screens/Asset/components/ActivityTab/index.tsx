@@ -1,45 +1,53 @@
-import type { AssetId } from '@repo/wallet-core'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type ScopedChain, walletQueries } from '@/api/modules/wallet'
+import { walletQueries } from '@/api/modules/wallet'
+import { TokenActivity } from '@/app-screens/app/screens/Home/components/TokenActivity'
+import { heldPlacesOf, type Token } from '@/app-screens/app/screens/Home/tokens'
 
 import { ActivityList } from './components/ActivityList'
 import { HeldRow } from './components/HeldRow'
 
 type Props = {
-  /** The network the asset is on, with the account. */
-  scopedChain: ScopedChain
-  assetId: AssetId
+  token: Token
   /** The page above the rows (the asset, its total and the tabs), scrolling with them. */
   header: ReactElement
 }
 
 /**
- * The asset's activity as the page itself: the list scrolls under the page's head, the
- * transactions dapps signed and did not send leading what waits.
+ * The token's activity on all its networks as the page itself: the list scrolls under the page's
+ * head, the transactions dapps signed and did not send leading what waits.
  */
-export function ActivityTab({ scopedChain, assetId, header }: Props) {
+export function ActivityTab({ token, header }: Props) {
   const { t } = useTranslation()
-  const { scope } = scopedChain
-  const held = useQuery(walletQueries.heldTransactions(scope))
+  const places = heldPlacesOf(token)
+  const held = useQueries({
+    queries: places.map(({ scopedChain }) => walletQueries.heldTransactions(scopedChain.scope)),
+  })
 
-  const shownHeld = (held.data ?? []).filter(transaction =>
-    transaction.holding.some(holding => holding.assetId === assetId),
+  const shownHeld = places.flatMap(({ assetId, scopedChain: { scope } }, index) =>
+    (held[index]?.data ?? []).flatMap(transaction =>
+      transaction.holding.some(holding => holding.assetId === assetId)
+        ? [{ scope, transaction }]
+        : [],
+    ),
   )
 
   return (
-    <ActivityList
-      scopedChain={scopedChain}
-      assetId={assetId}
-      header={header}
-      emptyDescription={t('Transactions with this asset show here.')}
-      onRefresh={held.refetch}
-      leadingPending={shownHeld.map(transaction => ({
-        key: `held-${transaction.txid}`,
-        element: <HeldRow held={transaction} scope={scope} />,
-      }))}
-    />
+    <TokenActivity token={token}>
+      {feed => (
+        <ActivityList
+          feed={feed}
+          header={header}
+          emptyDescription={t('Transactions with this asset show here.')}
+          onRefresh={() => Promise.all(held.map(({ refetch }) => refetch()))}
+          leadingPending={shownHeld.map(({ scope, transaction }) => ({
+            key: `held-${transaction.txid}`,
+            element: <HeldRow held={transaction} scope={scope} />,
+          }))}
+        />
+      )}
+    </TokenActivity>
   )
 }

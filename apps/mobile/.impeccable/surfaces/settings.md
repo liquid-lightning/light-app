@@ -68,7 +68,7 @@ Checked in the code on 24 Dec 2026. A screen must not show what this table canno
 | Changing a connected dapp's accounts | `updateDappSession` runs only when the dapp asks | built: `dappSessions.setAccounts`; the dapp is told by `wallet_sessionChanged` |
 | Default account of a dapp | Today: the account selected on Home, else the first | built: `defaultAccountGroupId` on the session, `dappSessions.setDefaultAccount` |
 | "This recovery phrase is already added" | Compare with the phrases in the unlocked vault | built: `RecoveryPhraseExistsError` |
-| Several test networks at once | Today: one per family | built: `chains.setTestChainShown`; `ChainsState.selected` lists the networks shown. The last one shown stays on; a new custom one starts off |
+| Several test networks at once | Today: one per family | built: `chains.setChainShown`, for main networks too; `ChainsState.selected` lists the networks shown. The last one shown stays on; a new custom one starts off |
 | "Mainnet transaction" | The request's chain and the test-network switch | built: `MainnetNotice` |
 | "Signing with Account 1 · Phrase 1" | Today: the request carries the account's name only | built: `accountGroupId` beside the name |
 
@@ -95,7 +95,7 @@ Checked in the code on 24 Dec 2026. A screen must not show what this table canno
 - 25 Dec: 25–37 go together, since they depend on 1–10 (dapps and the lock screen were 35–37 then, now 37–39).
 - 25 Dec: Advanced is not a list of rows: the node's passport first, its history last, in the format of Activity.
 - 25 Dec: the Node wallet page goes. The node's balance and its actions belong to the token, in the sheet that "On node" opens.
-- 25 Dec: one token across several networks (merging, the arc over several nodes, networks inside the token page) waits until the rest is done. The first proposal was too complex.
+- 25 Dec: one token across several networks is built: `home-asset-lightning.md`, "One token on several networks".
 
 ## Rejected: do not bring back
 
@@ -113,7 +113,6 @@ Checked in the code on 24 Dec 2026. A screen must not show what this table canno
 
 ## Open
 
-- **One token across networks, last.** Today a holding is an asset on one network, so the arc always reads one node. Where two networks hold a token of the same name, Home's slide and Send name the network instead of the asset.
 - **Repeated names.** The core names every imported account "Imported account" and its next ones "Account 2", "Account 3", so several phrases read the same. The avatar and "Phrase N" tell them apart.
 - "Add" takes the lowest free index, so a removed account comes back: its phrase is still on the phone and cannot be imported twice.
 - Channels, invoices, the faucet and the node's Receive and Send of another account need switching to it on Home.

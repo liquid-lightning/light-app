@@ -33,7 +33,7 @@ export function createHoldingsService({
   onLocked,
   selectedChains,
   sources,
-}: HoldingsServiceDependencies): HoldingsService & {
+}: HoldingsServiceDependencies): Pick<HoldingsService, 'get' | 'refresh'> & {
   /** Forgets the reads of a removed account group. */
   purgeAccount: (accountGroupId: AccountGroupId) => void
 } {

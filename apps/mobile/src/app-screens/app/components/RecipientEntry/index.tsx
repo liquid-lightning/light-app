@@ -1,5 +1,5 @@
 import { FieldError, TextField } from 'heroui-native'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { View } from 'react-native'
 
 import { UiText } from '@/ui/UiText'
@@ -17,6 +17,8 @@ type Props = {
   /** Text pasted or scanned, as it came: the step fills the field with it and goes on by itself. */
   onTake: (text: string) => void
   error: string | undefined
+  /** What the text turned out to be, under the field. */
+  note?: ReactNode
   isDisabled: boolean
   ref?: ComponentProps<typeof RecipientTextArea>['ref']
 }
@@ -30,6 +32,7 @@ export function RecipientEntry({
   onBlur,
   onTake,
   error,
+  note,
   isDisabled,
   ref,
 }: Props) {
@@ -47,6 +50,7 @@ export function RecipientEntry({
         />
         <FieldError>{error}</FieldError>
       </TextField>
+      {note}
       <PasteOrScan isDisabled={isDisabled} onTake={onTake} />
     </View>
   )

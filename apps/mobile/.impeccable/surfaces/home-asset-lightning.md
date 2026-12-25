@@ -104,6 +104,16 @@ In Receive over Lightning, when the amount passes the room, warn on the amount w
 ### 10. Words used everywhere
 "Yours to pay", "Room to be paid" (short "Room" in Home's legend), "On node", "Open a channel", "Close channel", "Move to wallet", "Top up", "Opening", "Closing", "Stopped", "Peer offline". Replaces "Can send / Can receive", "Add to Lightning", "Back to wallet", "Withdraw". All copy goes through i18n (en + uk), keys are the English text.
 
+### 11. One token on several networks (owner, 25 Dec 2026)
+- Which assets are one token is said by the app's own list (`KnownAsset.token`), never by a ticker. BTC and L-BTC, and test coins, stay apart. A token with money on one network looks as it always did.
+- Balance: the sum over the networks turned on in Settings. A network not read is left out of it and named ("Syncing …", "Couldn't sync …").
+- Home: one slide; the inner arc is one network's Lightning, the one that can send the most, since a payment goes through one network.
+- Asset page: "N networks" by the total unfolds its groove into one per network and only that; up to four show, else the three largest and "N more networks", one not read first. A network opens its sheet: its split, Lightning off there, asset ID, explorer. The page is never filtered by a network.
+- "On node": with several nodes, which one first.
+- Lightning tab: "In one payment · on …", then the channels with their network; "Open a channel" asks on which.
+- Receive: Address | Lightning, the network over both. Send: the network first, then the recipient, which never changes the network or the token: one of another network is refused. An invoice where Lightning is off offers to turn it on.
+- One list picks a network everywhere (`NetworkSearchSheet`); it is searched from six networks up.
+
 ## Resumable operations (wallet-core)
 
 Each multi-step Lightning move is an operation, persisted and resumed until done. No artificial speed-ups (no `minConf: 0`): wait for confirmations as long as they take.

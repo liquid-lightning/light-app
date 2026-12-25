@@ -20,6 +20,8 @@ import {
   seedLightningOn,
   seedNodeHistory,
 } from '@/storybook/fixtures/lightning'
+import { tokenOn } from '@/storybook/fixtures/token-network-ids'
+import { seedTokenNetworks } from '@/storybook/fixtures/token-networks'
 import {
   bitcoinScopeFixture,
   btcAssetIdFixture,
@@ -339,6 +341,39 @@ export const TestNetworkAsset = appStory({
       page: emptyActivityPageFixture,
     })
   },
+})
+
+const tokenRoute = routeOf(tokenOn('Ethereum'))
+
+/** One token on eight networks: the total unfolds to how much each has. */
+export const SeveralNetworks = appStory({
+  route: tokenRoute,
+  cache: client => seedTokenNetworks(client),
+})
+
+/** Lightning and nodes of two networks behind one total. */
+export const SeveralNetworksLightning = appStory({
+  route: routeOf(tokenOn('Ethereum'), 'lightning'),
+  cache: client => seedTokenNetworks(client),
+})
+
+/** One network still syncs: the total of the rest. */
+export const SeveralNetworksOneSyncing = appStory({
+  route: tokenRoute,
+  cache: client => seedTokenNetworks(client, { unread: { Solana: 'loading' } }),
+})
+
+/** One network could not be read: it comes first once unfolded. */
+export const SeveralNetworksOneFailed = appStory({
+  route: tokenRoute,
+  cache: client => seedTokenNetworks(client, { unread: { Solana: 'error' } }),
+})
+
+/** Four networks: all of them unfold, none behind "more". */
+export const FourNetworks = appStory({
+  route: tokenRoute,
+  cache: client =>
+    seedTokenNetworks(client, { off: ['Solana', 'Polygon', 'Optimism', 'BNB Chain'] }),
 })
 
 /** The holdings are still being read: the page's shape, with nothing in it yet. */

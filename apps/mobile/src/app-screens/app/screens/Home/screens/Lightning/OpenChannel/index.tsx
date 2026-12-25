@@ -172,7 +172,7 @@ function OpenChannelForm({ assets, native, inWallet, requested }: FormProps) {
                 assetId: option.assetId,
                 symbol: option.symbol,
                 name: option.name,
-                network: chain,
+                networks: [{ id: chain.id, name: chain.name, assetId: option.assetId }],
                 amount: format(inWallet[option.assetId] ?? '0', option, { bare: true }),
                 // Every one of them can go into a channel: nothing to tell apart.
                 hasLightning: false,

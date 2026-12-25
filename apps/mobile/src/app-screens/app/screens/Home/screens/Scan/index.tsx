@@ -1,5 +1,4 @@
 import { isWalletConnectUri } from '@repo/walletconnect-transport'
-import { useQuery } from '@tanstack/react-query'
 import { type Href, router, useIsFocused } from 'expo-router'
 import { Alert, Button, Spinner } from 'heroui-native'
 import { ClipboardPasteIcon } from 'lucide-react-native'
@@ -7,15 +6,15 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCameraPermission } from 'react-native-vision-camera'
 
-import { useWalletSelection, walletQueries } from '@/api/modules/wallet'
 import { recipientText } from '@/app-screens/app/components/RecipientTextArea'
-import { useReadTarget } from '@/app-screens/app/screens/Home/hooks/use-read-target'
 import WalletSelectionGuard from '@/app-screens/components/WalletSelectionGuard'
 import { usePasteFromClipboard } from '@/common/use-paste-from-clipboard'
 import { logger } from '@/core/logging'
 import { walletConnectStore } from '@/store/modules/walletconnect'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiQrScanner } from '@/ui/UiQrScanner'
+
+import { useReadCode } from './hooks/use-read-code'
 
 const log = logger.child({ module: 'scan' })
 
@@ -37,8 +36,7 @@ function Scanner() {
   const isFocused = useIsFocused()
   const permission = useCameraPermission()
   const paste = usePasteFromClipboard()
-  const holdings = useQuery(walletQueries.holdings(useWalletSelection()))
-  const readTarget = useReadTarget(holdings.data?.assets ?? [])
+  const readCode = useReadCode()
   const [isReading, setIsReading] = useState(false)
   const [issue, setIssue] = useState<string | null>(null)
   // One code at a time, also between two frames of one render.
@@ -61,14 +59,10 @@ function Scanner() {
     setIsReading(true)
 
     try {
-      const target = await readTarget(undefined, text)
+      const reading = await readCode(text)
 
-      if (target.rail === null) {
-        setIssue(
-          target.isUnreadable
-            ? t("It isn't an address, a Lightning invoice or a WalletConnect link.")
-            : target.issue,
-        )
+      if ('issue' in reading) {
+        setIssue(reading.issue)
 
         return
       }
@@ -77,8 +71,11 @@ function Scanner() {
         pathname: '/send',
         params: {
           recipient: text,
-          continues: 'true',
-          ...(target.rail === 'chain' && { assetId: target.holding.assetId }),
+          // With nothing named there is something to pick first.
+          ...(reading.assetId !== undefined && {
+            assetId: reading.assetId,
+            continues: 'true',
+          }),
         },
       }
 

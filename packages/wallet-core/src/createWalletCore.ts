@@ -344,7 +344,11 @@ export function createWalletCore({
       waitForUnlock: confirmationQueue.waitForUnlock,
     }),
     events,
-    holdings: { get: holdings.get, refresh: holdings.refresh },
+    holdings: {
+      countHeld: lastReads.countHeld,
+      get: holdings.get,
+      refresh: holdings.refresh,
+    },
     lightning: lightning.service,
     pendingTransfers: createSessionPendingTransfersStore(),
     portfolio: {

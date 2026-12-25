@@ -1,4 +1,3 @@
-import type { Holding } from '@repo/wallet-core'
 import { Link } from 'expo-router'
 import { PressableFeedback } from 'heroui-native'
 import { ChevronRightIcon } from 'lucide-react-native'
@@ -6,25 +5,30 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import type { ScopedChain } from '@/api/modules/wallet'
-import { useLightning } from '@/app-screens/app/hooks/use-lightning'
-import { hasLightningPart, shareOf, splitOf } from '@/app-screens/app/screens/Home/asset-lightning'
+import {
+  leadingLightningOf,
+  shareOf,
+  tokenSplitOf,
+} from '@/app-screens/app/screens/Home/asset-lightning'
 import { AssetAmount } from '@/app-screens/app/screens/Home/components/AssetAmount'
-import { HoldingSplitLegend } from '@/app-screens/app/screens/Home/components/HoldingSplitLegend'
 import { LightningMark } from '@/app-screens/app/screens/Home/components/LightningMark'
+import {
+  LightningStates,
+  type PlaceLightning,
+} from '@/app-screens/app/screens/Home/components/LightningStates'
+import { SplitLegend } from '@/app-screens/app/screens/Home/components/SplitLegend'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
 import { useAssetTotal } from '@/app-screens/app/screens/Home/hooks/use-asset-total'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
-import {
-  type LightningState,
-  useLightningState,
-} from '@/app-screens/app/screens/Home/hooks/use-lightning-state'
+import { useLightningPlaces } from '@/app-screens/app/screens/Home/hooks/use-lightning-places'
+import type { LightningState } from '@/app-screens/app/screens/Home/hooks/use-lightning-state'
 import {
   AssetGauge,
   gaugeHeightOf,
   gaugeInsetOf,
   type GaugeChannel,
 } from '@/app-screens/app/screens/Home/screens/Overview/components/AssetsCarousel/components/AssetGauge'
+import type { Token } from '@/app-screens/app/screens/Home/tokens'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { UiDeboss } from '@/ui/UiDeboss'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
@@ -51,9 +55,7 @@ const PILL_HIT_SLOP = (44 - PILL_HEIGHT) / 2
 const AMOUNT_CLEARANCE = 4
 
 type Props = {
-  holding: Holding
-  /** The network the asset is on, with the account. */
-  scopedChain: ScopedChain
+  token: Token
   /** The gauge's width. */
   width: number
   /** Whether the slides keep the legend's room, so the carousel's height holds between slides. */
@@ -64,50 +66,55 @@ type Props = {
 const baseUnitsOf = (msat: string) => BigInt(msat) / 1000n
 
 /**
- * A holding as a gauge: its total inside a half ring pressed into the page, split between the
- * wallet, the node and Lightning once the node takes part in the asset, the parts named under it
- * in the total's unit. With Lightning on for the asset, its channels are a second ring inside,
- * their state a pill above the amount. A press opens the asset's page: on its Lightning when it
- * has any, else on its activity.
+ * A token as a gauge: its total over its networks inside a half ring pressed into the page, split
+ * between the wallet, the node and Lightning once a node takes part in it, the parts named under
+ * it in the total's unit. With Lightning on, the channels of the network that can pay the most
+ * are a second ring inside, as one payment goes through one network, their state a pill above the
+ * amount. A press opens the asset's page: on its Lightning when it has any, else on its activity.
  */
-export function AssetSlide({ holding, scopedChain, width, hasLightning }: Props) {
-  const isLightningOn = useLightning(scopedChain.scope).isEnabled
-
+export function AssetSlide({ token, width, hasLightning }: Props) {
   // Only an asset with Lightning on reads the node, which wakes it.
-  if (isLightningOn && hasLightningPart(holding)) {
-    return <LightningAssetSlide holding={holding} scopedChain={scopedChain} width={width} />
-  }
+  const lightningPlaces = useLightningPlaces(token)
 
-  return <SlideBody holding={holding} width={width} hasLightning={hasLightning} lightning={null} />
-}
-
-function LightningAssetSlide({ holding, scopedChain, width }: Omit<Props, 'hasLightning'>) {
-  const { state } = useLightningState(scopedChain.scope, holding.assetId, holding.symbol)
-
-  return <SlideBody holding={holding} width={width} hasLightning lightning={state} />
+  return (
+    <LightningStates places={lightningPlaces}>
+      {states => (
+        <SlideBody
+          token={token}
+          width={width}
+          hasLightning={hasLightning || states.length > 0}
+          leading={leadingLightningOf(states)}
+        />
+      )}
+    </LightningStates>
+  )
 }
 
 function SlideBody({
-  holding,
+  token,
   width,
   hasLightning,
-  lightning: lightningState,
-}: {
-  holding: Holding
-  width: number
-  hasLightning: boolean
-  /** The asset's Lightning state, while Lightning is on for it. */
-  lightning: LightningState | null
+  leading,
+}: Props & {
+  /** The network that speaks for the asset's Lightning, while it is on for it. */
+  leading: PlaceLightning | undefined
 }) {
   const { t } = useTranslation()
   const { format } = useFormatAmount()
-  const { total, unit } = useAssetTotal(holding)
+  const { total, unit } = useAssetTotal(token)
   const isHidden = hiddenAmountsStore.useStore(state => state.isHidden)
   // The parts read at the total's precision, so they line up.
-  const formatPart = (amount: string) =>
-    format(amount, holding, { minimumFractionOf: holding.total })
-  const lightning = positionOf(holding, 'lightning')
-  const split = splitOf(holding)
+  const formatPart = (amount: string) => format(amount, token, { minimumFractionOf: token.total })
+  const lightningState = leading?.state ?? null
+  const lightning = leading && positionOf(leading.place.holding, 'lightning')
+  // The channel's figures count as its network does.
+  const formatChannel = (amount: string) => {
+    if (!leading) return ''
+    const { holding } = leading.place
+
+    return format(amount, holding, { minimumFractionOf: holding.total })
+  }
+  const split = tokenSplitOf(token)
   const showsLightning = lightningState !== null
 
   // What the channel can send and receive, in base units; its capacity is the inner ring's whole.
@@ -129,17 +136,17 @@ function SlideBody({
     : undefined
   // A hidden split shows the total whole.
   const shares =
-    showsLightning && split && !isHidden && holding.total !== '0'
+    showsLightning && split && !isHidden && token.total !== '0'
       ? {
-          wallet: shareOf(split.wallet, holding.total),
-          node: shareOf(split.node, holding.total),
-          lightning: shareOf(split.lightning, holding.total),
+          wallet: shareOf(split.wallet, token.total),
+          node: shareOf(split.node, token.total),
+          lightning: shareOf(split.lightning, token.total),
         }
       : { wallet: 1, node: 0, lightning: 0 }
   const isLive = lightningState?.figures === 'live' && channelAmounts !== null
 
   const accessibilityLabel = (() => {
-    if (isHidden) return t('{{symbol}}, amount hidden', { symbol: holding.symbol })
+    if (isHidden) return t('{{symbol}}, amount hidden', { symbol: token.symbol })
 
     const parts = [t('{{amount}} {{symbol}}', { amount: total, symbol: unit })]
     if (showsLightning && split) {
@@ -151,8 +158,10 @@ function SlideBody({
     }
     if (isLive && channelAmounts) {
       parts.push(
-        t('Can send {{amount}}', { amount: formatPart(channelAmounts.send.toString()) }),
-        t('Can receive {{amount}}', { amount: formatPart(channelAmounts.receive.toString()) }),
+        t('Can send {{amount}}', { amount: formatChannel(channelAmounts.send.toString()) }),
+        t('Can receive {{amount}}', {
+          amount: formatChannel(channelAmounts.receive.toString()),
+        }),
       )
     }
     if (lightningState?.sentence) parts.push(lightningState.sentence)
@@ -165,7 +174,7 @@ function SlideBody({
       <Link
         href={{
           pathname: '/asset',
-          params: { assetId: holding.assetId, tab: showsLightning ? 'lightning' : 'activity' },
+          params: { assetId: token.lead.assetId, tab: showsLightning ? 'lightning' : 'activity' },
         }}
         asChild
       >
@@ -186,14 +195,14 @@ function SlideBody({
                 paddingHorizontal: gaugeInsetOf(width, showsLightning) + AMOUNT_CLEARANCE,
               }}
             >
-              <AssetAmount holding={holding} align='center' />
+              <AssetAmount token={token} align='center' />
             </View>
           </View>
           {hasLightning && (
             <View style={{ width, height: LEGEND_HEIGHT, gap: LEGEND_LINE_GAP }}>
               {showsLightning && (
                 <>
-                  <HoldingSplitLegend holding={holding} style={{ height: LEGEND_PARTS_HEIGHT }} />
+                  <SplitLegend token={token} style={{ height: LEGEND_PARTS_HEIGHT }} />
                   {(() => {
                     if (isLive && channelAmounts) {
                       return (
@@ -203,12 +212,12 @@ function SlideBody({
                         >
                           <ChannelFigure
                             label={t('Can send')}
-                            value={formatPart(channelAmounts.send.toString())}
+                            value={formatChannel(channelAmounts.send.toString())}
                             swatch={<View className='bg-accent h-[3px] w-3.5 rounded-full' />}
                           />
                           <ChannelFigure
                             label={t('Can receive')}
-                            value={formatPart(channelAmounts.receive.toString())}
+                            value={formatChannel(channelAmounts.receive.toString())}
                             swatch={
                               <View className='w-3.5 flex-row justify-between'>
                                 {[0, 1, 2].map(dot => (
@@ -254,7 +263,7 @@ function SlideBody({
           style={{ top: gaugeHeightOf(width) - AMOUNT_HEIGHT - PILL_GAP - PILL_HEIGHT }}
           pointerEvents='box-none'
         >
-          <LightningPill assetId={holding.assetId} state={lightningState} />
+          <LightningPill assetId={token.lead.assetId} state={lightningState} />
         </View>
       )}
     </View>

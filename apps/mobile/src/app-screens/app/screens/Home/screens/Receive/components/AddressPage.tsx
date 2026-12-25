@@ -1,10 +1,8 @@
-import type { Holding } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
 import { type ScopedChain, walletQueries } from '@/api/modules/wallet'
-import { AssetIcon } from '@/common/AssetIcon'
 import { QrSharePanel, QrSharePanelSkeleton } from '@/common/QrSharePanel'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiPage } from '@/ui/UiPage'
@@ -13,38 +11,29 @@ import { UiText } from '@/ui/UiText'
 
 type Props = {
   scopedChain: ScopedChain
-  /** The asset it was opened for; null until the account's assets are read. */
-  holding: Holding | null
+  /** The page's way in and its network. */
+  header: ReactNode
 }
 
-/** The account's address on the asset's network; it takes every asset of that network. */
-export function AddressPage({ scopedChain: { chain, scope }, holding }: Props) {
+/** The account's address on a network; it takes every asset of that network. */
+export function AddressPage({ scopedChain: { chain, scope }, header }: Props) {
   const { t } = useTranslation()
   const receiveAddress = useQuery(walletQueries.receiveAddress(scope))
   const address = receiveAddress.data?.address
-  const title = holding
-    ? t('{{symbol}} on {{network}}', { network: chain.name, symbol: holding.symbol })
-    : chain.name
-
-  if (address === undefined && receiveAddress.isError) {
-    return (
-      <UiPage isCentered>
-        <UiEmptyError
-          title={t("Couldn't derive a receive address. Try again.")}
-          onRetry={() => void receiveAddress.refetch()}
-          isRetrying={receiveAddress.isFetching}
-        />
-      </UiPage>
-    )
-  }
 
   return (
     <UiPage className='gap-4'>
-      <View className='flex-row items-center justify-center gap-2'>
-        {holding && <AssetIcon assetId={holding.assetId} size={28} />}
-        <UiText variant='title-medium'>{title}</UiText>
-      </View>
+      {header}
       {(() => {
+        if (address === undefined && receiveAddress.isError) {
+          return (
+            <UiEmptyError
+              title={t("Couldn't derive a receive address. Try again.")}
+              onRetry={() => void receiveAddress.refetch()}
+              isRetrying={receiveAddress.isFetching}
+            />
+          )
+        }
         if (address === undefined) {
           return (
             <UiSkeleton label={t('Loading the receive address')}>

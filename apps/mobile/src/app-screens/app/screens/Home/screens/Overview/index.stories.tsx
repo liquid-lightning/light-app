@@ -17,6 +17,7 @@ import { displayUnitStore } from '@/store/modules/display-unit'
 import { hiddenAmountsStore } from '@/store/modules/hidden-amounts'
 import { appStory } from '@/storybook/app-story'
 import { activeOnStatusFixture, seedLightningOn } from '@/storybook/fixtures/lightning'
+import { seedTokenNetworks } from '@/storybook/fixtures/token-networks'
 import {
   accountGroupFixture,
   bitcoinSignetFixture,
@@ -213,6 +214,27 @@ export const TwoLiquidNetworks = appStory({
       },
     )
   },
+})
+
+/** One token on eight networks: one slide with the total, what a payment can use in one network. */
+export const SeveralNetworks = appStory({ route: '/', cache: client => seedTokenNetworks(client) })
+
+/** One of them turned off in Settings: its money is not in the total. */
+export const SeveralNetworksOneOff = appStory({
+  route: '/',
+  cache: client => seedTokenNetworks(client, { off: ['Ethereum'] }),
+})
+
+/** One of them still syncs: the total of the others, and whose is missing. */
+export const SeveralNetworksOneSyncing = appStory({
+  route: '/',
+  cache: client => seedTokenNetworks(client, { unread: { Solana: 'loading' } }),
+})
+
+/** One of them could not be read. */
+export const SeveralNetworksOneFailed = appStory({
+  route: '/',
+  cache: client => seedTokenNetworks(client, { unread: { Solana: 'error' } }),
 })
 
 export const Loading = appStory({

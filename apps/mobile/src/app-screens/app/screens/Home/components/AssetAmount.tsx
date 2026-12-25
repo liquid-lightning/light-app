@@ -1,26 +1,26 @@
-import type { Holding } from '@repo/wallet-core'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { View, type ViewInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
 
 import { useAssetTotal } from '@/app-screens/app/screens/Home/hooks/use-asset-total'
+import type { Token } from '@/app-screens/app/screens/Home/tokens'
 import { SHARED_MOVE } from '@/theme/shared-transition'
 import { cn } from '@/theme/utils'
 import { UiText } from '@/ui/UiText'
 
 type Props = {
-  holding: Holding
+  token: Token
   /** Where it sits in its slot's width. */
   align: 'start' | 'center'
 }
 
 /**
- * An asset's total and its unit in display numerals, on one line; it moves between Home's gauge and
+ * A token's total and its unit in display numerals, on one line; it moves between Home's gauge and
  * the asset's page, once on each. A long one is scaled down to its slot rather than set in smaller
  * type, so it can grow or shrink on the way.
  */
-export function AssetAmount({ holding, align }: Props) {
-  const { total, unit } = useAssetTotal(holding)
+export function AssetAmount({ token, align }: Props) {
+  const { total, unit } = useAssetTotal(token)
   const slotRef = useRef<ViewInstance>(null)
   const lineRef = useRef<ViewInstance>(null)
   const [scale, setScale] = useState(1)
@@ -42,7 +42,7 @@ export function AssetAmount({ holding, align }: Props) {
       className={cn('flex-row', align === 'center' ? 'justify-center' : 'justify-start')}
     >
       <Animated.View
-        sharedTransitionTag={`asset-amount-${holding.assetId}`}
+        sharedTransitionTag={`asset-amount-${token.id}`}
         sharedTransitionStyle={SHARED_MOVE}
         style={{
           flexShrink: 0,

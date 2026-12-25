@@ -33,6 +33,7 @@ import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { shortId } from '@/helpers/formatters'
 
 import type { ChainTarget } from '../chain-target'
+import { sendPlacesOf } from '../send-places'
 import { ElsewhereNote } from './ElsewhereNote'
 
 export type AmountDraft = {
@@ -53,7 +54,7 @@ type Props = {
 /** How much goes to the address; Continue quotes it for the review. */
 export function AmountStep({ target, draft, onBack, onInspected }: Props) {
   const { t } = useTranslation()
-  const { asset, address, feeAsset, holding, scopedChain } = target
+  const { asset, address, feeAsset, holding, scopedChain, token } = target
   const { chain, scope } = scopedChain
   const { format, toInputText } = useMsatFormat()
   const readAmount = useReadMsatAmount()
@@ -183,7 +184,11 @@ export function AmountStep({ target, draft, onBack, onInspected }: Props) {
             assetSlot={<AssetLabel asset={display} />}
             availableSlot={
               <AvailableAmount
-                label={t('Available')}
+                label={
+                  sendPlacesOf(token).length > 1
+                    ? t('Available on {{network}}', { network: chain.name })
+                    : t('Available')
+                }
                 amount={format(baseUnitsToMsat(asset.amount), display, { bare: true })}
                 isMaxPending={estimateMax.isPending}
                 isDisabled={isBusy}
@@ -205,7 +210,7 @@ export function AmountStep({ target, draft, onBack, onInspected }: Props) {
             isPending={inspect.isPending}
             isSubmitDisabled={!isValid || isBusy}
           >
-            <ElsewhereNote holding={holding} />
+            <ElsewhereNote token={token} holding={holding} />
             {isFeeShort && (
               <Alert status='danger'>
                 <Alert.Indicator />

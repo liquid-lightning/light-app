@@ -5,7 +5,7 @@ export type ChainsState = {
   chains: ChainRecord[]
   /**
    * The networks shown, by family in `CHAIN_FAMILIES` order, then in the order of `chains`; never
-   * empty. Real and test coins never mix: every main network, or the test ones turned on.
+   * empty. Real and test coins never mix: the main networks turned on, or the test ones.
    */
   selected: ChainId[]
   /** Whether the shown networks are the test ones. */
@@ -16,7 +16,7 @@ export type SetTestNetworksInput = {
   isTest: boolean
 }
 
-export type SetTestChainShownInput = {
+export type SetChainShownInput = {
   chainId: ChainId
   isShown: boolean
 }

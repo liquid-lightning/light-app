@@ -36,7 +36,9 @@ export type SecureChainStore = {
   ) => Promise<ChainStoreState>
   /** Reads and writes in one step, so quick changes one after another all count. */
   updateUnlockedSelection: (
-    change: (state: ChainStoreState) => Partial<Pick<ChainStoreState, 'isTest' | 'testChainIds'>>,
+    change: (
+      state: ChainStoreState,
+    ) => Partial<Pick<ChainStoreState, 'hiddenMainChainIds' | 'isTest' | 'testChainIds'>>,
     storage?: SecureVaultStorage,
   ) => Promise<ChainStoreState>
 }

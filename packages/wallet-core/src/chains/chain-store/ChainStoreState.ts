@@ -21,6 +21,8 @@ export type StoredChainRecord = {
 
 export type ChainStoreState = {
   chains: Record<ChainId, StoredChainRecord>
+  /** The main networks turned off; a network added to the wallet later shows until it is. */
+  hiddenMainChainIds: ChainId[]
   /** Whether the wallet shows the test networks in place of the main ones. */
   isTest: boolean
   /** The test networks to show, kept while the main ones show; none: the built-in ones. */
@@ -43,6 +45,8 @@ const chainsSchema = z.record(
 
 const chainStoreStateSchema = z.object({
   chains: chainsSchema,
+  // Absent in a store from before a main network could be turned off.
+  hiddenMainChainIds: z.array(chainIdSchema).default([]),
   isTest: z.boolean(),
   testChainIds: z.array(chainIdSchema),
   updatedAt: z.number(),
@@ -66,6 +70,7 @@ const versionOneSchema = z
   })
   .transform(({ chains, selectedChainIds, testChainIds, updatedAt }): ChainStoreState => ({
     chains,
+    hiddenMainChainIds: [],
     isTest: Object.values(selectedChainIds).some(isTestChain),
     testChainIds: CHAIN_FAMILIES.map(family => {
       const first = FIRST_TEST_CHAIN_IDS[family]
@@ -82,6 +87,7 @@ const versionOneSchema = z
 export function createEmptyChainStoreState(createdAt: number): ChainStoreState {
   return {
     chains: {},
+    hiddenMainChainIds: [],
     isTest: false,
     testChainIds: [],
     updatedAt: createdAt,

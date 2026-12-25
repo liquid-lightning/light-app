@@ -1,12 +1,12 @@
 import { type ChainRecord, type ChainsState, isTestChain } from '@repo/wallet-core'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'expo-router'
 import { ControlField, Description, Label, ListGroup, Separator } from 'heroui-native'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { walletMutations } from '@/api/modules/wallet'
+import { useWalletSelection, walletMutations, walletQueries } from '@/api/modules/wallet'
 import { inNetworkOrder } from '@/app-screens/app/hooks/use-lightning-chains'
 import { familyUi } from '@/common/chain-families'
 import { emitter } from '@/core'
@@ -16,7 +16,7 @@ import UiListGroupSection from '@/ui/UiListGroup/section'
 
 import { ChainsLoader } from '../components/ChainsLoader'
 
-/** Which networks Home shows: the main ones, or the test ones turned on, never both. */
+/** Which networks Home shows: the main ones or the test ones, never both, each turned on or off. */
 export default function NetworksOverview() {
   return <ChainsLoader>{chains => <Networks state={chains} />}</ChainsLoader>
 }
@@ -24,8 +24,8 @@ export default function NetworksOverview() {
 function Networks({ state }: { state: ChainsState }) {
   const { t } = useTranslation()
   const setTestNetworks = useMutation(walletMutations.setTestNetworks())
-  const setTestChainShown = useMutation(walletMutations.setTestChainShown())
-  const isPending = setTestNetworks.isPending || setTestChainShown.isPending
+  const setChainShown = useMutation(walletMutations.setChainShown())
+  const isPending = setTestNetworks.isPending || setChainShown.isPending
   // The switch moves with the press, before the wallet has.
   const isTest = setTestNetworks.isPending ? setTestNetworks.variables.isTest : state.isTest
 
@@ -54,25 +54,23 @@ function Networks({ state }: { state: ChainsState }) {
         </UiControlFieldListItem>
       </ListGroup>
 
-      {state.isTest && isTest && (
+      {state.isTest === isTest && (
         <UiListGroupSection title={t('Show on Home')}>
           {inNetworkOrder(state.chains)
-            .filter(chain => isTestChain(chain.id))
+            .filter(chain => isTestChain(chain.id) === isTest)
             .map((chain, index) => {
               const isShown = state.selected.includes(chain.id)
 
               return (
                 <Fragment key={chain.id}>
                   {index > 0 && <Separator />}
-                  <TestNetworkSwitch
+                  <NetworkSwitch
                     chain={chain}
                     isShown={isShown}
                     // Home always has a network to show.
                     isDisabled={isPending || (isShown && state.selected.length === 1)}
                     onShownChange={next =>
-                      void settle(
-                        setTestChainShown.mutateAsync({ chainId: chain.id, isShown: next }),
-                      )
+                      void settle(setChainShown.mutateAsync({ chainId: chain.id, isShown: next }))
                     }
                   />
                 </Fragment>
@@ -105,8 +103,15 @@ type SwitchProps = {
   onShownChange: (isShown: boolean) => void
 }
 
-function TestNetworkSwitch({ chain, isShown, isDisabled, onShownChange }: SwitchProps) {
+function NetworkSwitch({ chain, isShown, isDisabled, onShownChange }: SwitchProps) {
+  const { t } = useTranslation()
   const familyName = familyUi(chain.family).name
+  const { accountGroup } = useWalletSelection()
+  // Turned off, its money is still there and out of the balance.
+  const heldCount = useQuery({
+    ...walletQueries.heldCount({ accountGroupId: accountGroup.id, chainId: chain.id }),
+    enabled: !isShown,
+  }).data
 
   return (
     <UiControlFieldListItem
@@ -121,6 +126,11 @@ function TestNetworkSwitch({ chain, isShown, isDisabled, onShownChange }: Switch
         {/* A name the person gave may not say what the network is of. */}
         {!chain.name.toLowerCase().includes(familyName.toLowerCase()) && (
           <Description>{familyName}</Description>
+        )}
+        {!isShown && heldCount !== undefined && heldCount > 0 && (
+          <Description>
+            {t('{{count}} token here is not counted on Home.', { count: heldCount })}
+          </Description>
         )}
       </View>
       <ControlField.Indicator />

@@ -2,7 +2,7 @@ import type { AccountGroupId } from '../accounts/account-registry/model/identifi
 import type { ChainId } from '../chains/ChainRecord'
 import type { ChainFamily } from '../chains/families'
 import type { LightningBalances, LightningCustody, Msat } from '../lightning/contract'
-import type { AssetId, PortfolioAsset } from '../wallet/types'
+import type { AssetId, PortfolioAsset, WalletScope } from '../wallet/types'
 
 /**
  * A place an account's money of an asset can be: each source reads its positions on one chain on
@@ -101,4 +101,9 @@ export type HoldingsService = {
   get: (accountGroupId: AccountGroupId) => Promise<AccountHoldings>
   /** Refreshes every source now (pull to refresh) and resolves the fresh holdings. */
   refresh: (accountGroupId: AccountGroupId) => Promise<AccountHoldings>
+  /**
+   * How many assets the account held some of when a network was last read, also one not shown now;
+   * reads nothing anew.
+   */
+  countHeld: (scope: WalletScope) => Promise<number>
 }

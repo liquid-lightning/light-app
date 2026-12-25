@@ -29,7 +29,7 @@ type Props = {
 }
 
 /**
- * The account's assets, one slide each, with a network still syncing or failed to as one slide
+ * The account's tokens, one slide each, with a network still syncing or failed to as one slide
  * in its place; the current slide is the selected one. Fills the width of its slot, which the
  * page places.
  */
@@ -74,12 +74,7 @@ export function AssetsCarousel({
                 }
 
                 return (
-                  <AssetSlide
-                    holding={item.holding}
-                    scopedChain={item.scopedChain}
-                    width={gaugeWidth}
-                    hasLightning={hasLightning}
-                  />
+                  <AssetSlide token={item.token} width={gaugeWidth} hasLightning={hasLightning} />
                 )
               })()}
             </View>

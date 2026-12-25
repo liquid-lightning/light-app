@@ -50,7 +50,9 @@ export type BitcoinAccounts = {
    * revealed ones), applies the transactions it holds and saves the wallet.
    */
   sync: (account: BitcoinAccount) => Promise<void>
-  /** `sync` unless the account was scanned since its wallet was loaded. */
+  /** Whether the account was scanned since its wallet was loaded. */
+  isScanned: (account: BitcoinAccount) => boolean
+  /** `sync` unless the account `isScanned`. */
   ensureScanned: (account: BitcoinAccount) => Promise<void>
   /** Saves the wallet's state (revealed addresses, transactions) to the vault. */
   save: (account: BitcoinAccount) => Promise<void>
@@ -297,6 +299,8 @@ export function createBitcoinAccounts({
     async ensureScanned(account) {
       if (!scanned.has(account.wallet)) await sync(account)
     },
+
+    isScanned: account => scanned.has(account.wallet),
 
     async purgeAccount(accountGroupId) {
       const ofGroup = loaded.get(accountGroupId)

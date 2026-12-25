@@ -1,5 +1,6 @@
 import type {
   AccountHoldings,
+  Holding,
   HoldingsSourceState,
   LightningChannels,
   LightningStatus,
@@ -41,6 +42,7 @@ import { seedQueryError } from '@/storybook/query-cache'
 import {
   connectedDappsFixture,
   emptyActivityPageFixture,
+  unscannedActivityPageFixture,
   lbtcPendingTransfersFixture,
   lbtcUnconfirmedPageFixture,
   lightningChannelsFixture,
@@ -163,6 +165,56 @@ export const FivePhrases = appStory({
   },
 })
 
+const localRegtestFixture = {
+  ...liquidTestnetFixture,
+  id: `${liquidTestnetFixture.id}-local` as const,
+  name: 'Local regtest',
+}
+
+/** Two Liquid test networks: their L-BTC are told apart by the network's name. */
+export const TwoLiquidNetworks = appStory({
+  route: '/',
+  cache: client => {
+    const scope = { ...liquidScopeFixture, chainId: localRegtestFixture.id }
+    const holding = {
+      ...lbtcHoldingFixture,
+      assetId: lbtcAssetIdFixture.replace(liquidTestnetFixture.id, localRegtestFixture.id),
+      chainId: localRegtestFixture.id,
+    } as Holding
+
+    seedWalletWithActivity(client)
+    seedSelection(client, {
+      chains: {
+        chains: [liquidTestnetFixture, localRegtestFixture],
+        isTest: true,
+        selected: [liquidTestnetFixture.id, localRegtestFixture.id],
+      },
+    })
+    client.setQueryData(lightningQueries.availability(scope).queryKey, {
+      available: false,
+      reason: 'no-service-for-chain',
+    })
+    client.setQueryData(
+      walletQueries.holdings({
+        ...selectionFixture,
+        selected: [
+          { chain: liquidTestnetFixture, scope: liquidScopeFixture },
+          { chain: localRegtestFixture, scope },
+        ],
+      }).queryKey,
+      {
+        ...holdingsFixture,
+        chains: [liquidTestnetFixture, localRegtestFixture].map(chain => ({
+          chainId: chain.id,
+          family: 'liquid' as const,
+          sources: { onchain: readySource, lightning: null },
+        })),
+        assets: [lbtcHoldingFixture, holding],
+      },
+    )
+  },
+})
+
 export const Loading = appStory({
   route: '/',
   cache: client => {
@@ -268,6 +320,24 @@ export const ActivityEmpty = appStory({
   cache: client => {
     seedWallet(client)
     seedWalletActivity(client, { page: emptyActivityPageFixture })
+  },
+})
+
+/** The amounts are from before the unlock, the first sync since is still reading the activity. */
+export const ActivitySyncing = appStory({
+  route: '/',
+  cache: client => {
+    seedWallet(client)
+    seedWalletActivity(client, { page: unscannedActivityPageFixture })
+  },
+})
+
+/** As above, and that sync failed: the wallet retries, the card offers to. */
+export const ActivitySyncFailed = appStory({
+  route: '/',
+  cache: client => {
+    seedWallet(client, liquidResyncFailedHoldings)
+    seedWalletActivity(client, { page: unscannedActivityPageFixture })
   },
 })
 

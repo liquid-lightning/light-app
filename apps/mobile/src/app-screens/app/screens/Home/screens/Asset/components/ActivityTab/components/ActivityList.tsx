@@ -62,7 +62,7 @@ export function ActivityList({
   const { t } = useTranslation()
   const appPaddings = useAppPaddings()
   const feed = useActivityFeed(scopedChain.scope, assetId)
-  const { history, pending, confirmed, lightningFailure } = feed
+  const { status, pending, confirmed, lightningFailure } = feed
   const dates = useActivityDates()
   const lightningErrorMessage = useLightningErrorMessage()
 
@@ -81,7 +81,7 @@ export function ActivityList({
   const items: Item[] = []
 
   // Only shown beside wallet rows: the wallet's own failure is the empty state.
-  if (lightningFailure && history.data !== undefined) {
+  if (lightningFailure && status === 'ready') {
     items.push({
       type: 'element',
       key: 'lightning-failure',
@@ -111,9 +111,9 @@ export function ActivityList({
   // The wallet's history loads and fails on its own, also under rows the
   // screen or the pending transactions already list.
   const historyRegion = (() => {
-    if (history.data !== undefined) return null
+    if (status === 'ready' || confirmed.length > 0) return null
 
-    if (history.isPending) {
+    if (status === 'loading') {
       return (
         // A day's label over its card of rows, as the confirmed rows draw them.
         <UiSkeleton label={t('Loading activity')} className='gap-0'>
@@ -127,18 +127,14 @@ export function ActivityList({
       )
     }
 
-    if (history.isError) {
-      return (
-        <UiEmptyError
-          title={t("Couldn't load activity")}
-          description={t('Try again in a moment.')}
-          onRetry={() => void history.refetch()}
-          isRetrying={history.isFetching}
-        />
-      )
-    }
-
-    return null
+    return (
+      <UiEmptyError
+        title={t("Couldn't load activity")}
+        description={t('Try again in a moment.')}
+        onRetry={feed.retry}
+        isRetrying={feed.isRetrying}
+      />
+    )
   })()
 
   if (historyRegion) {

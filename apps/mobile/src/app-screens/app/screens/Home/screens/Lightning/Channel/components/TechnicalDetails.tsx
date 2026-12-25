@@ -1,12 +1,11 @@
 import type { ChainRecord, LightningChannel, Msat } from '@repo/wallet-core'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
 import { explorerTxUrl, shownAssetId } from '@/common/chain-families'
 import { CopyFactRow } from '@/common/CopyFactRow'
 import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
-import { ExplorerButton } from '@/common/ExplorerButton'
+import { ExplorerLink } from '@/common/ExplorerLink'
 import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
 import UiAccordionSection from '@/ui/UiAccordion/section'
 
@@ -68,11 +67,7 @@ export function TechnicalDetails({ chain, channel, asset }: Props) {
             />
           )}
         </DetailList>
-        {fundingUrl && (
-          <View className='px-5'>
-            <ExplorerButton label={t('View on explorer')} url={fundingUrl} />
-          </View>
-        )}
+        {fundingUrl && <ExplorerLink url={fundingUrl} />}
       </UiAccordionSection.Content>
     </UiAccordionSection>
   )

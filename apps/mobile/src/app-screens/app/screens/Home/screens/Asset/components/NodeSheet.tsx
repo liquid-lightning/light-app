@@ -31,7 +31,7 @@ type Props = {
 
 /**
  * What the node holds of the asset on chain, between the wallet and the channels: what stays
- * there and why, what is free, what is on its way, and the two moves between it and the wallet.
+ * there and why, what is free, what is on its way, and the ways to send it out or add to it.
  */
 export function NodeSheet({ isOpen, onOpenChange, ...rest }: Props) {
   const sheetRef = useRef<BottomSheetRef>(null)
@@ -217,30 +217,19 @@ function NodeMoney({
         <Button
           variant='tertiary'
           className='flex-1'
-          isDisabled={!holding.actions.includes('topUp')}
-          onPress={() =>
-            onLeave({
-              pathname: '/lightning/[chainId]/move',
-              params: { ...params, direction: 'in' },
-            })
-          }
+          isDisabled={!holding.actions.includes('withdraw')}
+          onPress={() => onLeave({ pathname: '/lightning/[chainId]/node/send', params })}
         >
-          <UiLucideIcon as={ArrowDownLeftIcon} size={16} className='text-foreground' />
-          <Button.Label>{t('Top up')}</Button.Label>
+          <UiLucideIcon as={ArrowUpRightIcon} size={16} className='text-foreground' />
+          <Button.Label>{t('Send')}</Button.Label>
         </Button>
         <Button
           variant='tertiary'
           className='flex-1'
-          isDisabled={!holding.actions.includes('withdraw')}
-          onPress={() =>
-            onLeave({
-              pathname: '/lightning/[chainId]/move',
-              params: { ...params, direction: 'out' },
-            })
-          }
+          onPress={() => onLeave({ pathname: '/lightning/[chainId]/node/receive', params })}
         >
-          <UiLucideIcon as={ArrowUpRightIcon} size={16} className='text-foreground' />
-          <Button.Label numberOfLines={1}>{t('Move to wallet')}</Button.Label>
+          <UiLucideIcon as={ArrowDownLeftIcon} size={16} className='text-foreground' />
+          <Button.Label>{t('Receive')}</Button.Label>
         </Button>
       </View>
     </View>

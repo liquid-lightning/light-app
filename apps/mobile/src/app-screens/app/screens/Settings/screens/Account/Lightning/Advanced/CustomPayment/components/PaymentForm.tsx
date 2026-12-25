@@ -1,4 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import {
   isLightningError,
   type Msat,
@@ -11,18 +10,16 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
 import { Alert } from 'heroui-native'
 import { ZapIcon } from 'lucide-react-native'
-import { useMemo, useState } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
 import { ActionPage } from '@/app-screens/app/components/ActionPage'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
 import { automaticMaxFee, MaxFeeRow } from '@/app-screens/app/components/MaxFeeRow'
-import { MsatAmountField } from '@/app-screens/app/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
+import { SendLimitAlert } from '@/app-screens/app/components/SendLimitAlert'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useNow } from '@/app-screens/app/hooks/use-now'
 import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
@@ -44,14 +41,14 @@ export type NativeRequest = Extract<PayableRequest, { kind: 'bolt11' | 'bolt12' 
 
 /** What the person set for a payment, kept to try it again. */
 export type PaymentDraft = {
-  /** As typed, for a request that names no amount. */
-  amount: string
+  /** What the person typed for a request that names no amount; null for one that does. */
+  amount: Msat | null
   /** Null: automatic. */
   maxFee: Msat | null
   options: Omit<PayOptions, 'maxFee'>
 }
 
-export const EMPTY_DRAFT: PaymentDraft = { amount: '', maxFee: null, options: {} }
+export const EMPTY_DRAFT: PaymentDraft = { amount: null, maxFee: null, options: {} }
 
 // An invoice open on the screen runs out there.
 const EXPIRY_TICK_MS = 1000
@@ -60,7 +57,8 @@ type Props = {
   request: NativeRequest
   native: LightningDisplayAsset
   draft: PaymentDraft
-  onBack: () => void
+  /** Back to the step before, with what is set so far. */
+  onBack: (draft: PaymentDraft) => void
   onPaid: (paid: { result: PaymentResult; amount: Msat }, draft: PaymentDraft) => void
 }
 
@@ -75,29 +73,7 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
   const balances = useQuery(lightningQueries.balances(scope))
   const [maxFee, setMaxFee] = useState(draft.maxFee)
   const [options, setOptions] = useState(draft.options)
-  const needsAmount = request.amount === null
-
-  const formSchema = useMemo(
-    () =>
-      z.object({ amount: z.string() }).superRefine(({ amount }, ctx) => {
-        const issue = needsAmount ? readAmount(amount, native, { allowsMsat: true }).issue : null
-
-        if (issue !== null) ctx.addIssue({ code: 'custom', path: ['amount'], message: issue })
-      }),
-    [readAmount, native, needsAmount],
-  )
-  const {
-    control,
-    handleSubmit,
-    formState: { isValid, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(formSchema),
-    mode: 'onChange',
-    defaultValues: { amount: draft.amount },
-  })
-  const amountText = useWatch({ control, name: 'amount' })
-  const typedAmount = needsAmount ? parse(amountText, native) : null
-  const requestAmount = request.amount ?? typedAmount
+  const requestAmount = request.amount ?? draft.amount
   const { partial } = options
   // What leaves this wallet: the person's part, or the whole request.
   const payAmount = partial ?? requestAmount
@@ -106,7 +82,7 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
   const payInput: Omit<PayInput, 'idempotencyKey'> = {
     request,
     fromAssetId: native.assetId,
-    ...(typedAmount !== null && { amount: typedAmount }),
+    ...(draft.amount !== null && { amount: draft.amount }),
     options: {
       ...options,
       // The limit the page shows, sent even when automatic: the node keeps to what was read.
@@ -115,11 +91,14 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
   }
   const idempotencyKey = useIdempotencyKey(payInput)
 
-  const isPending = isSubmitting || pay.isPending
+  const { isPending } = pay
 
   // A payment can take as long as its retry time: leaving meanwhile leaves the page, and the
   // account's activity follows the payment.
-  useStepBack({ isActive: !isPending, onBack })
+  useStepBack({
+    isActive: !isPending,
+    onBack: () => onBack({ amount: draft.amount, maxFee, options }),
+  })
 
   const now = useNow(EXPIRY_TICK_MS)
   const isExpired =
@@ -131,17 +110,17 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
   const isPartialAboveRequest =
     partial !== undefined && requestAmount !== null && BigInt(partial) > BigInt(requestAmount)
 
-  const onSubmit = handleSubmit(async ({ amount }) => {
+  const submit = async () => {
     if (payAmount === null) return
 
     try {
       const result = await pay.mutateAsync({ ...payInput, idempotencyKey })
 
-      onPaid({ result, amount: payAmount }, { amount, maxFee, options })
+      onPaid({ result, amount: payAmount }, { amount: draft.amount, maxFee, options })
     } catch {
       // The mutation's error state shows the failure.
     }
-  })
+  }
 
   const failure = (() => {
     if (!pay.error) return null
@@ -249,14 +228,14 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
 
   return (
     <ActionPage
-      hasFields
+      notice={failure !== null && <MutationErrorAlert message={failure} />}
       actions={
         <UiButtonPending
           size='lg'
           isPending={isPending}
           pendingLabel={t('Paying…')}
-          isDisabled={!isValid || isExpired || isAboveSendable || isPartialAboveRequest}
-          onPress={() => void onSubmit()}
+          isDisabled={payAmount === null || isExpired || isAboveSendable || isPartialAboveRequest}
+          onPress={() => void submit()}
         >
           {payAmount === null
             ? t('Pay')
@@ -286,7 +265,7 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
       <RequestPreview
         request={request}
         requestAsset={native}
-        showsAmount={request.amount === null || partial !== undefined}
+        showsAmount={partial !== undefined}
         amountLabel={t('Requested amount')}
         isExpired={isExpired}
       />
@@ -300,19 +279,7 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
           </Alert.Content>
         </Alert>
       )}
-      {!isExpired && isAboveSendable && (
-        <Alert status='danger'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>
-              {t('You can send up to {{amount}} over Lightning', {
-                amount: format(canSend, native),
-              })}
-            </Alert.Title>
-            <Alert.Description>{t('Open a channel to send more.')}</Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
+      {!isExpired && isAboveSendable && <SendLimitAlert canSend={canSend} asset={native} />}
       {isPartialAboveRequest && (
         <Alert status='danger'>
           <Alert.Indicator />
@@ -320,25 +287,6 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
             <Alert.Title>{t('The partial amount is more than the amount to pay')}</Alert.Title>
           </Alert.Content>
         </Alert>
-      )}
-
-      {needsAmount && (
-        <Controller
-          control={control}
-          name='amount'
-          render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-            <MsatAmountField
-              ref={ref}
-              value={value}
-              onChange={onChange}
-              onBlur={onBlur}
-              error={error?.message}
-              asset={native}
-              label={t('Amount to pay ({{unit}})', { unit: unitLabel(native) })}
-              isDisabled={isPending}
-            />
-          )}
-        />
       )}
 
       <ParameterList parameters={parameters} isDisabled={isPending}>
@@ -352,8 +300,6 @@ export function PaymentForm({ request, native, draft, onBack, onPaid }: Props) {
           />
         )}
       </ParameterList>
-
-      {failure !== null && <MutationErrorAlert message={failure} />}
     </ActionPage>
   )
 }

@@ -29,6 +29,10 @@ type Props = {
   inputRef: RefCallBack
   /** Why the amount can't move. */
   error: string | undefined
+  /** The keyboard comes up with the page; not where the amount is already set. */
+  autoFocus?: boolean
+  /** What the move ran into, over its button. */
+  notice?: ReactNode
   /** What the move takes and costs, following the amount. */
   children: ReactNode
   /** `children` have fields of their own. */
@@ -55,6 +59,8 @@ export function AmountEntry({
   onBlur,
   inputRef,
   error,
+  autoFocus = true,
+  notice,
   children,
   hasFields,
   submitLabel,
@@ -76,6 +82,7 @@ export function AmountEntry({
     <ActionPage
       className='gap-4'
       hasFields={hasFields}
+      notice={notice}
       // It holds still over the keyboard while the lines above it follow the amount.
       actions={
         <UiButtonPending
@@ -103,7 +110,7 @@ export function AmountEntry({
             onBlur={onBlur}
             hasDecimals={decimals > 0}
             isDisabled={isPending}
-            autoFocus
+            autoFocus={autoFocus}
             accessibilityLabel={t('Amount ({{unit}})', { unit: unitLabel(asset) })}
             className='shrink'
           />

@@ -24,8 +24,8 @@ type Props = {
   /** What it risks, before it is saved. */
   note?: ReactNode
   onSave: (text: string) => void
-  /** Leaves it to the node again. */
-  onRemove: () => void
+  /** Leaves it to the node again; one the node needs can't be left. */
+  onRemove?: () => void
 }
 
 /** Sets one of the node's own parameters, typed as the node takes it. */
@@ -109,7 +109,7 @@ export function ParameterForm({
       >
         {t('Save')}
       </Button>
-      {initial !== null && (
+      {initial !== null && onRemove && (
         <Button size='lg' variant='tertiary' onPress={onRemove}>
           {t('Remove')}
         </Button>

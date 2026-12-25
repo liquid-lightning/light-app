@@ -12,7 +12,12 @@ export type MergedActivityItem =
   | { source: 'wallet'; entry: ActivityEntry; node: LightningNodeActivity | null }
   | { source: 'lightning'; item: LightningActivityItem }
 
-export type MergedActivityPage = { items: MergedActivityItem[]; nextCursor: string | null }
+export type MergedActivityPage = {
+  items: MergedActivityItem[]
+  /** As the wallet's `ActivityPage`: until then its transactions are missing. */
+  isScanned: boolean
+  nextCursor: string | null
+}
 
 export type MergeActivityPageInput = {
   /** A previous page's `nextCursor`; null for the first page. */
@@ -178,6 +183,7 @@ export async function mergeActivityPage({
   const last = confirmedLightning[confirmedLightning.length - 1]
 
   return {
+    isScanned: page.isScanned,
     items,
     nextCursor:
       page.nextCursor === null

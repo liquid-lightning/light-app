@@ -157,14 +157,14 @@ Each multi-step Lightning move is an operation, persisted and resumed until done
 - Add / Back to wallet buttons on the Lightning card; a separate "Back to wallet" form with an amount.
 - An "In progress" section; a separate `/operation/[id]` page.
 - "From your wallet" / "back to your wallet" copy for opening and closing (they go through the node).
-- The node as its own card on the tab; "Node wallet Receive/Send" on the asset page (stays in Settings › Advanced).
+- The node as its own card on the tab.
 - "Can send / Can receive" wording; the Move page's direction switch for Lightning.
 - A review screen before opening a channel; the glass on the open screen.
 - About tab (removed earlier), Q2 (operations mixed into one card), the three-pocket cards, vessels, rails (rounds 9–13).
 - The Overview brief's D1 doors and its "Round 2" Lightning tab description: replaced by §2 and §3.
 
 ## Stays in Settings › Lightning
-Node status (reconnect, delete and recreate the node), Advanced: node wallet Receive/Send, UTXOs, node history, node info, check route, invoices list (also linked from the tab), faucet (also on the tab on test networks).
+Node status (reconnect, delete and recreate the node), Advanced: the node's facts, payments and invoices with parameters, check route, UTXOs, node history. The node's Receive and Send are in the token's node sheet; invoices and the faucet are on the Lightning tab.
 
 ## Sketch index (final)
 All in `apps/mobile/.impeccable/mocks/decision/sheets/`, `-pair.png` = light | dark; source `sketch.html?v=<id>&t=light|dark[&h=<px>]`.

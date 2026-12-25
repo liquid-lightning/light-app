@@ -105,6 +105,15 @@ describe('the accounts service', () => {
     expect(getKeyManagerState()).toBe(before)
   })
 
+  test('tells how long each phrase is without revealing it', async () => {
+    const { service } = setup()
+    const { wallets } = await service.importAccount({
+      mnemonic: [...Array.from({ length: 23 }, () => 'abandon'), 'art'].join(' '),
+    })
+
+    expect(wallets.map(({ phraseWordCount }) => phraseWordCount)).toEqual([12, 24])
+  })
+
   test('names the next account of each wallet as creating it does', async () => {
     const { service } = setup()
     const [{ id: walletId, nextAccountName }] = service.getState().wallets as [WalletSummary]

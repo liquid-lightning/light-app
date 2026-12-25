@@ -36,6 +36,7 @@ function setup() {
         { changes: [], feeSats: '0', timestamp: null, txid: 'tx-top-up' },
         { changes: [], feeSats: '0', timestamp: null, txid: 'tx-other' },
       ],
+      isScanned: true,
       nextCursor: null,
     }),
     getReceiveAddress: async () => {

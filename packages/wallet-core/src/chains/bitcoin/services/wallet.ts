@@ -72,6 +72,7 @@ export function createBitcoinWallet({
       const next = offset + page.length
 
       return {
+        isScanned: accounts.isScanned(account),
         items: page.map(transaction =>
           toActivityEntry(bitcoinAssetId(scope.chain.id), transaction),
         ),

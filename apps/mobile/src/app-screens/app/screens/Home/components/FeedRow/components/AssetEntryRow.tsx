@@ -4,8 +4,8 @@ import { Chip } from 'heroui-native'
 import { useTranslation } from 'react-i18next'
 
 import { useWalletSelection } from '@/api/modules/wallet'
+import { ActivityRow } from '@/app-screens/app/components/ActivityRow'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
-import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
 import {
   entryIconOf,
   entryTransitionTag,

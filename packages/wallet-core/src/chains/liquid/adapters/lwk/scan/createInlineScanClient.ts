@@ -1,7 +1,7 @@
 import type { UpdateLike } from '@repo/wallet-native'
 
 import type {
-  LiquidActivityEntry,
+  LiquidActivityPage,
   LiquidAssetBalance,
   LiquidUtxoSnapshot,
 } from '../../../application/backends/LiquidWalletBackend'
@@ -22,14 +22,9 @@ export type ReadActivityInput = ScanInput & {
   rawAssetId: string | null
 }
 
-export type ActivityPageResult = {
-  items: LiquidActivityEntry[]
-  nextCursor: string | null
-}
-
 /** Chain scans and the activity of scanned wallets. The async LWK calls run off the JS thread. */
 export type LiquidScanClient = {
-  readActivity: (input: ReadActivityInput) => Promise<ActivityPageResult>
+  readActivity: (input: ReadActivityInput) => Promise<LiquidActivityPage>
   scan: (input: ScanInput) => Promise<ScanResult>
   scanAndRead: (input: ScanInput) => Promise<ScanAndReadResult>
 }

@@ -91,6 +91,23 @@ export function SendReview({ reviewed, onBack, onSent }: Props) {
 
   return (
     <ActionPage
+      notice={(() => {
+        if (outcomeUnknown) {
+          return (
+            <Alert status='warning'>
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>{t('The transfer may have been sent')}</Alert.Title>
+                <Alert.Description>
+                  {t('Check your activity, or try again: it will not be paid twice.')}
+                </Alert.Description>
+              </Alert.Content>
+            </Alert>
+          )
+        }
+
+        return send.error && <MutationErrorAlert message={errorMessage('send', send.error)} />
+      })()}
       actions={
         <>
           <UiButtonPending
@@ -152,21 +169,6 @@ export function SendReview({ reviewed, onBack, onSent }: Props) {
           />
         )}
       </DetailList>
-
-      {outcomeUnknown && (
-        <Alert status='warning'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{t('The transfer may have been sent')}</Alert.Title>
-            <Alert.Description>
-              {t('Check your activity, or try again: it will not be paid twice.')}
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
-      {send.error && !outcomeUnknown && (
-        <MutationErrorAlert message={errorMessage('send', send.error)} />
-      )}
     </ActionPage>
   )
 }

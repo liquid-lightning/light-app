@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { LockIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
+import { ActivityRow } from '@/app-screens/app/components/ActivityRow'
 import { entryTransitionTag } from '@/app-screens/app/screens/Home/entry-mark'
 import { useActionLabel } from '@/app-screens/app/screens/Home/hooks/use-action-label'
 import { useActivityAmounts } from '@/app-screens/app/screens/Home/hooks/use-activity-amounts'

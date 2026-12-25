@@ -20,6 +20,8 @@ const HEIGHT = 40
 type Props = {
   /** Undefined while its network still syncs, which shows its place. */
   holding: Holding | undefined
+  /** The holding's network, named in place of the asset where another one has the same coin. */
+  network?: string
   /** Stands in for a holding that could not be read: its network's name. */
   failedName?: string
   /** How many tokens arrived that the list has not shown yet. */
@@ -37,6 +39,7 @@ type Props = {
  */
 export function AssetTrigger({
   holding,
+  network,
   failedName,
   newCount = 0,
   onPress,
@@ -48,10 +51,14 @@ export function AssetTrigger({
   const content = (() => {
     if (holding) {
       const onchain = positionOf(holding, 'onchain')
-      const name =
-        onchain && !isListedAsset(onchain.asset)
-          ? t('{{name}}, raw units', { name: holding.name })
-          : holding.name
+      const name = (() => {
+        if (network !== undefined) return network
+        if (onchain && !isListedAsset(onchain.asset)) {
+          return t('{{name}}, raw units', { name: holding.name })
+        }
+
+        return holding.name
+      })()
 
       return (
         <>

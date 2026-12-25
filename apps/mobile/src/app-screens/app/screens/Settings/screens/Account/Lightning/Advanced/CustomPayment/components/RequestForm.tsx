@@ -1,20 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
-import { FieldError, TextField } from 'heroui-native'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 import { z } from 'zod'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { ActionPage } from '@/app-screens/app/components/ActionPage'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
-import { PasteOrScan } from '@/app-screens/app/components/PasteOrScan'
-import { recipientText, RecipientTextArea } from '@/app-screens/app/components/RecipientTextArea'
+import { RecipientEntry } from '@/app-screens/app/components/RecipientEntry'
+import { recipientText } from '@/app-screens/app/components/RecipientTextArea'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import UiButtonPending from '@/ui/UiButton/pending'
-import { UiText } from '@/ui/UiText'
 
 import type { NativeRequest } from './PaymentForm'
 
@@ -86,27 +83,23 @@ export function RequestForm({ text, onRead }: Props) {
     >
       <Stack.Screen options={{ gestureEnabled: true }} />
 
-      <View className='gap-3'>
-        <UiText variant='headline-small'>{t('Invoice or offer')}</UiText>
-        <Controller
-          control={control}
-          name='request'
-          render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-            <TextField isDisabled={isSubmitting} isInvalid={!!error}>
-              <RecipientTextArea
-                ref={ref}
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                placeholder={t('BOLT11 invoice or BOLT12 offer')}
-                accessibilityLabel={t('Invoice or offer')}
-              />
-              <FieldError>{error?.message}</FieldError>
-            </TextField>
-          )}
-        />
-        <PasteOrScan isDisabled={isSubmitting} onTake={take} />
-      </View>
+      <Controller
+        control={control}
+        name='request'
+        render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+          <RecipientEntry
+            ref={ref}
+            title={t('Invoice or offer')}
+            placeholder={t('BOLT11 invoice or BOLT12 offer')}
+            value={value}
+            onChange={onChange}
+            onBlur={onBlur}
+            onTake={take}
+            error={error?.message}
+            isDisabled={isSubmitting}
+          />
+        )}
+      />
     </ActionPage>
   )
 }

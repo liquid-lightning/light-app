@@ -3,10 +3,10 @@ import { ListGroup, Separator, SkeletonGroup } from 'heroui-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useWalletSelection } from '@/api/modules/wallet'
 import { CustodySheet } from '@/app-screens/app/components/CustodySheet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 import { useAccountLightningChain } from '@/app-screens/app/screens/Settings/screens/Account/Lightning/components/AccountLightningChainGuard'
+import { useAccountNetworkLabel } from '@/app-screens/app/screens/Settings/screens/Account/Lightning/hooks/use-account-network-label'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import UiListGroupValueItem from '@/ui/UiListGroup/value-item'
 import { UiPage } from '@/ui/UiPage'
@@ -21,11 +21,11 @@ import { NodeState } from './components/NodeState'
  */
 export default function AccountLightning() {
   const { t } = useTranslation()
-  const { chain, scope } = useAccountLightningChain()
-  const { accountGroups } = useWalletSelection()
+  const lightningChain = useAccountLightningChain()
+  const { scope } = lightningChain
+  const subtitle = useAccountNetworkLabel(lightningChain)
   const lightning = useLightning(scope)
   const [isCustodyOpen, setIsCustodyOpen] = useState(false)
-  const account = accountGroups.find(group => group.id === scope.accountGroupId)
 
   return (
     <>
@@ -33,13 +33,7 @@ export default function AccountLightning() {
         options={{
           title: t('Lightning'),
           headerTitle: () => (
-            <UiStackHeaderTitle
-              subtitle={
-                account && t('{{name}} · {{network}}', { name: account.name, network: chain.name })
-              }
-            >
-              {t('Lightning')}
-            </UiStackHeaderTitle>
+            <UiStackHeaderTitle subtitle={subtitle}>{t('Lightning')}</UiStackHeaderTitle>
           ),
         }}
       />

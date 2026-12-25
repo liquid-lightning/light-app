@@ -9,6 +9,8 @@ export type WalletEntry = {
   isImported: boolean
   /** The name its next account gets when none is given. */
   nextAccountName: string
+  /** How many words the phrase has, known before it is shown. */
+  phraseWordCount: number | null
 }
 
 /** The device's wallets (one recovery phrase each), each with the accounts derived from it. */
@@ -24,5 +26,6 @@ export function listWallets({ accountGroups, wallets }: AccountsState): WalletEn
         .sort((a, b) => (a.groupIndex ?? 0) - (b.groupIndex ?? 0)),
       isImported: wallet.imported,
       nextAccountName: wallet.nextAccountName,
+      phraseWordCount: wallet.phraseWordCount,
     }))
 }

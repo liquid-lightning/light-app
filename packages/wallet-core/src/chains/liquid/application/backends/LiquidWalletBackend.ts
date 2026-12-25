@@ -70,6 +70,8 @@ export type LiquidActivityEntry = {
 
 export type LiquidActivityPage = {
   items: LiquidActivityEntry[]
+  /** The wallet was scanned; before, there are no items to read. */
+  isScanned: boolean
   nextCursor: string | null
 }
 

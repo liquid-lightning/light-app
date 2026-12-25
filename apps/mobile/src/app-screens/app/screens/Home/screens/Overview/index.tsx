@@ -19,6 +19,7 @@ import {
 } from '@/app-screens/app/screens/Home/components/AssetActions'
 import { AssetSearchSheet } from '@/app-screens/app/screens/Home/components/AssetSearchSheet'
 import { AssetTrigger } from '@/app-screens/app/screens/Home/components/AssetTrigger'
+import { sharesCoinName } from '@/app-screens/app/screens/Home/holdings'
 import { useAssetOption } from '@/app-screens/app/screens/Home/hooks/use-asset-option'
 import { useAssetPlaces } from '@/app-screens/app/screens/Home/hooks/use-asset-places'
 import { assetChoicesStore } from '@/store/modules/asset-choices'
@@ -128,6 +129,11 @@ function OverviewPage() {
           </View>
           <AssetTrigger
             holding={selectedSlot?.kind === 'holding' ? selectedSlot.holding : undefined}
+            {...(selectedSlot?.kind === 'holding' &&
+              sharesCoinName(
+                selectedSlot.holding,
+                listed.map(({ holding }) => holding),
+              ) && { network: selectedSlot.scopedChain.chain.name })}
             {...(selectedSlot?.kind === 'error' && {
               failedName: selectedSlot.scopedChain.chain.name,
             })}

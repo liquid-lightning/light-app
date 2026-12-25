@@ -1,16 +1,14 @@
 import type { AssetId } from '@repo/wallet-core'
-import { Link } from 'expo-router'
-import { Card, ListGroup, PressableFeedback, Separator } from 'heroui-native'
-import { ChevronRightIcon } from 'lucide-react-native'
+import { Card, ListGroup, Separator } from 'heroui-native'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ScopedChain } from '@/api/modules/wallet'
+import { CardLinkHead } from '@/app-screens/app/components/CardLinkHead'
 import { FeedRow, feedItemKey } from '@/app-screens/app/screens/Home/components/FeedRow'
 import { useActivityFeed } from '@/app-screens/app/screens/Home/hooks/use-activity-feed'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import UiEmptyNoData from '@/ui/UiEmpty/no-data'
-import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 
 // How many of the newest rows the card shows: the asset's page continues the same list.
@@ -26,22 +24,16 @@ type Props = {
 /** The card's head: "Activity" and a chevron to the asset's page, on its activity. */
 function ActivityHead({ assetId }: { assetId?: AssetId }) {
   const { t } = useTranslation()
-  const head = (
-    <Card.Header className='flex-row items-center justify-between'>
-      <Card.Title>{t('Activity')}</Card.Title>
-      <UiLucideIcon as={ChevronRightIcon} size={18} className='text-muted' />
-    </Card.Header>
-  )
-
-  // While the asset is not read yet, the head is not a link.
-  if (assetId === undefined) return head
 
   return (
-    <Link href={{ pathname: '/asset', params: { assetId, tab: 'activity' } }} asChild>
-      <PressableFeedback accessibilityRole='link' accessibilityHint={t('Opens all activity')}>
-        {head}
-      </PressableFeedback>
-    </Link>
+    <CardLinkHead
+      title={t('Activity')}
+      hint={t('Opens all activity')}
+      // While the asset is not read yet, the head is not a link.
+      {...(assetId !== undefined && {
+        href: { pathname: '/asset', params: { assetId, tab: 'activity' } },
+      })}
+    />
   )
 }
 
@@ -68,16 +60,16 @@ export function ActivityPreviewSkeleton() {
  */
 export function ActivityPreview({ scopedChain, assetId }: Props) {
   const { t } = useTranslation()
-  const { history, pending, confirmed } = useActivityFeed(scopedChain.scope, assetId)
+  const feed = useActivityFeed(scopedChain.scope, assetId)
 
-  const newest = [...pending, ...confirmed].slice(0, PREVIEW_SIZE)
+  const newest = [...feed.pending, ...feed.confirmed].slice(0, PREVIEW_SIZE)
 
   return (
     <Card>
       <ActivityHead assetId={assetId} />
       <Card.Body className='pt-3'>
         {(() => {
-          if (history.data === undefined && history.isPending) {
+          if (newest.length === 0 && feed.status === 'loading') {
             return (
               <UiSkeleton label={t('Loading activity')} className='gap-0'>
                 <UiSkeleton.Rows rows={PREVIEW_SIZE} prefix='icon' hasDescription />
@@ -85,12 +77,12 @@ export function ActivityPreview({ scopedChain, assetId }: Props) {
             )
           }
 
-          if (history.data === undefined && history.isError) {
+          if (newest.length === 0 && feed.status === 'failed') {
             return (
               <UiEmptyError
                 title={t("Couldn't load activity")}
-                onRetry={() => void history.refetch()}
-                isRetrying={history.isFetching}
+                onRetry={feed.retry}
+                isRetrying={feed.isRetrying}
               />
             )
           }

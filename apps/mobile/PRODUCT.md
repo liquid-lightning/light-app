@@ -16,7 +16,7 @@ People who hold Liquid and Bitcoin assets themselves and want to pay and get pai
 
 - Everyday job: see balances, send, receive, pay a Lightning invoice, and check what happened.
 - Occasional job: move money between the wallet and Lightning (top up, withdraw), open or close a channel, and approve requests from web dapps.
-- Expert job: inspect and operate the node (channels, node wallet, UTXOs, history, route check, faucet on test networks). This is a small group of users, and the tools stay available to them. _(inferred)_
+- Expert job: inspect and operate the node (channels, on-chain funds, UTXOs, history, route check, faucet on test networks). This is a small group of users, and the tools stay available to them. _(inferred)_
 
 ## Product Purpose
 
@@ -70,10 +70,8 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 
 **Known complexity to address (from the code).**
 
-- Lightning is split between Home and Settings. Either turns it on; Home has the channels, Settings has the node and its expert tools, invoices and faucet.
+- Lightning is split between Home and Settings. Either turns it on; Home has the channels, invoices, faucet and the node's money, Settings has the node and its expert tools.
 - Node state shows in four places.
-- Channel close and fee-balance rows are built twice.
-- Home Send and Receive overlap with the node-wallet Send and Receive.
 - Dapp session pages exist in two places.
 
 **Open decisions.**

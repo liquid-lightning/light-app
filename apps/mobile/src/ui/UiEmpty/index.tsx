@@ -49,7 +49,7 @@ function EmptyMedia({
 
 function EmptyTitle({ className, ...props }: ComponentProps<typeof UiText>) {
   return (
-    <UiTextClassContext value={cn('text-lg font-medium')}>
+    <UiTextClassContext value={cn('text-center text-lg font-medium')}>
       <UiText className={cn('tracking-tight', className)} {...props} />
     </UiTextClassContext>
   )

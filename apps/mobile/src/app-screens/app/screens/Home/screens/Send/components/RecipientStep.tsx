@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Holding, PayableRequest } from '@repo/wallet-core'
 import { Stack } from 'expo-router'
-import { FieldError, TextField } from 'heroui-native'
 import { useEffect, useEffectEvent } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -10,12 +9,12 @@ import { z } from 'zod'
 
 import type { ScopedChain } from '@/api/modules/wallet'
 import { ActionPage } from '@/app-screens/app/components/ActionPage'
-import { PasteOrScan } from '@/app-screens/app/components/PasteOrScan'
-import { recipientText, RecipientTextArea } from '@/app-screens/app/components/RecipientTextArea'
+import { RecipientEntry } from '@/app-screens/app/components/RecipientEntry'
+import { recipientText } from '@/app-screens/app/components/RecipientTextArea'
 import { useLightningChains } from '@/app-screens/app/hooks/use-lightning-chains'
 import { AssetSelect } from '@/app-screens/app/screens/Home/components/AssetSelect'
 import { AssetTrigger } from '@/app-screens/app/screens/Home/components/AssetTrigger'
-import { isOnlyOnLightning } from '@/app-screens/app/screens/Home/holdings'
+import { isOnlyOnLightning, sharesCoinName } from '@/app-screens/app/screens/Home/holdings'
 import { useAssetOption } from '@/app-screens/app/screens/Home/hooks/use-asset-option'
 import { useFormatAmount } from '@/app-screens/app/screens/Home/hooks/use-format-amount'
 import { useReadTarget } from '@/app-screens/app/screens/Home/hooks/use-read-target'
@@ -135,7 +134,14 @@ export function RecipientStep({
           }}
         >
           {openList => (
-            <AssetTrigger holding={holding} onPress={openList} isDisabled={isSubmitting} />
+            <AssetTrigger
+              holding={holding}
+              network={
+                sharesCoinName(holding, assets) ? scopedChainOf(holding).chain.name : undefined
+              }
+              onPress={openList}
+              isDisabled={isSubmitting}
+            />
           )}
         </AssetSelect>
         <UiText variant='body-medium' className='text-muted text-center' numberOfLines={1}>
@@ -145,27 +151,23 @@ export function RecipientStep({
         </UiText>
       </View>
 
-      <View className='gap-3'>
-        <UiText variant='headline-small'>{t('Recipient')}</UiText>
-        <Controller
-          control={control}
-          name='recipient'
-          render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-            <TextField isDisabled={isSubmitting} isInvalid={!!error}>
-              <RecipientTextArea
-                ref={ref}
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                placeholder={placeholder}
-                accessibilityLabel={t('Recipient')}
-              />
-              <FieldError>{error?.message}</FieldError>
-            </TextField>
-          )}
-        />
-        <PasteOrScan isDisabled={isSubmitting} onTake={take} />
-      </View>
+      <Controller
+        control={control}
+        name='recipient'
+        render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+          <RecipientEntry
+            ref={ref}
+            title={t('Recipient')}
+            placeholder={placeholder}
+            value={value}
+            onChange={onChange}
+            onBlur={onBlur}
+            onTake={take}
+            error={error?.message}
+            isDisabled={isSubmitting}
+          />
+        )}
+      />
     </ActionPage>
   )
 }

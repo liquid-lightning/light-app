@@ -7,10 +7,10 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { AmountEntry } from '@/app-screens/app/components/AmountEntry'
+import { AssetLabel } from '@/app-screens/app/components/AssetLabel'
+import { AvailableAmount } from '@/app-screens/app/components/AvailableAmount'
 import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
 import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
-import { AssetLabel } from '@/app-screens/app/screens/Home/components/AssetLabel'
-import { AvailableAmount } from '@/app-screens/app/screens/Home/components/AvailableAmount'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 
@@ -22,16 +22,20 @@ export type MoveAmount = NodeMoveInput['amount']
 
 type Props = {
   asset: LightningDisplayAsset
+  /** What the amount is about, above it: whom it goes to. */
+  header?: ReactNode
   /** What the amount comes out of: "In wallet". */
   availableLabel: string
   /** The most that can move; undefined until read. */
   available: Msat | undefined
   /** Max takes everything, its fee included, instead of the amount shown. */
   takesAll?: boolean
-  defaultAmount?: Msat
+  defaultAmount?: MoveAmount
   /** What the move does and costs, for the amount typed (null while there is none to go by). */
   renderReview: (amount: MoveAmount | null) => ReactNode
   submitLabel: string
+  /** The move can't be made whatever the amount; `renderReview` says why. */
+  isBlocked?: boolean
   onSubmit: (amount: MoveAmount) => void
   isPending: boolean
   /** Why the move failed to start. */
@@ -41,12 +45,14 @@ type Props = {
 /** A move of one asset between two places, with Max: how much, what it costs, and the move. */
 export function MoveForm({
   asset,
+  header,
   availableLabel,
   available,
   takesAll = false,
   defaultAmount,
   renderReview,
   submitLabel,
+  isBlocked = false,
   onSubmit,
   isPending,
   failure,
@@ -55,7 +61,7 @@ export function MoveForm({
   const { format, toInputText } = useMsatFormat()
   const readAmount = useReadMsatAmount()
   // Max as pressed; any edit makes the amount the user's again.
-  const [isAll, setIsAll] = useState(false)
+  const [isAll, setIsAll] = useState(typeof defaultAmount === 'object')
 
   const formSchema = useMemo(
     () =>
@@ -81,7 +87,13 @@ export function MoveForm({
   } = useForm({
     resolver: zodResolver(formSchema),
     mode: 'onChange',
-    defaultValues: { amount: defaultAmount ? toInputText(defaultAmount, asset) : '' },
+    defaultValues: {
+      amount: (() => {
+        const amount = typeof defaultAmount === 'object' ? available : defaultAmount
+
+        return amount === undefined ? '' : toInputText(amount, asset)
+      })(),
+    },
   })
   const typed = useWatch({ control, name: 'amount' })
   const amount = ((): MoveAmount | null => {
@@ -99,6 +111,7 @@ export function MoveForm({
       render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
         <AmountEntry
           asset={asset}
+          header={header}
           assetSlot={<AssetLabel asset={asset} />}
           availableSlot={
             available !== undefined && (
@@ -130,7 +143,7 @@ export function MoveForm({
             void handleSubmit(msat => onSubmit(isAll && takesAll ? { all: true } : msat))()
           }
           isPending={isPending}
-          isSubmitDisabled={!isValid || available === undefined}
+          isSubmitDisabled={!isValid || available === undefined || isBlocked}
         >
           {renderReview(reviewed)}
           {failure !== null && <MutationErrorAlert message={failure} />}

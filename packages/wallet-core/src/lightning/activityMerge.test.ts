@@ -41,9 +41,10 @@ const payment = (
 const PAGES: Record<string, ActivityPage> = {
   first: {
     items: [wallet('w-pending', null), wallet('w100', 100), wallet('w80', 80)],
+    isScanned: true,
     nextCursor: 'second',
   },
-  second: { items: [wallet('w60', 60), wallet('w40', 40)], nextCursor: null },
+  second: { items: [wallet('w60', 60), wallet('w40', 40)], isScanned: true, nextCursor: null },
 }
 
 const ids = (items: MergedActivityItem[]) =>
@@ -209,8 +210,8 @@ test('a BOLT12 payment not listed yet and an unconfirmed node transaction count 
 test('a wallet page of pending items only lets no confirmed Lightning item through yet', async () => {
   const lightning = [payment('l90', 90_000)]
   const pages: Record<string, ActivityPage> = {
-    first: { items: [wallet('w-pending', null)], nextCursor: 'second' },
-    second: { items: [wallet('w10', 10)], nextCursor: null },
+    first: { items: [wallet('w-pending', null)], isScanned: true, nextCursor: 'second' },
+    second: { items: [wallet('w10', 10)], isScanned: true, nextCursor: null },
   }
   const loadWalletPage = async (cursor: string | null) => pages[cursor ?? 'first']!
 

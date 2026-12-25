@@ -43,6 +43,7 @@ import {
   closingLbtcChannelsFixture,
   closingOperationFixture,
   emptyActivityPageFixture,
+  unscannedActivityPageFixture,
   lbtcHeldTransactionsFixture,
   lbtcNodeReviewFixture,
   lbtcPendingTransfersFixture,
@@ -291,6 +292,7 @@ export const SpentAsset = appStory({
             txid: 'b8d4a2fac6e3957a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f607182',
           },
         ],
+        isScanned: true,
         nextCursor: null,
       },
     })
@@ -365,6 +367,15 @@ export const ActivityEmpty = appStory({
 
 /** The asset is known, its activity is still being read: the list's cards, empty. */
 export const ActivityLoading = appStory({ route, cache: seedAsset })
+
+/** The wallet's first sync since the unlock is still reading the activity. */
+export const ActivitySyncing = appStory({
+  route,
+  cache: client => {
+    seedAsset(client)
+    seedWalletActivity(client, { page: unscannedActivityPageFixture })
+  },
+})
 
 export const ActivityLoadFailed = appStory({
   route,

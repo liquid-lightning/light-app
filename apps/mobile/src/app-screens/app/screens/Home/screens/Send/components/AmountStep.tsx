@@ -6,7 +6,7 @@ import {
 } from '@repo/wallet-core'
 import { useMutation } from '@tanstack/react-query'
 import { Link, Stack } from 'expo-router'
-import { Alert, Button, ListGroup } from 'heroui-native'
+import { Alert, Button } from 'heroui-native'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -14,11 +14,12 @@ import { z } from 'zod'
 
 import { walletMutations } from '@/api/modules/wallet'
 import { AmountEntry } from '@/app-screens/app/components/AmountEntry'
+import { AssetLabel } from '@/app-screens/app/components/AssetLabel'
+import { AvailableAmount } from '@/app-screens/app/components/AvailableAmount'
 import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
+import { TargetCard } from '@/app-screens/app/components/TargetCard'
 import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
 import { useStepBack } from '@/app-screens/app/hooks/use-step-back'
-import { AssetLabel } from '@/app-screens/app/screens/Home/components/AssetLabel'
-import { AvailableAmount } from '@/app-screens/app/screens/Home/components/AvailableAmount'
 import { displayAssetOf } from '@/app-screens/app/screens/Home/holdings'
 import {
   isFeeShortage,
@@ -30,8 +31,6 @@ import { familyUi } from '@/common/chain-families'
 import { baseUnitsToMsat } from '@/common/lightning/msat-units'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { shortId } from '@/helpers/formatters'
-import { UiDebossIcon } from '@/ui/UiDebossIcon'
-import UiLinkButtonAccent from '@/ui/UiLinkButton/accent'
 
 import type { ChainTarget } from '../chain-target'
 import { ElsewhereNote } from './ElsewhereNote'
@@ -173,31 +172,13 @@ export function AmountStep({ target, draft, onBack, onInspected }: Props) {
           <AmountEntry
             asset={display}
             header={
-              <ListGroup>
-                <ListGroup.Item>
-                  <ListGroup.ItemPrefix>
-                    <UiDebossIcon icon={familyUi(chain.family).Icon} />
-                  </ListGroup.ItemPrefix>
-                  <ListGroup.ItemContent>
-                    <ListGroup.ItemTitle numberOfLines={1}>
-                      {shortId(address, ADDRESS_EDGE)}
-                    </ListGroup.ItemTitle>
-                    <ListGroup.ItemDescription>
-                      {t('{{family}} address', { family: familyUi(chain.family).name })}
-                    </ListGroup.ItemDescription>
-                  </ListGroup.ItemContent>
-                  <ListGroup.ItemSuffix>
-                    <UiLinkButtonAccent
-                      size='sm'
-                      hitSlop={12}
-                      isDisabled={inspect.isPending}
-                      onPress={onBack}
-                    >
-                      {t('Change')}
-                    </UiLinkButtonAccent>
-                  </ListGroup.ItemSuffix>
-                </ListGroup.Item>
-              </ListGroup>
+              <TargetCard
+                icon={familyUi(chain.family).Icon}
+                title={shortId(address, ADDRESS_EDGE)}
+                description={t('{{family}} address', { family: familyUi(chain.family).name })}
+                isDisabled={inspect.isPending}
+                onChange={onBack}
+              />
             }
             assetSlot={<AssetLabel asset={display} />}
             availableSlot={

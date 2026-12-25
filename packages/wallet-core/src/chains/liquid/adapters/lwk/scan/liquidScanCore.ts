@@ -39,7 +39,7 @@ export type LiquidScanCore = {
   scanFresh(input: LiquidScanInput): Promise<UpdateLike | null>
   /** Scans the cached wallet for `descriptor` and reads its coins and asset balances. */
   scanAndRead(input: LiquidScanInput): Promise<LiquidWalletSnapshot>
-  /** A page of the cached wallet's activity; empty until `scanAndRead` has run for it. */
+  /** A page of the scanned wallet's activity; empty and not `isScanned` until `scanAndRead` landed. */
   readActivity(input: LiquidReadActivityInput): LiquidActivityPage
 }
 
@@ -52,6 +52,7 @@ function wolletCacheKey(input: { chain: LiquidChainRecord; descriptor: string })
 
 export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidScanCore {
   const { clock, logger, lwk, metadataResolver } = deps
+  // Only scanned wallets: one still on its first scan has no activity to read.
   const wolletCache = new Map<string, WolletLike>()
 
   return {
@@ -80,18 +81,14 @@ export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidSc
       const network = createLwkNetwork(lwk, input.chain)
       const cacheKey = wolletCacheKey(input)
 
-      let wollet = wolletCache.get(cacheKey)
+      const cached = wolletCache.get(cacheKey)
+      const wollet = cached ?? new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor))
 
       logger.debug('[liquid-sync] scanAndRead start', {
-        cachedWollet: Boolean(wollet),
+        cachedWollet: Boolean(cached),
         chainId: input.chain.id,
         id: input.id,
       })
-
-      if (!wollet) {
-        wollet = new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor))
-        wolletCache.set(cacheKey, wollet)
-      }
 
       const client = createLwkBlockchainClient(lwk, input.chain, network, logger)
 
@@ -106,6 +103,8 @@ export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidSc
       })
 
       if (update) wollet.applyUpdate(update)
+
+      wolletCache.set(cacheKey, wollet)
 
       const utxos = readOwnedWalletUtxos(wollet)
       const assets = await buildAssetBalances(
@@ -128,14 +127,18 @@ export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidSc
     readActivity(input) {
       const wollet = wolletCache.get(wolletCacheKey(input))
 
-      if (!wollet) return { items: [], nextCursor: null }
+      if (!wollet) return { isScanned: false, items: [], nextCursor: null }
 
       const all = readWalletActivity(wollet, input.rawAssetId)
       const offset = parseActivityCursor(input.cursor)
       const items = all.slice(offset, offset + input.limit)
       const nextOffset = offset + items.length
 
-      return { items, nextCursor: nextOffset < all.length ? String(nextOffset) : null }
+      return {
+        isScanned: true,
+        items,
+        nextCursor: nextOffset < all.length ? String(nextOffset) : null,
+      }
     },
   }
 }

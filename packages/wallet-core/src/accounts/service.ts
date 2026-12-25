@@ -5,8 +5,8 @@ import type { KeyManagerStore } from '../key-manager/storage/keyManagerStore'
 import type { KeyManagerState } from '../key-manager/types'
 import type { WalletEvents } from '../ports'
 import { createAccountRegistry, type AccountRegistryDependencies } from './account-registry'
-import type { AccountModelState } from './account-registry/model/account-model'
 import type { AccountGroupId, WalletId } from './account-registry/model/identifiers'
+import type { WalletRecord } from './account-registry/model/wallet'
 import {
   defaultAccountGroupName,
   nextAccountGroupIndex,
@@ -53,7 +53,21 @@ export type AccountsService = {
   revealRecoveryPhrase: (input: RevealRecoveryPhraseInput) => RecoveryPhrase
 }
 
-function readAccountsState(model: AccountModelState): AccountsState {
+/** How many words the wallet's phrase has, for a page that lays it out before it may be shown. */
+function phraseWordCountOf(
+  { secretMaterials }: KeyManagerState,
+  { keySourceId }: WalletRecord,
+): number | null {
+  const secret = secretMaterials[keySourceId]
+
+  if (!secret || secret.kind === 'private-key') return null
+
+  return keyManagerSecretMaterial.splitMnemonicWords(secret.value).length
+}
+
+function readAccountsState(state: KeyManagerState): AccountsState {
+  const model = state.accountModel
+
   return {
     accountGroups: Object.values(model.accountGroups),
     selectedAccountGroupId: getSelectedAccountGroup(model).id,
@@ -66,6 +80,7 @@ function readAccountsState(model: AccountModelState): AccountsState {
         createdAt: wallet.createdAt,
         imported: keySourceKind === 'imported-mnemonic' || keySourceKind === 'imported-private-key',
         nextAccountName: defaultAccountGroupName(nextAccountGroupIndex(model, wallet)),
+        phraseWordCount: phraseWordCountOf(state, wallet),
       }
     }),
   }
@@ -97,7 +112,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
   return {
     getState(): AccountsState {
-      return readAccountsState(keyManager.getUnlockedState().accountModel)
+      return readAccountsState(keyManager.getUnlockedState())
     },
 
     async setSelected({ accountGroupId }: SetSelectedAccountInput): Promise<AccountsState> {
@@ -110,7 +125,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
       events.emit('accountsChanged')
 
-      return readAccountsState(next.accountModel)
+      return readAccountsState(next)
     },
 
     async rename({ accountGroupId, name }: RenameAccountInput): Promise<AccountsState> {
@@ -137,7 +152,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
         },
       }))
 
-      return readAccountsState(next.accountModel)
+      return readAccountsState(next)
     },
 
     async createAccount({ name, walletId }: CreateAccountInput): Promise<AccountsState> {
@@ -156,7 +171,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
       events.emit('accountsChanged')
 
-      return readAccountsState(next.accountModel)
+      return readAccountsState(next)
     },
 
     async importAccount({ mnemonic, name }: ImportAccountInput): Promise<AccountsState> {
@@ -179,7 +194,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
       events.emit('accountsChanged')
 
-      return readAccountsState(next.accountModel)
+      return readAccountsState(next)
     },
 
     async removeAccount({ accountGroupId }: RemoveAccountInput): Promise<AccountsState> {
@@ -196,7 +211,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
       events.emit('accountsChanged')
 
-      return readAccountsState(next.accountModel)
+      return readAccountsState(next)
     },
 
     async removeWallet({ walletId }: RemoveWalletInput): Promise<AccountsState> {
@@ -217,7 +232,7 @@ export function createAccountsService(dependencies: AccountsServiceDependencies)
 
       events.emit('accountsChanged')
 
-      return readAccountsState(next.accountModel)
+      return readAccountsState(next)
     },
 
     revealRecoveryPhrase({ walletId }: RevealRecoveryPhraseInput): RecoveryPhrase {

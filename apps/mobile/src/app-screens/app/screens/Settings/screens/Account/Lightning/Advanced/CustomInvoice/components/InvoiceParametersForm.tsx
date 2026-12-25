@@ -201,6 +201,16 @@ export function InvoiceParametersForm({ native }: { native: LightningDisplayAsse
       name='amount'
       render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
         <AmountEntry
+          notice={
+            createInvoice.error && (
+              <MutationErrorAlert
+                message={errorMessage.ofError(
+                  createInvoice.error,
+                  t("Couldn't create the invoice. Try again."),
+                )}
+              />
+            )
+          }
           asset={native}
           allowsMsat
           assetSlot={
@@ -286,15 +296,6 @@ export function InvoiceParametersForm({ native }: { native: LightningDisplayAsse
               )}
             />
           </ParameterList>
-
-          {createInvoice.error && (
-            <MutationErrorAlert
-              message={errorMessage.ofError(
-                createInvoice.error,
-                t("Couldn't create the invoice. Try again."),
-              )}
-            />
-          )}
         </AmountEntry>
       )}
     />

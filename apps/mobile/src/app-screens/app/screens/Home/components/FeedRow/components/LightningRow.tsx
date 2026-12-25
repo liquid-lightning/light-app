@@ -12,11 +12,11 @@ import { useTranslation } from 'react-i18next'
 
 import { clearUnresolvedPayment, refreshLightningData } from '@/api/modules/lightning'
 import { useWalletSelection } from '@/api/modules/wallet'
+import { ActivityRow } from '@/app-screens/app/components/ActivityRow'
 import { PaymentStatusChip } from '@/app-screens/app/components/LightningRecordStatusChips'
 import { NodeTransactionSheet } from '@/app-screens/app/components/NodeTransactionSheet'
 import { useNodeTransactionTitle } from '@/app-screens/app/hooks/use-node-transaction-title'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
-import { ActivityRow } from '@/app-screens/app/screens/Home/components/ActivityRow'
 import { ChannelStateChip } from '@/app-screens/app/screens/Home/components/ChannelStateChip'
 import {
   invoiceTransitionTag,

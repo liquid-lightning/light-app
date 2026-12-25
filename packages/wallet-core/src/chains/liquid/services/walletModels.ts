@@ -33,6 +33,7 @@ export function toPortfolioAsset(
 
 export function toActivityPage(chainId: LiquidChainId, page: LiquidActivityPage): ActivityPage {
   return {
+    isScanned: page.isScanned,
     items: page.items.map(({ changes, feeSats, timestamp, txid }) => ({
       changes: changes.map(({ amountSats, rawAssetId }) => ({
         amount: amountSats,

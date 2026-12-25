@@ -910,6 +910,7 @@ export function createFakeLightning({
 
           return label ? { ...entry, label } : entry
         }),
+        isScanned: true,
         nextCursor: end < matching.length ? String(end) : null,
       }
     },

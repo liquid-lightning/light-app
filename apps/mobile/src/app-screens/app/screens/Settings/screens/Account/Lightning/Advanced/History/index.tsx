@@ -1,167 +1,105 @@
 import type { LightningNodeHistoryEntry } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import { router, useLocalSearchParams } from 'expo-router'
-import { Chip, ListGroup, Separator } from 'heroui-native'
-import { Fragment, useState } from 'react'
+import { ListGroup, Separator } from 'heroui-native'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
-import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
-import { NodeTransactionSheet } from '@/app-screens/app/components/NodeTransactionSheet'
-import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useActivityDates } from '@/common/use-activity-dates'
-import { shortId } from '@/helpers/formatters'
-import { cn } from '@/theme/utils'
 import UiEmptyError from '@/ui/UiEmpty/error'
 import UiEmptyNoData from '@/ui/UiEmpty/no-data'
-import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
-/**
- * The node's on-chain transactions, both of its wallets merged (light-app
- * Transactions tab). `txid` opens that transaction's details.
- */
+import { AdvancedScreen } from '../components/AdvancedScreen'
+import { NodeHistoryRow } from '../components/NodeHistoryRow'
+
+/** The node's on-chain transactions, both of its wallets merged (light-app Transactions tab). */
 export default function History() {
   const { t } = useTranslation()
 
   return (
-    <LightningScreen title={t('Node history')}>
+    <AdvancedScreen title={t('Node history')}>
       <HistoryView />
-    </LightningScreen>
+    </AdvancedScreen>
   )
 }
 
 function HistoryView() {
   const { t } = useTranslation()
-  const scopedChain = useLightningRouteChain()
-  const { scope } = scopedChain
-  const history = useQuery(lightningQueries.nodeHistory(scope))
-  // The tip counts confirmations.
-  const node = useQuery(lightningQueries.node(scope))
-  const { native, providerAssets } = useLightningAssets(scope)
-  const { txid } =
-    useLocalSearchParams<'/settings/account/[accountGroupId]/lightning/[chainId]/advanced/history'>()
-
-  // Rows name their assets from the node's list.
-  const nativeAssetId = providerAssets.data ? native?.assetId : undefined
-  const entries = nativeAssetId === undefined ? undefined : history.data
-  // The open transaction is the URL's; its sheet keeps it while going down.
-  const openTxid = entries?.find(entry => entry.transaction.txid === txid)?.transaction.txid
-  const [shownTxid, setShownTxid] = useState(openTxid)
-
-  if (openTxid !== undefined && openTxid !== shownTxid) setShownTxid(openTxid)
-
-  const refresh = () => Promise.all([history.refetch(), node.refetch(), providerAssets.refetch()])
-
-  return (
-    <>
-      <UiPage isKeyboardAware onRefresh={refresh}>
-        {(() => {
-          if (!entries && (history.isError || providerAssets.isError)) {
-            return (
-              <UiEmptyError
-                title={t("Couldn't load the node's transactions")}
-                description={t('Something went wrong while reading the node. Try again.')}
-                onRetry={() => void refresh()}
-              />
-            )
-          }
-          if (!entries) {
-            return (
-              <UiSkeleton label={t("Loading the node's transactions")}>
-                <UiSkeleton.List rows={6} hasDescription suffixLines={2} hasSeparators />
-              </UiSkeleton>
-            )
-          }
-          if (!entries.length) return <UiEmptyNoData title={t('No on-chain transactions yet.')} />
-
-          return (
-            <ListGroup>
-              {entries.map((entry, index) => (
-                <Fragment key={entry.transaction.txid}>
-                  {index > 0 && <Separator />}
-                  <TransactionRow
-                    entry={entry}
-                    onPress={() => router.setParams({ txid: entry.transaction.txid })}
-                  />
-                </Fragment>
-              ))}
-            </ListGroup>
-          )
-        })()}
-      </UiPage>
-      {shownTxid !== undefined && (
-        <NodeTransactionSheet
-          isOpen={openTxid !== undefined}
-          onOpenChange={next => {
-            if (!next) router.setParams({ txid: undefined })
-          }}
-          scopedChain={scopedChain}
-          txid={shownTxid}
-        />
-      )}
-    </>
-  )
-}
-
-function TransactionRow({
-  entry,
-  onPress,
-}: {
-  entry: LightningNodeHistoryEntry
-  onPress: () => void
-}) {
-  const { t } = useTranslation()
   const { scope } = useLightningRouteChain()
-  const { assetOf } = useLightningAssets(scope)
-  const signed = useSignedMsat()
   const dates = useActivityDates()
-  const { transaction, lines } = entry
-  const isConfirmed = transaction.blockHeight !== null
+  const history = useQuery(lightningQueries.nodeHistory(scope))
+  // Rows name their assets from the node's list.
+  const { providerAssets } = useLightningAssets(scope)
+  const entries = providerAssets.data && history.data
 
-  const when = (() => {
-    if (transaction.blockHeight === null) return t('In mempool')
-    if (transaction.time !== null) return dates.time(transaction.time)
+  const refresh = () => Promise.all([history.refetch(), providerAssets.refetch()])
 
-    return t('Block {{height}}', { height: transaction.blockHeight })
-  })()
+  if (!entries && (history.isError || providerAssets.isError)) {
+    return (
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't load the node's transactions")}
+          description={t('Something went wrong while reading the node. Try again.')}
+          onRetry={() => void refresh()}
+          isRetrying={history.isFetching || providerAssets.isFetching}
+        />
+      </UiPage>
+    )
+  }
 
-  const confirmation = isConfirmed
-    ? { label: t('Confirmed'), color: 'success' as const }
-    : { label: t('Unconfirmed'), color: 'warning' as const }
+  if (!entries) {
+    return (
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t("Loading the node's transactions")}>
+          <UiSkeleton.Line className='w-24' />
+          <UiSkeleton.List rows={6} prefix='icon' hasDescription suffixLines={1} hasSeparators />
+        </UiSkeleton>
+      </UiPage>
+    )
+  }
+
+  if (entries.length === 0) {
+    return (
+      <UiPage isCentered>
+        <UiEmptyNoData title={t('No on-chain transactions yet.')} />
+      </UiPage>
+    )
+  }
+
+  // The node lists them newest first, so each day is one run of rows.
+  const sections: { label: string; entries: LightningNodeHistoryEntry[] }[] = []
+
+  for (const entry of entries) {
+    const label = entry.transaction.blockHeight === null ? t('Pending') : dates.day(entry.at)
+    const last = sections.at(-1)
+
+    if (last?.label === label) last.entries.push(entry)
+    else sections.push({ label, entries: [entry] })
+  }
 
   return (
-    <UiListGroupPressableItem onPress={onPress} accessibilityHint={t('Shows the details')}>
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle numberOfLines={1}>
-          {shortId(transaction.txid, 6, 5)}
-        </ListGroup.ItemTitle>
-        <ListGroup.ItemDescription numberOfLines={1}>{when}</ListGroup.ItemDescription>
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix>
-        <View className='items-end gap-0.5'>
-          {lines.map(line => (
-            <UiText
-              key={line.assetId}
-              variant='body-medium'
-              className={cn(
-                line.transfer && 'text-muted',
-                !line.transfer && !line.amount.startsWith('-') && 'text-success',
-              )}
-            >
-              {signed(line, assetOf(line.assetId))}
-            </UiText>
-          ))}
-          <Chip size='sm' variant='soft' color={confirmation.color}>
-            {confirmation.label}
-          </Chip>
+    <UiPage onRefresh={refresh} className='gap-5'>
+      {sections.map(section => (
+        <View key={section.label} className='gap-2'>
+          <UiText variant='title-small' className='text-muted'>
+            {section.label}
+          </UiText>
+          <ListGroup>
+            {section.entries.map((entry, index) => (
+              <Fragment key={entry.transaction.txid}>
+                {index > 0 && <Separator />}
+                <NodeHistoryRow entry={entry} />
+              </Fragment>
+            ))}
+          </ListGroup>
         </View>
-      </ListGroup.ItemSuffix>
-    </UiListGroupPressableItem>
+      ))}
+    </UiPage>
   )
 }

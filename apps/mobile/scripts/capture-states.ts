@@ -41,6 +41,32 @@ const SEND: CaptureStep = { press: 'label="Send 25 USDt"', settle: true }
 /** From a filled in recipient to the review of 25 USDt. */
 const toReview: CaptureStep[] = [CONTINUE, { fill: USDT_AMOUNT, text: '25' }, CONTINUE]
 
+const LBTC_AMOUNT = 'label="Amount (L-BTC)" editable=true'
+
+/** From the node's Send to the amount, and on to the review of 0.0002 L-BTC. */
+const toNodeAmount: CaptureStep[] = [
+  {
+    // A multi-line field reads its placeholder after its name.
+    fill: 'label="Recipient Address" editable=true',
+    text: 'tex1qg3m8n2p4q6r8s0t2u4v6w8x0y2z4a6b8c0d2e4',
+  },
+  CONTINUE,
+]
+const toNodeReview: CaptureStep[] = [
+  ...toNodeAmount,
+  { fill: LBTC_AMOUNT, text: '0.0002' },
+  CONTINUE,
+]
+
+/** From the destination to the route's amount and limits. */
+const toRouteDetails: CaptureStep[] = [
+  {
+    fill: 'label="Destination Node ID" editable=true',
+    text: '02f1a8c87607f415c8f22c00593002775941dea48869ce23096af27b0cfdcc0b69',
+  },
+  CONTINUE,
+]
+
 const createInvoice: CaptureStep[] = [
   { fill: USDT_AMOUNT, text: '10' },
   { press: 'label="Create invoice"', settle: true },
@@ -370,11 +396,71 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
     { name: 'with-token', steps: [CONTINUE, { tapText: 'Through the swap service' }] },
   ],
   'app-screens-home-screens-send--lightning-invoice-any-amount': [
-    { name: 'review', steps: [CONTINUE] },
+    { name: 'amount', steps: [CONTINUE] },
+    { name: 'above-limit', steps: [CONTINUE, { fill: LBTC_AMOUNT, text: '0.5' }] },
+    { name: 'review', steps: [CONTINUE, { fill: LBTC_AMOUNT, text: '0.0002' }, CONTINUE] },
   ],
   'app-screens-home-screens-send--lightning-offer': [{ name: 'review', steps: [CONTINUE] }],
   'app-screens-home-screens-send--lightning-offer-any-amount': [
-    { name: 'review', steps: [CONTINUE] },
+    { name: 'review', steps: [CONTINUE, { fill: LBTC_AMOUNT, text: '0.0002' }, CONTINUE] },
+  ],
+  // From the node to an address, step by step.
+  'app-screens-home-screens-lightning-node-send--to-address': [
+    { name: 'amount', steps: toNodeAmount },
+    { name: 'review', steps: toNodeReview },
+    {
+      name: 'fee-speed',
+      steps: [...toNodeReview, { tapText: 'Fee speed' }, { waitFor: 'Urgent, Next block' }],
+    },
+    {
+      name: 'max',
+      steps: [...toNodeAmount, { press: 'label="Max"', settle: true }, CONTINUE],
+    },
+    {
+      name: 'sent',
+      steps: [
+        ...toNodeReview,
+        { press: 'label="Send 0.0002 L-BTC"', settle: true },
+        { waitFor: 'Done' },
+      ],
+    },
+  ],
+  'app-screens-home-screens-lightning-node-send--issued-asset': [
+    { name: 'amount', steps: toNodeAmount },
+    { name: 'review', steps: [...toNodeAmount, { fill: USDT_AMOUNT, text: '2' }, CONTINUE] },
+  ],
+  'app-screens-home-screens-lightning-node-send--no-fee-balance': [
+    { name: 'amount', steps: toNodeAmount },
+  ],
+  'app-screens-home-screens-lightning-node-send--refused': [
+    {
+      name: 'failed',
+      steps: [...toNodeReview, { press: 'label="Send 0.0002 L-BTC"', settle: true }],
+    },
+  ],
+  'app-screens-settings-screens-account-lightning-advanced-history--default': [
+    { name: 'transaction', steps: [{ tapText: 'Sent USDt' }, { waitFor: 'Transaction' }] },
+  ],
+  'app-screens-settings-screens-account-lightning-advanced-custompayment--any-amount-invoice': [
+    { name: 'amount', steps: [CONTINUE] },
+    { name: 'review', steps: [CONTINUE, { fill: LBTC_AMOUNT, text: '0.0002' }, CONTINUE] },
+  ],
+  'app-screens-settings-screens-account-lightning-advanced-routecheck--default': [
+    { name: 'details', steps: toRouteDetails },
+    { name: 'from', steps: [...toRouteDetails, { tapText: 'This node' }, { waitFor: 'Save' }] },
+    {
+      name: 'max-fee',
+      steps: [...toRouteDetails, { tapText: 'Maximum fee' }, { waitFor: 'Save' }],
+    },
+    { name: 'layers', steps: [...toRouteDetails, { tapText: '2 selected' }, { waitFor: 'Save' }] },
+    {
+      name: 'found',
+      steps: [
+        ...toRouteDetails,
+        { press: 'role="button" label="Check route"', settle: true },
+        { waitFor: 'Change details' },
+      ],
+    },
   ],
   'app-screens-home-screens-send--lightning-token-invoice': [{ name: 'review', steps: [CONTINUE] }],
   'app-screens-home-screens-receive--address': [

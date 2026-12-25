@@ -605,6 +605,30 @@ export function createLightningService({
   /** Per scope and txid: the time first estimated for a node transaction the asset wallet does not date. */
   const estimatedAt = new Map<string, number>()
 
+  /**
+   * When each node transaction happened. As light-app dates one the asset wallet does not: back
+   * from now by its depth. Kept from the first read, so pages and polls see one time.
+   */
+  const transactionDates = (scope: LightningScope, blockIntervalSecs: number, tip: number) => {
+    const now = clock.now()
+
+    return ({ blockHeight, time, txid }: LightningNodeTransaction): number => {
+      if (time !== null) return time
+
+      const key = `${scope.accountGroupId}::${scope.chainId}::${txid}`
+      const known = estimatedAt.get(key)
+
+      if (known !== undefined) return known
+
+      const at =
+        blockHeight === null ? now : now - Math.max(0, tip - blockHeight) * blockIntervalSecs * 1000
+
+      estimatedAt.set(key, at)
+
+      return at
+    }
+  }
+
   /** A test network's scope context; faucets exist on test networks only. */
   const requireTestNetwork = async (scope: LightningScope): Promise<void> => {
     const { network } = await requireContext(scope)
@@ -636,25 +660,7 @@ export function createLightningService({
 
       const reported = new Set(payments.map(payment => payment.paymentHash))
       const reportedBolt12 = new Set(payments.flatMap(payment => payment.bolt12 ?? []))
-      const now = clock.now()
-      const blockMs = context.network.blockIntervalSecs * 1000
-      // As light-app dates a transaction the asset wallet does not: back from now by its depth.
-      // Kept from the first read, so pages and polls see one time.
-      const atOf = ({ blockHeight, time, txid }: LightningNodeTransaction): number => {
-        if (time !== null) return time
-
-        const key = `${scope.accountGroupId}::${scope.chainId}::${txid}`
-        const known = estimatedAt.get(key)
-
-        if (known !== undefined) return known
-
-        const at =
-          blockHeight === null ? now : now - Math.max(0, info.blockHeight - blockHeight) * blockMs
-
-        estimatedAt.set(key, at)
-
-        return at
-      }
+      const atOf = transactionDates(scope, context.network.blockIntervalSecs, info.blockHeight)
       const items: LightningActivityItem[] = [
         ...payments.map(payment => {
           const detail = paymentOf(scope, ids, payment)
@@ -1209,11 +1215,13 @@ export function createLightningService({
       nodeHistory: scope =>
         withNode(scope, async (node, context) => {
           const ids = context.assetIds()
-          const history = await loadNodeHistory(node, ids)
+          const [history, info] = await Promise.all([loadNodeHistory(node, ids), node.info()])
+          const atOf = transactionDates(scope, context.network.blockIntervalSecs, info.blockHeight)
 
-          return history.transactions.map(transaction =>
-            historyEntryOf(transaction, history, ids.native),
-          )
+          return history.transactions.map(transaction => ({
+            ...historyEntryOf(transaction, history, ids.native),
+            at: atOf(transaction),
+          }))
         }),
 
       async routeCheck(scope, input) {

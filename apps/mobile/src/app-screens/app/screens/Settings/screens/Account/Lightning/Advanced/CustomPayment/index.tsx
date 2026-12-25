@@ -2,9 +2,9 @@ import { useLocalSearchParams } from 'expo-router'
 import { type ComponentProps, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
-
+import { AdvancedScreen } from '../components/AdvancedScreen'
 import { NativeAssetLoader } from '../components/NativeAssetLoader'
+import { PaymentAmount } from './components/PaymentAmount'
 import {
   EMPTY_DRAFT,
   type NativeRequest,
@@ -16,6 +16,7 @@ import { RequestForm } from './components/RequestForm'
 
 type Step =
   | { name: 'request'; text: string }
+  | { name: 'amount'; request: NativeRequest; draft: PaymentDraft }
   | { name: 'payment'; request: NativeRequest; draft: PaymentDraft }
   | {
       name: 'outcome'
@@ -25,8 +26,8 @@ type Step =
     }
 
 /**
- * A Lightning payment with the node's own parameters, which Send leaves out: the request, what
- * the node is told, and how it ended. It stays on this page, since the account it pays from may
+ * A Lightning payment with the node's own parameters, which Send leaves out: the request, how
+ * much when it names no amount, what the node is told, and how it ended. It stays on this page, since the account it pays from may
  * not be the one Home shows.
  */
 export default function CustomPayment() {
@@ -36,7 +37,7 @@ export default function CustomPayment() {
   const [step, setStep] = useState<Step>({ name: 'request', text: requested ?? '' })
 
   return (
-    <LightningScreen title={t('Pay with parameters')}>
+    <AdvancedScreen title={t('Pay with parameters')}>
       <NativeAssetLoader>
         {native => {
           switch (step.name) {
@@ -44,7 +45,29 @@ export default function CustomPayment() {
               return (
                 <RequestForm
                   text={step.text}
-                  onRead={request => setStep({ name: 'payment', request, draft: EMPTY_DRAFT })}
+                  onRead={request =>
+                    setStep(
+                      request.amount === null
+                        ? { name: 'amount', request, draft: EMPTY_DRAFT }
+                        : { name: 'payment', request, draft: EMPTY_DRAFT },
+                    )
+                  }
+                />
+              )
+            case 'amount':
+              return (
+                <PaymentAmount
+                  request={step.request}
+                  native={native}
+                  amount={step.draft.amount}
+                  onBack={() => setStep({ name: 'request', text: step.request.request })}
+                  onSubmit={amount =>
+                    setStep({
+                      name: 'payment',
+                      request: step.request,
+                      draft: { ...step.draft, amount },
+                    })
+                  }
                 />
               )
             case 'payment':
@@ -53,7 +76,13 @@ export default function CustomPayment() {
                   request={step.request}
                   native={native}
                   draft={step.draft}
-                  onBack={() => setStep({ name: 'request', text: step.request.request })}
+                  onBack={draft =>
+                    setStep(
+                      step.request.amount === null
+                        ? { name: 'amount', request: step.request, draft }
+                        : { name: 'request', text: step.request.request },
+                    )
+                  }
                   onPaid={(paid, draft) =>
                     setStep({ name: 'outcome', request: step.request, draft, paid })
                   }
@@ -72,6 +101,6 @@ export default function CustomPayment() {
           }
         }}
       </NativeAssetLoader>
-    </LightningScreen>
+    </AdvancedScreen>
   )
 }

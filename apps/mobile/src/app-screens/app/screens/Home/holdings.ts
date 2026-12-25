@@ -31,6 +31,20 @@ export function isEmptied(holding: Holding) {
   )
 }
 
+/**
+ * Another network shown has a coin of the same name, such as two Liquid test networks: only the
+ * network tells them apart.
+ */
+export function sharesCoinName(holding: Holding, holdings: readonly Holding[]) {
+  return (
+    holding.isNative &&
+    holdings.some(
+      ({ chainId, isNative, symbol }) =>
+        isNative && chainId !== holding.chainId && symbol === holding.symbol,
+    )
+  )
+}
+
 /** The holding's asset, as amounts of it are typed and shown. */
 export function displayAssetOf(holding: Holding): LightningDisplayAsset {
   const { assetId, decimals, isNative, name, symbol } = holding

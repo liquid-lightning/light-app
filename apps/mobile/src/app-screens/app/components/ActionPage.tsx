@@ -14,6 +14,8 @@ type Props = {
   children: ReactNode
   /** The page's buttons, the main one first; they hold still while the page scrolls. */
   actions: ReactNode
+  /** What the main action ran into, over the buttons: seen wherever the page is scrolled to. */
+  notice?: ReactNode
   /** The page has fields besides one at its top: a focused one scrolls clear of the keyboard. */
   hasFields?: boolean
   onRefresh?: () => Promise<unknown>
@@ -22,7 +24,14 @@ type Props = {
 }
 
 /** A step of a move of money: what it is about scrolls, its buttons stay at the bottom. */
-export function ActionPage({ children, actions, hasFields = false, onRefresh, className }: Props) {
+export function ActionPage({
+  children,
+  actions,
+  notice,
+  hasFields = false,
+  onRefresh,
+  className,
+}: Props) {
   const appPaddings = useAppPaddings()
   const isKeyboardVisible = useKeyboardState(state => state.isVisible)
 
@@ -45,6 +54,7 @@ export function ActionPage({ children, actions, hasFields = false, onRefresh, cl
           paddingBottom: (isKeyboardVisible ? 0 : appPaddings.bottom) + BUTTON_GAP,
         }}
       >
+        {notice}
         {actions}
       </View>
     </KeyboardAvoidingView>

@@ -1,4 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import {
   isLightningError,
   isLightningOutcomeUnknown,
@@ -8,24 +7,22 @@ import {
   type PayInput,
 } from '@repo/wallet-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { type Href, Link, router, Stack } from 'expo-router'
+import { type Href, router, Stack } from 'expo-router'
 import { Alert, Button } from 'heroui-native'
 import { ZapIcon } from 'lucide-react-native'
-import { useMemo, useState } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { useIdempotencyKey } from '@/api/idempotency-key'
 import { lightningMutations, lightningQueries } from '@/api/modules/lightning'
 import type { ScopedChain } from '@/api/modules/wallet'
 import { ActionPage } from '@/app-screens/app/components/ActionPage'
 import { automaticMaxFee, MaxFeeRow } from '@/app-screens/app/components/MaxFeeRow'
-import { MsatAmountField } from '@/app-screens/app/components/MsatAmountField'
 import { MutationErrorAlert } from '@/app-screens/app/components/MutationErrorAlert'
+import { RequestAmountStep } from '@/app-screens/app/components/RequestAmountStep'
+import { SendLimitAlert } from '@/app-screens/app/components/SendLimitAlert'
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
 import { useNow } from '@/app-screens/app/hooks/use-now'
-import { useReadMsatAmount } from '@/app-screens/app/hooks/use-read-msat-amount'
 import { useStepBack } from '@/app-screens/app/hooks/use-step-back'
 import { DetailList } from '@/common/DetailList'
 import { RequestPreview } from '@/common/lightning/RequestPreview'
@@ -51,11 +48,50 @@ type Props = {
   onBack: () => void
 }
 
-/** A Lightning request from the Send field: its decoded preview, how to pay it, and Pay. */
+/**
+ * A Lightning request from the Send field: how much, when it names no amount, then its decoded
+ * preview, how to pay it, and Pay.
+ */
 export function LightningReview({ request, lightningChain, onBack }: Props) {
-  const assets = useLightningAssets(lightningChain.scope)
+  const { t } = useTranslation()
+  const { chain, scope } = lightningChain
+  const assets = useLightningAssets(scope)
+  const balances = useQuery(lightningQueries.balances(scope))
   const { native } = assets
   const requestAsset = request.kind === 'asset-invoice' ? assets.find(request.assetId) : native
+  // The request names no amount: the payer types it, paid in the native asset only.
+  const needsAmount = request.kind !== 'asset-invoice' && request.amount === null
+  const [amount, setAmount] = useState<Msat | null>(null)
+  const [isAmountSet, setIsAmountSet] = useState(false)
+
+  if (native && needsAmount && !isAmountSet) {
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            title: t('Pay over Lightning'),
+            gestureEnabled: false,
+            headerBackVisible: true,
+          }}
+        />
+        <RequestAmountStep
+          request={request}
+          native={native}
+          canSend={balances.data?.assets.find(({ assetId }) => assetId === native.assetId)?.canSend}
+          amount={amount}
+          openChannelHref={{
+            pathname: '/lightning/[chainId]/open-channel',
+            params: { chainId: chain.id, assetId: native.assetId },
+          }}
+          onBack={onBack}
+          onSubmit={next => {
+            setAmount(next)
+            setIsAmountSet(true)
+          }}
+        />
+      </>
+    )
+  }
 
   if (native && requestAsset) {
     return (
@@ -66,7 +102,8 @@ export function LightningReview({ request, lightningChain, onBack }: Props) {
         requestAsset={requestAsset}
         issued={assets.issued}
         find={assets.find}
-        onBack={onBack}
+        typedAmount={amount}
+        onBack={needsAmount ? () => setIsAmountSet(false) : onBack}
       />
     )
   }
@@ -140,6 +177,8 @@ type FormProps = Props & {
   requestAsset: LightningDisplayAsset
   issued: LightningDisplayAsset[]
   find: (assetId: AssetId) => LightningDisplayAsset | undefined
+  /** What the payer typed for a request that names no amount; null for one that does. */
+  typedAmount: Msat | null
 }
 
 function PayForm({
@@ -149,56 +188,32 @@ function PayForm({
   requestAsset,
   issued,
   find,
+  typedAmount,
   onBack,
 }: FormProps) {
   const { t } = useTranslation()
   const { chain, scope } = lightningChain
-  const { format, parse, unitLabel } = useMsatFormat()
-  const readAmount = useReadMsatAmount()
+  const { format, unitLabel } = useMsatFormat()
   const errorMessage = useLightningErrorMessage()
   const pay = useMutation(lightningMutations.pay(scope))
   const balances = useQuery(lightningQueries.balances(scope))
   // The payer's own limit on the fee; null: automatic.
   const [maxFee, setMaxFee] = useState<Msat | null>(null)
 
-  // The request names no amount: the payer types it, paid in the native asset only.
-  const needsAmount = request.kind !== 'asset-invoice' && request.amount === null
   // light-app: an asset invoice pays Automatic or with any asset; a BOLT11 with a
   // fixed amount also with an issued asset, through a swap (`SheetHost.kt:1236`).
   const payWithChoices = (() => {
     if (request.kind === 'asset-invoice') return [native, ...issued]
-    if (request.kind === 'bolt11' && !needsAmount && issued.length > 0) return [native, ...issued]
+    if (request.kind === 'bolt11' && typedAmount === null && issued.length > 0) {
+      return [native, ...issued]
+    }
 
     return []
   })()
 
-  const formSchema = useMemo(
-    () =>
-      z.object({ payWith: z.string(), amount: z.string() }).superRefine((values, ctx) => {
-        // A Lightning payment takes msat.
-        const amountIssue = needsAmount
-          ? readAmount(values.amount, native, { allowsMsat: true }).issue
-          : null
-
-        if (amountIssue) ctx.addIssue({ code: 'custom', path: ['amount'], message: amountIssue })
-      }),
-    [readAmount, native, needsAmount],
+  const [payWithValue, setPayWithValue] = useState<string>(
+    request.kind === 'asset-invoice' ? AUTOMATIC : native.assetId,
   )
-
-  const {
-    control,
-    handleSubmit,
-    formState: { isValid, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(formSchema),
-    mode: 'onChange',
-    defaultValues: {
-      payWith: request.kind === 'asset-invoice' ? AUTOMATIC : native.assetId,
-      amount: '',
-    },
-  })
-
-  const [payWithValue, amountInput] = useWatch({ control, name: ['payWith', 'amount'] })
   const payWith = ((): PayWith => {
     if (payWithValue === AUTOMATIC) return { kind: 'automatic' }
 
@@ -209,22 +224,18 @@ function PayForm({
     return { kind: 'swap', asset }
   })()
   const isNativePayment = request.kind !== 'asset-invoice' && payWith.kind === 'direct'
-  const payAmount = request.amount ?? parse(amountInput, native)
+  const payAmount = request.amount ?? typedAmount
 
-  // The payment as the form reads now; Pay sends it once the form is valid.
-  const payInput = ((): Omit<PayInput, 'idempotencyKey'> => {
-    const amount = needsAmount ? parse(amountInput, native) : null
-
-    return {
-      request,
-      fromAssetId: payWithValue === AUTOMATIC ? null : payWithValue,
-      // The tier is the provider's default, the medium one quoted (light-app `SheetHost.kt:968`).
-      ...(isNativePayment && amount !== null && { amount }),
-      // The limit the page shows, sent even when automatic: the node keeps to what was read.
-      ...(isNativePayment &&
-        payAmount !== null && { options: { maxFee: maxFee ?? automaticMaxFee(payAmount) } }),
-    }
-  })()
+  // The payment as the page reads now.
+  const payInput: Omit<PayInput, 'idempotencyKey'> = {
+    request,
+    fromAssetId: payWithValue === AUTOMATIC ? null : payWithValue,
+    // The tier is the provider's default, the medium one quoted (light-app `SheetHost.kt:968`).
+    ...(isNativePayment && typedAmount !== null && { amount: typedAmount }),
+    // The limit the page shows, sent even when automatic: the node keeps to what was read.
+    ...(isNativePayment &&
+      payAmount !== null && { options: { maxFee: maxFee ?? automaticMaxFee(payAmount) } }),
+  }
   const idempotencyKey = useIdempotencyKey(payInput)
 
   // An asset invoice is priced whatever the choice (Automatic shows the swap
@@ -243,7 +254,7 @@ function PayForm({
     (quote.data?.fromAssetId === payWith.asset.assetId &&
       quote.data.tiers.some(tier => tier.name === QUOTED_TIER))
 
-  const isLocked = isSubmitting || pay.isPending
+  const isLocked = pay.isPending
   const leaveBy = useStepBack({ onBack: isLocked ? null : onBack })
 
   // An asset invoice reports no expiry.
@@ -285,22 +296,21 @@ function PayForm({
     void emitter.emit('error', { message })
   }
 
-  const confirm = () =>
-    void handleSubmit(() => {
-      // light-app pays in the background and tracks the payment: a request with a
-      // payment hash opens its tracker at once, a BOLT12 one the asset's activity,
-      // where its live row follows the call.
-      void pay.mutateAsync({ ...payInput, idempotencyKey }).catch(reportRefusal)
-      const next: Href =
-        request.kind === 'bolt12'
-          ? { pathname: '/asset', params: { assetId: native.assetId, tab: 'activity' } }
-          : {
-              pathname: '/lightning/[chainId]/payment/[paymentHash]',
-              params: { chainId: chain.id, paymentHash: request.paymentHash },
-            }
+  const confirm = () => {
+    // light-app pays in the background and tracks the payment: a request with a
+    // payment hash opens its tracker at once, a BOLT12 one the asset's activity,
+    // where its live row follows the call.
+    void pay.mutateAsync({ ...payInput, idempotencyKey }).catch(reportRefusal)
+    const next: Href =
+      request.kind === 'bolt12'
+        ? { pathname: '/asset', params: { assetId: native.assetId, tab: 'activity' } }
+        : {
+            pathname: '/lightning/[chainId]/payment/[paymentHash]',
+            params: { chainId: chain.id, paymentHash: request.paymentHash },
+          }
 
-      leaveBy(() => router.replace(next))
-    })()
+    leaveBy(() => router.replace(next))
+  }
 
   const payLabel = (() => {
     if (spent.amount === null) return t('Pay')
@@ -315,13 +325,12 @@ function PayForm({
 
   return (
     <ActionPage
-      hasFields
       actions={
         <UiButtonPending
           size='lg'
           isPending={isLocked}
           pendingLabel={t('Paying…')}
-          isDisabled={!isValid || !canPay || isExpired || isAboveSendable}
+          isDisabled={!canPay || isExpired || isAboveSendable}
           onPress={confirm}
         >
           {payLabel}
@@ -339,9 +348,9 @@ function PayForm({
       <MoneyHead
         mark={<MoneyMark icon={ZapIcon} tone='accent' isFilled />}
         label={t('You pay')}
-        {...(request.amount !== null && {
+        {...(payAmount !== null && {
           amount: {
-            value: format(request.amount, requestAsset, { bare: true, hideable: false }),
+            value: format(payAmount, requestAsset, { bare: true, hideable: false }),
             unit: unitLabel(requestAsset),
           },
         })}
@@ -350,7 +359,7 @@ function PayForm({
       <RequestPreview
         request={request}
         requestAsset={requestAsset}
-        showsAmount={request.amount === null}
+        showsAmount={false}
         isExpired={isExpired}
       />
 
@@ -364,67 +373,28 @@ function PayForm({
         </Alert>
       )}
       {!isExpired && isAboveSendable && (
-        <Alert status='danger'>
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>
-              {t('You can send up to {{amount}} over Lightning', {
-                amount: format(spendable, spent.asset),
-              })}
-            </Alert.Title>
-            <Alert.Description>{t('Open a channel to send more.')}</Alert.Description>
-            <Link
-              href={{
-                pathname: '/lightning/[chainId]/open-channel',
-                params: { chainId: chain.id, assetId: spent.asset.assetId },
-              }}
-              asChild
-            >
-              <Button size='sm' className='mt-2 self-start'>
-                {t('Open a channel')}
-              </Button>
-            </Link>
-          </Alert.Content>
-        </Alert>
-      )}
-
-      {needsAmount && (
-        <Controller
-          control={control}
-          name='amount'
-          render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
-            <MsatAmountField
-              ref={ref}
-              value={value}
-              onChange={onChange}
-              onBlur={onBlur}
-              error={error?.message}
-              asset={native}
-              label={t('Amount to pay ({{unit}})', { unit: unitLabel(native) })}
-              isDisabled={isLocked}
-            />
-          )}
+        <SendLimitAlert
+          canSend={spendable}
+          asset={spent.asset}
+          openChannelHref={{
+            pathname: '/lightning/[chainId]/open-channel',
+            params: { chainId: chain.id, assetId: spent.asset.assetId },
+          }}
         />
       )}
 
       {payWithChoices.length > 0 && (
-        <Controller
-          control={control}
-          name='payWith'
-          render={({ field: { value, onChange } }) => (
-            <PayWithPicker
-              value={value}
-              onChange={onChange}
-              assets={payWithChoices}
-              requestAsset={requestAsset}
-              hasAutomatic={request.kind === 'asset-invoice'}
-              isDisabled={isLocked}
-            />
-          )}
+        <PayWithPicker
+          value={payWithValue}
+          onChange={setPayWithValue}
+          assets={payWithChoices}
+          requestAsset={requestAsset}
+          hasAutomatic={request.kind === 'asset-invoice'}
+          isDisabled={isLocked}
         />
       )}
 
-      {request.kind === 'bolt11' && needsAmount && issued.length > 0 && (
+      {request.kind === 'bolt11' && typedAmount !== null && issued.length > 0 && (
         <UiText variant='body-small' className='text-muted'>
           {t('Paying with another asset needs a BOLT11 invoice with a fixed amount.')}
         </UiText>

@@ -3,9 +3,26 @@ import type { LightningUtxo } from '@repo/wallet-core'
 import { confirmedUtxoFixture, unconfirmedUtxoFixture } from '@/storybook/fixtures/lightning'
 import { lbtcAssetIdFixture, usdtAssetIdFixture } from '@/storybook/fixtures/wallet'
 
-/** One output of each status, in both node wallets. */
+/** Outputs of each status in both node wallets, the fee balance among them. */
 export const utxosFixture: LightningUtxo[] = [
   confirmedUtxoFixture,
+  {
+    ...confirmedUtxoFixture,
+    txid: 'c81e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f970a2d',
+    vout: 1,
+    amount: '20000000',
+    address: 'tex1qf7r9k2m4n6p8q0s2t4v6w8y0z2a4c6e8g0h2j4',
+    blockHeight: 1_841_990,
+  },
+  {
+    ...confirmedUtxoFixture,
+    wallet: 'assets',
+    txid: 'f2d4b6a8c0e2f4d6b8a0c2e4f6d8b0a2c4e6f8d0b2a4c6e8f0d2b4a6c8e0f2d4',
+    amount: '25000000',
+    address: 'tlq1qqw3d8p0k5a2s7f9g4h6j8k1l3z5x7c9v2b4n6m8q0w2e4r6t8y0u2i4o6p8a0s2d4f6',
+    blockHeight: null,
+    confirmations: 161,
+  },
   {
     wallet: 'assets',
     txid: '4b7d9e1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b',

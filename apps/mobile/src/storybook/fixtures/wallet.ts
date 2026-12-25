@@ -26,6 +26,7 @@ export const walletFixture = {
   createdAt: FIXTURE_NOW - 30 * 24 * 3600_000,
   imported: false,
   nextAccountName: 'Account 3',
+  phraseWordCount: 12,
 }
 
 export const accountGroupFixture: AccountGroupRecord = {
@@ -57,6 +58,7 @@ export const importedWalletFixture = {
   createdAt: walletFixture.createdAt + 7 * 24 * 3600_000,
   imported: true,
   nextAccountName: 'Account 2',
+  phraseWordCount: 24,
 }
 
 export const importedAccountGroupFixture: AccountGroupRecord = {

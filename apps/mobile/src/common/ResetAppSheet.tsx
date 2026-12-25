@@ -1,6 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { BottomSheet, type BottomSheetRef, Input, type InputRef, TextField } from 'heroui-native'
+import {
+  BottomSheet,
+  type BottomSheetRef,
+  Input,
+  type InputRef,
+  Label,
+  TextField,
+} from 'heroui-native'
 import { type RefObject, useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -116,10 +123,10 @@ function ResetAppForm({
         name='confirmation'
         render={({ field: { value, onChange, onBlur } }) => (
           <TextField isDisabled={isBusy}>
+            <Label>{t('Type RESET to confirm')}</Label>
             <Input
               ref={inputRef}
               accessibilityLabel={t('Type RESET to confirm')}
-              placeholder={t('Type RESET to confirm')}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}

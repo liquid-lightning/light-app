@@ -15,7 +15,7 @@ export type AssetAction = {
   icon: LucideIcon
   label: string
   href: Href
-  /** Shown under the asset's card; the rest are the node's moves, in its sheet. */
+  /** Shown under the asset's card; the rest are the moves between the wallet and the node. */
   isPrimary: boolean
 }
 

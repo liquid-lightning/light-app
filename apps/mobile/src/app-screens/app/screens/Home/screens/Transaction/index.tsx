@@ -110,9 +110,8 @@ function TransactionPage({ scopedChain, assetId, txid }: PageProps) {
     // The released transaction leaves the held list before the page goes back.
     if (release.isPending || release.isSuccess) return null
 
-    const isHistoryLoading = feed.history.data === undefined && feed.history.isPending
     const isHeldLoading = heldTransactions.data === undefined && heldTransactions.isPending
-    if (isHistoryLoading || isHeldLoading) {
+    if (feed.status === 'loading' || isHeldLoading) {
       return (
         <UiPage>
           <TransactionSkeleton />
@@ -120,14 +119,14 @@ function TransactionPage({ scopedChain, assetId, txid }: PageProps) {
       )
     }
 
-    if (feed.history.data === undefined && feed.history.isError) {
+    if (feed.status === 'failed') {
       return (
         <UiPage isCentered>
           <UiEmptyError
             title={t("Couldn't load the transaction")}
             description={t('Try again in a moment.')}
-            onRetry={() => void feed.refresh()}
-            isRetrying={feed.history.isFetching}
+            onRetry={feed.retry}
+            isRetrying={feed.isRetrying}
           />
         </UiPage>
       )

@@ -47,7 +47,7 @@ function client() {
 }
 
 describe('activity of a wallet the client has not scanned', () => {
-  test('is an empty page', async () => {
+  test('is an empty page that says so', async () => {
     expect(
       await client().readActivity({
         chain: testnet,
@@ -56,7 +56,23 @@ describe('activity of a wallet the client has not scanned', () => {
         limit: 25,
         rawAssetId: null,
       }),
-    ).toEqual({ items: [], nextCursor: null })
+    ).toEqual({ isScanned: false, items: [], nextCursor: null })
+  })
+
+  test('still says so once its first scan failed', async () => {
+    const scanner = client()
+    const chain = {
+      ...testnet,
+      settings: {
+        ...testnet.settings,
+        backend: { concurrency: 1, timeout: 1, url: 'http://127.0.0.1:1' },
+      },
+    } satisfies LiquidChainRecord
+
+    expect(await scanner.scanAndRead({ chain, descriptor }).catch(() => 'failed')).toBe('failed')
+    expect(
+      await scanner.readActivity({ chain, cursor: null, descriptor, limit: 25, rawAssetId: null }),
+    ).toEqual({ isScanned: false, items: [], nextCursor: null })
   })
 })
 
@@ -76,7 +92,7 @@ describe.if(process.env.WALLET_NATIVE_NETWORK_TESTS === '1')('a testnet scan', (
       limit: 2,
       rawAssetId: null,
     })
-    expect(page).toEqual({ items: [], nextCursor: null })
+    expect(page).toEqual({ isScanned: true, items: [], nextCursor: null })
   }, 180_000)
 
   test('a fresh scan gives an update the caller applies to its own wallet', async () => {

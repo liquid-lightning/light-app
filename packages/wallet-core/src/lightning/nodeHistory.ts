@@ -102,7 +102,7 @@ export function historyEntryOf(
   transaction: LightningNodeTransaction,
   { tracked }: NodeHistory,
   nativeAssetId: AssetId,
-): LightningNodeHistoryEntry {
+): Omit<LightningNodeHistoryEntry, 'at'> {
   const { lightning, assets } = transaction
   const { inputs, outputs } = trackedIoOf(transaction, tracked)
 

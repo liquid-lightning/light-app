@@ -1441,6 +1441,9 @@ describe('advanced', () => {
       lightning: { outputs: [{ amount: SATS(1) }] },
       time: 5_000,
     })
+    // The asset wallet's own date, else back from now by depth: 5 blocks of 60 s.
+    expect(history[2]?.at).toBe(5_000)
+    expect(history[0]!.at - history[1]!.at).toBe(5 * 60_000)
   })
 
   test('a move from the Lightning wallet to the asset wallet reads as a fee top-up', async () => {

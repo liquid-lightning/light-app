@@ -5,11 +5,9 @@ import type { Href } from 'expo-router'
 import { lightningQueries } from '@/api/modules/lightning'
 import { appStory } from '@/storybook/app-story'
 import {
-  confirmedUtxoFixture,
   nodeHistoryFixture,
   seedNodeHistory,
   seedNodeRunning,
-  unconfirmedUtxoFixture,
 } from '@/storybook/fixtures/lightning'
 import {
   accountGroupFixture,
@@ -25,41 +23,13 @@ const route: Href = {
   params: { accountGroupId: accountGroupFixture.id, chainId: liquidTestnetFixture.id },
 }
 
-const unconfirmedTxid = unconfirmedUtxoFixture.txid
-const receivedTxid = confirmedUtxoFixture.txid
-
 function seedHistory(client: QueryClient, history = nodeHistoryFixture) {
   seedNodeRunning(client)
   seedNodeHistory(client, history)
 }
 
+/** By day, what waits first. */
 export const Default = appStory({ route, cache: client => seedHistory(client) })
-
-/** A confirmed transaction's details open, from its `txid`. */
-export const TransactionOpen = appStory({
-  route: {
-    pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/history',
-    params: {
-      accountGroupId: accountGroupFixture.id,
-      chainId: liquidTestnetFixture.id,
-      txid: receivedTxid,
-    },
-  },
-  cache: client => seedHistory(client),
-})
-
-/** An unconfirmed transaction's details open. */
-export const UnconfirmedOpen = appStory({
-  route: {
-    pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/history',
-    params: {
-      accountGroupId: accountGroupFixture.id,
-      chainId: liquidTestnetFixture.id,
-      txid: unconfirmedTxid,
-    },
-  },
-  cache: client => seedHistory(client),
-})
 
 export const Empty = appStory({ route, cache: client => seedHistory(client, []) })
 

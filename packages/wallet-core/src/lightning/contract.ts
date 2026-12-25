@@ -540,10 +540,12 @@ export type TrackedIo = { index: number; utxo: LightningUtxo }
  * `kind`: `move` (the lines are net amounts), `fee-top-up` (native funds from the Lightning wallet
  * to the asset wallet's fee balance: light-app's "Fee balance top-up"), `regroup` (nothing net:
  * the lines show what moved). `fee`: the Lightning wallet's when it funded the transaction, plus
- * the asset wallet's. `inputs` / `outputs`: the Lightning wallet's own.
+ * the asset wallet's. `inputs` / `outputs`: the Lightning wallet's own. `at`: Unix ms, worked out
+ * from the transaction's depth when the asset wallet does not date it.
  */
 export type LightningNodeHistoryEntry = {
   transaction: LightningNodeTransaction
+  at: number
   kind: 'move' | 'fee-top-up' | 'regroup'
   lines: NodeTransactionLine[]
   fee: Msat

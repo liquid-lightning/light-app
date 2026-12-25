@@ -13,7 +13,7 @@ related_targets:
 
 # Settings: the whole route (working brief)
 
-Status, 25 Dec 2026: **sections 1–10 and 25–37 are approved and built** (they carry a check mark in the drawings). 11–24 (the node's Advanced) are drawn, not approved, not built. Code starts only after the owner has approved a section. A "yes" to one screen is not a yes to the rest.
+Status, 25 Dec 2026: **all sections are approved and built.** What is left is under "Open". Code starts only after the owner has approved a drawing. A "yes" to one screen is not a yes to the rest.
 
 - **Mode:** Operate. World: DESIGN.md "The Quiet Instrument".
 - **Drawings:** `tmp/settings/v3/index.html`, laid out as the route tree: page, sheets, states, short messages. Local, ignored by git.
@@ -24,8 +24,6 @@ Status, 25 Dec 2026: **sections 1–10 and 25–37 are approved and built** (the
 ## How we work on it
 
 One group at a time: the owner looks at it → changes → approval → next group.
-
-Built: 1–10, 25–37. Next, with the owner: Advanced (11–24).
 
 A built section sets `done` on its route in `tmp/settings/tree/screens.ts`.
 
@@ -42,18 +40,19 @@ Section numbers are those of the drawings.
 | `…/connected-dapps`, `/[sessionId]` | 7, 8 | Reads switch, the rest says "Each time"; accounts and the default account can be changed |
 | `…/lightning` | 9 | Was only a redirect. Now the list of networks that offer Lightning, each with its node's state or "Turn on" |
 | `…/lightning/[chainId]` | 10 | One network's node: state, custody, Advanced |
-| `…/advanced` | 11 | Actions first, the node's data second |
+| `…/advanced` | 11 | Laid out as the token's page: the node's name and facts (all of Node info), Pay and Invoice as the ink capsule with Check route under it, On node by token (opens UTXOs), the three newest transactions |
 | `…/custom-payment`, `/custom-invoice` | 12, 13 | As redesigned on 23 Dec |
-| `…/route-check` | 14 | Destination and amount on the page, six defaults in sheets, the result on its own step |
-| `…/node`, `/history`, `/utxos` | 15, 19, 20 | History names the move, as Home's activity does, not the transaction ID |
-| `…/node-wallet`, `/receive`, `/send` | 16–18 | Drawn again; see Open |
+| `…/route-check` | 14 | Destination, then the amount in `AmountEntry` with the defaults as facts, then the result |
+| `…/node` | 15 | Goes: its facts are the passport |
+| `…/history`, `/utxos` | 19, 20 | History names the move, as Home's activity does, not the transaction ID; outputs are grouped by token, each with its sum, the fee balance apart |
+| `…/node-wallet`, `/receive`, `/send` | 16–18 | Go. The token's node sheet (30) has Send and Receive, which first ask where: the wallet (today's Move to wallet and Top up) or another address, in `(home)/lightning/[chainId]/node/send` and `/node/receive` (36, 35), with the steps of the ordinary Send and Receive |
 | `settings/wallet/[walletId]` | 25 | Hidden words, passcode, words; removing the last phrase is the reset |
 | `settings/networks`, `/all`, `/[chainId]`, `/add` | 26–28 | Test networks switch, "Show on Home"; `/all` is the new list with the servers, where the protocol of a new network is chosen in a sheet |
 | `…/advanced/invoices`, `/faucet` | 31, 33 | Moved to Home, for one token |
 | `…/invoice/[paymentHash]`, `/channels/[channelId]` | 32, 34 | Home's pages stay, Settings' copies go; the channel gets "Technical details" |
 | `(home)/`, `/asset` | 29, 30 | The account menu groups by phrase; a node transaction opens in a sheet, the same one as in the node's history |
-| `dapps/`, `dapp-request` | 35, 36 | A close button; up to three accounts listed, more in a sheet; the real-money notice; the account named with its phrase |
-| `(local-auth)/lockscreen` | 37 | The reset sheet it shares with removing the last phrase |
+| `dapps/`, `dapp-request` | 37, 38 | A close button; up to three accounts listed, more in a sheet; the real-money notice; the account named with its phrase |
+| `(local-auth)/lockscreen` | 39 | The reset sheet it shares with removing the last phrase |
 | `(local-auth)/set-passcode`, `/enable-biometrics` | 2, 3 | Nothing |
 
 ## Where new data comes from
@@ -93,7 +92,10 @@ Checked in the code on 24 Dec 2026. A screen must not show what this table canno
 - 24 Dec: the reset sheet is one shared sheet.
 - 24 Dec: drawings use the real code and real data, and follow the route hierarchy.
 - Recovery phrases use the onboarding components.
-- 25 Dec: 25–37 go together, since they depend on 1–10.
+- 25 Dec: 25–37 go together, since they depend on 1–10 (dapps and the lock screen were 35–37 then, now 37–39).
+- 25 Dec: Advanced is not a list of rows: the node's passport first, its history last, in the format of Activity.
+- 25 Dec: the Node wallet page goes. The node's balance and its actions belong to the token, in the sheet that "On node" opens.
+- 25 Dec: one token across several networks (merging, the arc over several nodes, networks inside the token page) waits until the rest is done. The first proposal was too complex.
 
 ## Rejected: do not bring back
 
@@ -104,15 +106,17 @@ Checked in the code on 24 Dec 2026. A screen must not show what this table canno
 - Restoring a removed account as a block in "Add account".
 - Nine rows with descriptions on the Lightning page: "a page from a reference book".
 - Letter cells for typing RESET.
+- Advanced as a passport of small stat tiles, three icon tiles and an orphan UTXOs row; an amount typed in a boxed field (25 Dec, "you made it up"). An amount is always `AmountEntry`. Drafts are made of the app's own components, not of look-alike HTML.
 - "Who holds your money" and other invented copy. Use the app's own words.
 - Rewriting the app's business logic under the name of UX.
 - All drawings in one heap.
 
 ## Open
 
-- **Node wallet, Receive and Send.** The approved Lightning spec keeps them in Advanced (they save one network fee). The owner decides.
+- **One token across networks, last.** Today a holding is an asset on one network, so the arc always reads one node. Where two networks hold a token of the same name, Home's slide and Send name the network instead of the asset.
 - **Repeated names.** The core names every imported account "Imported account" and its next ones "Account 2", "Account 3", so several phrases read the same. The avatar and "Phrase N" tell them apart.
 - "Add" takes the lowest free index, so a removed account comes back: its phrase is still on the phone and cannot be imported twice.
-- Channels, invoices and faucet of another account need switching to it on Home.
+- Channels, invoices, the faucet and the node's Receive and Send of another account need switching to it on Home.
+- The node sheet opens from a token's page, so a token the account has never held cannot be received straight to the node.
 - Missing in the app, not drawn: turning Lightning off; changing a passcode without turning it off first.
 - Rewriting awkward copy in the app (en, uk).

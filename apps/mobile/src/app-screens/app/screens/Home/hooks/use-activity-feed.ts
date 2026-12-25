@@ -6,10 +6,15 @@ import type {
   PendingTransfer,
   WalletScope,
 } from '@repo/wallet-core'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
 import { lightningQueries } from '@/api/modules/lightning'
-import { walletQueries } from '@/api/modules/wallet'
+import {
+  isFailedSource,
+  useWalletSelection,
+  walletMutations,
+  walletQueries,
+} from '@/api/modules/wallet'
 import { useLightning } from '@/app-screens/app/hooks/use-lightning'
 
 /**
@@ -72,6 +77,9 @@ function isOfAsset(item: LightningActivityItem, assetId: AssetId) {
  * wallet transactions with the account's Lightning payments and paid invoices
  * of the asset. Should that fail with nothing loaded, the wallet's own
  * activity stands in and `lightningFailure` says why.
+ *
+ * The wallet's transactions are read from its scan, so until the first one since the unlock
+ * lands the feed is still `loading`, whatever it lists already.
  */
 export function useActivityFeed(scope: WalletScope, assetId: AssetId) {
   // Lightning names assets by their raw id, the CAIP-19 reference.
@@ -88,6 +96,19 @@ export function useActivityFeed(scope: WalletScope, assetId: AssetId) {
     enabled: !showsLightning,
   })
   const history = showsLightning ? merged : walletHistory
+  const selection = useWalletSelection()
+  const holdings = useQuery(walletQueries.holdings(selection))
+  const syncWallet = useMutation(walletMutations.refreshHoldings())
+  const walletSync = holdings.data?.chains.find(({ chainId }) => chainId === scope.chainId)?.sources
+    .onchain
+  const isUnscanned = history.data?.pages[0]?.isScanned === false
+
+  const status = ((): 'loading' | 'failed' | 'ready' => {
+    if (history.data === undefined) return history.isError ? 'failed' : 'loading'
+    if (!isUnscanned) return 'ready'
+
+    return isFailedSource(walletSync) ? 'failed' : 'loading'
+  })()
 
   const items: FeedItem[] = showsLightning
     ? (merged.data?.pages.flatMap(page =>
@@ -109,8 +130,14 @@ export function useActivityFeed(scope: WalletScope, assetId: AssetId) {
     }))
 
   return {
-    /** The feed's source, which its loading and failure follow. */
-    history,
+    /** Only a `ready` feed lists everything: no rows of another one mean nothing yet. */
+    status,
+    /** Reads a failed feed again: the wallet's sync when that is what failed. */
+    retry: () => {
+      if (isUnscanned) syncWallet.mutate(selection)
+      else void history.refetch()
+    },
+    isRetrying: isUnscanned ? syncWallet.isPending : history.isFetching,
     /** Lightning's side failed with nothing to show; the wallet's rows still do. */
     lightningFailure:
       lightning.isEnabled && mergedFailed

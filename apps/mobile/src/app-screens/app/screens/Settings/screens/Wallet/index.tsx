@@ -94,6 +94,11 @@ function RecoveryPhrase({ wallet, isOnlyPhrase, onRemovingChange }: Props) {
   const [hasRevealFailed, setHasRevealFailed] = useState(false)
   const [isRemoveOpen, setIsRemoveOpen] = useState(false)
   const isShown = phrase !== null && !isHidden
+  // As many places as the phrase has words, so that showing it moves nothing.
+  const hiddenWords = Array.from(
+    { length: wallet.phraseWordCount ?? EMPTY_PHRASE_WORDS.length },
+    () => '',
+  )
 
   const show = async () => {
     if (phrase !== null) {
@@ -155,7 +160,7 @@ function RecoveryPhrase({ wallet, isOnlyPhrase, onRemovingChange }: Props) {
         )}
 
         <PhraseWordGrid
-          words={phrase?.trim().split(/\s+/u) ?? EMPTY_PHRASE_WORDS}
+          words={phrase?.trim().split(/\s+/u) ?? hiddenWords}
           isHidden={!isShown}
           onShow={() => void show()}
         />

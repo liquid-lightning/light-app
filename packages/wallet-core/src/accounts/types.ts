@@ -9,6 +9,8 @@ export type WalletSummary = {
   imported: boolean
   /** The name its next account gets when none is given. */
   nextAccountName: string
+  /** How many words its recovery phrase has; null when it has none. */
+  phraseWordCount: number | null
 }
 
 export type AccountsState = {

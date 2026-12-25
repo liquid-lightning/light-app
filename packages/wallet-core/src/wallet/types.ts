@@ -173,6 +173,8 @@ export type ActivityEntry = {
 
 export type ActivityPage = {
   items: ActivityEntry[]
+  /** The wallet was scanned since its load: until then, no items does not mean no transactions. */
+  isScanned: boolean
   nextCursor: string | null
 }
 

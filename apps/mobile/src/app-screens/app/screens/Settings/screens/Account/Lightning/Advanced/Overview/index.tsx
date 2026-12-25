@@ -1,138 +1,123 @@
-import { type Href, Link } from 'expo-router'
-import { ListGroup, Separator } from 'heroui-native'
-import {
-  ArrowDownLeftIcon,
-  ArrowUpRightIcon,
-  BoxIcon,
-  HistoryIcon,
-  type LucideIcon,
-  RouteIcon,
-  ServerIcon,
-  WalletIcon,
-} from 'lucide-react-native'
-import { Fragment } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'expo-router'
+import { Button } from 'heroui-native'
+import { ArrowDownLeftIcon, ArrowUpRightIcon, RouteIcon } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 
+import { lightningQueries } from '@/api/modules/lightning'
+import { ActionCapsule } from '@/app-screens/app/components/ActionCapsule'
 import { useLightningRouteChain } from '@/app-screens/app/components/LightningRouteGuard'
-import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
+import UiEmptyError from '@/ui/UiEmpty/error'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-import UiListGroupPressableItem from '@/ui/UiListGroup/pressable-item'
 import { UiPage } from '@/ui/UiPage'
+import { UiSkeleton } from '@/ui/UiSkeleton'
 
-type Item = { href: Href; icon: LucideIcon; title: string; description: string | null }
+import { AdvancedScreen } from '../components/AdvancedScreen'
+import { NodeFacts, NodeFactsSkeleton } from './components/NodeFacts'
+import { NodeFunds } from './components/NodeFunds'
+import { NodeHistoryPreview } from './components/NodeHistoryPreview'
 
 /**
- * The node as a tool: its on-chain wallet, outputs, history, payments and invoices with their
- * own parameters, routes and info.
+ * The node itself, read as an asset's page is: what it is, what can be done with it (payments and
+ * invoices with their own parameters, a route tried without paying), what it holds on chain, and
+ * what moved there.
  */
 export default function Advanced() {
   const { t } = useTranslation()
 
   return (
-    <LightningScreen title={t('Advanced')}>
-      <AdvancedItems />
-    </LightningScreen>
+    <AdvancedScreen title={t('Advanced')}>
+      <NodePage />
+    </AdvancedScreen>
   )
 }
 
-function AdvancedItems() {
+function NodePage() {
   const { t } = useTranslation()
   const { chain, scope } = useLightningRouteChain()
-  const { native } = useLightningAssets(scope)
+  const params = { accountGroupId: scope.accountGroupId, chainId: chain.id }
+  const node = useQuery(lightningQueries.node(scope))
+  const utxos = useQuery(lightningQueries.utxos(scope))
+  const history = useQuery(lightningQueries.nodeHistory(scope))
+  const { native, providerAssets } = useLightningAssets(scope)
 
-  const items: Item[] = [
-    {
-      href: {
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/node-wallet',
-        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-      },
-      icon: WalletIcon,
-      title: t('Node wallet'),
-      description: t('Receive and send on-chain from the node'),
-    },
-    {
-      href: {
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/utxos',
-        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-      },
-      icon: BoxIcon,
-      title: t('UTXOs'),
-      // Named by the native asset once it is known.
-      description: native
-        ? t('On-chain outputs · {{symbol}} wallet and asset wallet', { symbol: native.symbol })
-        : null,
-    },
-    {
-      href: {
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/history',
-        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-      },
-      icon: HistoryIcon,
-      title: t('Node history'),
-      description: t("The node's on-chain transactions"),
-    },
-    {
-      href: {
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/custom-payment',
-        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-      },
-      icon: ArrowUpRightIcon,
-      title: t('Pay with parameters'),
-      description: t('Retry time, maximum delay, partial amount and layers'),
-    },
-    {
-      href: {
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/custom-invoice',
-        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-      },
-      icon: ArrowDownLeftIcon,
-      title: t('Invoice with parameters'),
-      description: t('Label, CLTV, fallback address, preimage and private channels'),
-    },
-    {
-      href: {
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/route-check',
-        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-      },
-      icon: RouteIcon,
-      title: t('Check route'),
-      description: t('Find a route for a payment without paying'),
-    },
-    {
-      href: {
-        pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/node',
-        params: { accountGroupId: scope.accountGroupId, chainId: chain.id },
-      },
-      icon: ServerIcon,
-      title: t('Node info'),
-      description: t('Node ID, network, version and peers'),
-    },
-  ]
+  if ((!node.data && node.isError) || (!providerAssets.data && providerAssets.isError)) {
+    return (
+      <UiPage isCentered>
+        <UiEmptyError
+          title={t("Couldn't read your node")}
+          description={t('Something went wrong while reading the node. Try again.')}
+          onRetry={() => void Promise.all([node.refetch(), providerAssets.refetch()])}
+          isRetrying={node.isFetching || providerAssets.isFetching}
+        />
+      </UiPage>
+    )
+  }
+
+  if (!node.data || !providerAssets.data || !native) {
+    return (
+      <UiPage scrollEnabled={false}>
+        <UiSkeleton label={t('Loading the node info')} className='gap-5'>
+          <NodeFactsSkeleton />
+          <View className='gap-2.5'>
+            <UiSkeleton.Button size='lg' />
+            <UiSkeleton.Button size='lg' />
+          </View>
+        </UiSkeleton>
+      </UiPage>
+    )
+  }
 
   return (
-    <UiPage isKeyboardAware>
-      <ListGroup>
-        {items.map((item, index) => (
-          <Fragment key={item.title}>
-            {index > 0 && <Separator />}
-            <Link href={item.href} asChild>
-              <UiListGroupPressableItem>
-                <ListGroup.ItemPrefix>
-                  <UiLucideIcon as={item.icon} size={20} className='text-accent' />
-                </ListGroup.ItemPrefix>
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle>{item.title}</ListGroup.ItemTitle>
-                  {item.description !== null && (
-                    <ListGroup.ItemDescription>{item.description}</ListGroup.ItemDescription>
-                  )}
-                </ListGroup.ItemContent>
-                <ListGroup.ItemSuffix />
-              </UiListGroupPressableItem>
-            </Link>
-          </Fragment>
-        ))}
-      </ListGroup>
+    <UiPage
+      className='gap-5'
+      onRefresh={() =>
+        Promise.all([node.refetch(), providerAssets.refetch(), utxos.refetch(), history.refetch()])
+      }
+    >
+      <NodeFacts node={node.data} native={native} />
+      <View className='gap-2.5'>
+        <ActionCapsule
+          actions={[
+            {
+              id: 'pay',
+              icon: ArrowUpRightIcon,
+              label: t('Pay'),
+              href: {
+                pathname:
+                  '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/custom-payment',
+                params,
+              },
+            },
+            {
+              id: 'invoice',
+              icon: ArrowDownLeftIcon,
+              label: t('Invoice'),
+              href: {
+                pathname:
+                  '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/custom-invoice',
+                params,
+              },
+            },
+          ]}
+        />
+        <Link
+          href={{
+            pathname: '/settings/account/[accountGroupId]/lightning/[chainId]/advanced/route-check',
+            params,
+          }}
+          asChild
+        >
+          <Button size='lg' variant='tertiary'>
+            <UiLucideIcon as={RouteIcon} size={18} className='text-foreground' />
+            <Button.Label>{t('Check route')}</Button.Label>
+          </Button>
+        </Link>
+      </View>
+      <NodeFunds utxos={utxos} />
+      <NodeHistoryPreview history={history} />
     </UiPage>
   )
 }

@@ -1,24 +1,21 @@
 import type { LightningNodeHistoryEntry, TrackedIo } from '@repo/wallet-core'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowDownLeftIcon,
-  ArrowUpRightIcon,
-  type LucideIcon,
-  RefreshCwIcon,
-} from 'lucide-react-native'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, type ScrollViewInstance, useWindowDimensions, View } from 'react-native'
 
 import { lightningQueries } from '@/api/modules/lightning'
 import type { ScopedChain } from '@/api/modules/wallet'
-import { useNodeTransactionTitle } from '@/app-screens/app/hooks/use-node-transaction-title'
+import {
+  nodeTransactionIconOf,
+  useNodeTransactionTitle,
+} from '@/app-screens/app/hooks/use-node-transaction-title'
 import { useSignedMsat } from '@/app-screens/app/hooks/use-signed-msat'
 import { explorerTxUrl } from '@/common/chain-families'
 import { CopyFactRow } from '@/common/CopyFactRow'
 import { DetailList } from '@/common/DetailList'
 import { DetailRow } from '@/common/DetailRow'
-import { ExplorerButton } from '@/common/ExplorerButton'
+import { ExplorerLink } from '@/common/ExplorerLink'
 import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { MoneyHead, MoneyHeadSkeleton, MoneyMark } from '@/common/MoneyHead'
@@ -114,12 +111,6 @@ function Details({ scopedChain: { chain, scope }, entry, nativeAssetId }: Detail
   const explorerUrl = explorerTxUrl(chain, transaction.txid)
   const assetWalletOutputs = transaction.assets?.outputs ?? []
 
-  const icon = ((): LucideIcon => {
-    if (kind === 'fee-top-up' || main?.transfer) return RefreshCwIcon
-
-    return main?.amount.startsWith('-') ? ArrowUpRightIcon : ArrowDownLeftIcon
-  })()
-
   const confirmations = (() => {
     if (transaction.blockHeight === null) return t('Unconfirmed')
     if (tip === null || tip < transaction.blockHeight) {
@@ -145,7 +136,7 @@ function Details({ scopedChain: { chain, scope }, entry, nativeAssetId }: Detail
     <>
       {main && (
         <MoneyHead
-          mark={<MoneyMark icon={icon} />}
+          mark={<MoneyMark icon={nodeTransactionIconOf(entry)} />}
           label={titleOf({ kind, amount: main.amount, symbol: assetOf(main.assetId).symbol })}
           amount={{
             value: signed(main, assetOf(main.assetId), { bare: true }),
@@ -190,7 +181,7 @@ function Details({ scopedChain: { chain, scope }, entry, nativeAssetId }: Detail
         {trackedNote}
       </UiText>
 
-      {explorerUrl && <ExplorerButton label={t('View on explorer')} url={explorerUrl} />}
+      {explorerUrl && <ExplorerLink url={explorerUrl} />}
     </>
   )
 }

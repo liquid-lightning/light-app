@@ -56,6 +56,7 @@ const pageFixture: ActivityPage = {
       txid: topUpTxid,
     },
   ],
+  isScanned: true,
   nextCursor: null,
 }
 

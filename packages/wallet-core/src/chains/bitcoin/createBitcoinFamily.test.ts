@@ -330,6 +330,17 @@ describe('a Bitcoin account', () => {
     ).toMatchObject({ address: 'bc1qku0qh0mc00y8tk0n65x2tqw4trlspak0fnjmfz', index: 0 })
   }, 30_000)
 
+  test('the activity says whether the account was scanned since the unlock', async () => {
+    const { core, scope } = await setup()
+    const read = () => core.wallet.activity(scope, { assetId: null, cursor: null })
+
+    expect(await read()).toMatchObject({ isScanned: false })
+
+    await core.portfolio.refresh(scope)
+
+    expect(await read()).toMatchObject({ isScanned: true })
+  })
+
   test('is scanned, quoted, sent and listed through the wallet facade', async () => {
     const { core, offline, scope } = await setup()
     const portfolio = await core.portfolio.refresh(scope)
@@ -408,6 +419,7 @@ describe('a Bitcoin account', () => {
 
     const activity = await core.wallet.activity(scope, { assetId: null, cursor: null })
 
+    expect(activity.isScanned).toBe(true)
     expect(activity.nextCursor).toBeNull()
     expect(activity.items).toEqual([
       {

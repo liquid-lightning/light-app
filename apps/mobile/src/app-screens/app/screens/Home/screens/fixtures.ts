@@ -61,6 +61,7 @@ export const lbtcActivityPageFixture: ActivityPage = {
       txid: 'c3f5e8a4d9fa6b2a1e7c4d3f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b',
     },
   ],
+  isScanned: true,
   nextCursor: null,
 }
 
@@ -75,10 +76,21 @@ export const lbtcUnconfirmedPageFixture: ActivityPage = {
     },
     ...lbtcActivityPageFixture.items,
   ],
+  isScanned: true,
   nextCursor: null,
 }
 
-export const emptyActivityPageFixture: ActivityPage = { items: [], nextCursor: null }
+export const emptyActivityPageFixture: ActivityPage = {
+  items: [],
+  isScanned: true,
+  nextCursor: null,
+}
+
+/** As the wallet's activity reads until its first sync since the unlock lands. */
+export const unscannedActivityPageFixture: ActivityPage = {
+  ...emptyActivityPageFixture,
+  isScanned: false,
+}
 
 /** An L-BTC send from this app the scan does not list yet. */
 export const lbtcPendingTransfersFixture: PendingTransfer[] = [
@@ -157,6 +169,7 @@ export const lbtcMergedActivityPageFixture: MergedActivityPage = {
       node: null,
     })),
   ],
+  isScanned: true,
   nextCursor: null,
 }
 
@@ -181,6 +194,7 @@ export const unresolvedBolt12PageFixture: MergedActivityPage = {
     },
     ...lbtcMergedActivityPageFixture.items,
   ],
+  isScanned: true,
   nextCursor: null,
 }
 
@@ -473,6 +487,7 @@ export const operationsActivityPageFixture: MergedActivityPage = {
     })),
     ...lbtcMergedActivityPageFixture.items,
   ],
+  isScanned: true,
   nextCursor: null,
 }
 
@@ -496,6 +511,7 @@ export const nodeTransactionPageFixture: MergedActivityPage = {
       })),
     ...lbtcMergedActivityPageFixture.items,
   ],
+  isScanned: true,
   nextCursor: null,
 }
 

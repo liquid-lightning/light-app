@@ -1,67 +1,63 @@
-import { SkeletonGroup } from 'heroui-native'
+import type { RouteCheck as RouteCheckAnswer } from '@repo/wallet-core'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 
-import { LightningScreen } from '@/app-screens/app/components/LightningScreen'
-import { NodeAssetsFailed, NodeAssetsLoader } from '@/app-screens/app/components/NodeAssetsLoader'
-import { UiPage } from '@/ui/UiPage'
-import { UiSkeleton } from '@/ui/UiSkeleton'
+import { AdvancedScreen } from '../components/AdvancedScreen'
+import { NativeAssetLoader } from '../components/NativeAssetLoader'
+import { DestinationStep } from './components/DestinationStep'
+import { DetailsStep } from './components/DetailsStep'
+import { RouteCheckResult } from './components/RouteCheckResult'
+import { DEFAULT_ROUTE, type RouteDraft } from './route-check'
 
-import { RouteCheckForm } from './components/RouteCheckForm'
+type Step =
+  | { name: 'destination'; route: RouteDraft }
+  | { name: 'details'; route: RouteDraft }
+  | { name: 'result'; route: RouteDraft; result: RouteCheckAnswer }
 
-/** A dry run of routing a payment between two nodes (light-app `CheckRouteSheet`). */
+/**
+ * A dry run of routing a payment between two nodes (light-app `CheckRouteSheet`), step by step as
+ * a payment goes: whom to, how much and with what limits, then the routes the node found.
+ */
 export default function RouteCheck() {
   const { t } = useTranslation()
+  const [step, setStep] = useState<Step>({ name: 'destination', route: DEFAULT_ROUTE })
+  const { route } = step
 
   return (
-    <LightningScreen title={t('Check route')}>
-      <NodeAssetsLoader>
-        {({ assets, isError, refetch }) => {
-          if (assets === undefined && isError) return <NodeAssetsFailed onRetry={refetch} />
-
-          if (assets === undefined) {
-            return (
-              <UiPage scrollEnabled={false}>
-                <UiSkeleton label={t('Loading the node wallet')}>
-                  <RouteCheckSkeleton />
-                </UiSkeleton>
-              </UiPage>
-            )
+    <AdvancedScreen title={t('Check route')}>
+      <NativeAssetLoader>
+        {native => {
+          switch (step.name) {
+            case 'destination':
+              return (
+                <DestinationStep
+                  destination={route.destination}
+                  onSubmit={destination =>
+                    setStep({ name: 'details', route: { ...route, destination } })
+                  }
+                />
+              )
+            case 'details':
+              return (
+                <DetailsStep
+                  route={route}
+                  native={native}
+                  onBack={changed => setStep({ name: 'destination', route: changed })}
+                  onFound={(result, checked) => setStep({ name: 'result', route: checked, result })}
+                />
+              )
+            case 'result':
+              return (
+                <RouteCheckResult
+                  route={route}
+                  result={step.result}
+                  native={native}
+                  onBack={() => setStep({ name: 'details', route })}
+                />
+              )
           }
-
-          const nativeAsset = assets.find(asset => asset.isNative)
-
-          // Routes carry the native asset only; a node always lists it.
-          return nativeAsset && <RouteCheckForm nativeAsset={nativeAsset} />
         }}
-      </NodeAssetsLoader>
-    </LightningScreen>
-  )
-}
-
-/** The route check form while the node's assets load: its toggle, fields and Check. */
-function RouteCheckSkeleton() {
-  return (
-    <>
-      <View className='flex-row items-center gap-3'>
-        <View className='flex-1'>
-          <UiSkeleton.Line className='w-1/3' />
-          <UiSkeleton.Line className='w-2/3' isSmall />
-        </View>
-        <SkeletonGroup.Item className='h-7 w-12 rounded-full' />
-      </View>
-      <UiSkeleton.Field />
-      {[0, 1].map(index => (
-        <View key={index} className='flex-row gap-3'>
-          <View className='flex-1'>
-            <UiSkeleton.Field />
-          </View>
-          <View className='w-32'>
-            <UiSkeleton.Field />
-          </View>
-        </View>
-      ))}
-      <UiSkeleton.Button />
-    </>
+      </NativeAssetLoader>
+    </AdvancedScreen>
   )
 }

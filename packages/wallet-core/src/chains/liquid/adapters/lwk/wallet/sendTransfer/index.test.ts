@@ -388,7 +388,12 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
       rawPolicyAssetId: fixtures.REGTEST_POLICY_ASSET,
     } as never
 
-    return { account: fundedAccount, broadcasts, wallet }
+    return {
+      account: fundedAccount,
+      broadcasts,
+      scanned: { descriptor: wallet.descriptor.toString(), lwk: host, wollet: wallet.wollet },
+      wallet,
+    }
   }
 
   const sentTransactions = () =>
@@ -396,6 +401,7 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
       clock: { now: () => Date.now() },
       http: { fetch: (async () => new Response('', { status: 404 })) as unknown as typeof fetch },
       logger: silent,
+      outdateBalance: () => {},
       recordLabel: async () => {},
     })
 
@@ -421,7 +427,7 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
   })
 
   test('coins received on an explicit address can be sent, in part and all at once', async () => {
-    const { account: funded, broadcasts, wallet } = fundedAccount()
+    const { account: funded, broadcasts, scanned, wallet } = fundedAccount()
     const asset = fixtures.REGTEST_POLICY_ASSET
     const held = sentTransactions()
     const own = wallet.wollet.address(3).address().toUnconfidential().toString()
@@ -429,7 +435,7 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
 
     // As the Lightning node pays the wallet: to an unconfidential address.
     await sendTransfer(held, funded, { amount: '60000', recipientAddress: own } as never, asset)
-    held.applyTo(funded)
+    held.applyTo(scanned)
 
     const confidential = wallet.wollet.balance().get(asset)!
 
@@ -448,7 +454,7 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
       feeRateSatPerKvb: 100,
       feeSats: quote.feeSats,
     })
-    held.applyTo(funded)
+    held.applyTo(scanned)
 
     expect(broadcasts).toHaveLength(2)
     expect(wallet.wollet.explicitUtxos()).toHaveLength(0)
@@ -457,7 +463,7 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
   })
 
   test('a send pays the quoted fee and the wallet counts it before the next scan', async () => {
-    const { account: funded, broadcasts, wallet } = fundedAccount()
+    const { account: funded, broadcasts, scanned, wallet } = fundedAccount()
     const params = {
       amount: '5000',
       recipientAddress: wallet.wollet.address(5).address().toString(),
@@ -473,7 +479,7 @@ describe('a transfer from a funded wallet, built and signed by LWK', () => {
 
     expect(broadcasts.map(tx => tx.txid().toString())).toEqual([txid])
 
-    held.applyTo(funded)
+    held.applyTo(scanned)
     // Paid to itself: only the fee leaves the wallet.
     expect(wallet.wollet.balance().get(fixtures.REGTEST_POLICY_ASSET)).toBe(
       balance - BigInt(quote.feeSats),

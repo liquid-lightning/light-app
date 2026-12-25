@@ -6,10 +6,7 @@ import type { WalletNative } from '../../../ports'
 import { WalletRpcError } from '../../../wallet-rpc/errors'
 import { TransactionRefusedError } from '../../../wallet/sentTransactions'
 import type { TransactionLabels } from '../../../wallet/transactionLabels'
-import type {
-  LiquidActivityPage,
-  ResolveLiquidWalletAccountInput,
-} from '../application/backends/LiquidWalletBackend'
+import type { ResolveLiquidWalletAccountInput } from '../application/backends/LiquidWalletBackend'
 import { LIQUID_FAMILY } from '../chains/LiquidChainRecord'
 import type { LiquidAccountRuntime, LiquidTransferInput } from '../contract'
 import { parseLiquidAssetId } from '../domain/validation'
@@ -79,20 +76,7 @@ export function createLiquidLightningWallet({
       await labels.record(chain.id, txid, { action, origin: LIGHTNING_LABEL_ORIGIN })
     },
 
-    // The activity pages are read from the scanned wallet in memory.
-    async knownTxids(scope) {
-      const txids = new Set<string>()
-      let cursor: string | null = null
-
-      do {
-        const page: LiquidActivityPage = await runtime.getActivity(inputOf(scope), null, cursor)
-
-        for (const item of page.items) txids.add(item.txid)
-        cursor = page.nextCursor
-      } while (cursor !== null)
-
-      return txids
-    },
+    knownTxids: async scope => runtime.getTxids(inputOf(scope)),
 
     async receiveAddress(scope) {
       const { address } = await runtime.getReceiveAddress(inputOf(scope))

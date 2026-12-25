@@ -1,32 +1,40 @@
 import type { WalletTxOutLike, WolletLike } from '@repo/wallet-native'
 
-import type {
-  LiquidActivityEntry,
-  LiquidUtxoSnapshot,
-} from '../../../application/backends/LiquidWalletBackend'
-import { sumByAsset } from './readOwnedWalletUtxos'
+import type { LiquidActivityEntry } from '../../../application/backends/LiquidWalletBackend'
 
-/** What a transfer can spend of `rawAssetId`: LWK's confidential balance and the explicit coins. */
+/**
+ * The unspent coins summed per asset: LWK's confidential balance and the explicit coins. What the
+ * wallet shows is thereby what a transfer can spend; no coin or transaction is read out for it.
+ */
+function sumCoins(wollet: WolletLike): Map<string, bigint> {
+  const balances = new Map(wollet.balance())
+
+  for (const utxo of wollet.explicitUtxos()) {
+    const secrets = utxo.unblinded()
+    const asset = secrets.asset()
+
+    balances.set(asset, (balances.get(asset) ?? 0n) + secrets.value())
+  }
+
+  return balances
+}
+
+/** See `sumCoins`. */
 export function readWalletBalanceForAsset(wollet: WolletLike, rawAssetId: string): string {
-  return wollet
-    .explicitUtxos()
-    .map(utxo => utxo.unblinded())
-    .filter(secrets => secrets.asset() === rawAssetId)
-    .reduce((sum, secrets) => sum + secrets.value(), wollet.balance().get(rawAssetId) ?? 0n)
-    .toString()
+  return (sumCoins(wollet).get(rawAssetId) ?? 0n).toString()
 }
 
 /**
- * The wallet's balance per asset, one it spent to the last unit included at zero: its history is
- * still the wallet's, and only this list names it.
+ * The balance per asset of `wollet`, whose history is `activity`, one it spent to the last unit included at
+ * zero: its history is still the wallet's, and only this list names it.
  */
 export function readAssetBalances(
   wollet: WolletLike,
-  utxos: LiquidUtxoSnapshot[],
+  activity: readonly LiquidActivityEntry[],
 ): Map<string, bigint> {
-  const balances = sumByAsset(utxos)
+  const balances = sumCoins(wollet)
 
-  for (const { changes } of readWalletActivity(wollet, null)) {
+  for (const { changes } of activity) {
     for (const { rawAssetId } of changes) {
       if (!balances.has(rawAssetId)) balances.set(rawAssetId, 0n)
     }
@@ -35,10 +43,25 @@ export function readAssetBalances(
   return balances
 }
 
-export function readWalletActivity(
-  wollet: WolletLike,
+/** The entries that changed `rawAssetId`, that change alone; all of them for null. */
+export function activityOfAsset(
+  activity: LiquidActivityEntry[],
   rawAssetId: string | null,
 ): LiquidActivityEntry[] {
+  if (rawAssetId === null) return activity
+
+  return activity.flatMap(entry => {
+    const changes = entry.changes.filter(change => change.rawAssetId === rawAssetId)
+
+    return changes.length === 0 ? [] : [{ ...entry, changes }]
+  })
+}
+
+/**
+ * The wallet's transactions, the unconfirmed ones first, then newest first. Native calls on the
+ * JS thread for each of them: read once per scan, never per page.
+ */
+export function readWalletActivity(wollet: WolletLike): LiquidActivityEntry[] {
   const entries = wollet.transactions().flatMap(walletTx => {
     const nets = new Map<string, bigint>()
     const add = (asset: string, amount: bigint) => nets.set(asset, (nets.get(asset) ?? 0n) + amount)
@@ -48,7 +71,7 @@ export function readWalletActivity(
     for (const input of walletTx.inputs()) addExplicit(input, -1n, add)
 
     const changes = [...nets]
-      .filter(([asset, amount]) => amount !== 0n && (rawAssetId === null || asset === rawAssetId))
+      .filter(([, amount]) => amount !== 0n)
       .map(([asset, amount]) => ({ amountSats: amount.toString(), rawAssetId: asset }))
 
     if (changes.length === 0) return []

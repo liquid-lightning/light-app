@@ -61,4 +61,29 @@ describe('a portfolio sync', () => {
 
     expect(scans()).toBe(1)
   })
+
+  test('is due at once when the coins moved after it, or while it ran', async () => {
+    const { engine, scans, target } = engineScanning([])
+
+    await engine.refresh(target)
+    engine.outdate(target.scope)
+    await engine.syncTarget(target)
+    expect(scans()).toBe(2)
+
+    await engine.syncTarget(target)
+    expect(scans()).toBe(2)
+
+    const scanned = Promise.withResolvers<typeof DATA>()
+    const running = engine.refresh({ ...target, scan: () => scanned.promise })
+
+    await Promise.resolve()
+    engine.outdate(target.scope)
+    scanned.resolve(DATA)
+    await running
+    await engine.syncTarget(target)
+    expect(scans()).toBe(3)
+
+    await engine.syncTarget(target)
+    expect(scans()).toBe(3)
+  })
 })

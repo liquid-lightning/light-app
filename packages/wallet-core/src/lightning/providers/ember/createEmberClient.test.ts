@@ -330,6 +330,25 @@ describe('createEmberClient', () => {
     })
   })
 
+  test('estimates a new channel at once: the estimate asks the provider nothing', async () => {
+    const { client } = await setup(
+      createStubEmberNative({
+        recover: async () => ({ device: stubDevice('recovered'), nodeId: 'node-1' }),
+      }),
+    )
+
+    await client.attach(SCOPE)
+
+    const node = await client.connect(SCOPE, NATIVE)
+    const estimate = node.estimateChannel({ amount: '100000000', providerAssetId: 'native' })
+
+    expect(estimate).toEqual({
+      canReceive: expect.stringMatching(/^\d+$/),
+      canSend: expect.stringMatching(/^\d+$/),
+    })
+    node.close()
+  })
+
   test('rejected credentials are renewed once per call, then reported', async () => {
     const calls: string[] = []
     let rejections = 1

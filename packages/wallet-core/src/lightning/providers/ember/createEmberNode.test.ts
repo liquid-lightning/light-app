@@ -497,9 +497,46 @@ describe('ember nodes', () => {
     })
   })
 
+  test('without fee estimates, opens and withdraws at the floor it quotes', async () => {
+    const rates: unknown[] = []
+    let perkb: { floor: number; opening?: number } = { floor: 100 }
+    const { node } = await connect({
+      feerates: async () => ({ perkb }),
+      fundChannel: async (...args: unknown[]) => {
+        rates.push(args.at(-1))
+
+        return { channelId: 'c1', outnum: 0, txid: 'tx1' }
+      },
+      withdraw: async (...args: unknown[]) => {
+        rates.push(args.at(-1))
+
+        return { txid: 'tx2' }
+      },
+    })
+    const move = async () => {
+      await node.openChannel({
+        amount: '250000000',
+        announce: false,
+        peerId: 'swap',
+        providerAssetId: 'native',
+      })
+      await node.withdraw({ address: 'ex1q', amount: '1000000', feeRate: 'normal' })
+      await node.withdraw({ address: 'ex1q', amount: '1000000' })
+    }
+
+    await move()
+    expect(rates).toEqual(['100perkb', '100perkb', '100perkb'])
+
+    rates.length = 0
+    perkb = { floor: 100, opening: 150 }
+    await move()
+    expect(rates).toEqual([undefined, 'normal', undefined])
+  })
+
   test('opens native channels with fund_channel in sat, assets dual-funded', async () => {
     const calls: unknown[] = []
     const { node } = await connect({
+      feerates: async () => ({ perkb: { floor: 100, opening: 100 } }),
       fundChannel: async (...args: unknown[]) => {
         calls.push(['fund', ...args])
 

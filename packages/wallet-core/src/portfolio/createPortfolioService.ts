@@ -37,23 +37,30 @@ export function createPortfolioService({
   /** Forgets which scopes were scanned, so nothing rescans while locked. */
   forgetScanned: () => void
   /**
-   * Runs `listener` each time a sync of a scope settled, background ones included, its snapshot
-   * updated. Returns the unsubscribe.
+   * Runs `listener` each time a scope's snapshot changed or is to be read again: a sync of it
+   * settled, background ones included, or it was outdated. Returns the unsubscribe.
    */
-  onSettled: (listener: (scope: WalletScope) => void) => () => void
+  onChanged: (listener: (scope: WalletScope) => void) => () => void
+  /**
+   * The scope's coins moved, or the chain was read past its snapshot: the next `get` syncs, the
+   * throttle notwithstanding.
+   */
+  outdate: (scope: WalletScope) => void
 } {
   const sync = createPortfolioSyncEngine({ clock, logger, store })
   const scanned = new Set<string>()
-  const settledListeners = new Set<(scope: WalletScope) => void>()
+  const listeners = new Set<(scope: WalletScope) => void>()
+
+  const changed = (scope: WalletScope) => {
+    for (const listener of listeners) listener(scope)
+  }
 
   const targetOf = async (scope: WalletScope): Promise<PortfolioSyncTarget> => {
     const key = portfolioKey(scope)
     const scan = await resolveScan(scope)
 
     return {
-      onSettled: () => {
-        for (const listener of settledListeners) listener(scope)
-      },
+      onSettled: () => changed(scope),
       scan: () => {
         scanned.add(key)
 
@@ -66,12 +73,16 @@ export function createPortfolioService({
   return {
     forgetScanned: () => scanned.clear(),
     get: async scope => sync.getSnapshot(await targetOf(scope)),
-    onSettled(listener) {
-      settledListeners.add(listener)
+    onChanged(listener) {
+      listeners.add(listener)
 
       return () => {
-        settledListeners.delete(listener)
+        listeners.delete(listener)
       }
+    },
+    outdate(scope) {
+      sync.outdate(scope)
+      changed(scope)
     },
     async purgeAccount(accountGroupId) {
       await store.removeForAccountGroup(accountGroupId)

@@ -1,0 +1,68 @@
+diff --git a/ios/TrueSheetView.mm b/ios/TrueSheetView.mm
+index 38e960ebfd2f08b54c895fadb82e92d4c1466243..228b7608c7c2859ae33a5eedbc20735ac94a83fd 100644
+--- a/ios/TrueSheetView.mm
++++ b/ios/TrueSheetView.mm
+@@ -61,6 +61,38 @@ static void TrueSheetRunAfterTransition(UIViewController *controller, dispatch_b
+                                }];
+ }
+ 
++// Controllers whose host React removed while their sheet was up.
++static NSHashTable<UIViewController *> *TrueSheetAbandonedControllers(void) {
++  static NSHashTable *controllers;
++  static dispatch_once_t once;
++  dispatch_once(&once, ^{
++    controllers = [NSHashTable weakObjectsHashTable];
++  });
++  return controllers;
++}
++
++// Takes an abandoned sheet down, with whatever is presented over it.
++static void TrueSheetDismissAbandoned(UIViewController *controller) {
++  UIViewController *presenter = controller.presentingViewController;
++  // The sheet under it is going too, and takes this one along.
++  if (!presenter || controller.isBeingDismissed || [TrueSheetAbandonedControllers() containsObject:presenter])
++    return;
++
++  // UIKit refuses a dismissal during another transition.
++  UIViewController *child = controller.presentedViewController;
++  UIViewController *transitioning = controller.isBeingPresented ? controller
++    : child.isBeingPresented || child.isBeingDismissed          ? child
++                                                                : nil;
++  if (transitioning) {
++    TrueSheetRunAfterTransition(transitioning, ^{
++      TrueSheetDismissAbandoned(controller);
++    });
++    return;
++  }
++
++  [presenter dismissViewControllerAnimated:YES completion:nil];
++}
++
+ @implementation TrueSheetView {
+   TrueSheetContainerView *_containerView;
+   TrueSheetViewController *_controller;
+@@ -511,6 +543,24 @@ static void TrueSheetRunAfterTransition(UIViewController *controller, dispatch_b
+ - (void)prepareForRecycle {
+   [super prepareForRecycle];
+ 
++  // Unmounted while its sheet is up: pooled, this host would keep the sheet on screen for good,
++  // since only dealloc dismisses it. The sheet leaves with its controller, and the host starts
++  // over with a new one. Android dismisses a dropped sheet too.
++  if (_controller.presentingViewController && !_controller.isBeingDismissed) {
++    TrueSheetViewController *abandoned = _controller;
++    abandoned.delegate = nil;
++    [TrueSheetAbandonedControllers() addObject:abandoned];
++
++    _controller = [[TrueSheetViewController alloc] init];
++    _controller.delegate = self;
++    _snapshotView = nil;
++
++    // Next turn, once every sheet of this transaction is known to be abandoned or not.
++    dispatch_async(dispatch_get_main_queue(), ^{
++      TrueSheetDismissAbandoned(abandoned);
++    });
++  }
++
+   // Pooled mid-dismissal: the next mount can reuse this host — and its
+   // controller — while the previous sheet is still animating out. Detach until
+   // that transition ends so its tail (didBlur, didDismiss, position) can't reach

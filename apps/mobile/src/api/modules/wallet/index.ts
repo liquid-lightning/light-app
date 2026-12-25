@@ -52,7 +52,8 @@ const log = logger.child({ module: 'wallet-api' })
 // shows promptly; a failed one as soon as the core retries it.
 const HOLDINGS_BUSY_POLL_MS = 1_500
 const HOLDINGS_FAILED_POLL_MS = 5_000
-const HOLDINGS_IDLE_POLL_MS = 20_000
+// Asking costs nothing until a source is stale: 30 s for the node, 60 s for the chain.
+const HOLDINGS_IDLE_POLL_MS = 10_000
 // Held transactions disappear once the chain knows them; only the backend can say.
 const HELD_TRANSACTIONS_POLL_MS = 30_000
 
@@ -248,7 +249,8 @@ export const walletQueries = {
     }),
   // What the account holds on every network shown, from every source:
   // the one read of the account's assets. `holdingsChanged` refetches as each
-  // source lands; a lock drops it with every wallet key.
+  // source lands and as coins move, whoever moved or first saw them (a send, a
+  // dapp, a Lightning move); a lock drops it with every wallet key.
   holdings: (selection: HoldingsSelection) => {
     const queryKey = holdingsKeyOf(selection)
 
@@ -531,8 +533,8 @@ export const walletMutations = {
     }),
   // The core sends once per `input.idempotencyKey`, so a retried mutation cannot
   // pay twice. The transfer stays pending, at the confirmed quote's amount,
-  // until the scanned activity shows its txid. Balances are refetched however
-  // the send ended: a failed broadcast may still have reached the network.
+  // until the scanned activity shows its txid. The core reads the balance again
+  // for every transaction that went out, or may have.
   sendTransfer: () =>
     mutationOptions({
       mutationKey: [...walletKeys.mutations(), 'send-transfer'] as const,
@@ -552,13 +554,6 @@ export const walletMutations = {
           pendingTransfersStorageKey(scope.accountGroupId, scope.chainId),
           { amount: quote.amount, assetId, createdAt: Date.now(), txid },
         )
-      },
-      onSettled: (_data, _error, { scope }) => {
-        if (!walletCore.session.getStatus().isUnlocked) return
-
-        void queryClient.invalidateQueries({
-          queryKey: walletKeys.accountHoldings(scope.accountGroupId),
-        })
       },
     }),
   // Disconnecting, or changing a session's accounts or policy, emits `accountsChanged` or

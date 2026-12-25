@@ -3,11 +3,11 @@ import type {
   LiquidWalletAccount,
 } from '../../../application/backends/LiquidWalletBackend'
 import { getLwkImplementation } from './getLwkImplementation'
-import { readWalletActivity } from './readWalletData'
+import { activityOfAsset, readWalletActivity } from './readWalletData'
 
 export function getWalletActivityForAsset(
   account: LiquidWalletAccount,
   rawAssetId: string | null,
 ): LiquidActivityEntry[] {
-  return readWalletActivity(getLwkImplementation(account).wollet, rawAssetId)
+  return activityOfAsset(readWalletActivity(getLwkImplementation(account).wollet), rawAssetId)
 }

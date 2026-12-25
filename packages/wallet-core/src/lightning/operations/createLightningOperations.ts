@@ -99,6 +99,8 @@ export type LightningOperationsDependencies = {
   timer?: OperationTimer
   /** Tells the app the scope's Lightning changed. */
   changed: (scope: LightningScope) => void
+  /** The node paid the account's wallet: its balance on chain is to be read again. */
+  outdateBalance: (scope: LightningScope) => void
   /** Runs node and wallet moves of the scope one at a time. */
   serially: <T>(scope: LightningScope, task: () => Promise<T>) => Promise<T>
   /** Reads the scope's node. */
@@ -205,6 +207,7 @@ export function createLightningOperations({
   events,
   labelMove,
   logger,
+  outdateBalance,
   records,
   serially,
   storeBackup,
@@ -276,6 +279,7 @@ export function createLightningOperations({
       await labelMove(context, txid, kind)
     }
     if (kind === 'open' || kind === 'close') await storeBackup(scopeOf(record), node)
+    if (kind === 'withdraw') outdateBalance(scopeOf(record))
 
     return next
   }
@@ -350,6 +354,9 @@ export function createLightningOperations({
 
     if (await isSettled(run, record, step)) {
       const isLast = index === record.steps.length - 1
+
+      // Sent, the network may not have shown it to the wallet yet; confirmed, it does.
+      if (step.kind === 'withdraw') outdateBalance(scopeOf(record))
 
       return saveStep(
         record,

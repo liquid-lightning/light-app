@@ -22,6 +22,7 @@ import type {
   LightningChannelState,
   LightningInvoiceStatus,
   LightningNode,
+  NodeFeeRate,
   LightningPaymentStatus,
   Msat,
   PaymentResult,
@@ -307,6 +308,17 @@ function createEmberNode(
     typeof amount === 'string'
       ? new native.SatAmount.Sat({ sat: BigInt(amount) / 1000n })
       : new native.SatAmount.All()
+
+  /**
+   * The rate an on-chain move goes out at. CLN refuses one at a speed (its default too) while it
+   * has no estimates, as on a network with little traffic ("Cannot estimate fees"): it then pays
+   * the floor, which `onchainFees` quotes.
+   */
+  const rateToPay = async (speed?: NodeFeeRate): Promise<string | undefined> => {
+    const { perkb } = await node.feerates()
+
+    return perkb && perkb.opening === undefined ? `${perkb.floor}perkb` : speed
+  }
 
   return {
     assetTransactions: () =>
@@ -731,7 +743,7 @@ function createEmberNode(
             satAmount(amount),
             announce,
             undefined,
-            undefined,
+            await rateToPay(),
           )
 
           return { channelId, txid }
@@ -940,7 +952,9 @@ function createEmberNode(
       }),
 
     withdraw: ({ address, amount, feeRate }) =>
-      call(async () => ({ txid: (await node.withdraw(address, satAmount(amount), feeRate)).txid })),
+      call(async () => ({
+        txid: (await node.withdraw(address, satAmount(amount), await rateToPay(feeRate))).txid,
+      })),
   }
 }
 

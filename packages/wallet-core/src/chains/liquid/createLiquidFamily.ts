@@ -34,6 +34,8 @@ export type LiquidFamilyDependencies = {
   labels: TransactionLabels
   logger: Logger
   lwk: WalletNative
+  /** An account's coins on a chain moved: its balance is to be read again. */
+  outdateBalance: (scope: WalletScope) => void
   /** The last scanned portfolio of an account on a chain, for dapp reads. */
   readPortfolioSnapshot: (scope: WalletScope) => Promise<{ data: PortfolioData } | null>
 }
@@ -47,6 +49,7 @@ export function createLiquidFamily({
   labels,
   logger,
   lwk,
+  outdateBalance,
   readPortfolioSnapshot,
 }: LiquidFamilyDependencies): ChainFamilyModule<typeof LIQUID_FAMILY> {
   const builtInChains = createBuiltInLiquidChains()
@@ -54,10 +57,17 @@ export function createLiquidFamily({
     clock,
     http,
     logger,
+    outdateBalance,
     recordLabel: labels.record,
   })
   const metadataResolver = createAssetMetadataResolver({ http, logger, lwk })
-  const scanClient = createInlineScanClient({ clock, logger, lwk, metadataResolver })
+  const scanClient = createInlineScanClient({
+    clock,
+    logger,
+    lwk,
+    metadataResolver,
+    sentTransactions,
+  })
   const walletBackend = createLwkWalletBackend({
     accountRegistry,
     logger,

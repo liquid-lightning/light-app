@@ -68,6 +68,7 @@ import {
 import { historyEntryOf, nodeActivityOf, readNodeHistory } from './nodeHistory'
 import type { LightningNodeRecord, LightningNodeRecords } from './nodeRecords'
 import { createNodeSessions } from './nodeSessions'
+import { createNodeWatch } from './nodeWatch'
 import {
   createLightningOperations,
   type LightningOperations,
@@ -201,6 +202,8 @@ export type LightningServiceDependencies = {
   onLocked: (listener: () => void) => () => void
   /** The session's unlock (and creation) announcement. */
   onUnlocked: (listener: () => void) => () => void
+  /** The node paid the account's wallet: its balance on chain is to be read again. */
+  outdateBalance: (scope: LightningScope) => void
 }
 
 export function createLightningService({
@@ -215,6 +218,7 @@ export function createLightningService({
   onUnlocked,
   operationRecords,
   operationTimer,
+  outdateBalance,
   records,
 }: LightningServiceDependencies): {
   service: LightningService
@@ -251,6 +255,7 @@ export function createLightningService({
   onLocked(() => {
     operationRunner.pause()
     sessions.release()
+    watch.clear()
   })
   onUnlocked(() => void operationRunner.resume())
 
@@ -310,6 +315,8 @@ export function createLightningService({
 
   /** Tells the app; after a move its result stands, so a failing listener is only logged. */
   const changed = (scope: LightningScope): void => {
+    watch.told(scope)
+
     try {
       events.emit('lightningChanged', {
         accountGroupId: scope.accountGroupId,
@@ -319,6 +326,7 @@ export function createLightningService({
       log.warn('A lightningChanged listener failed', { error })
     }
   }
+  const watch = createNodeWatch(changed)
 
   /** Labels a wallet transaction of a move that happened; its result stands without the label. */
   const labelMove = async (
@@ -371,9 +379,15 @@ export function createLightningService({
     record: LightningNodeRecord,
   ): Promise<LightningNode> =>
     // The node changes only through enable and re-create, which drop the session.
-    sessions.node(scope, record.providerNodeId, () =>
-      client.connect(scope, context.assetIds().providerNative),
+    sessions.node(scope, record.providerNodeId, async () =>
+      watch.watching(scope, await client.connect(scope, context.assetIds().providerNative)),
     )
+
+  /** Leaves the scope's node: its connection, and what it held. */
+  const leaveNode = (scope: LightningScope): void => {
+    sessions.drop(scope)
+    watch.forget(scope)
+  }
 
   const withNode = async <T>(
     scope: LightningScope,
@@ -419,6 +433,7 @@ export function createLightningService({
     events,
     labelMove,
     logger: log,
+    outdateBalance,
     records: operationRecords,
     serially,
     storeBackup,
@@ -794,7 +809,7 @@ export function createLightningService({
         providerNodeId: attached.providerNodeId,
         role: 'current',
       })
-      sessions.drop(scope)
+      leaveNode(scope)
       changed(scope)
 
       return { restored: !attached.created, status: await activeStatus(scope, context) }
@@ -818,7 +833,7 @@ export function createLightningService({
         lnNodeId: null,
         providerNodeId: created.providerNodeId,
       }))
-      sessions.drop(scope)
+      leaveNode(scope)
       changed(scope)
 
       return activeStatus(scope, context)
@@ -1311,6 +1326,7 @@ export function createLightningService({
     },
     async purgeAccount(accountGroupId) {
       sessions.dropAccount(accountGroupId)
+      watch.forgetAccount(accountGroupId)
       pending.removeAccount(accountGroupId)
       bolt12.removeAccount(accountGroupId)
       for (const key of [...estimatedAt.keys()]) {

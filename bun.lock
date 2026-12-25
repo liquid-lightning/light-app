@@ -402,6 +402,7 @@
   "patchedDependencies": {
     "react-native-worklets@0.14.1": "patches/react-native-worklets@0.14.1.patch",
     "@ubjs/react-native@0.31.0-8": "patches/@ubjs%2Freact-native@0.31.0-8.patch",
+    "@lodev09/react-native-true-sheet@4.2.1": "patches/@lodev09%2Freact-native-true-sheet@4.2.1.patch",
     "metro-runtime@0.87.1": "patches/metro-runtime@0.87.1.patch",
     "metro@0.88.2": "patches/metro@0.88.2.patch",
     "react-native-webgpu@0.28.0": "patches/react-native-webgpu@0.28.0.patch",

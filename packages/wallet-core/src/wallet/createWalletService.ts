@@ -63,6 +63,8 @@ export type WalletServiceDependencies = {
   listChains: () => Promise<readonly ChainRecord[]>
   keyedSend: KeyedSend
   labels: TransactionLabels
+  /** The chain was read past the scope's balance, which is to be read again. */
+  outdateBalance: (scope: WalletScope) => void
 }
 
 type FamilyRun<R> = <F extends ChainFamily>(
@@ -75,6 +77,7 @@ export function createWalletService({
   keyedSend,
   labels,
   listChains,
+  outdateBalance,
 }: WalletServiceDependencies): WalletService & {
   /**
    * The scan of the scope's portfolio through its chain's family, once the chain is known.
@@ -106,6 +109,18 @@ export function createWalletService({
   const withWallet = async <R>(scope: WalletScope, run: FamilyRun<R>): Promise<R> =>
     runOn(await chainOf(scope.chainId), scope, run)
 
+  /**
+   * `withWallet` for a flow that scans the chain for itself: what it quotes, or refuses, may
+   * count coins the balance shown does not know of.
+   */
+  const withScan = async <R>(scope: WalletScope, run: FamilyRun<R>): Promise<R> => {
+    try {
+      return await withWallet(scope, run)
+    } finally {
+      outdateBalance(scope)
+    }
+  }
+
   return {
     activity: async (scope, input) =>
       labels.labelPage(
@@ -113,7 +128,7 @@ export function createWalletService({
         await withWallet(scope, (wallet, familyScope) => wallet.activity(familyScope, input)),
       ),
     estimateMaxSend: (scope, input) =>
-      withWallet(scope, (wallet, familyScope) => wallet.estimateMaxSend(familyScope, input)),
+      withScan(scope, (wallet, familyScope) => wallet.estimateMaxSend(familyScope, input)),
     heldTransactions: {
       list: scope =>
         withWallet(
@@ -126,7 +141,7 @@ export function createWalletService({
         }),
     },
     inspectTransfer: (scope, input) =>
-      withWallet<TransferReview>(scope, (wallet, familyScope) =>
+      withScan<TransferReview>(scope, (wallet, familyScope) =>
         wallet.inspectTransfer(familyScope, input),
       ),
     parsePaymentInput: (scope, text) =>

@@ -112,11 +112,6 @@ export type LiquidFundingUtxo = LiquidUTXO & {
   derivationPath?: string
 }
 
-export type LiquidWalletSnapshot = {
-  assets: LiquidAssetBalance[]
-  utxos: LiquidUtxoSnapshot[]
-}
-
 /** A recipient address as a transfer would read it: `address` is its normalized form. */
 export type LiquidAddressCheck =
   | { address: string; isConfidential: boolean; status: 'valid' }

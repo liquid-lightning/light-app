@@ -38,6 +38,7 @@ const sentTransactions = createLiquidSentTransactions({
   clock: { now: () => Date.now() },
   http: { fetch: (async () => answer.clone()) as unknown as typeof fetch },
   logger: silent,
+  outdateBalance: () => {},
   recordLabel: async (_chainId, txid, note) => {
     labelled.push([txid, note])
   },
@@ -82,7 +83,14 @@ function walletScanning(seen: string[]) {
     },
   }
 
-  return { account: account as never, applied, seen }
+  const { lwk, wollet } = account.implementation
+
+  return {
+    account: account as never,
+    applied,
+    scanned: { descriptor: account.descriptor, lwk, wollet } as never,
+    seen,
+  }
 }
 
 async function refusal(body: string) {
@@ -131,7 +139,7 @@ describe('a broadcast the network refuses', () => {
       broadcastAnswer = () => TXID
     }
 
-    sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.scanned)
     expect(wallet.applied).toEqual([])
   })
 
@@ -184,7 +192,7 @@ describe('a broadcast the network refuses', () => {
       broadcastAnswer = () => TXID
     }
 
-    sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.scanned)
     expect(wallet.applied).toEqual(['babe'])
 
     // Sent again, it is still held once.
@@ -196,7 +204,7 @@ describe('a broadcast the network refuses', () => {
       broadcastAnswer = () => TXID
     }
 
-    sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.scanned)
     expect(wallet.applied).toEqual(['babe', 'babe'])
   })
 
@@ -221,13 +229,13 @@ describe('a transaction the wallet sent', () => {
 
     expect(await sentTransactions.broadcast(wallet.account, 'beef')).toBe(TXID)
 
-    sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.scanned)
     expect(wallet.applied).toEqual(['beef'])
 
     wallet.seen.push(TXID)
-    sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.scanned)
     wallet.seen.pop()
-    sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.scanned)
     expect(wallet.applied).toEqual(['beef'])
   })
 
@@ -239,11 +247,11 @@ describe('a transaction the wallet sent', () => {
       holding: [],
       origin: 'https://dapp.example',
     })
-    sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.scanned)
     expect(wallet.applied).toEqual(['cafe'])
 
     wallet.seen.push('id of cafe')
-    sentTransactions.applyTo(wallet.account)
+    sentTransactions.applyTo(wallet.scanned)
     expect(wallet.applied).toEqual(['cafe'])
   })
 
@@ -315,6 +323,7 @@ describe('held transactions', () => {
       clock: { now: () => now },
       http: { fetch: (async () => new Response('', { status: 404 })) as unknown as typeof fetch },
       logger: silent,
+      outdateBalance: () => {},
       recordLabel: async () => {},
     })
     const wallet = walletScanning([])
@@ -322,7 +331,7 @@ describe('held transactions', () => {
     await held.broadcast(wallet.account, 'beef')
     now = 10 * 60_000
 
-    held.applyTo(wallet.account)
+    held.applyTo(wallet.scanned)
     expect(wallet.applied).toEqual([])
   })
 })

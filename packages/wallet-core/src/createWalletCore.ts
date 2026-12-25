@@ -63,6 +63,7 @@ import type { WalletSession } from './wallet-session/types'
 import { createWalletService, type WalletService } from './wallet/createWalletService'
 import { createKeyedSend } from './wallet/keyedSend'
 import { createTransactionLabels } from './wallet/transactionLabels'
+import type { WalletScope } from './wallet/types'
 
 export type CreateWalletCoreInput = {
   clock: Clock
@@ -192,6 +193,8 @@ export function createWalletCore({
   const keyedSend = createKeyedSend({ onLocked: session.onLocked })
   // Built from the families' account types below; the families read it only once in use.
   const accountRegistry = () => registry
+  // The one way anything tells that an account's coins on a chain moved.
+  const outdateBalance = (scope: WalletScope) => portfolio.outdate(scope)
   const families = {
     liquid: createLiquidFamily({
       accountRegistry,
@@ -201,6 +204,7 @@ export function createWalletCore({
       labels,
       logger,
       lwk: native,
+      outdateBalance,
       readPortfolioSnapshot: snapshots.load,
     }),
     bitcoin: createBitcoinFamily({
@@ -212,6 +216,7 @@ export function createWalletCore({
       logger,
       native,
       onLocked: session.onLocked,
+      outdateBalance,
       storage: vault.storage,
     }),
   } satisfies ChainFamilyRegistry
@@ -224,7 +229,7 @@ export function createWalletCore({
 
   const chains = createChainsService({ chainStore, events, families })
   const listChains = async () => (await chains.getState()).chains
-  const wallet = createWalletService({ families, keyedSend, labels, listChains })
+  const wallet = createWalletService({ families, keyedSend, labels, listChains, outdateBalance })
   const portfolio = createPortfolioService({
     clock,
     logger,
@@ -270,6 +275,7 @@ export function createWalletCore({
     operationRecords: createLightningOperationRecords(
       createLightningOperationsStore(vault.storage),
     ),
+    outdateBalance,
     records: createLightningNodeRecords(createLightningNodesStore(vault.storage)),
   })
   const holdings = createHoldingsService({

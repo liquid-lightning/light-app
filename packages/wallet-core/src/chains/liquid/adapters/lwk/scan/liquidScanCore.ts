@@ -2,17 +2,17 @@ import type { NetworkLike, UpdateLike, WolletLike } from '@repo/wallet-native'
 
 import type { Clock, WalletNative, Logger } from '../../../../../ports'
 import type {
+  LiquidActivityEntry,
   LiquidActivityPage,
   LiquidAssetBalance,
-  LiquidWalletSnapshot,
 } from '../../../application/backends/LiquidWalletBackend'
 import type { LiquidChainRecord } from '../../../chains/LiquidChainRecord'
 import { LIQUID_NATIVE_ASSET } from '../../../domain/LiquidAsset'
 import { createLwkBlockchainClient } from '../createLwkBlockchainClient'
 import { createLwkNetwork } from '../createLwkNetwork'
-import { readOwnedWalletUtxos } from '../wallet/readOwnedWalletUtxos'
-import { readAssetBalances, readWalletActivity } from '../wallet/readWalletData'
+import { activityOfAsset, readAssetBalances, readWalletActivity } from '../wallet/readWalletData'
 import type { AssetMetadata, AssetMetadataResolver } from '../wallet/resolveAssetMetadata'
+import type { LiquidSentTransactions } from '../wallet/sentTransactions'
 
 export type LiquidScanInput = {
   chain: LiquidChainRecord
@@ -32,15 +32,28 @@ export type LiquidScanCoreDependencies = {
   lwk: WalletNative
   /** The asset registry lookups, shared with whatever else reads asset metadata. */
   metadataResolver: AssetMetadataResolver
+  /** Sent and held transactions count against the wallet before the backend shows them. */
+  sentTransactions: Pick<LiquidSentTransactions, 'applyTo'>
 }
 
 export type LiquidScanCore = {
   /** Scans a fresh wallet for `descriptor`; the update applies to any wallet of that descriptor. */
   scanFresh(input: LiquidScanInput): Promise<UpdateLike | null>
-  /** Scans the cached wallet for `descriptor` and reads its coins and asset balances. */
-  scanAndRead(input: LiquidScanInput): Promise<LiquidWalletSnapshot>
+  /** Scans the cached wallet for `descriptor` and reads its balance of each asset. */
+  scanAndRead(input: LiquidScanInput): Promise<LiquidAssetBalance[]>
   /** A page of the scanned wallet's activity; empty and not `isScanned` until `scanAndRead` landed. */
   readActivity(input: LiquidReadActivityInput): LiquidActivityPage
+  /** Every transaction of the scanned wallet; none until `scanAndRead` landed. */
+  readTxids(input: Omit<LiquidScanInput, 'id'>): ReadonlySet<string>
+}
+
+/** A scanned wallet. */
+type ScannedWallet = {
+  /** Its history as of the last scan that changed it. */
+  activity: LiquidActivityEntry[]
+  /** The sent transactions it lists ahead of the backend. */
+  applied: Set<string>
+  wollet: WolletLike
 }
 
 // Without registry metadata the decimals are unknown, so amounts stay in raw units.
@@ -51,9 +64,9 @@ function wolletCacheKey(input: { chain: LiquidChainRecord; descriptor: string })
 }
 
 export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidScanCore {
-  const { clock, logger, lwk, metadataResolver } = deps
+  const { clock, logger, lwk, metadataResolver, sentTransactions } = deps
   // Only scanned wallets: one still on its first scan has no activity to read.
-  const wolletCache = new Map<string, WolletLike>()
+  const wolletCache = new Map<string, ScannedWallet>()
 
   return {
     async scanFresh(input) {
@@ -82,7 +95,10 @@ export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidSc
       const cacheKey = wolletCacheKey(input)
 
       const cached = wolletCache.get(cacheKey)
-      const wollet = cached ?? new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor))
+      const { applied, wollet } = cached ?? {
+        applied: new Set<string>(),
+        wollet: new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)),
+      }
 
       logger.debug('[liquid-sync] scanAndRead start', {
         cachedWollet: Boolean(cached),
@@ -102,15 +118,25 @@ export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidSc
         ms: clock.now() - scanStartedAt,
       })
 
-      if (update) wollet.applyUpdate(update)
+      if (update) {
+        // Drops every transaction the backend does not have: what stays listed, it shows.
+        wollet.applyUpdate(update)
+        applied.clear()
+      }
 
-      wolletCache.set(cacheKey, wollet)
+      const appliedBefore = applied.size
 
-      const utxos = readOwnedWalletUtxos(wollet)
+      sentTransactions.applyTo({ descriptor: input.descriptor, lwk, wollet }, applied)
+
+      const isUnchanged = !update && applied.size === appliedBefore
+      const activity = cached && isUnchanged ? cached.activity : readWalletActivity(wollet)
+
+      wolletCache.set(cacheKey, { activity, applied, wollet })
+
       const assets = await buildAssetBalances(
         metadataResolver,
         network,
-        readAssetBalances(wollet, utxos),
+        readAssetBalances(wollet, activity),
         network.policyAsset(),
       )
 
@@ -118,18 +144,17 @@ export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidSc
         assetCount: assets.length,
         id: input.id,
         ms: clock.now() - scanStartedAt,
-        utxoCount: utxos.length,
       })
 
-      return { assets, utxos }
+      return assets
     },
 
     readActivity(input) {
-      const wollet = wolletCache.get(wolletCacheKey(input))
+      const scanned = wolletCache.get(wolletCacheKey(input))
 
-      if (!wollet) return { isScanned: false, items: [], nextCursor: null }
+      if (!scanned) return { isScanned: false, items: [], nextCursor: null }
 
-      const all = readWalletActivity(wollet, input.rawAssetId)
+      const all = activityOfAsset(scanned.activity, input.rawAssetId)
       const offset = parseActivityCursor(input.cursor)
       const items = all.slice(offset, offset + input.limit)
       const nextOffset = offset + items.length
@@ -139,6 +164,10 @@ export function createLiquidScanCore(deps: LiquidScanCoreDependencies): LiquidSc
         items,
         nextCursor: nextOffset < all.length ? String(nextOffset) : null,
       }
+    },
+
+    readTxids(input) {
+      return new Set(wolletCache.get(wolletCacheKey(input))?.activity.map(({ txid }) => txid))
     },
   }
 }

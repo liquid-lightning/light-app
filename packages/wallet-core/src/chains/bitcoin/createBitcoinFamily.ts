@@ -3,6 +3,7 @@ import type { KeyManagerStore } from '../../key-manager/storage/keyManagerStore'
 import type { Clock, Http, Logger } from '../../ports'
 import type { SecureVaultStorage } from '../../vault/types'
 import type { TransactionLabels } from '../../wallet/transactionLabels'
+import type { WalletScope } from '../../wallet/types'
 import type { ChainFamilyModule } from '../ChainFamilyModule'
 import { bitcoinBip84AccountAdapter } from './accounts/bitcoinBip84AccountAdapter'
 import type { BitcoinNative } from './adapters/bdk/BitcoinNative'
@@ -32,6 +33,8 @@ export type BitcoinFamilyDependencies = {
   native: BitcoinNative
   /** The session's lock announcement: the loaded wallets are forgotten. */
   onLocked: (listener: () => void) => () => void
+  /** An account's coins on a chain moved: its balance is to be read again. */
+  outdateBalance: (scope: WalletScope) => void
   /** The vault: each account's wallet state is kept there. */
   storage: () => SecureVaultStorage
 }
@@ -46,6 +49,7 @@ export function createBitcoinFamily({
   logger,
   native,
   onLocked,
+  outdateBalance,
   storage,
 }: BitcoinFamilyDependencies): ChainFamilyModule<typeof BITCOIN_FAMILY> {
   const builtInChains = createBuiltInBitcoinChains()
@@ -54,6 +58,7 @@ export function createBitcoinFamily({
     http,
     logger,
     native,
+    outdateBalance,
     recordLabel: labels.record,
   })
   const accounts = createBitcoinAccounts({

@@ -11,10 +11,13 @@
  * - `lightningMutations`: every write and every review, each stating its cache
  *   effects. Moves of money take an idempotency key (`@/api/idempotency-key`):
  *   one per submitted move, kept when that move is retried. An operation's is its id.
- * - Lifecycle: core `lightningChanged` refetches the account's Lightning data,
- *   a finished wallet sync refetches its Lightning activity and balances, the
- *   app leaving the foreground suspends node connections, and coming back
- *   carries on the operations under way.
+ * - What is stale is the core's to say: it compares every read of the node with
+ *   the one before, so money first seen by any query here (or by the holdings)
+ *   emits `lightningChanged`, which refetches all of the account's Lightning
+ *   data. A query needs no trigger of its own, and a successful write no
+ *   invalidation. A finished wallet sync refetches what also reads the chain.
+ * - Lifecycle: the app leaving the foreground suspends node connections, and
+ *   coming back carries on the operations under way.
  */
 import {
   type AssetId,
@@ -163,16 +166,6 @@ function invalidateStatus(scope: LightningScope) {
 
   return queryClient.invalidateQueries({
     queryKey: [...lightningKeys.scope(scope), 'status'],
-  })
-}
-
-// The wallet side of a move between the wallet and the node: the account's
-// holdings change, and the activity and held coins follow once the sync finishes.
-function invalidateWalletBalance(scope: LightningScope) {
-  if (!isUnlocked()) return
-
-  return queryClient.invalidateQueries({
-    queryKey: walletKeys.accountHoldings(scope.accountGroupId),
   })
 }
 
@@ -330,6 +323,8 @@ export const lightningQueries = {
     queryOptions({
       queryKey: lightningKeys.node(scope),
       queryFn: () => walletCore.lightning.advanced.node(scope),
+      // Its chain tip counts confirmations, and no money moves with a block.
+      refetchInterval: LIGHTNING_POLL_MS,
     }),
   utxos: (scope: LightningScope) =>
     queryOptions({
@@ -436,7 +431,7 @@ export const lightningMutations = {
         void invalidateNodeData(scope)
       },
     }),
-  // The core emits no event for a new invoice: the cache takes the returned one.
+  // Its page opens with the invoice returned.
   createInvoice: (scope: LightningScope) =>
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'create-invoice'] as const,
@@ -445,37 +440,25 @@ export const lightningMutations = {
         if (!isUnlocked()) return
 
         queryClient.setQueryData(lightningKeys.invoice(scope, invoice.paymentHash), invoice)
-        void queryClient.invalidateQueries({ queryKey: lightningKeys.invoices(scope) })
       },
     }),
   // An unknown outcome is `pending`, never `failed`; `lightningQueries.payment`
-  // follows it from the node. A failed payment is a result, not a rejection:
-  // the payment and the activity listing it are read again.
+  // follows it from the node. A failed payment is a result, not a rejection.
   pay: (scope: LightningScope) =>
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'pay'] as const,
       mutationFn: (input: PayInput) => walletCore.lightning.pay(scope, input),
-      onSuccess: result => {
-        if (result.status !== 'failed' || !isUnlocked()) return
-
-        void queryClient.invalidateQueries({
-          queryKey: lightningKeys.payment(scope, result.paymentHash),
-        })
-        void queryClient.invalidateQueries({ queryKey: lightningKeys.activity(scope) })
-      },
       onError: () => invalidateNodeData(scope),
     }),
   // The operations below resolve once their first step is with the network and
   // the core carries the rest; they reject when that step moved nothing. The
-  // wallet's balance is read again however a start ended: a failed broadcast
-  // may still have reached the network.
+  // core reads the wallet's balance again as its coins move.
   openChannel: (scope: LightningScope) =>
     mutationOptions({
       mutationKey: [...lightningKeys.mutations(), 'open-channel'] as const,
       mutationFn: (input: OpenChannelInput) =>
         walletCore.lightning.operations.openChannel(scope, input),
       onError: () => invalidateNodeData(scope),
-      onSettled: () => invalidateWalletBalance(scope),
     }),
   closeChannel: (scope: LightningScope) =>
     mutationOptions({
@@ -505,7 +488,6 @@ export const lightningMutations = {
         )
       },
       onError: () => invalidateNodeData(scope),
-      onSettled: () => invalidateWalletBalance(scope),
     }),
   /** Node → wallet. */
   withdraw: (scope: LightningScope) =>
@@ -514,7 +496,6 @@ export const lightningMutations = {
       mutationFn: (input: MoveOperationInput) =>
         walletCore.lightning.operations.withdraw(scope, input),
       onError: () => invalidateNodeData(scope),
-      onSettled: () => invalidateWalletBalance(scope),
     }),
   /** A stopped operation's failed step again. */
   retryOperation: (scope: LightningScope) =>
@@ -523,7 +504,6 @@ export const lightningMutations = {
       mutationFn: (operationId: string) =>
         walletCore.lightning.operations.retry(scope, operationId),
       onError: () => invalidateNodeData(scope),
-      onSettled: () => invalidateWalletBalance(scope),
     }),
   /** A stopped opening's money, from the node back to the wallet. */
   returnToWallet: (scope: LightningScope) =>
@@ -532,7 +512,6 @@ export const lightningMutations = {
       mutationFn: (operationId: string) =>
         walletCore.lightning.operations.returnToWallet(scope, operationId),
       onError: () => invalidateNodeData(scope),
-      onSettled: () => invalidateWalletBalance(scope),
     }),
   nodeSend: (scope: LightningScope) =>
     mutationOptions({
@@ -553,7 +532,6 @@ export const lightningMutations = {
       mutationFn: (input: FeeBalanceTopUpInput) =>
         walletCore.lightning.operations.topUpFeeBalance(scope, input),
       onError: () => invalidateNodeData(scope),
-      onSettled: () => invalidateWalletBalance(scope),
     }),
   // A claim emits `lightningChanged`; a refusal returns the faucet as read
   // after it, which the cache takes.
@@ -582,14 +560,17 @@ walletCore.events.on('lightningChanged', ({ accountGroupId, chainId }) => {
   void invalidateNodeData({ accountGroupId, chainId } as LightningScope)
 })
 
-// The merged activity lists the wallet's transactions, and a top-up reaches
-// the node through the chain: a finished wallet sync
-// reads both again.
+// What a finished wallet sync changes here: the merged activity lists the
+// wallet's transactions, a top-up reaches the node through the chain, and a
+// top-up or an opening is quoted from the wallet's coins.
+const CHAIN_READS = ['activity', 'balances', 'open-plan', 'top-up-review'] as const
+
 onWalletSynced(scope => {
   if (!isUnlocked()) return
 
-  void queryClient.invalidateQueries({ queryKey: lightningKeys.activity(scope) })
-  void queryClient.invalidateQueries({ queryKey: lightningKeys.balances(scope) })
+  for (const part of CHAIN_READS) {
+    void queryClient.invalidateQueries({ queryKey: [...lightningKeys.scope(scope), part] })
+  }
 })
 
 // light-app drops the node connection when the app leaves the foreground

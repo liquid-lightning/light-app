@@ -43,6 +43,7 @@ function client() {
     logger: silent,
     lwk,
     metadataResolver: createAssetMetadataResolver({ http: { fetch }, logger: silent, lwk }),
+    sentTransactions: { applyTo() {} },
   })
 }
 
@@ -79,11 +80,10 @@ describe('activity of a wallet the client has not scanned', () => {
 describe.if(process.env.WALLET_NATIVE_NETWORK_TESTS === '1')('a testnet scan', () => {
   test('reads the balances and pages the activity of the scanned wallet', async () => {
     const scanner = client()
-    const { assets, utxos } = await scanner.scanAndRead({ chain: testnet, descriptor })
+    const assets = await scanner.scanAndRead({ chain: testnet, descriptor })
     const policyAsset = lwk.Network.testnet().policyAsset()
 
     expect(assets).toMatchObject([{ amountSats: '0', isNative: true, rawAssetId: policyAsset }])
-    expect(utxos).toEqual([])
 
     const page = await scanner.readActivity({
       chain: testnet,

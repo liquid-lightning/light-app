@@ -339,6 +339,46 @@ describe('a send from a funded regtest wallet', () => {
     }
   }
 
+  test('leaves the balance at once, and stays out of it until the backend shows it', async () => {
+    const { balance, core, offline, scope, transfer } = await funded()
+    const nativeAmount = async () => {
+      const { data } = await core.portfolio.refresh(scope)
+
+      return BigInt(data!.assets.find(({ isNative }) => isNative)!.amount)
+    }
+    let announced = 0
+
+    core.events.on('holdingsChanged', () => {
+      announced += 1
+    })
+
+    const { txid } = await core.wallet.sendTransfer(scope, transfer)
+
+    expect(announced).toBeGreaterThan(0)
+
+    // The app reads the balance as the announcement says, within the minute of its last sync.
+    await core.portfolio.get(scope)
+    await core.portfolio.refreshIfStale(scope)
+
+    const { data } = await core.portfolio.get(scope)
+    const left = BigInt(data!.assets.find(({ isNative }) => isNative)!.amount)
+
+    expect(left).toBeLessThanOrEqual(balance - AMOUNT)
+
+    // The backend lists nothing new, scan after scan: the balance and its coins stay as they are.
+    expect(await nativeAmount()).toBe(left)
+    expect(await nativeAmount()).toBe(left)
+    expect(
+      (await core.wallet.activity(scope, { assetId: null, cursor: null })).items.map(
+        entry => entry.txid,
+      ),
+    ).toContain(txid)
+
+    await core.wallet.sendTransfer(scope, { ...transfer, idempotencyKey: 'send-2' })
+    expect(offline.broadcasts).toHaveLength(2)
+    expect(await nativeAmount()).toBeLessThanOrEqual(left - AMOUNT)
+  }, 30_000)
+
   test('whose broadcast may have reached the network keeps its coins held, and a retry sends the same transaction', async () => {
     const { balance, core, offline, recipientAddress, scope, transfer } = await funded()
 

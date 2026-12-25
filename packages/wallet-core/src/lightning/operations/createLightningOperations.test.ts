@@ -61,6 +61,7 @@ const lost = () => new LightningError('transport', 'Connection reset.')
 async function setup() {
   const fake = createFakeLightning()
   const clock = createManualClock()
+  const outdated: LightningScope[] = []
   const vault = createSecureVault({
     clock,
     crypto: bunCryptoPort,
@@ -92,6 +93,7 @@ async function setup() {
       logger: silent,
       onLocked: () => () => {},
       onUnlocked: () => () => {},
+      outdateBalance: scope => outdated.push(scope),
       operationRecords: createLightningOperationRecords(
         createLightningOperationsStore(vault.storage),
       ),
@@ -170,6 +172,8 @@ async function setup() {
     ...app,
     clock,
     fake,
+    /** The scopes whose wallet balance was to be read again, in order. */
+    outdated,
     /** The process dies and the app starts again, unlocked. */
     launch: async () => {
       app.service.suspend()
@@ -423,6 +427,26 @@ describe('never sends twice', () => {
       expect.objectContaining({ status: 'sent', txid: node.moves[0]!.txid }),
     ])
     expect(node.moves).toHaveLength(1)
+  })
+
+  test('a withdrawal outdates the wallet balance when it goes out and when it confirms', async () => {
+    const { node, operation, outdated, service, setFunds, tick } = await setup()
+
+    setFunds(100_000)
+    await service.operations.withdraw(SCOPE, {
+      amount: SATS(10_000),
+      assetId: NATIVE,
+      operationId: 'w-1',
+    })
+    expect(outdated).toEqual([SCOPE])
+
+    await tick()
+    expect(outdated).toHaveLength(1)
+
+    node.transactions = node.transactions.map(sent => ({ ...sent, blockHeight: 101 }))
+    await tick()
+    expect(await operation()).toMatchObject({ status: 'done' })
+    expect(outdated).toEqual([SCOPE, SCOPE])
   })
 
   test('a call the node never got stops the operation; trying again sends it once', async () => {

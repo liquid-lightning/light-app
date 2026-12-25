@@ -50,6 +50,8 @@ export type LiquidAccountRuntime = {
     cursor: string | null,
   ) => Promise<LiquidActivityPage>
   getReceiveAddress: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidReceiveAddress>
+  /** Every transaction of the account's last scan, every asset's; none before the first. */
+  getTxids: (input: ResolveLiquidWalletAccountInput) => Promise<ReadonlySet<string>>
   inspectTransfer: (
     input: ResolveLiquidWalletAccountInput,
     transfer: LiquidTransferInput,

@@ -104,6 +104,7 @@ async function setup({ isTestNetwork = true }: { isTestNetwork?: boolean } = {})
       createLightningOperationsStore(vault.storage),
     ),
     operationTimer: () => () => {},
+    outdateBalance: () => {},
     records,
   })
 
@@ -1221,6 +1222,66 @@ const changes = (emitted: { event: WalletEventName }[]) =>
 async function settle(until: () => boolean) {
   for (let round = 0; round < 100 && !until(); round += 1) await Bun.sleep(1)
 }
+
+describe('money the app did not move', () => {
+  test('is announced by whichever read sees it first, the next reads saying nothing new', async () => {
+    const { emitted, node, service } = await setupRunning()
+    const review = () =>
+      service.operations.inspectWithdraw(SCOPE, {
+        amount: { all: true },
+        assetId: FAKE_NATIVE_ASSET_ID,
+      })
+
+    await service.balances(SCOPE)
+
+    const before = changes(emitted)
+
+    // Someone pays the node's address; only the node sheet's read is about to see it.
+    node().funds = { feeBalance: '0', outputs: [output(FAKE_PROVIDER_NATIVE, SATS(99_739))] }
+    expect((await review()).free).toBe(SATS(99_739))
+    expect(changes(emitted)).toBe(before + 1)
+
+    expect((await service.balances(SCOPE)).assets[0]?.onNode).toBe(SATS(99_739))
+    await review()
+    await service.status(SCOPE, 'active')
+    expect(changes(emitted)).toBe(before + 1)
+  })
+
+  test('paying an invoice is announced by the read of that invoice', async () => {
+    const { emitted, node, service } = await setupRunning()
+
+    await service.activity(SCOPE, null)
+
+    const { paymentHash } = await service.createInvoice(SCOPE, {
+      amount: '1000',
+      assetId: FAKE_NATIVE_ASSET_ID,
+      description: 'coffee',
+    })
+    const before = changes(emitted)
+
+    await service.invoice(SCOPE, paymentHash)
+    expect(changes(emitted)).toBe(before)
+
+    node().invoices = node().invoices.map(invoice => ({ ...invoice, status: 'paid' as const }))
+    await service.invoice(SCOPE, paymentHash)
+    expect(changes(emitted)).toBe(before + 1)
+  })
+
+  test('is not what a re-created node holds', async () => {
+    const { emitted, fake, node, service } = await setupRunning()
+
+    node().funds = { feeBalance: '0', outputs: [output(FAKE_PROVIDER_NATIVE, SATS(5))] }
+    await service.balances(SCOPE)
+    node().phase = 'failed'
+    await service.recreateNode(SCOPE)
+    fake.nodeOf(MNEMONIC)!.phase = 'running'
+
+    const before = changes(emitted)
+
+    await service.balances(SCOPE)
+    expect(changes(emitted)).toBe(before)
+  })
+})
 
 describe('quotes', () => {
   test('quotes the chosen asset, the first pair for the request’s own asset, and rejects without a pair', async () => {

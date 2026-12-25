@@ -248,7 +248,12 @@ export function createEmberClient({
   }
 }
 
-type NodeMethod = Exclude<keyof LightningNode, 'close'>
+/** The node's calls to the provider. Every other method answers at once, from what it was given. */
+type NodeMethod = {
+  [Key in keyof LightningNode]: LightningNode[Key] extends (...args: never[]) => Promise<unknown>
+    ? Key
+    : never
+}[keyof LightningNode]
 
 /**
  * `first`, whose rejected credentials are renewed once per call: `reconnect` renews the device
@@ -297,15 +302,20 @@ function renewingNode(
     }
   }
 
-  const methods = (Object.keys(first) as (keyof LightningNode)[])
-    .filter((key): key is NodeMethod => key !== 'close')
-    .map(method => [method, (...args: unknown[]) => call(method, args)])
+  // Every method of the node, those that make no call replaced below: the type asks for each.
+  const calls = Object.fromEntries(
+    (Object.keys(first) as NodeMethod[]).map(method => [
+      method,
+      (...args: unknown[]) => call(method, args),
+    ]),
+  ) as Pick<LightningNode, NodeMethod>
 
   return {
-    ...Object.fromEntries(methods),
+    ...calls,
     close() {
       closed = true
       current.close()
     },
-  } as LightningNode
+    estimateChannel: input => current.estimateChannel(input),
+  }
 }

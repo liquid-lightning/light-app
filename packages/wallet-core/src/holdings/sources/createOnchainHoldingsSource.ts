@@ -4,8 +4,8 @@ import type { HoldingsSourceAdapter, SourceRead } from '../holdingsSource'
 
 export type OnchainHoldingsSourceDependencies = {
   portfolio: Pick<PortfolioService, 'get' | 'refresh'> & {
-    /** Runs `listener` each time a sync of a scope settled. */
-    onSettled: (listener: (scope: WalletScope) => void) => () => void
+    /** Runs `listener` each time a scope's snapshot changed or is to be read again. */
+    onChanged: (listener: (scope: WalletScope) => void) => () => void
   }
 }
 
@@ -44,7 +44,7 @@ export function createOnchainHoldingsSource({
     get: async ({ accountGroupId, chain }) =>
       readOf(await portfolio.get({ accountGroupId, chainId: chain.id })),
     listsCatalog: true,
-    onChanged: portfolio.onSettled,
+    onChanged: portfolio.onChanged,
     refresh: async ({ accountGroupId, chain }) =>
       readOf(await portfolio.refresh({ accountGroupId, chainId: chain.id })),
   }

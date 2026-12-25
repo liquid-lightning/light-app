@@ -77,6 +77,7 @@ async function setup({ enabled = true }: { enabled?: boolean } = {}) {
     logger: silent,
     onLocked: () => () => {},
     onUnlocked: () => () => {},
+    outdateBalance: () => {},
     operationRecords: createLightningOperationRecords(
       createLightningOperationsStore(vault.storage),
     ),

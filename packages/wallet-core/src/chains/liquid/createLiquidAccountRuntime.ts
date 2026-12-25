@@ -78,6 +78,11 @@ export function createLiquidAccountRuntime({
         explicit: walletBackend.getSigningAddress(account).explicit,
       }
     },
+    async getTxids(input) {
+      const { descriptor } = await walletBackend.resolveAccount(input)
+
+      return scanClient.readTxids({ chain: input.chain, descriptor })
+    },
     async inspectTransfer(input, transfer) {
       const account = await walletBackend.resolveAccount(input)
       const rawAssetId = transfer.rawAssetId ?? account.rawPolicyAssetId
@@ -102,11 +107,10 @@ export function createLiquidAccountRuntime({
     },
     async scanPortfolio(input) {
       const account = await walletBackend.resolveAccount(input)
-      const snapshot = await perWallet.run(walletKey(account), () =>
+
+      return perWallet.run(walletKey(account), () =>
         scanClient.scanAndRead({ chain: input.chain, descriptor: account.descriptor }),
       )
-
-      return snapshot.assets
     },
     async rebroadcastTransfer(input, hex) {
       return atSendStage('broadcast', async () => {

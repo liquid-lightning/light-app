@@ -7,7 +7,12 @@ import {
   type SentTransactionsWallet,
   type SignedHold,
 } from '../../../../wallet/sentTransactions'
-import type { HeldTransaction, SignedTransfer, TransactionNote } from '../../../../wallet/types'
+import type {
+  HeldTransaction,
+  SignedTransfer,
+  TransactionNote,
+  WalletScope,
+} from '../../../../wallet/types'
 import type { BitcoinChainRecord } from '../../chains/BitcoinChainRecord'
 import { fetchEsplora } from '../esplora/fetchEsplora'
 import type { BitcoinAccount } from './BitcoinAccount'
@@ -44,6 +49,8 @@ export type BitcoinSentTransactionsDependencies = {
   http: Http
   logger: Logger
   native: Pick<BitcoinNative, 'BitcoinError'>
+  /** See `SentTransactionsDependencies.outdateBalance`. */
+  outdateBalance: (scope: WalletScope) => void
   recordLabel: RecordTransactionLabel
 }
 
@@ -57,11 +64,13 @@ export function createBitcoinSentTransactions({
   http,
   logger,
   native,
+  outdateBalance,
   recordLabel,
 }: BitcoinSentTransactionsDependencies): BitcoinSentTransactions {
   const sent = new SentTransactions({
     clock,
     logger,
+    outdateBalance,
     recordLabel,
     rejectReasons: BITCOIN_CORE_REJECT_REASONS,
   })

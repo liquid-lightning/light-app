@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { readAssetBalances, readWalletActivity } from './readWalletData'
+import { activityOfAsset, readAssetBalances, readWalletActivity } from './readWalletData'
 
 const LBTC = 'aa'.repeat(32)
 const TOKEN = 'cc'.repeat(32)
@@ -38,10 +38,12 @@ const wollet = (txs: unknown[]) => ({ transactions: () => txs }) as never
 
 describe('activity for coins that are not blinded', () => {
   test('an explicit receive shows up', () => {
-    const activity = readWalletActivity(
-      wollet([
-        walletTx('a', { inputs: [foreign], outputs: [owned(LBTC, 100_000n, true), foreign] }),
-      ]),
+    const activity = activityOfAsset(
+      readWalletActivity(
+        wollet([
+          walletTx('a', { inputs: [foreign], outputs: [owned(LBTC, 100_000n, true), foreign] }),
+        ]),
+      ),
       LBTC,
     )
 
@@ -51,10 +53,12 @@ describe('activity for coins that are not blinded', () => {
   })
 
   test('spending an explicit coin shows up as sent', () => {
-    const activity = readWalletActivity(
-      wollet([
-        walletTx('b', { inputs: [owned(LBTC, 100_000n, true)], outputs: [foreign, foreign] }),
-      ]),
+    const activity = activityOfAsset(
+      readWalletActivity(
+        wollet([
+          walletTx('b', { inputs: [owned(LBTC, 100_000n, true)], outputs: [foreign, foreign] }),
+        ]),
+      ),
       LBTC,
     )
 
@@ -64,13 +68,15 @@ describe('activity for coins that are not blinded', () => {
   })
 
   test('explicit and confidential amounts add up in one transaction', () => {
-    const activity = readWalletActivity(
-      wollet([
-        walletTx('c', {
-          balance: [[LBTC, 5_000n]],
-          outputs: [owned(LBTC, 5_000n, false), owned(LBTC, 2_000n, true)],
-        }),
-      ]),
+    const activity = activityOfAsset(
+      readWalletActivity(
+        wollet([
+          walletTx('c', {
+            balance: [[LBTC, 5_000n]],
+            outputs: [owned(LBTC, 5_000n, false), owned(LBTC, 2_000n, true)],
+          }),
+        ]),
+      ),
       LBTC,
     )
 
@@ -78,8 +84,8 @@ describe('activity for coins that are not blinded', () => {
   })
 
   test('explicit coins of another asset are not counted', () => {
-    const activity = readWalletActivity(
-      wollet([walletTx('d', { outputs: [owned(TOKEN, 500n, true)] })]),
+    const activity = activityOfAsset(
+      readWalletActivity(wollet([walletTx('d', { outputs: [owned(TOKEN, 500n, true)] })])),
       LBTC,
     )
 
@@ -89,13 +95,14 @@ describe('activity for coins that are not blinded', () => {
 
 describe('the wallet’s balance per asset', () => {
   test('keeps an asset spent to the last unit at zero, whichever way it came', () => {
+    const spent = wollet([
+      walletTx('f', { balance: [[TOKEN, 21n]] }),
+      walletTx('g', { balance: [[TOKEN, -21n]], outputs: [owned(OTHER, 500n, true)] }),
+      walletTx('h', { inputs: [owned(OTHER, 500n, true)] }),
+    ])
     const balances = readAssetBalances(
-      wollet([
-        walletTx('f', { balance: [[TOKEN, 21n]] }),
-        walletTx('g', { balance: [[TOKEN, -21n]], outputs: [owned(OTHER, 500n, true)] }),
-        walletTx('h', { inputs: [owned(OTHER, 500n, true)] }),
-      ]),
-      [{ amountSats: '700', rawAssetId: LBTC }] as never,
+      { balance: () => new Map([[LBTC, 700n]]), explicitUtxos: () => [] } as never,
+      readWalletActivity(spent),
     )
 
     expect(Object.fromEntries(balances)).toEqual({ [LBTC]: 700n, [OTHER]: 0n, [TOKEN]: 0n })
@@ -113,7 +120,6 @@ describe('activity across the account', () => {
           ],
         }),
       ]),
-      null,
     )
 
     expect(activity).toMatchObject([

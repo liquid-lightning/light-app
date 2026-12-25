@@ -24,9 +24,11 @@ export async function scanAccount(
       descriptor: account.descriptor,
     })
 
-    if (update) getLwkImplementation(account).wollet.applyUpdate(update)
+    const { lwk, wollet } = getLwkImplementation(account)
 
-    sentTransactions.applyTo(account)
+    if (update) wollet.applyUpdate(update)
+
+    sentTransactions.applyTo({ descriptor: account.descriptor, lwk, wollet })
   } catch (error) {
     logger.error('[liquid] Failed to sync the Liquid account', error)
 

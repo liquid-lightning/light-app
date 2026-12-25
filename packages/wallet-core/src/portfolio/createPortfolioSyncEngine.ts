@@ -12,6 +12,8 @@ export type PortfolioSyncTarget = {
 export type PortfolioSyncEngine = {
   /** The cached snapshot of `target`; starts a sync in the background when it is stale. */
   getSnapshot: (target: PortfolioSyncTarget) => Promise<PortfolioSnapshot>
+  /** The scope's coins moved since its last sync: the next read syncs, whenever the last one was. */
+  outdate: (scope: WalletScope) => void
   /** Syncs `target` now and resolves its fresh snapshot. */
   refresh: (target: PortfolioSyncTarget) => Promise<PortfolioSnapshot>
   /**
@@ -33,6 +35,8 @@ type CacheEntry = {
   hydrated: boolean
   inFlight: boolean
   inFlightSync: Promise<void> | null
+  /** Outdated while a sync ran, which may have read the chain before. */
+  isOutdated: boolean
   lastAttemptAt: number | null
   syncedAt: number | null
 }
@@ -67,6 +71,7 @@ export function createPortfolioSyncEngine({
       hydrated: false,
       inFlight: false,
       inFlightSync: null,
+      isOutdated: false,
       lastAttemptAt: null,
       syncedAt: null,
     }
@@ -111,6 +116,7 @@ export function createPortfolioSyncEngine({
     }
 
     entry.inFlight = true
+    entry.isOutdated = false
     const startedAt = clock.now()
 
     logger.debug('[portfolio-sync] engine sync start', {
@@ -141,7 +147,7 @@ export function createPortfolioSyncEngine({
       } finally {
         entry.inFlight = false
         entry.inFlightSync = null
-        entry.lastAttemptAt = clock.now()
+        entry.lastAttemptAt = entry.isOutdated ? null : clock.now()
         target.onSettled?.()
       }
     })()
@@ -173,6 +179,14 @@ export function createPortfolioSyncEngine({
       void runSync(target)
 
       return snapshotOf(entry)
+    },
+    outdate(scope) {
+      const entry = cache.get(portfolioKey(scope))
+
+      if (!entry) return
+
+      entry.isOutdated = entry.inFlight
+      entry.lastAttemptAt = null
     },
     refresh: target => syncResolved(target, { force: true }),
     syncTarget: target => syncResolved(target),

@@ -2,7 +2,7 @@ import type { AccountGroupId } from '../accounts/account-registry/model/identifi
 import type { ChainId } from '../chains/ChainRecord'
 import type { Clock, Logger } from '../ports'
 import { WALLET_RPC_ERROR_REASONS, WalletRpcResourceUnavailableError } from '../wallet-rpc/errors'
-import type { AssetChange, HeldTransaction, TransactionNote } from './types'
+import type { AssetChange, HeldTransaction, TransactionNote, WalletScope } from './types'
 
 // Long past an indexer's lag; a transaction never broadcast or dropped stops hiding its coins after this.
 const HELD_MS = 10 * 60_000
@@ -75,6 +75,8 @@ export type RecordTransactionLabel = (
 export type SentTransactionsDependencies = {
   clock: Clock
   logger: Logger
+  /** The account's coins moved, or are held or free again: its balance is to be read again. */
+  outdateBalance: (scope: WalletScope) => void
   recordLabel: RecordTransactionLabel
   rejectReasons: BroadcastRejectReasons
 }
@@ -174,7 +176,11 @@ export class SentTransactions {
   }
 
   release(txid: string): void {
-    this.#sent = this.#sent.filter(sent => sent.txid !== txid || sent.signed === undefined)
+    const released = this.#sent.filter(sent => sent.txid === txid && sent.signed !== undefined)
+
+    this.#forget(released)
+
+    for (const sent of released) this.#outdateBalance(sent)
   }
 
   async #send(wallet: SentTransactionsWallet, hex: string): Promise<string> {
@@ -215,6 +221,11 @@ export class SentTransactions {
       txid,
       wallet: wallet.key,
     })
+    this.#outdateBalance(wallet)
+  }
+
+  #outdateBalance({ accountGroupId, chainId }: Pick<Sent, 'accountGroupId' | 'chainId'>): void {
+    if (accountGroupId !== undefined) this.#deps.outdateBalance({ accountGroupId, chainId })
   }
 
   async #label(chainId: ChainId, txid: string, note: TransactionNote): Promise<void> {

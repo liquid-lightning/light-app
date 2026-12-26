@@ -45,6 +45,8 @@ coverage/
 apps/mobile/envs/local.env
 credentials/
 *.pem
+# compiled into ember-client, from its public repository
+!/packages/wallet-native/vendor/ember-client/.resources/tls/*.pem
 
 # not part of the mobile app
 /apps/web

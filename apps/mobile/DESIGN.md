@@ -290,7 +290,7 @@ A restrained palette: tinted zinc neutrals in two tonal layers, one blue accent,
 
 ### Decorative
 
-- **Spark** (day oklch(0.82 0.16 92), ≈ #E9C025 · night oklch(0.89 0.17 95), ≈ #FED835; `--spark`, `bg-spark`): lightning yellow. Decoration only, as foil: the stamped tip of the Intro bolt where it leaves the screen. Never text, buttons, focus, links, or status.
+- **Spark** (day oklch(0.82 0.16 92), ≈ #E9C025 · night oklch(0.89 0.17 95), ≈ #FED835; `--spark`, `bg-spark`): lightning yellow. Decoration only, as foil: the tip of the bolt on Intro, the app icon, and the splash. Never text, buttons, focus, links, or status.
 
 ### Status
 
@@ -437,6 +437,7 @@ A Fill track with 3px padding and 24px radius. The selected pill is the Segment 
 - **Units:** one display unit for the native coins (BTC, L-BTC) everywhere they show, on-chain and on Lightning: whole coins by default, sats in Settings › Display unit. Issued assets read in their own symbol. A long sats amount steps the gauge's numerals down to fit the ring.
 - **Status chips (`LightningStatusChip`, `ChannelStateChip`):** sm soft chips, with a spinner while the state is still changing.
 - **Num pad (`UiNumPad`):** ghost keys 75px high with a 12px radius, 30/36 regular digits (larger and lighter than a title, as the system passcode pad), 40px between keys and 16px between rows; delete is a 22px backspace icon, shown only once there is a digit to delete (as the system pad). The slot left of zero holds an extra key (biometrics, or Cancel on Set passcode). On the lockscreen and the Confirm sheet the state is the pad's top row: a one-line Muted note, then the wells (or the countdown) 16px above the keys, the pad's own row gap; the title stays at the top.
+- **App icon and splash (`assets/`):** the Intro bolt, whole and flat, with the same foil from Current Blue to a Spark tip. The icon is a Snow bolt on a near-black ground (#1D1D21 to #060607); every environment but production gets a banner with its name at build time. The splash is the bolt alone on Ground: Eclipse by day, Snow at night.
 - **Icon badge (`UiIconBadge`):** an accent or danger icon on a 10% tint tile (12–24px radius by size). Used on the wallet session error.
 - **Auth page frame (`LocalAuthForm`, `AuthHeader`):** the title top-left in `title-display`, a Muted body-medium hint 10px below it, and the state on the pad's top row (see Num pad). The page sits in the 440pt `readable-column`.
 - **Passcode wells (`PasscodeWells`):** the pressed wells of The Deboss Rule, filled with Foreground ink per digit and Alarm Red ink on a wrong entry or a mismatch, with one sideways shake.

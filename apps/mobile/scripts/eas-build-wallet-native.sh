@@ -84,6 +84,10 @@ export PATH="$HOME/.cargo/bin:$PATH"
 
 # Installs the toolchain and targets pinned in rust/rust-toolchain.toml.
 (cd "$PACKAGE_DIR/rust" && rustup toolchain install)
+# The pin applies only inside rust/, while cargo-ndk and the ubrn CLI are compiled
+# outside it, and the builder has no default toolchain.
+RUSTUP_TOOLCHAIN="$(sed -nE 's/^channel = "(.+)"$/\1/p' "$PACKAGE_DIR/rust/rust-toolchain.toml")"
+export RUSTUP_TOOLCHAIN
 
 if [[ "$PLATFORM" == "android" ]]; then
   if ! command -v cargo-ndk > /dev/null 2>&1; then
@@ -104,7 +108,13 @@ fi
 
 UBRN_VERSION="$(node -p "require('$PACKAGE_DIR/package.json').devDependencies['uniffi-bindgen-react-native']")"
 
+UBRN_ARGS=(build jsi2 "$PLATFORM" --and-generate --release)
+# No EAS profile builds for the simulator, so its half of the library is not compiled.
+if [[ "$PLATFORM" == "ios" ]]; then
+  UBRN_ARGS+=(--no-sim)
+fi
+
 cd "$PACKAGE_DIR"
-npx --yes "uniffi-bindgen-react-native@$UBRN_VERSION" build jsi2 "$PLATFORM" --and-generate --release
+npx --yes "uniffi-bindgen-react-native@$UBRN_VERSION" "${UBRN_ARGS[@]}"
 
 echo "=====> wallet-native: built for $PLATFORM"

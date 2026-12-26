@@ -39,12 +39,22 @@ coverage/
 .vercel
 .idea
 
-# local env files: EAS uploads the working tree filtered by this file only
+# local env files and keys: EAS uploads the working tree filtered by this file only
+.env
+.env.local
 apps/mobile/envs/local.env
+credentials/
+*.pem
+
+# not part of the mobile app
+/apps/web
+/tools
+/apps/mobile/.impeccable
 
 # The UniFFI library is built on the EAS builder from its sources; local build
 # output and binaries stay behind
 packages/wallet-native/rust/target
+/packages/wallet-native/vendor/*/target
 packages/wallet-native/ios/wallet_native.xcframework
 packages/wallet-native/android/src/main/jniLibs
 packages/wallet-native/test/generated

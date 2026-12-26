@@ -132,8 +132,8 @@ screenshots of its page's stories. Its data is committed in
 `tools/app-map/public/data`; after a capture run, `bun run app-map:data`
 rebuilds it from the latest run in `tmp/screens/`.
 
-Local development reads `envs/local.env`; builds for `dev`, `regtest`,
-`staging`, and `production` go through EAS profiles — see
+Local development reads `envs/local.env`; builds for `dev`, `staging`, and
+`production` go through EAS profiles — see
 [docs/environments.md](docs/environments.md). Releases are started from the
 repository root with `bun run release` — see
 [docs/releasing.md](docs/releasing.md#starting-a-release).

@@ -22,7 +22,7 @@ decide, and bring the user in when it's missing**:
 1. **Detect.** After app-facing work, or before opening the pull request, run:
 
    ```bash
-   bun run release check --compare-with origin/main
+   bun run release check
    ```
 
    It passes when no entry is needed (no app-facing change) or the branch already
@@ -86,7 +86,7 @@ use the current text.
 
 ```bash
 bun run release diff stable worktree   # what the next stable would list
-bun run release diff canary worktree   # on main, not yet in a canary
+bun run release diff canary worktree   # on master, not yet in a canary
 bun run release diff rc canary         # in canary, not yet in an rc
 bun run release diff stable rc         # in the rc, not yet in stable
 bun run release notes <tag>            # notes of one release
@@ -95,7 +95,7 @@ bun run release notes <tag>            # notes of one release
 ## Releases (a maintainer does this)
 
 Versions are CalVer (`YY.M.MICRO`, `-canary.N`, `-rc.N`). A maintainer creates the tag
-on `main`, `staging`, or `production` and starts its build with `bun run release build`.
+on `master`, `staging`, or `production` and starts its build with `bun run release build`.
 Never create release tags or start release builds as part of a change. Full flow:
 `apps/mobile/docs/releasing.md`.
 

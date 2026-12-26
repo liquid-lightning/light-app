@@ -1,12 +1,11 @@
 # Environments
 
-The app ships to four environments: `dev`, `regtest`, `staging`, and
-`production`. For each one the same name is used everywhere:
+The app ships to three environments: `dev`, `staging`, and `production`. For
+each one the same name is used everywhere:
 
 | Environment  | File                  | EAS profile  | `APP_ENV`    | Update channel |
 | ------------ | --------------------- | ------------ | ------------ | -------------- |
 | `dev`        | `envs/dev.env`        | `dev`        | `dev`        | `dev`          |
-| `regtest`    | `envs/regtest.env`    | `regtest`    | `regtest`    | `regtest`      |
 | `staging`    | `envs/staging.env`    | `staging`    | `staging`    | `staging`      |
 | `production` | `envs/production.env` | `production` | `production` | `production`   |
 
@@ -26,31 +25,31 @@ cp envs/staging.env envs/local.env
 Without it they read `envs/dev.env`. After editing, restart Metro: the app gets
 its config from Metro, so nothing is rebuilt.
 
-### Lightning (ember) For Development
+### Lightning (ember)
 
-Lightning is available only on a network with an ember deployment. To use one:
+The server's address and network are in the environment's file: `LIGHTNING_EMBER_URL` and
+`LIGHTNING_EMBER_NETWORK` (`liquid`, `liquid-testnet` or `liquid-regtest`).
 
-1. In `envs/local.env` set `LIGHTNING_EMBER_URL` (`https://host:port`),
-   `LIGHTNING_EMBER_NETWORK` (`liquid`, `liquid-testnet` or `liquid-regtest`), and
-   `LIGHTNING_EMBER_CA_PEM`, `LIGHTNING_EMBER_APP_CERT_PEM`, `LIGHTNING_EMBER_APP_KEY_PEM`:
-   paths to the operator's PEM files, absolute or relative to `apps/mobile`. Keep the files
-   outside the repository.
-2. For several networks give each variable a comma-separated list, one entry per
-   deployment and in the same order in all five. A network takes one deployment.
-3. Restart Metro (`bun run start`, which clears its cache).
+Its certificates and key ship inside the app but not in this public repository. Get
+`ca.pem`, `app-cert.pem` and `app-key.pem` from the team and put them in the git-ignored
+`apps/mobile/credentials/ember/`; the app does not start without them. EAS builds take
+them from the project's `production` environment variables.
 
-Lightning stays off until all five are set. Config loading fails if any is set for
-`staging` or `production`: release builds embed their config in the binary.
+For several networks give each `LIGHTNING_EMBER_*` variable, the `_PEM` paths included, a
+comma-separated list in the same order.
+
+A node lives on the deployment that created it: changing the URL of an environment with
+users cuts them off from their nodes and the funds there.
 
 ## The Config Is One File
 
 [`env.ts`](../env.ts) picks the file — `envs/$APP_ENV.env` when `APP_ENV` is
 set, as in every release build, otherwise `envs/local.env` — and validates it
 with Zod. Apart from `APP_ENV`, `RELEASE` (the release tag), `STORYBOOK_ENABLED`
-(set by `bun run storybook`, refused with a release tag or outside `dev` and
-`regtest`) and `STORYBOOK_CAPTURE` (set by `bun run storybook:capture`, refused
-without `STORYBOOK_ENABLED`) nothing is read from the shell, so a stray `.env`
-file or shell variable cannot change a build.
+(set by `bun run storybook`, refused with a release tag or outside `dev`),
+`STORYBOOK_CAPTURE` (set by `bun run storybook:capture`, refused without
+`STORYBOOK_ENABLED`) and `LIGHTNING_EMBER_*_PEM`, nothing is read from the shell,
+so a stray `.env` file or shell variable cannot change a build.
 
 ### Adding A Variable
 
@@ -60,7 +59,7 @@ message naming the file to fix, rather than surfacing as `undefined` at runtime.
 
 ```typescript
 const client = z.object({
-  APP_ENV: z.enum(['dev', 'regtest', 'staging', 'production']),
+  APP_ENV: z.enum(['dev', 'staging', 'production']),
   RELEASE: z.string().regex(RELEASE_TAG).optional(),
   // Add your runtime variables here
 })

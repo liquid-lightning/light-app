@@ -18,11 +18,10 @@ import { walletCore } from '@/core/wallet'
 const log = logger.child({ module: 'walletconnect' })
 
 /**
- * Where the WalletConnect process stands. Without a project id and a wallet
- * URL it never starts (`unconfigured`); a failed start stays `failed` until
- * the app restarts.
+ * Where the WalletConnect process stands: `idle` until the app starts it; a
+ * failed start stays `failed` until the app restarts.
  */
-export type WalletConnectStatus = 'unconfigured' | 'starting' | 'ready' | 'failed'
+export type WalletConnectStatus = 'idle' | 'starting' | 'ready' | 'failed'
 
 /**
  * The latest pairing, wherever it started (deep link, scan or paste). A pair
@@ -56,7 +55,7 @@ const RUNTIME_KEY = Symbol.for('lightspear.walletconnect')
 const runtimeHolder = globalThis as typeof globalThis & { [RUNTIME_KEY]?: Runtime }
 const runtime = (runtimeHolder[RUNTIME_KEY] ??= {
   useStore: create<WalletConnectState>()(() => ({
-    status: 'unconfigured',
+    status: 'idle',
     pairing: { state: 'idle' },
   })),
   transport: null,
@@ -77,14 +76,14 @@ function appScheme(): string | undefined {
 }
 
 /** The wallet as WalletKit presents it to dapps, from the app's config. */
-function walletMetadata(walletUrl: string) {
+function walletMetadata() {
   const scheme = appScheme()
 
   return {
     name: Constants.expoConfig?.name ?? '',
     description: Constants.expoConfig?.description ?? '',
-    url: walletUrl,
-    icons: Config.WALLETCONNECT_WALLET_ICON_URL ? [Config.WALLETCONNECT_WALLET_ICON_URL] : [],
+    url: Config.WALLETCONNECT_WALLET_URL,
+    icons: [],
     // WalletConnect mobile linking: where a dapp sends the person back to the wallet.
     ...(scheme !== undefined && { redirect: { native: `${scheme}://` } }),
   }
@@ -113,7 +112,7 @@ async function runPair(transport: WalletConnectTransport, uri: string) {
   }
 }
 
-async function init(projectId: string, walletUrl: string) {
+async function init() {
   // Captured before the await so the record points at the start, not at the
   // catch that observes the rejection.
   const origin = captureTraceOrigin()
@@ -123,8 +122,8 @@ async function init(projectId: string, walletUrl: string) {
   let transport: WalletConnectTransport
   try {
     const walletKit = await WalletKit.init({
-      core: new Core({ projectId }),
-      metadata: walletMetadata(walletUrl),
+      core: new Core({ projectId: Config.WALLETCONNECT_PROJECT_ID }),
+      metadata: walletMetadata(),
     })
 
     transport = createWalletConnectTransport({
@@ -169,17 +168,10 @@ async function init(projectId: string, walletUrl: string) {
 /**
  * Starts WalletConnect once for the life of the process, independent of the
  * wallet's lock: requests that arrive while locked wait for the unlock in the
- * core. Without configuration it stays `unconfigured`.
+ * core.
  */
 function start() {
-  const projectId = Config.WALLETCONNECT_PROJECT_ID
-  const walletUrl = Config.WALLETCONNECT_WALLET_URL
-
-  if (useWalletConnectStore.getState().status !== 'unconfigured' || !projectId || !walletUrl) {
-    return
-  }
-
-  void init(projectId, walletUrl)
+  if (useWalletConnectStore.getState().status === 'idle') void init()
 }
 
 /**
@@ -206,7 +198,7 @@ function pair(uri: string) {
     return
   }
 
-  // Unconfigured or failed: the pairing screen shows why.
+  // The start failed: the pairing screen says so.
   runtime.queuedUri = null
   setPairing({ state: 'failed', uri, error: new Error(`WalletConnect is ${status}`) })
 }

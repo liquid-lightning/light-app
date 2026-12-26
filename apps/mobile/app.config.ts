@@ -9,7 +9,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Plain-HTTP chain backends (a regtest Esplora on the LAN, a loopback custom
   // chain) are a development need; release environments keep ATS and Android's
   // cleartext block in force.
-  const allowsPlainHttp = Env.APP_ENV === 'dev' || Env.APP_ENV === 'regtest'
+  const allowsPlainHttp = Env.APP_ENV === 'dev'
 
   return {
     ...config,
@@ -22,6 +22,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // Digits only, as the stores require; build numbers come from EAS
     // (`appVersionSource: remote` in eas.json).
     version: appVersion,
+    orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'automatic',
     updates: {
@@ -38,10 +39,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     ios: {
       bundleIdentifier: Env.BUNDLE_ID,
-      supportsTablet: true,
+      // The App Store never lets an app drop iPad once it shipped with it.
+      supportsTablet: false,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSCameraUsageDescription: 'Allow $(PRODUCT_NAME) to use the camera to scan QR codes.',
+        // Never asked for: VisionCamera references the microphone, and Apple wants a text for that.
+        NSMicrophoneUsageDescription: '$(PRODUCT_NAME) does not record sound.',
         ...(allowsPlainHttp && {
           NSAppTransportSecurity: { NSAllowsArbitraryLoads: true },
           NSLocalNetworkUsageDescription:
@@ -50,10 +54,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       },
     },
     android: {
+      // The vault's key stays in this device's Keystore, so a restored backup could not open it.
+      allowBackup: false,
       permissions: ['android.permission.CAMERA'],
+      // Added by the template and libraries, used by nothing in the app.
+      blockedPermissions: [
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+      ],
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
-        backgroundColor: '#2E3C4B',
+        monochromeImage: './assets/monochrome-icon.png',
+        backgroundColor: '#101012',
       },
       package: Env.PACKAGE,
     },
@@ -104,21 +117,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ['expo-image'],
       ['expo-sharing'],
       ['expo-web-browser'],
-      [
-        "expo-file-system",
-        {
-          "supportsOpeningDocumentsInPlace": true,
-          "enableFileSharing": true
-        }
-      ],
+      // No file sharing: the wallet's storage lives in Documents, which it would open to the Files app.
+      ['expo-file-system'],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
-          "image": "./assets/splash.png",
+          // The Ground token of each theme (DESIGN.md), so the first screen appears on the same color.
+          "backgroundColor": "#F5F5F5",
+          "image": "./assets/splash-light.png",
           "dark": {
-            "image": "./assets/splash.png",
-            "backgroundColor": "#13161D"
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#060607"
           },
           "imageWidth": 200
         }
@@ -128,6 +137,21 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           "faceIDPermission": "Allow $(PRODUCT_NAME) to access your Face ID biometric data."
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID."
+        }
+      ],
+      // Local notifications only: APNs and FCM arrive with a push server.
+      [
+        'expo-notifications',
+        {
+          enableRemoteNotifications: false,
+          // Android draws only its alpha; without it the status bar shows a white square.
+          icon: './assets/notification-icon.png',
+        },
       ],
       [
         'app-icon-badge',
@@ -144,14 +168,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           ],
         },
       ],
-      [
-        "expo-local-authentication",
-        {
-          "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID."
-        }
-      ],
-      // Local notifications only: APNs and FCM arrive with a push server.
-      ['expo-notifications', { enableRemoteNotifications: false }],
     ],
     extra: {
       ...ClientEnv,

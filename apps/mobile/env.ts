@@ -14,9 +14,10 @@ const RELEASE_TAG = /^\d+\.\d+\.\d+(?:-(?:canary|rc)\.\d+)?$/
 // the release workflow). Local development sets none and reads envs/local.env,
 // or envs/dev.env until you create one.
 //
-// The config is exactly that file: apart from APP_ENV, RELEASE, STORYBOOK_ENABLED
-// and STORYBOOK_CAPTURE nothing is read from process.env, so .env files that Expo
-// CLI loads on its own, or a stale shell variable, can never leak into a build.
+// The config is exactly that file: apart from APP_ENV, RELEASE, STORYBOOK_ENABLED,
+// STORYBOOK_CAPTURE and LIGHTNING_EMBER_*_PEM, nothing is read from process.env, so
+// .env files that Expo CLI loads on its own, or a stale shell variable, can never
+// leak into a build.
 const APP_ENV = process.env.APP_ENV
 const envFile = path.resolve(
   __dirname,
@@ -33,8 +34,14 @@ if (!fs.existsSync(envFile)) {
   process.exit(1)
 }
 
+// The repository is public, so builds get ember's certificates and key as EAS file variables.
+const emberPems = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => /^LIGHTNING_EMBER_\w+_PEM$/.test(name)),
+)
+
 const source = {
   ...dotenv.parse(fs.readFileSync(envFile)),
+  ...emberPems,
   ...(APP_ENV && { APP_ENV }),
   RELEASE: process.env.RELEASE,
   // Set by `bun run storybook` only: Metro swaps the app's entry for Storybook's (metro.config.js).
@@ -56,65 +63,31 @@ const pemFile = z
   .refine(file => fs.existsSync(path.resolve(__dirname, file)), 'File not found')
   .transform(file => fs.readFileSync(path.resolve(__dirname, file), 'utf8'))
 
-const client = z
-  .object({
-    APP_ENV: z.enum(['dev', 'regtest', 'staging', 'production']),
-    /** Release tag; unset in local development and local builds. */
-    RELEASE: z.string().regex(RELEASE_TAG).optional(),
-    /** WalletConnect (Reown) project id; without it and the wallet URL WalletConnect does not start. */
-    WALLETCONNECT_PROJECT_ID: z.string().min(1).optional(),
-    /** The wallet's metadata URL that WalletKit shows to dApps. */
-    WALLETCONNECT_WALLET_URL: z.url().optional(),
-    /** The wallet's icon that WalletKit shows to dApps; none when unset. */
-    WALLETCONNECT_WALLET_ICON_URL: z.url().optional(),
-    /** Development ember deployments, one per network: gRPC URL, ember's network name, and the operator's CA, app certificate and app key (PEM files). */
-    LIGHTNING_EMBER_URL: perDeployment(z.url()).optional(),
-    LIGHTNING_EMBER_NETWORK: perDeployment(
-      z.enum(['liquid', 'liquid-testnet', 'liquid-regtest']),
-    ).optional(),
-    LIGHTNING_EMBER_CA_PEM: perDeployment(pemFile).optional(),
-    LIGHTNING_EMBER_APP_CERT_PEM: perDeployment(pemFile).optional(),
-    LIGHTNING_EMBER_APP_KEY_PEM: perDeployment(pemFile).optional(),
-    /** Storybook for the screenshot run: no fullscreen button over the screens. */
-    STORYBOOK_CAPTURE: z.stringbool().optional(),
-  })
-  // Release builds embed this config in the binary: ember credentials never go there.
-  .refine(
-    env =>
-      env.APP_ENV === 'dev' ||
-      env.APP_ENV === 'regtest' ||
-      Object.keys(env).every(key => !key.startsWith('LIGHTNING_EMBER_')),
-    { message: 'LIGHTNING_EMBER_* are for dev and regtest only', path: ['APP_ENV'] },
-  )
-  .refine(
-    env => {
-      const counts = [
-        env.LIGHTNING_EMBER_URL,
-        env.LIGHTNING_EMBER_NETWORK,
-        env.LIGHTNING_EMBER_CA_PEM,
-        env.LIGHTNING_EMBER_APP_CERT_PEM,
-        env.LIGHTNING_EMBER_APP_KEY_PEM,
-      ].flatMap(list => (list ? [list.length] : []))
-
-      return new Set(counts).size <= 1
-    },
-    {
-      message: 'LIGHTNING_EMBER_* list as many deployments in every variable',
-      path: ['LIGHTNING_EMBER_URL'],
-    },
-  )
-  .refine(
-    ({ LIGHTNING_EMBER_NETWORK: networks = [] }) => new Set(networks).size === networks.length,
-    { message: 'One deployment per network', path: ['LIGHTNING_EMBER_NETWORK'] },
-  )
+const client = z.object({
+  APP_ENV: z.enum(['dev', 'staging', 'production']),
+  /** Release tag; unset in local development and local builds. */
+  RELEASE: z.string().regex(RELEASE_TAG).optional(),
+  /** WalletConnect (Reown) project id. */
+  WALLETCONNECT_PROJECT_ID: z.string().min(1),
+  /** The wallet's metadata URL that WalletKit shows to dApps. */
+  WALLETCONNECT_WALLET_URL: z.url(),
+  /** Ember deployments, one per network: gRPC URL, ember's network name, and the operator's CA, app certificate and app key (PEM files). They ship inside the app. */
+  LIGHTNING_EMBER_URL: perDeployment(z.url()),
+  LIGHTNING_EMBER_NETWORK: perDeployment(z.enum(['liquid', 'liquid-testnet', 'liquid-regtest'])),
+  LIGHTNING_EMBER_CA_PEM: perDeployment(pemFile).prefault('credentials/ember/ca.pem'),
+  LIGHTNING_EMBER_APP_CERT_PEM: perDeployment(pemFile).prefault('credentials/ember/app-cert.pem'),
+  LIGHTNING_EMBER_APP_KEY_PEM: perDeployment(pemFile).prefault('credentials/ember/app-key.pem'),
+  /** Storybook for the screenshot run: no fullscreen button over the screens. */
+  STORYBOOK_CAPTURE: z.stringbool().optional(),
+})
 
 const buildTime = z.object({
-  BUNDLE_ID: z.string().default('com.lukachi.templateapp'), // ios bundle id
-  PACKAGE: z.string().default('com.lukachi.templateapp'), // android package name
-  NAME: z.string().default('Lightspear'), // app name
-  SLUG: z.string().default('lightspear'), // app slug
+  BUNDLE_ID: z.string().default('app.liqht.wallet'), // ios bundle id
+  PACKAGE: z.string().default('app.liqht.wallet'), // android package name
+  NAME: z.string().default('Liqht App'), // app name
+  SLUG: z.string().default('liqht-app'), // app slug
   EXPO_ACCOUNT_OWNER: z.string().default('lukachi'), // expo account owner
-  EAS_PROJECT_ID: z.string().default('40c83c51-180e-486a-bb1e-290cd69e8fe3'), // eas project id
+  EAS_PROJECT_ID: z.string().default('b81bc9f5-4c64-46ab-b760-ecbb199f6816'), // eas project id
   SCHEME: z.string().default('lightspear'), // app scheme
   /** Bundles Storybook in place of the app: local dev-client runs only. */
   STORYBOOK_ENABLED: z.stringbool().optional(),
@@ -124,9 +97,7 @@ const parsed = buildTime
   .and(client)
   // Storybook is a development tool: a release build never bundles it.
   .refine(
-    env =>
-      env.STORYBOOK_ENABLED !== true ||
-      (env.RELEASE === undefined && (env.APP_ENV === 'dev' || env.APP_ENV === 'regtest')),
+    env => env.STORYBOOK_ENABLED !== true || (env.RELEASE === undefined && env.APP_ENV === 'dev'),
     { message: 'STORYBOOK_ENABLED is for local development only', path: ['STORYBOOK_ENABLED'] },
   )
   .refine(env => env.STORYBOOK_CAPTURE !== true || env.STORYBOOK_ENABLED === true, {

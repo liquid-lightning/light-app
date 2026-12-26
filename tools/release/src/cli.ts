@@ -43,13 +43,13 @@ const WORKFLOW = '.eas/workflows/build-release.yml'
 const TESTFLIGHT_NOTES_LIMIT = 4000
 
 const CHANNEL_BRANCH: Record<Channel, string> = {
-  canary: 'main',
+  canary: 'master',
   rc: 'staging',
   stable: 'production',
 }
 /** EAS build profiles (= APP_ENV = update channel) a release of a channel ships to. */
 const CHANNEL_PROFILES: Record<Channel, string[]> = {
-  canary: ['dev', 'regtest'],
+  canary: ['dev'],
   rc: ['staging'],
   stable: ['production'],
 }
@@ -74,7 +74,8 @@ Without a command, opens a menu for everything below.
 
 Entries:
   add --type <${ENTRY_TYPES.join('|')}> --message <text> [--id <slug>] [--fixes <id>]
-  check [--compare-with origin/main]  validate entries; fail app-facing changes without one
+  check [--compare-with <ref>]        validate entries; fail app-facing changes without one
+                                      (default: the remote's master)
 
 Notes (points: canary | rc | stable = latest tag of the channel, worktree, or any git ref):
   diff [from=canary] [to=worktree] [--json]
@@ -92,7 +93,7 @@ const { values: flags, positionals } = parseArgs({
     message: { type: 'string' },
     id: { type: 'string' },
     fixes: { type: 'string' },
-    'compare-with': { type: 'string', default: 'origin/main' },
+    'compare-with': { type: 'string' },
     json: { type: 'boolean' },
     'dry-run': { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
@@ -101,6 +102,12 @@ const { values: flags, positionals } = parseArgs({
 const [command, ...args] = positionals
 
 $.cwd(ROOT)
+
+/** The clone's remote: `origin` in CI, whatever the clone calls it elsewhere. */
+async function remoteName(): Promise<string> {
+  const remotes = (await $`git remote`.text()).trim().split('\n')
+  return remotes.includes('origin') ? 'origin' : remotes[0]
+}
 
 async function releases(): Promise<Release[]> {
   return parseReleases((await $`git tag --list`.text()).split('\n'))
@@ -190,7 +197,7 @@ async function nextTags(): Promise<string> {
   const now = new Date()
 
   return [
-    `main       → ${nextCanary(all, now)}`,
+    `master     → ${nextCanary(all, now)}`,
     `staging    → ${nextRc(all, now)}`,
     `production → ${nextStable(all) ?? '(cut an rc first)'}`,
   ].join('\n')
@@ -222,14 +229,17 @@ async function prepareBuild(tag: string | undefined): Promise<PreparedBuild> {
   // The tag's commit must be on its channel's branch, and the tag must be the
   // channel's newest: an older one would send its channel backwards.
   const branch = CHANNEL_BRANCH[release.channel]
-  const remoteHead = (await $`git ls-remote --heads origin ${branch}`.nothrow().quiet().text())
+  const remote = await remoteName()
+  const remoteHead = (await $`git ls-remote --heads ${remote} ${branch}`.nothrow().quiet().text())
     .split('\t')[0]
     .trim()
   if (!remoteHead) {
-    throw new Error(`${release.tag} must be on ${branch}, but origin has no ${branch} branch yet.`)
+    throw new Error(
+      `${release.tag} must be on ${branch}, but ${remote} has no ${branch} branch yet.`,
+    )
   }
   if ((await $`git cat-file -e ${`${remoteHead}^{commit}`}`.nothrow().quiet()).exitCode !== 0) {
-    throw new Error(`origin/${branch} has commits this clone lacks. Run git fetch first.`)
+    throw new Error(`${remote}/${branch} has commits this clone lacks. Run git fetch first.`)
   }
   const onBranch = await $`git merge-base --is-ancestor ${release.tag} ${remoteHead}`
     .nothrow()
@@ -325,7 +335,7 @@ const commands: Record<string, () => Promise<void>> = {
     const broken = entries.find(entry => entry.fixes && !ids.includes(entry.fixes))
     if (broken) throw new Error(`${broken.id}.md: "fixes: ${broken.fixes}" is not an entry.`)
 
-    const base = flags['compare-with']
+    const base = flags['compare-with'] ?? `${await remoteName()}/${CHANNEL_BRANCH.canary}`
     const changed = (await $`git diff --name-only ${`${base}...HEAD`}`.text()).split('\n')
     const entryChanged = changed.some(file => file.startsWith(`${ENTRIES_DIR}/`))
     if (changed.some(isAppFacing) && !entryChanged) {
@@ -446,7 +456,7 @@ const menu: Record<string, { label: string; hint: string; run: () => Promise<voi
             {
               value: ['canary', WORKTREE],
               label: 'Next canary',
-              hint: 'on main, not in a canary yet',
+              hint: 'on master, not in a canary yet',
             },
             {
               value: ['rc', 'canary'],
@@ -497,7 +507,7 @@ const menu: Record<string, { label: string; hint: string; run: () => Promise<voi
     hint: 'per branch',
     async run() {
       p.note(await nextTags(), 'Next tags')
-      p.outro('Create the tag yourself: git tag <tag> && git push origin <tag>')
+      p.outro(`Create the tag yourself: git tag <tag> && git push ${await remoteName()} <tag>`)
     },
   },
 

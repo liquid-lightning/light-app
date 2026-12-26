@@ -20,16 +20,18 @@ export default function ConnectDapp() {
   const pairing = walletConnectStore.useStore(state => state.pairing)
   const { uri } = useLocalSearchParams<'/connect-dapp'>()
 
-  if (status === 'unconfigured') {
-    return <Notice status='warning' title={t('WalletConnect is not configured in this build.')} />
-  }
-
   if (status === 'failed') {
     return (
-      <Notice
-        status='danger'
-        title={t("WalletConnect couldn't start. Restart the app to try again.")}
-      />
+      <UiPage>
+        <Alert status='danger'>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              {t("WalletConnect couldn't start. Restart the app to try again.")}
+            </Alert.Title>
+          </Alert.Content>
+        </Alert>
+      </UiPage>
     )
   }
 
@@ -65,18 +67,5 @@ export default function ConnectDapp() {
         {status === 'starting' ? t('Starting WalletConnect…') : t('Connecting…')}
       </UiText>
     </View>
-  )
-}
-
-function Notice({ status, title }: { status: 'warning' | 'danger'; title: string }) {
-  return (
-    <UiPage>
-      <Alert status={status}>
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Title>{title}</Alert.Title>
-        </Alert.Content>
-      </Alert>
-    </UiPage>
   )
 }

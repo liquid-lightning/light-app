@@ -50,6 +50,3 @@ export const StartFailed = appStory({
   route: '/connect-dapp',
   device: () => walletConnectStore.useStore.setState({ status: 'failed' }),
 })
-
-/** A build without a WalletConnect project id. */
-export const Unconfigured = appStory({ route: '/connect-dapp' })

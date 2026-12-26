@@ -1,0 +1,61 @@
+diff --git a/dist/app.plugin.js b/dist/app.plugin.js
+index 76e16ff5474ceb2086b514453a3ad1b849a98039..956f2da99d1f8078fda3bd7460f5bf780ead4650 100644
+--- a/dist/app.plugin.js
++++ b/dist/app.plugin.js
+@@ -235,6 +235,16 @@ function addBadge(_0) {
+   });
+ }
+ 
++// Config plugins are synchronous, so the badge is drawn in a child process: the
++// file must exist before Expo and the fingerprint read the icon's path.
++function addBadgeSync(options) {
++  require("child_process").execFileSync(
++    process.execPath,
++    ["-e", "require(process.argv[1]).addBadge(JSON.parse(process.argv[2]))", require.resolve("./index.js"), JSON.stringify(options)],
++    { stdio: ["ignore", "ignore", "inherit"] }
++  );
++}
++
+ // src/plugin/with-icon-badge.ts
+ var DST_APP_ICON_BADGE_FOLDER = ".expo/app-icon-badge";
+ var DST_ICON = `${DST_APP_ICON_BADGE_FOLDER}/icon.png`;
+@@ -242,11 +252,10 @@ var DST_ADAPTIVE_APP_ICON = `${DST_APP_ICON_BADGE_FOLDER}/foregroundImage.png`;
+ var withIcon = (config, options) => {
+   const iconPath = config == null ? void 0 : config.icon;
+   if (iconPath) {
+-    addBadge({
++    addBadgeSync({
+       icon: iconPath,
+       dstPath: DST_ICON,
+       badges: options.badges
+-    }).catch(() => {
+     });
+     config.icon = DST_ICON;
+   }
+@@ -256,12 +265,11 @@ var withIconBadgeAndroid = (config, options) => {
+   var _a, _b;
+   const adaptiveIconPath = (_b = (_a = config == null ? void 0 : config.android) == null ? void 0 : _a.adaptiveIcon) == null ? void 0 : _b.foregroundImage;
+   if (adaptiveIconPath) {
+-    addBadge({
++    addBadgeSync({
+       icon: adaptiveIconPath,
+       dstPath: DST_ADAPTIVE_APP_ICON,
+       badges: options.badges,
+       isAdaptiveIcon: true
+-    }).catch(() => {
+     });
+     config.android.adaptiveIcon.foregroundImage = DST_ADAPTIVE_APP_ICON;
+   }
+@@ -271,11 +279,10 @@ var withIconBadgeIOS = (config, options) => {
+   var _a;
+   const iconPath = (_a = config == null ? void 0 : config.ios) == null ? void 0 : _a.icon;
+   if (iconPath) {
+-    addBadge({
++    addBadgeSync({
+       icon: iconPath,
+       dstPath: DST_ICON,
+       badges: options.badges
+-    }).catch(() => {
+     });
+     config.ios.icon = DST_ICON;
+   }

@@ -33,13 +33,6 @@
         "APP_ENV": "dev"
       }
     },
-    "regtest": {
-      "extends": "release",
-      "channel": "regtest",
-      "env": {
-        "APP_ENV": "regtest"
-      }
-    },
     "staging": {
       "extends": "release",
       "channel": "staging",
@@ -61,11 +54,6 @@
   },
   "submit": {
     "dev": {
-      "android": {
-        "track": "internal"
-      }
-    },
-    "regtest": {
       "android": {
         "track": "internal"
       }

@@ -80,7 +80,7 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 
 ## Brand Commitments
 
-- Name: **Liqht App** (user-facing). The code identity stays `lightspear` (deep-link scheme, slug, WalletConnect). `env.ts` still builds with the display name "Lightspear".
+- Name: **Liqht App** (user-facing). The store identity is `app.liqht.wallet` (bundle id and package). The deep-link scheme stays `lightspear`.
 - Voice: plain, short, and literal. It says what happened and what to do next, and it names risk without drama ("The operator can spend it.", "This may have been sent.").
 - Components: heroui-native stays as the component base. The app overrides it where the design needs this. No replacement UI kit.
 

@@ -14,12 +14,11 @@ const CHAIN_IDS = {
 } as const
 
 /**
- * Where the ember credentials come from: for now the development config
- * (`LIGHTNING_EMBER_*`, all or none; each a list with one entry per network). The
- * one place to replace when they are delivered per user. Undefined without them:
- * Lightning is unavailable.
+ * Where the ember credentials come from: for now the app's config
+ * (`LIGHTNING_EMBER_*`, each a list with one entry per network). The one place to
+ * replace when they are delivered per user.
  */
-function readLightningSetup(): LightningSetup | undefined {
+function readLightningSetup(): LightningSetup {
   const {
     LIGHTNING_EMBER_URL: urls,
     LIGHTNING_EMBER_NETWORK: networks,
@@ -28,9 +27,6 @@ function readLightningSetup(): LightningSetup | undefined {
     LIGHTNING_EMBER_APP_KEY_PEM: appKeyPems,
   } = Config
 
-  if (!urls || !networks || !caPems || !appCertPems || !appKeyPems) return undefined
-
-  // `env.ts` checked that the lists line up.
   const endpoints = networks.flatMap((network, index) => {
     const url = urls[index]
     const caPem = caPems[index]

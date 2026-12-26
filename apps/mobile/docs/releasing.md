@@ -10,7 +10,7 @@ build by hand, which:
    stores.
 
 ```text
-git tag 26.12.0-rc.1 && git push origin 26.12.0-rc.1
+git tag 26.12.0-rc.1 && git push light-app 26.12.0-rc.1
        ↓
 bun run release → Start a release build   (or Actions → Release → Run workflow)
        ↓
@@ -24,17 +24,17 @@ fingerprint has a build?  YES → OTA update to the `staging` channel
 
 | Branch       | Tag                   | Channel  | Environments     |
 | ------------ | --------------------- | -------- | ---------------- |
-| `main`       | `YY.M.MICRO-canary.N` | `canary` | `dev`, `regtest` |
+| `master`     | `YY.M.MICRO-canary.N` | `canary` | `dev`            |
 | `staging`    | `YY.M.MICRO-rc.N`     | `rc`     | `staging`        |
 | `production` | `YY.M.MICRO`          | `stable` | `production`     |
 
-`main` is where development happens. Create `staging` and `production` from it
+`master` is where development happens. Create `staging` and `production` from it
 when the project needs them; until then only canary releases are possible.
 
-- **Promotions** are ordinary pull requests: `main` → `staging` →
+- **Promotions** are ordinary pull requests: `master` → `staging` →
   `production`, each followed by a new tag.
 - **A hotfix** is a pull request into `production`, tagged with the next MICRO,
-  then merged back into `main`.
+  then merged back into `master`.
 
 Each environment is a separate build with its own `APP_ENV` and update
 channel — see [environments.md](environments.md). How a build reaches people
@@ -118,7 +118,7 @@ Every menu action also runs without the menu, for CI and scripts —
 
 ```bash
 bun run release add --type fixed --message "Fixed login loop after an expired session."
-bun run release check --compare-with origin/main
+bun run release check
 bun run release diff rc canary          # in the latest canary, not in an rc yet
 bun run release notes 26.12.0-rc.1
 bun run release build 26.12.0-rc.1 --dry-run
@@ -131,7 +131,7 @@ The tool only reads git: it never stages, commits, tags, fetches, or pushes.
 1. **Create the tag** on the channel's branch and push it:
 
    ```bash
-   git tag 26.12.0-rc.1 && git push origin 26.12.0-rc.1
+   git tag 26.12.0-rc.1 && git push light-app 26.12.0-rc.1
    ```
 
 2. **Start the build**, either way runs the same code:
@@ -146,8 +146,8 @@ The tool only reads git: it never stages, commits, tags, fetches, or pushes.
      ```
 
 The build refuses to start unless the working tree is exactly the tag (EAS
-uploads the working tree as it is), the tag is on its channel's branch on
-`origin`, and it is the newest tag of its channel. It then creates or updates
+uploads the working tree as it is), the tag is on its channel's branch on the
+remote, and it is the newest tag of its channel. It then creates or updates
 the GitHub Release (a prerelease for canary and rc) and runs
 `eas workflow:run .eas/workflows/build-release.yml` once per environment.
 
@@ -173,7 +173,7 @@ A new build is uploaded to the stores:
 
 | Environment      | iOS                                    | Android                                    |
 | ---------------- | -------------------------------------- | ------------------------------------------ |
-| `dev`, `regtest` | TestFlight                             | Internal testing                           |
+| `dev`            | TestFlight                             | Internal testing                           |
 | `staging`        | TestFlight                             | Closed testing (`alpha` track)             |
 | `production`     | TestFlight → Submit for Review by hand | Production, as a draft to roll out by hand |
 
@@ -260,7 +260,6 @@ hold the build kind; the environment profiles add only their channel and
 | `base`       | —         | Shared toolchain, images, prebuild command, cache                     |
 | `release`    | `base`    | Store distribution, Android App Bundle, EAS build numbers             |
 | `dev`        | `release` | `APP_ENV=dev`, `dev` channel                                          |
-| `regtest`    | `release` | `APP_ENV=regtest`, `regtest` channel                                  |
 | `staging`    | `release` | `APP_ENV=staging`, `staging` channel                                  |
 | `production` | `release` | `APP_ENV=production`, `production` channel                            |
 | `adhoc`      | `release` | Ad hoc signing for installing an iOS release build without TestFlight |

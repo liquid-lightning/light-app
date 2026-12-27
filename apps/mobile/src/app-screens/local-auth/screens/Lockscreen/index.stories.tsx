@@ -41,7 +41,7 @@ export const Biometrics = appStory({
     }),
 })
 
-/** Biometrics are the only method: one pressed key where the pad would be, no passcode to switch to. */
+/** Biometrics are the only method: their mark and the main button, no passcode to switch to. */
 export const BiometricsOnly = appStory({
   route: '/lockscreen',
   device: () =>

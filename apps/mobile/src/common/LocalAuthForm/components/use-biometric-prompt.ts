@@ -15,6 +15,9 @@ export function useBiometricPrompt(
 ) {
   // How the last prompt ended without success; `null` before any.
   const [outcome, setOutcome] = useState<BiometricAuthResults | null>(null)
+  // Whether any prompt ended without success, cancelled ones included; it stays
+  // through the next prompt, so what it shows does not blink.
+  const [isRetryDue, setIsRetryDue] = useState(false)
 
   const prompt = useCallback(async () => {
     if (!authenticate) return
@@ -36,6 +39,7 @@ export function useBiometricPrompt(
     }
 
     setOutcome(result)
+    setIsRetryDue(true)
   }, [authenticate, onAuthenticated])
 
   // The system prompt is an imperative native call: it opens once, by itself.
@@ -46,5 +50,5 @@ export function useBiometricPrompt(
     void prompt()
   }, [authenticate, prompt])
 
-  return { outcome, prompt }
+  return { outcome, isRetryDue, prompt }
 }

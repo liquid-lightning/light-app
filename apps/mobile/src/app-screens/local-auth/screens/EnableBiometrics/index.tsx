@@ -16,8 +16,8 @@ const log = logger.child({ module: 'enable-biometrics' })
 
 /**
  * The biometric setup, as the lockscreen shows biometrics later: the method's
- * key pressed into the page, and a press turns the method on. The key sits
- * where the lockscreen has it, so the setup is the first unlock's rehearsal.
+ * mark pressed into the page, and the main button turns the method on. Both sit
+ * where the lockscreen has them, so the setup is the first unlock's rehearsal.
  */
 export default function EnableBiometrics() {
   const { t } = useTranslation()
@@ -86,18 +86,18 @@ export default function EnableBiometrics() {
           <BiometricKey
             action={t('Turn on {{method}}', { method: label })}
             onPress={() => void tryToEnableBiometrics()}
+            footer={
+              isRequestedFromSettings ? (
+                <UiLinkButtonMuted onPress={cancelBiometricsSetup} className='self-center'>
+                  {t('Cancel')}
+                </UiLinkButtonMuted>
+              ) : (
+                <UiLinkButtonMuted onPress={switchToPasscodeSetup} className='self-center'>
+                  {t('Use a passcode instead')}
+                </UiLinkButtonMuted>
+              )
+            }
           />
-          <View className='mt-14'>
-            {isRequestedFromSettings ? (
-              <UiLinkButtonMuted onPress={cancelBiometricsSetup} className='self-center'>
-                {t('Cancel')}
-              </UiLinkButtonMuted>
-            ) : (
-              <UiLinkButtonMuted onPress={switchToPasscodeSetup} className='self-center'>
-                {t('Use a passcode instead')}
-              </UiLinkButtonMuted>
-            )}
-          </View>
         </View>
       </View>
     </View>

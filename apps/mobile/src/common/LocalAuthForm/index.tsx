@@ -60,7 +60,7 @@ export function LocalAuthForm(props: Props) {
           t('{{method}} opens the wallet on this phone.', { method }),
         biometricActionOf: (method: string) => t('Unlock with {{method}}', { method }),
         authenticateWithPasscode: tryUnlockWithPasscode,
-        authenticateWithBiometrics: tryUnlockWithBiometrics,
+        authenticateWithBiometrics: () => tryUnlockWithBiometrics(t('Unlock your wallet')),
         // The unlocked store takes the app past the lockscreen; the wallet opens behind it.
         onAuthenticated: openWalletSession,
       }

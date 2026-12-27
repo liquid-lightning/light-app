@@ -61,7 +61,9 @@ export enum BiometricAuthResults {
 }
 
 // The system prompt's outcome, before the caller decides what success does.
-async function promptBiometrics(promptMessage?: string): Promise<BiometricAuthResults> {
+// Without biometrics, or after failed tries, the system asks for the phone's
+// passcode itself. The library throws without a message, before any prompt opens.
+async function promptBiometrics(promptMessage: string): Promise<BiometricAuthResults> {
   const result = await authenticateAsync({ promptMessage })
 
   if (result.success) return BiometricAuthResults.Succeeded
@@ -110,17 +112,11 @@ const getRawBiometricStatus = async (): Promise<BiometricStatuses> => {
 
   if (!isBiometricSupported) return BiometricStatuses.NotSupported
 
+  // Not `getEnrolledLevelAsync`: on iOS it reads biometrics locked out by failed
+  // tries as absent, and the app would then offer to set a new passcode.
   const isBiometricEnrolled = await isEnrolledAsync()
 
-  if (!isBiometricEnrolled) return BiometricStatuses.NotEnrolled
-
-  const enrollmentLevel = await getEnrolledLevelAsync()
-
-  if (enrollmentLevel === SecurityLevel.SECRET || enrollmentLevel === SecurityLevel.NONE) {
-    return BiometricStatuses.NotEnrolled
-  }
-
-  return BiometricStatuses.NotSet
+  return isBiometricEnrolled ? BiometricStatuses.NotSet : BiometricStatuses.NotEnrolled
 }
 
 // One wrong passcode. A cycle ends when its attempts run out: cycles 1-3 lock
@@ -311,18 +307,20 @@ async function checkBiometricStatus() {
 
   const rawStatus = await getRawBiometricStatus()
 
-  if (biometricStatus === BiometricStatuses.Enabled) {
-    // Bug fix: old code skipped the hardware check when status was Enabled.
-    // If user removed biometric enrollment in system settings while app was closed,
-    // downgrade to NotEnrolled so the biometric unlock UI disappears.
-    if (
-      rawStatus === BiometricStatuses.NotEnrolled ||
-      rawStatus === BiometricStatuses.NotSupported
-    ) {
-      setBiometricStatus(rawStatus)
-    }
+  if (biometricStatus !== BiometricStatuses.Enabled) {
+    setBiometricStatus(rawStatus)
     return
   }
+
+  if (rawStatus === BiometricStatuses.NotSet) return
+
+  // The user turned biometrics off for the app, or removed them from the phone.
+  // As the only method they stay enabled: dropping them would offer a new
+  // passcode to whoever holds the phone, while the system prompt asks for the
+  // phone's own. Without a phone passcode nothing is left to ask for, and
+  // removing that one already took knowing it.
+  const isOnlyMethod = useLocalAuthStore.getState().passcodeStatus !== PasscodeStatuses.Enabled
+  if (isOnlyMethod && (await getEnrolledLevelAsync()) !== SecurityLevel.NONE) return
 
   setBiometricStatus(rawStatus)
 }
@@ -412,13 +410,18 @@ const useSkipBiometricsSetup = () => useLocalAuthStore(state => state.disableBio
 const useTryUnlockWithBiometrics = () => {
   const setLockState = useLocalAuthStore(state => state.setLockState)
 
-  return useCallback(async (): Promise<BiometricAuthResults> => {
-    const result = await promptBiometrics()
+  return useCallback(
+    async (promptMessage: string): Promise<BiometricAuthResults> => {
+      const result = await promptBiometrics(promptMessage)
 
-    if (result === BiometricAuthResults.Succeeded) setLockState(UNLOCKED_STATE)
+      if (result === BiometricAuthResults.Succeeded) setLockState(UNLOCKED_STATE)
+      // The phone may have nothing left to ask for: a retry would fail forever.
+      if (result === BiometricAuthResults.Failed) await checkBiometricStatus()
 
-    return result
-  }, [setLockState])
+      return result
+    },
+    [setLockState],
+  )
 }
 
 // ─── Commands ─────────────────────────────────────────────────────────────────

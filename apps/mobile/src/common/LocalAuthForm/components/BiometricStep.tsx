@@ -19,14 +19,14 @@ type Props = {
   authenticate: () => Promise<BiometricAuthResults>
   /** Absent when success needs nothing beyond what `authenticate` did. */
   onAuthenticated?: () => void
-  /** Actions under the key. */
+  /** Actions under the button. */
   footer?: ReactNode
 }
 
 /**
- * Biometrics as the only method: the prompt opens as soon as the step shows,
- * and the one key, pressed into the page where the number pad would be, opens
- * it again.
+ * Biometrics as the only method: the prompt opens as soon as the step shows.
+ * Once one ends without success, the main button to open it again and the
+ * footer show under the method's mark.
  */
 export function BiometricStep({
   title,
@@ -38,7 +38,7 @@ export function BiometricStep({
 }: Props) {
   const { t } = useTranslation()
   const { label } = useBiometricMethod()
-  const { outcome, prompt } = useBiometricPrompt(authenticate, onAuthenticated)
+  const { outcome, isRetryDue, prompt } = useBiometricPrompt(authenticate, onAuthenticated)
 
   return (
     <>
@@ -49,8 +49,12 @@ export function BiometricStep({
         <UiText variant='body-medium' className='text-muted mb-4 min-h-6 text-center'>
           {outcome === BiometricAuthResults.Failed ? t('Authentication failed. Try again.') : null}
         </UiText>
-        <BiometricKey action={actionOf(label)} onPress={() => void prompt()} />
-        {footer && <View className='mt-14'>{footer}</View>}
+        <BiometricKey
+          action={actionOf(label)}
+          onPress={() => void prompt()}
+          footer={footer}
+          areActionsHidden={!isRetryDue}
+        />
       </View>
     </>
   )

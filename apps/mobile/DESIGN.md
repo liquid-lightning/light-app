@@ -441,7 +441,7 @@ A Fill track with 3px padding and 24px radius. The selected pill is the Segment 
 - **Icon badge (`UiIconBadge`):** an accent or danger icon on a 10% tint tile (12–24px radius by size). Used on the wallet session error.
 - **Auth page frame (`LocalAuthForm`, `AuthHeader`):** the title top-left in `title-display`, a Muted body-medium hint 10px below it, and the state on the pad's top row (see Num pad). The page sits in the 440pt `readable-column`.
 - **Passcode wells (`PasscodeWells`):** the pressed wells of The Deboss Rule, filled with Foreground ink per digit and Alarm Red ink on a wrong entry or a mismatch, with one sideways shake.
-- **Biometric key (`BiometricKey`):** the 120px pressed key of The Deboss Rule with its action under it (body-large, medium). One key serves the lockscreen, the Confirm sheet, and Enable biometrics.
+- **Biometric key (`BiometricKey`):** the method's icon in a 120px press of The Deboss Rule, and 32px under it the main button (`UiButtonForeground`, lg, full width) that names the action. The press is the mark, the button is the control. The same pair serves the lockscreen, the Confirm sheet, and Enable biometrics. Where the system prompt opens by itself (the lockscreen, the Confirm sheet), the button and the reset link show only after a prompt failed or was cancelled; their place stays empty until then.
 - **Pressed countdown (`PressedTime`):** during a lockout it replaces the wells, in `countdown` figures pressed into the page, announced as a timer.
 - **Reset app sheet (`ResetAppSheet`):** one bottom sheet shared by the Lockscreen, Settings, and the wallet session error: a `title-display` title, a field that enables the reset once RESET is typed, and a danger-soft pill.
 

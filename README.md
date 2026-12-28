@@ -41,8 +41,7 @@ ran the same UI on Blockstream Greenlight.
       <b>Assets</b><br>
       <sub>Page through every Liquid asset the node holds: on-chain and
       Lightning balances with their price in sats, the asset ID, and the
-      fee balance (the asset wallet's L-BTC that pays on-chain fees) with a
-      one-tap top-up.</sub>
+      node's on-chain L-BTC, which pays the fees.</sub>
     </td>
   </tr>
   <tr>
@@ -77,7 +76,7 @@ ran the same UI on Blockstream Greenlight.
       <sub>An L-BTC or asset channel with the deployment's swap service,
       dual-funded so it matches your amount and you can receive right away.
       Amount, min conf, feerate presets and the announce toggle, in one
-      tap.</sub>
+      tap. Asset channels are always private.</sub>
     </td>
     <td align="center">
       <img src="docs/screenshots/utxos.png" width="260" alt="UTXOs tab"><br>

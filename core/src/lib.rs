@@ -489,9 +489,9 @@ impl LightNode {
         })
     }
 
-    /// This node's balance per asset (channels + its on-chain asset wallet)
-    /// and the asset wallet's L-BTC for fees - drives the per-asset pages
-    /// on the Main dashboard.
+    /// This node's balance per asset (channels + on-chain) and its on-chain
+    /// L-BTC, which pays the fees - drives the per-asset pages on the Main
+    /// dashboard.
     pub async fn list_asset_balances(&self) -> CoreResult<AssetBalances> {
         let r = self.ember.assets().balances().await.map_err(rpc_err)?;
         Ok(AssetBalances {
@@ -532,7 +532,7 @@ impl LightNode {
         })
     }
 
-    /// Transaction history of this node's on-chain asset wallet: per tx
+    /// This node's on-chain transactions that moved issued assets: per tx
     /// the net change per asset - merged into the Transactions page.
     pub async fn list_asset_transactions(&self) -> CoreResult<Vec<AssetWalletTx>> {
         let txs = self.ember.assets().transactions().await.map_err(rpc_err)?;
@@ -557,8 +557,8 @@ impl LightNode {
             .collect())
     }
 
-    /// Unspent outputs of this node's on-chain asset wallet, unconfirmed
-    /// ones included - the UTXO page lists them next to CLN's own.
+    /// This node's unspent outputs in issued assets, unconfirmed ones
+    /// included - the UTXO page lists them next to the L-BTC ones.
     pub async fn list_asset_utxos(&self) -> CoreResult<Vec<AssetUtxo>> {
         let utxos = self.ember.assets().utxos().await.map_err(rpc_err)?;
         Ok(utxos
@@ -574,16 +574,15 @@ impl LightNode {
             .collect())
     }
 
-    /// A fresh address of this node's on-chain asset wallet. Receives any
-    /// issued asset; L-BTC sent here tops up the wallet's fee balance.
-    /// (CLN's own wallet - `new_address` - only ever sees L-BTC.)
+    /// A fresh address of this node's wallet, for any issued asset (L-BTC
+    /// sent here is found too, as at `new_address`).
     pub async fn new_asset_address(&self) -> CoreResult<String> {
         self.ember.assets().new_address().await.map_err(rpc_err)
     }
 
-    /// Sends `amount_msat` (1000 msat per base unit) of `asset` from the
-    /// asset wallet to `address`; returns the txid. Fees come from the
-    /// asset wallet's own L-BTC.
+    /// Sends `amount_msat` (1000 msat per base unit) of `asset` on-chain
+    /// to `address`; returns the txid. The fee is paid from the node's
+    /// on-chain L-BTC.
     pub async fn send_asset(
         &self,
         address: String,
@@ -598,8 +597,10 @@ impl LightNode {
     }
 
     /// Opens a channel in `asset` to the already-connected `peer_id`,
-    /// funded from the asset wallet (`fee_reserve_sat`: L-BTC put beside
+    /// funded from the node's wallet (`fee_reserve_sat`: L-BTC put beside
     /// the asset for the channel's on-chain fees; `None` = node default).
+    /// `announce` must be false: asset channels are private, nodes refuse
+    /// to open a public one.
     /// Always dual-funded (open_channel2): channels are only ever opened
     /// with the swap service, which puts in as much of the asset as we do.
     pub async fn open_asset_channel(

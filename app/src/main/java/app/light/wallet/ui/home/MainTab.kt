@@ -144,11 +144,13 @@ fun MainTab(
                 onClick = { onRecentPay(p) },
             )
         }
-        // On-chain: whole transactions from CLN's wallet (L-BTC only) and the
-        // asset wallet (issued assets, plus its L-BTC for fees), merged per
-        // txid like the Transactions tab. CLN's side is valued as the net of
-        // the inputs and outputs it tracks; the asset wallet reports its net
-        // per asset itself. An issued asset that moved is what the row shows.
+        // On-chain: whole transactions, their L-BTC side (from CLN's list)
+        // and their issued assets' side merged per txid like the
+        // Transactions tab. The L-BTC side is valued as the net of the inputs
+        // and outputs CLN tracks; the other reports its net per asset itself.
+        // An issued asset that moved is what the row shows.
+        // (Assets used to be in a wallet of their own, with its own L-BTC:
+        // only transactions from then have L-BTC on the assets' side.)
         val tracked = funds?.outputs.orEmpty().associateBy { it.txid to it.output }
         val clnById = transactions.orEmpty().associateBy { it.txid }
         val assetById = assetTransactions.orEmpty().associateBy { it.txid }
@@ -161,12 +163,15 @@ fun MainTab(
             val amounts = atx?.amounts.orEmpty()
             val issued = amounts.firstOrNull { it.asset != "lbtc" && it.amountMsat != 0L }
             val elementsLbtc = amounts.filter { it.asset == "lbtc" }.sumOf { it.amountMsat }
-            // Main wallet -> asset wallet (a fee top-up): L-BTC left one and
-            // landed in the other - moved between own wallets, not spent.
+            // To that wallet (a fee top-up) or, when it was emptied into the
+            // node's, from it: moved between own wallets, not spent or earned.
             val topUp = issued == null && clnNet < 0L && elementsLbtc > 0L && elementsLbtc <= -clnNet
+            val movedIn = issued == null && clnNet > 0L && elementsLbtc < 0L
+            val transfer = topUp || movedIn
             val (asset, net) = when {
                 issued != null -> issued.asset to issued.amountMsat
                 topUp -> "lbtc" to elementsLbtc
+                movedIn -> "lbtc" to clnNet
                 clnNet != 0L -> "lbtc" to clnNet
                 elementsLbtc != 0L -> "lbtc" to elementsLbtc
                 else -> return@mapNotNull null
@@ -183,13 +188,14 @@ fun MainTab(
             RecentItem(
                 label = when {
                     topUp -> "Fee balance top-up"
+                    movedIn -> "Moved from the asset wallet"
                     net >= 0 -> "Received $symbol"
                     else -> "Sent $symbol"
                 },
                 time = if (!confirmed) "confirming…" else relativeTime(ts),
-                amount = (if (topUp) "" else if (net >= 0) "+" else "−") +
+                amount = (if (transfer) "" else if (net >= 0) "+" else "−") +
                     formatAmountIn(abs, asset, assets, unit),
-                amountColor = if (topUp) Tokens.Dim else if (net >= 0) Tokens.Green else Tokens.Text,
+                amountColor = if (transfer) Tokens.Dim else if (net >= 0) Tokens.Green else Tokens.Text,
                 iconColor = Tokens.Liquid,
                 chain = true, sort = ts,
                 onClick = { onRecentTx(txid) },
@@ -377,15 +383,13 @@ fun MainTab(
                                 val label = if (unit == DisplayUnit.SAT && perUnit == "1") "sat" else unit.label
                                 "1 $symbol = $perUnit $label"
                             },
-                            // The asset wallet (the node's own elementsd
-                            // wallet), not CLN's - see WalletSheet.Receive.
                             onReceive = { onOpenSheet(WalletSheet.Receive(symbol, assetId)) },
                             onSend = { onOpenSheet(WalletSheet.SendAsset(assetId, symbol)) },
                             onFaucet = { onOpenSheet(WalletSheet.Faucet(assetId, symbol)) },
                             assetId = assetId,
-                            feeBalance = "${formatAmount(assetWalletLbtc, unit)} ${unit.label}",
-                            feeBalanceEmpty = (assetWalletLbtc ?: 0uL) == 0uL,
-                            onTopUp = { onOpenSheet(WalletSheet.TopUpAssetWallet) },
+                            feeLbtc = "${formatAmount(assetWalletLbtc, unit)} ${unit.label}",
+                            feeLbtcEmpty = (assetWalletLbtc ?: 0uL) == 0uL,
+                            onReceiveLbtc = { onOpenSheet(WalletSheet.Receive()) },
                         )
                         LightningCard(
                             title = "Lightning · $symbol",
@@ -540,9 +544,9 @@ private fun OnchainCard(
     amountColor: Color = Tokens.Text,
     priceLine: String? = null,
     assetId: String? = null,
-    feeBalance: String? = null,
-    feeBalanceEmpty: Boolean = false,
-    onTopUp: () -> Unit = {},
+    feeLbtc: String? = null,
+    feeLbtcEmpty: Boolean = false,
+    onReceiveLbtc: () -> Unit = {},
 ) {
     val context = LocalContext.current
     Column(
@@ -602,31 +606,33 @@ private fun OnchainCard(
                 Icon(Icons.Outlined.ContentCopy, null, tint = Tokens.Accent, modifier = Modifier.size(12.dp))
             }
         }
-        // The asset wallet's L-BTC: pays every asset send's on-chain fee.
-        feeBalance?.let { fee ->
+        // The node's on-chain L-BTC: pays every asset send's on-chain fee.
+        feeLbtc?.let { fee ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Fee balance",
+                    "L-BTC for fees",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                     color = Tokens.Dim,
                 )
                 Text(
                     fee,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontFamily = MonoFont),
-                    color = if (feeBalanceEmpty) Tokens.Orange else Tokens.TextMid,
+                    color = if (feeLbtcEmpty) Tokens.Orange else Tokens.TextMid,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    "Top up",
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                    color = Tokens.Accent,
-                    modifier = Modifier.noRipple(onClick = onTopUp),
-                )
+                if (feeLbtcEmpty) {
+                    Text(
+                        "Receive",
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
+                        color = Tokens.Accent,
+                        modifier = Modifier.noRipple(onClick = onReceiveLbtc),
+                    )
+                }
             }
         }
         Row(modifier = Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

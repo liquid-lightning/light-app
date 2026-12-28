@@ -113,20 +113,20 @@ class WalletRepository(
     val invoices = MutableStateFlow<List<InvoiceEntry>?>(null)
     val pays = MutableStateFlow<List<PayListEntry>?>(null)
     val transactions = MutableStateFlow<List<WalletTx>?>(null)
-    /** The asset wallet's (elementsd's) side of on-chain history - CLN's [transactions] can't see assets. */
+    /** The issued assets' side of on-chain history: CLN's [transactions] don't say which asset moved. */
     val assetTransactions = MutableStateFlow<List<AssetWalletTx>?>(null)
     val channels = MutableStateFlow<List<PeerChannel>?>(null)
     /** Assets ember supports for cross-asset payments - server-side config, fetched once per connect. */
     val assets = MutableStateFlow<List<AssetInfo>?>(null)
-    /** This node's balance per asset (channels + on-chain asset wallet) - drives the Main dashboard's asset pages. */
+    /** This node's balance per asset (channels + on-chain) - drives the Main dashboard's asset pages. */
     val assetBalances = MutableStateFlow<List<AssetBalance>?>(null)
     /**
-     * L-BTC in the on-chain asset wallet (the node's own elementsd wallet,
-     * separate from CLN's): pays the fees of asset sends and asset channel
-     * opens. Topped up by hand with [topUpAssetWallet].
+     * The L-BTC that asset sends and asset channel opens can spend, on fees
+     * and a channel's fee reserve. Assets and L-BTC are in one wallet, so
+     * these are the same coins as in [funds]: don't add the two up.
      */
     val assetWalletLbtcMsat = MutableStateFlow<ULong?>(null)
-    /** Unspent outputs of the on-chain asset wallet (not in [funds] - CLN's wallet never sees them). */
+    /** Unspent outputs in issued assets ([funds] has the L-BTC ones). */
     val assetUtxos = MutableStateFlow<List<AssetUtxo>?>(null)
 
     // One in-flight fetch per data kind, conflated to the latest request: a
@@ -540,11 +540,11 @@ class WalletRepository(
         }
 
     // ------------------------------------------------------------------
-    // On-chain asset wallet (the node's own elementsd wallet: CLN's
-    // wallet only ever holds L-BTC)
+    // Assets on-chain: in the node's own wallet, next to its L-BTC, which
+    // pays their fees
     // ------------------------------------------------------------------
 
-    /** A fresh asset-wallet address: receives any issued asset, and L-BTC sent here tops up its fee balance. */
+    /** A fresh address of the node's wallet for an issued asset (L-BTC sent here is found too). */
     suspend fun newAssetAddress(): String = requireNode().newAssetAddress()
 
     /** The testnet faucet for [asset] ("lbtc" or an issued asset id). */
@@ -558,34 +558,21 @@ class WalletRepository(
 
     /** Sends [amountMsat] (1000 msat per asset base unit) of [asset] on-chain; returns the txid. */
     suspend fun sendAsset(address: String, asset: String, amountMsat: ULong): String =
-        requireNode().sendAsset(address, asset, amountMsat).also { refreshAssetBalances() }
+        requireNode().sendAsset(address, asset, amountMsat).also {
+            refreshAssetBalances(); refreshFunds() // the fee was L-BTC
+        }
 
     /**
-     * Moves [amountSat] L-BTC from CLN's on-chain wallet to the asset
-     * wallet, where it pays asset fees. A plain on-chain send: usable once
-     * it confirms (~1 block). Returns the txid.
+     * Opens a channel in [asset] funded from the node's wallet; [peerId] must
+     * already be connected. Never announced: gossip can't say which asset a
+     * channel is in, so the node refuses to open a public one.
      */
-    suspend fun topUpAssetWallet(amountSat: ULong, feerate: String?): String {
-        val n = requireNode()
-        val address = n.newAssetAddress()
-        val r = n.withdraw(
-            app.light.wallet.core.WithdrawParams(
-                destination = address, amountSat = amountSat, all = false,
-                minconf = null, feerate = feerate,
-            ),
-        )
-        refreshFunds(); refreshAssetBalances()
-        return r.txid
-    }
-
-    /** Opens a channel in [asset] funded from the asset wallet; [peerId] must already be connected. */
     suspend fun openAssetChannel(
         peerId: String,
         asset: String,
         amountMsat: ULong,
-        announce: Boolean,
     ): app.light.wallet.core.OpenAssetChannelResult =
-        requireNode().openAssetChannel(peerId, asset, amountMsat, null, announce).also {
+        requireNode().openAssetChannel(peerId, asset, amountMsat, null, announce = false).also {
             refreshAssetBalances(); refreshChannels(); refreshFunds()
         }
 

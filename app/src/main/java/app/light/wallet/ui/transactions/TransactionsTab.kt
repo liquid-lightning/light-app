@@ -114,9 +114,8 @@ fun TransactionsTab(
     }
     val tip = (connState as? ConnState.Connected)?.info?.blockheight ?: 0u
 
-    // One entry per txid, from CLN's wallet, the asset wallet, or both
-    // (e.g. a top-up: L-BTC leaves one and lands in the other). Newest
-    // first: unconfirmed on top, then descending height.
+    // One entry per txid: its L-BTC side, its issued assets' side, or both.
+    // Newest first: unconfirmed on top, then descending height.
     val entries = remember(txs, assetTxs) {
         val byId = LinkedHashMap<String, TxEntry>()
         txs.orEmpty().forEach { byId[it.txid] = TxEntry(it.txid, it.blockheight, it, null) }
@@ -177,14 +176,17 @@ fun TransactionsTab(
 /** One amount line of a list card; [transfer] = moved between own wallets. */
 private data class TxLine(val asset: String, val msat: Long, val transfer: Boolean = false)
 
-/** One on-chain transaction as either wallet (or both) sees it. */
+/** One on-chain transaction: its L-BTC side, its issued assets' side, or both. */
 private data class TxEntry(
     val txid: String,
     /** 0 = unconfirmed. */
     val blockheight: UInt,
-    /** CLN's wallet (L-BTC) side, if it took part. */
+    /** As CLN lists it: the L-BTC side. */
     val cln: WalletTx?,
-    /** The asset wallet's side, if it took part: net change per asset. */
+    /**
+     * Net change per asset, if it moved any. Transactions from when assets
+     * were in a wallet of their own have that wallet's L-BTC here too.
+     */
     val asset: AssetWalletTx?,
 )
 
@@ -214,16 +216,17 @@ private fun TxCard(
     val clnFeeMsat = if (ins.isNotEmpty()) (tx.cln?.feeMsat ?: 0uL).toLong() else 0L
     val clnNetMsat = outs.sumOf { it.second.amountMsat.toLong() } - ins.sumOf { it.second.amountMsat.toLong() } + clnFeeMsat
     val feeMsat = clnFeeMsat + (tx.asset?.feeMsat ?: 0uL).toLong()
-    // The list: issued assets moved, plus the main wallet's L-BTC - the fee
-    // and the Elements wallet's L-BTC (e.g. a top-up landing there) only
-    // show in the details. With neither, the Elements wallet's L-BTC.
+    // The list: issued assets moved, plus L-BTC - the fee and the L-BTC of
+    // the wallet assets used to be in (e.g. a top-up landing there) only
+    // show in the details. With neither, that wallet's L-BTC.
     val elementsLbtcMsat = assetAmounts.filter { it.asset == "lbtc" }.sumOf { it.amountMsat }
     val assetLines = assetAmounts.filter { it.asset != "lbtc" && it.amountMsat != 0L }.map { TxLine(it.asset, it.amountMsat) }
-    // Main wallet -> Elements wallet (a fee top-up): exactly what left one
-    // landed in the other - a transfer between own wallets, not a spend.
-    val topUp = tx.cln != null && clnNetMsat < 0L && elementsLbtcMsat == -clnNetMsat
+    // To or from that wallet (a fee top-up, or the move that emptied it):
+    // exactly what left one landed in the other - a transfer between own
+    // wallets, neither a spend nor income.
+    val ownTransfer = tx.cln != null && clnNetMsat != 0L && elementsLbtcMsat == -clnNetMsat
     val lines = when {
-        topUp -> assetLines + TxLine("lbtc", elementsLbtcMsat, transfer = true)
+        ownTransfer -> assetLines + TxLine("lbtc", elementsLbtcMsat, transfer = true)
         tx.cln != null && (clnNetMsat != 0L || assetLines.isEmpty()) -> assetLines + TxLine("lbtc", clnNetMsat)
         assetLines.isNotEmpty() -> assetLines
         else -> listOf(TxLine("lbtc", elementsLbtcMsat))
@@ -349,11 +352,10 @@ private fun TxCard(
                 if (feeMsat > 0L) {
                     WalletAmountRow("Fee", formatAmount(feeMsat.toULong(), unit) + " ${unit.label}", null)
                 }
-                // The Elements (asset) wallet's side: what moved to/from
-                // which address - e.g. where a top-up landed.
+                // The assets' side: what moved to/from which address.
                 val elements = tx.asset?.outputs.orEmpty()
                 if (elements.isNotEmpty()) {
-                    Text("Elements wallet", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold), color = Tokens.Faint)
+                    Text("Assets", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold), color = Tokens.Faint)
                     elements.forEach { o ->
                         ElementsRow(
                             address = o.address,
@@ -362,7 +364,7 @@ private fun TxCard(
                     }
                 }
                 Text(
-                    "Only inputs and outputs tracked by your CLN node are shown below.",
+                    "Only L-BTC inputs and outputs tracked by your CLN node are shown below.",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 18.sp),
                     color = Tokens.Dim,
                 )

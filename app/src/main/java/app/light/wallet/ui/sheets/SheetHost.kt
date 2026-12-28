@@ -129,7 +129,6 @@ fun SheetHost(
                 is WalletSheet.Receive -> ReceiveSheet(repository, sheet.assetSymbol, sheet.assetId, onClose)
                 is WalletSheet.SendChain -> SendChainSheet(repository, onClose)
                 is WalletSheet.SendAsset -> SendAssetSheet(repository, sheet, onOpenSheet, onClose)
-                is WalletSheet.TopUpAssetWallet -> TopUpAssetWalletSheet(repository, onClose)
                 is WalletSheet.Faucet -> FaucetSheet(repository, sheet, onClose)
                 is WalletSheet.NewInvoice -> NewInvoiceSheet(repository, sheet.assetId, onOpenSheet, onClose)
                 is WalletSheet.NewInvoiceResult -> InvoiceResultSheet(sheet, onClose)
@@ -259,8 +258,6 @@ private fun ReceiveSheet(repository: WalletRepository, assetSymbol: String?, ass
 
     fun generate() {
         scope.launch {
-            // An issued asset goes to the asset wallet: CLN's own wallet
-            // (newaddr) ignores every non-L-BTC output.
             runCatching {
                 if (assetId != null) repository.newAssetAddress()
                 else repository.requireNode().newAddress("bech32").bech32
@@ -305,7 +302,7 @@ private fun ReceiveSheet(repository: WalletRepository, assetSymbol: String?, ass
                 copyToClipboard(context, "Address", addr)
             }
             Text(
-                if (assetId != null) "Asset wallet address · receives any issued asset; L-BTC sent here tops up its fee balance"
+                if (assetId != null) "bech32 · your node's own address · receives any Liquid asset, L-BTC too"
                 else "bech32 · newaddr · a fresh address is generated after each use",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                 color = Tokens.Faint,
@@ -414,7 +411,7 @@ private fun FaucetSheet(repository: WalletRepository, sheet: WalletSheet.Faucet,
                 listOfNotNull(
                     Triple("Faucet balance", f.balanceMsat?.let { amount(it) } ?: "—", false),
                     Triple("Claims", if (f.unlimited) "unlimited for this node" else formatInterval(f.intervalSecs), false),
-                    Triple("Sent to", if (sheet.assetId != null) "asset wallet" else "main wallet", false),
+                    Triple("Sent to", "your node's on-chain wallet", false),
                 ),
             )
             claimed?.let { c ->
@@ -1366,26 +1363,26 @@ private fun DecRow(k: String, v: String, mono: Boolean = false, orange: Boolean 
     }
 }
 
-// ─────────────────────────── Asset wallet ───────────────────────────
+// ─────────────────────────── Assets on-chain ───────────────────────────
 
 /**
- * The asset wallet's L-BTC, which pays the on-chain fees of asset sends and
- * asset channel opens, with a link to top it up.
+ * Least on-chain L-BTC to offer opening an asset channel with: the channel's
+ * fee reserve (assetchan-default-fee-reserve, 2 000 sat) plus our share of
+ * the funding fee, about 1 000 sat at Liquid's lowest feerate. At a higher
+ * one it takes more: assetchan-open then says how much.
  */
-/**
- * Least asset-wallet L-BTC `assetchan-open` can work with: the channel's
- * fee reserve (assetchan-default-fee-reserve, 2 000 sat) plus the funding
- * fee (at least 1 000 sat, see assetchan.py's funding_fee) - both from one
- * explicit L-BTC output, else elementsd answers "Insufficient funds".
- */
-private const val ASSET_CHANNEL_MIN_FEE_BALANCE_MSAT = 3_000_000uL
+private const val ASSET_CHANNEL_MIN_LBTC_MSAT = 3_000_000uL
 
+/**
+ * The node's on-chain L-BTC, which pays the fees of asset sends and asset
+ * channel opens, with a link to receive some when there's too little.
+ */
 @Composable
-private fun AssetFeeBalanceRow(
+private fun AssetFeesRow(
     repository: WalletRepository,
-    /** Least fee balance the action needs, with why - null = just "more than 0". */
+    /** Least L-BTC the action needs, with why - null = just "more than 0". */
     required: Pair<ULong, String>? = null,
-    onTopUp: () -> Unit,
+    onReceiveLbtc: () -> Unit,
 ) {
     val unit = DisplayUnit.from(repository.displayUnit)
     val fee by repository.assetWalletLbtcMsat.collectAsState()
@@ -1400,7 +1397,7 @@ private fun AssetFeeBalanceRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Fee balance (L-BTC)",
+                "On-chain L-BTC, for fees",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                 color = Tokens.Dim, modifier = Modifier.weight(1f),
             )
@@ -1409,16 +1406,18 @@ private fun AssetFeeBalanceRow(
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontFamily = MonoFont),
                 color = if (empty) Tokens.Orange else Tokens.TextMid,
             )
-            Text(
-                "Top up",
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                color = Tokens.Accent,
-                modifier = Modifier.padding(start = 12.dp).noRipple(onClick = onTopUp),
-            )
+            if (empty) {
+                Text(
+                    "Receive",
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
+                    color = Tokens.Accent,
+                    modifier = Modifier.padding(start = 12.dp).noRipple(onClick = onReceiveLbtc),
+                )
+            }
         }
         if (empty) {
             Text(
-                required?.second ?: "Liquid fees are paid in L-BTC from the asset wallet. Top it up before sending.",
+                required?.second ?: "Liquid fees are paid in L-BTC, and there's none on-chain. Receive some before sending.",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                 color = Tokens.Orange, modifier = Modifier.padding(top = 6.dp),
             )
@@ -1475,7 +1474,7 @@ private fun SendAssetSheet(
             modifier = Modifier.noRipple { amount = formatAssetUnits(available, precision).replace(" ", "") },
         )
     }
-    AssetFeeBalanceRow(repository) { onOpenSheet(WalletSheet.TopUpAssetWallet) }
+    AssetFeesRow(repository) { onOpenSheet(WalletSheet.Receive()) }
     error?.let { Text(it, color = Tokens.Red, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
     PillButton(
         if (busy) "Broadcasting…" else "Send on-chain",
@@ -1486,64 +1485,6 @@ private fun SendAssetSheet(
         busy = true; error = null
         scope.launch {
             runCatching { repository.sendAsset(addr.trim(), sheet.assetId, amountMsat ?: 0uL) }
-                .onSuccess { txid = it }.onFailure { error = it.message }
-            busy = false
-        }
-    }
-}
-
-@Composable
-private fun TopUpAssetWalletSheet(repository: WalletRepository, onClose: () -> Unit) {
-    val unit = DisplayUnit.from(repository.displayUnit)
-    val scope = rememberCoroutineScope()
-    val funds by repository.funds.collectAsState()
-    var amount by remember { mutableStateOf(formatAmount(5_000_000uL, unit).replace(" ", "")) }
-    var feerate by remember { mutableStateOf("normal") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var txid by remember { mutableStateOf<String?>(null) }
-    val available = funds?.onchainConfirmedMsat ?: 0uL
-    val amountMsat = parseAmountToMsat(amount, unit)
-
-    SheetTitle("Top up fee balance", onClose)
-    txid?.let {
-        Text("Sent ✓", style = MaterialTheme.typography.titleSmall, color = Tokens.Green)
-        Text(
-            "Usable for fees after 1 confirmation.",
-            style = MaterialTheme.typography.bodySmall, color = Tokens.Dim, modifier = Modifier.padding(top = 6.dp),
-        )
-        Text(
-            it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = MonoFont, fontSize = 12.5.sp),
-            color = Tokens.Dim, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-        )
-        PillButton("Done", modifier = Modifier.fillMaxWidth()) { onClose() }
-        return
-    }
-    Text(
-        "Assets live in a separate on-chain wallet, and Liquid fees are always paid in L-BTC. " +
-            "This moves L-BTC there from your on-chain L-BTC balance.",
-        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
-        color = Tokens.Dim,
-    )
-    AssetFeeBalanceRow(repository) {}
-    FieldLabel("Amount (${unit.label})", topPadding = 14)
-    DesignField(amount, { amount = filterAmountInput(it, unit) }, "0", numeric = true, big = true)
-    Text(
-        "Available on-chain: ${formatAmount(available, unit)} ${unit.label}",
-        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), color = Tokens.Faint,
-        modifier = Modifier.padding(top = 8.dp),
-    )
-    FieldLabel("Feerate", topPadding = 12)
-    app.light.wallet.ui.FeerateChips(selected = feerate, onSelect = { feerate = it })
-    error?.let { Text(it, color = Tokens.Red, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
-    PillButton(
-        if (busy) "Sending…" else "Top up",
-        modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
-        enabled = !busy && amountMsat != null && amountMsat >= 1000uL && amountMsat <= available,
-    ) {
-        busy = true; error = null
-        scope.launch {
-            runCatching { repository.topUpAssetWallet((amountMsat ?: 0uL) / 1000uL, feerate) }
                 .onSuccess { txid = it }.onFailure { error = it.message }
             busy = false
         }
@@ -1571,8 +1512,9 @@ private fun OpenChannelSheet(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
-    // null = an ordinary L-BTC channel (fundchannel from CLN's wallet);
-    // else an asset channel funded from the asset wallet (assetchan-open).
+    // null = an ordinary L-BTC channel (fundchannel); else a channel in an
+    // issued asset (assetchan-open), with L-BTC for its fees. Both are
+    // funded from the node's wallet.
     // Either way dual-funded: the swap service matches the amount.
     var assetId by remember { mutableStateOf(initialAssetId) }
 
@@ -1670,29 +1612,38 @@ private fun OpenChannelSheet(
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), color = Tokens.Faint,
             modifier = Modifier.padding(top = 8.dp),
         )
-        AssetFeeBalanceRow(
+        AssetFeesRow(
             repository,
-            required = ASSET_CHANNEL_MIN_FEE_BALANCE_MSAT to
-                "Opening an asset channel needs at least 3 000 sats of L-BTC here: 2 000 kept in the channel " +
-                "as its fee reserve, plus the funding transaction's fee (1 000+). Top it up first.",
-        ) { onOpenSheet(WalletSheet.TopUpAssetWallet) }
+            required = ASSET_CHANNEL_MIN_LBTC_MSAT to
+                "Opening an asset channel needs at least 3 000 sats of on-chain L-BTC: 2 000 kept in the channel " +
+                "as its fee reserve, plus the funding transaction's fee (about 1 000). Receive some first.",
+        ) { onOpenSheet(WalletSheet.Receive()) }
     } else {
         FieldLabel("Feerate", topPadding = 12)
         app.light.wallet.ui.FeerateChips(selected = feerate.ifBlank { "normal" }, onSelect = { feerate = it })
     }
-    Row(
-        modifier = Modifier.padding(top = 12.dp).noRipple { announce = !announce },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        app.light.wallet.ui.DesignSwitch(checked = announce) { announce = !announce }
-        Text("Announce", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = Tokens.TextMid)
-        Text("public channel, visible in gossip", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = Tokens.Faint)
+    if (assetId == null) {
+        Row(
+            modifier = Modifier.padding(top = 12.dp).noRipple { announce = !announce },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            app.light.wallet.ui.DesignSwitch(checked = announce) { announce = !announce }
+            Text("Announce", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = Tokens.TextMid)
+            Text("public channel, visible in gossip", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = Tokens.Faint)
+        }
+    } else {
+        // Not a choice: the node refuses to open a public one.
+        Text(
+            "Asset channels are always private: gossip can't say which asset a channel is in.",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), color = Tokens.Faint,
+            modifier = Modifier.padding(top = 12.dp),
+        )
     }
     error?.let { Text(it, color = Tokens.Red, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
     val feeMsat by repository.assetWalletLbtcMsat.collectAsState()
     val amountOk = amountMsat != null && amountMsat > 0uL &&
-        (assetId == null || (amountMsat <= assetAvailable && (feeMsat ?: 0uL) >= ASSET_CHANNEL_MIN_FEE_BALANCE_MSAT))
+        (assetId == null || (amountMsat <= assetAvailable && (feeMsat ?: 0uL) >= ASSET_CHANNEL_MIN_LBTC_MSAT))
     PillButton(
         if (busy) "Opening…" else "Connect & fund channel",
         modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
@@ -1709,7 +1660,7 @@ private fun OpenChannelSheet(
                 val port = swap.addr.substringAfterLast(":", "").toUIntOrNull()
                 node.connectPeer(nodeId, host, port)
                 if (asset != null) {
-                    repository.openAssetChannel(nodeId, asset, amountMsat ?: 0uL, announce).txid
+                    repository.openAssetChannel(nodeId, asset, amountMsat ?: 0uL).txid
                 } else {
                     node.openChannel(
                         OpenChannelParams(

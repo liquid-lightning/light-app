@@ -590,9 +590,8 @@ pub struct PayAssetInvoiceResult {
 }
 
 /// One entry of `list_asset_balances` - this node's balance in one asset
-/// ("lbtc" for ordinary L-BTC channels): in its channels, and on-chain in
-/// its asset wallet (always 0 for "lbtc", whose on-chain funds are CLN's
-/// own wallet - see `list_funds`).
+/// ("lbtc" for ordinary L-BTC channels): in its channels, and on-chain
+/// (always 0 for "lbtc", whose on-chain funds are in `list_funds`).
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct AssetBalance {
     pub asset: String,
@@ -600,9 +599,10 @@ pub struct AssetBalance {
     pub onchain_balance_msat: u64,
 }
 
-/// Result of `list_asset_balances`: per-asset balances, plus the L-BTC in
-/// the asset wallet, which pays the on-chain fees of asset sends and asset
-/// channel opens (Liquid fees are always L-BTC).
+/// Result of `list_asset_balances`: per-asset balances, plus the node's
+/// on-chain L-BTC, which pays the fees of asset sends and asset channel
+/// opens (Liquid fees are always L-BTC). It's the same coins as in
+/// `list_funds`: don't add the two up.
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct AssetBalances {
     pub balances: Vec<AssetBalance>,
@@ -630,13 +630,13 @@ pub struct FaucetInfo {
 pub struct FaucetClaim {
     pub txid: String,
     pub amount_msat: u64,
-    /// Where it went: the asset wallet, or CLN's wallet for L-BTC.
+    /// Where it went: an address of the node's wallet.
     pub address: String,
     /// Unix time this node may claim again; 0 = now.
     pub next_claim_at: u64,
 }
 
-/// Net change of one asset in an asset-wallet transaction.
+/// Net change of one asset in an on-chain transaction.
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct AssetTxAmount {
     /// "lbtc" for L-BTC, else the asset id.
@@ -645,8 +645,9 @@ pub struct AssetTxAmount {
     pub amount_msat: i64,
 }
 
-/// One transaction of the node's on-chain asset wallet (elementsd) - the
-/// asset side CLN's own `list_transactions` can't see.
+/// One on-chain transaction that moved issued assets - `list_transactions`
+/// doesn't say which. Those from when assets were in a wallet of their own
+/// have that wallet's L-BTC and fee here too.
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct AssetWalletTx {
     pub txid: String,
@@ -661,7 +662,7 @@ pub struct AssetWalletTx {
     pub outputs: Vec<AssetTxOutput>,
 }
 
-/// One entry of an asset-wallet transaction.
+/// One entry of an `AssetWalletTx`.
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct AssetTxOutput {
     /// "lbtc" for L-BTC, else the asset id.
@@ -672,13 +673,13 @@ pub struct AssetTxOutput {
     pub address: String,
 }
 
-/// One unspent output of the node's on-chain asset wallet (its own
-/// elementsd wallet - CLN's `list_funds` never sees these).
+/// One unspent output of the node in an issued asset (`list_funds` has the
+/// L-BTC ones).
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct AssetUtxo {
     pub txid: String,
     pub vout: u32,
-    /// "lbtc" for the wallet's L-BTC fee balance, else the asset id.
+    /// The asset id.
     pub asset: String,
     /// 1000 msat per base unit.
     pub amount_msat: u64,

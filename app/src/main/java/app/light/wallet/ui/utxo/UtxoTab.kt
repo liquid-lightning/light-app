@@ -55,9 +55,8 @@ import kotlinx.coroutines.launch
 private val FILTERS = listOf("unconfirmed", "confirmed", "spent", "immature")
 
 /**
- * One row of the list: an output of CLN's own wallet (L-BTC) or of the
- * node's on-chain asset wallet (elementsd - any asset, plus the L-BTC that
- * pays its fees). [confirmations] only orders the list.
+ * One row of the list: an L-BTC output of the node's wallet, or one in an
+ * issued asset. [confirmations] only orders the list.
  */
 private data class UtxoItem(
     val txid: String,
@@ -65,10 +64,6 @@ private data class UtxoItem(
     val address: String?,
     val status: String,
     val amount: String,
-    /** Shown under the status: which wallet (and, for L-BTC, which coin) the output is. */
-    val tag: String?,
-    /** From the asset wallet (elementsd) rather than CLN's own: highlighted. */
-    val assetWallet: Boolean = false,
     val confirmations: Long,
 )
 
@@ -97,24 +92,22 @@ fun UtxoTab(repository: WalletRepository) {
         val cln = funds?.outputs.orEmpty().map { o ->
             UtxoItem(
                 txid = o.txid, vout = o.output, address = o.address, status = o.status,
-                amount = formatAmount(o.amountMsat, unit) + " " + unit.label, tag = "L-BTC · main wallet",
+                amount = formatAmount(o.amountMsat, unit) + " " + unit.label,
                 confirmations = o.blockheight?.let { h -> tip?.let { it - h.toLong() + 1 } ?: 1L } ?: 0L,
             )
         }
-        // The asset wallet only reports what's unspent: never "spent"/"immature".
-        val assetWallet = assetUtxos.orEmpty().map { u ->
+        // Only what's unspent is reported for assets: never "spent"/"immature".
+        val inAssets = assetUtxos.orEmpty().map { u ->
             val isLbtc = u.asset == "lbtc"
             UtxoItem(
                 txid = u.txid, vout = u.vout, address = u.address.ifBlank { null },
                 status = if (u.confirmations == 0u) "unconfirmed" else "confirmed",
                 amount = if (isLbtc) formatAmount(u.amountMsat, unit) + " " + unit.label
                 else formatAssetUnits(u.amountMsat, assetPrecisionOf(u.asset, assets)) + " " + assetSymbolOf(u.asset, assets),
-                tag = if (isLbtc) "L-BTC · asset wallet" else "asset wallet",
-                assetWallet = true,
                 confirmations = u.confirmations.toLong(),
             )
         }
-        (cln + assetWallet).filter { it.status == filter }.sortedBy { it.confirmations }
+        (cln + inAssets).filter { it.status == filter }.sortedBy { it.confirmations }
     }
 
     PullRefreshBox(
@@ -131,7 +124,7 @@ fun UtxoTab(repository: WalletRepository) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
             Text("UTXOs", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
             Text(
-                "On-chain outputs · L-BTC wallet and asset wallet",
+                "On-chain outputs · L-BTC and assets",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 color = Tokens.Faint,
                 modifier = Modifier.padding(bottom = 14.dp),
@@ -222,9 +215,6 @@ private fun UtxoRow(u: UtxoItem, onClick: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
                 color = utxoStatusColor(u.status),
             )
-            u.tag?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), color = Tokens.Faint)
-            }
         }
     }
 }

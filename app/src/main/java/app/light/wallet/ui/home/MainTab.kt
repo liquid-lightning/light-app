@@ -103,7 +103,6 @@ fun MainTab(
     val assets by repository.assets.collectAsState()
     val assetBalances by repository.assetBalances.collectAsState()
     val channels by repository.channels.collectAsState()
-    val assetWalletLbtc by repository.assetWalletLbtcMsat.collectAsState()
     var refreshing by remember { mutableStateOf(false) }
     val tick = autoRefreshTick()
     val unit = DisplayUnit.from(repository.displayUnit)
@@ -163,7 +162,7 @@ fun MainTab(
             val amounts = atx?.amounts.orEmpty()
             val issued = amounts.firstOrNull { it.asset != "lbtc" && it.amountMsat != 0L }
             val elementsLbtc = amounts.filter { it.asset == "lbtc" }.sumOf { it.amountMsat }
-            // To that wallet (a fee top-up) or, when it was emptied into the
+            // To that wallet (for its fees) or, when it was emptied into the
             // node's, from it: moved between own wallets, not spent or earned.
             val topUp = issued == null && clnNet < 0L && elementsLbtc > 0L && elementsLbtc <= -clnNet
             val movedIn = issued == null && clnNet > 0L && elementsLbtc < 0L
@@ -187,7 +186,7 @@ fun MainTab(
             val abs = kotlin.math.abs(net).toULong()
             RecentItem(
                 label = when {
-                    topUp -> "Fee balance top-up"
+                    topUp -> "Moved to the asset wallet"
                     movedIn -> "Moved from the asset wallet"
                     net >= 0 -> "Received $symbol"
                     else -> "Sent $symbol"
@@ -387,9 +386,6 @@ fun MainTab(
                             onSend = { onOpenSheet(WalletSheet.SendAsset(assetId, symbol)) },
                             onFaucet = { onOpenSheet(WalletSheet.Faucet(assetId, symbol)) },
                             assetId = assetId,
-                            feeLbtc = "${formatAmount(assetWalletLbtc, unit)} ${unit.label}",
-                            feeLbtcEmpty = (assetWalletLbtc ?: 0uL) == 0uL,
-                            onReceiveLbtc = { onOpenSheet(WalletSheet.Receive()) },
                         )
                         LightningCard(
                             title = "Lightning · $symbol",
@@ -544,9 +540,6 @@ private fun OnchainCard(
     amountColor: Color = Tokens.Text,
     priceLine: String? = null,
     assetId: String? = null,
-    feeLbtc: String? = null,
-    feeLbtcEmpty: Boolean = false,
-    onReceiveLbtc: () -> Unit = {},
 ) {
     val context = LocalContext.current
     Column(
@@ -604,35 +597,6 @@ private fun OnchainCard(
                     modifier = Modifier.weight(1f),
                 )
                 Icon(Icons.Outlined.ContentCopy, null, tint = Tokens.Accent, modifier = Modifier.size(12.dp))
-            }
-        }
-        // The node's on-chain L-BTC: pays every asset send's on-chain fee.
-        feeLbtc?.let { fee ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    "L-BTC for fees",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
-                    color = Tokens.Dim,
-                )
-                Text(
-                    fee,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontFamily = MonoFont),
-                    color = if (feeLbtcEmpty) Tokens.Orange else Tokens.TextMid,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                    modifier = Modifier.weight(1f),
-                )
-                if (feeLbtcEmpty) {
-                    Text(
-                        "Receive",
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                        color = Tokens.Accent,
-                        modifier = Modifier.noRipple(onClick = onReceiveLbtc),
-                    )
-                }
             }
         }
         Row(modifier = Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

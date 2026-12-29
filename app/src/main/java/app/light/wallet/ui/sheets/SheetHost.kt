@@ -1374,54 +1374,52 @@ private fun DecRow(k: String, v: String, mono: Boolean = false, orange: Boolean 
 private const val ASSET_CHANNEL_MIN_LBTC_MSAT = 3_000_000uL
 
 /**
- * The node's on-chain L-BTC, which pays the fees of asset sends and asset
- * channel opens, with a link to receive some when there's too little.
+ * Shown only when the node has less on-chain L-BTC than an asset send or
+ * channel open needs (Liquid fees are always L-BTC): [why], with a link to
+ * receive some.
  */
 @Composable
-private fun AssetFeesRow(
+private fun LowLbtcNotice(
     repository: WalletRepository,
-    /** Least L-BTC the action needs, with why - null = just "more than 0". */
-    required: Pair<ULong, String>? = null,
+    neededMsat: ULong,
+    why: String,
     onReceiveLbtc: () -> Unit,
 ) {
     val unit = DisplayUnit.from(repository.displayUnit)
-    val fee by repository.assetWalletLbtcMsat.collectAsState()
-    val empty = (fee ?: 0uL) < (required?.first ?: 1uL)
+    val lbtc by repository.assetWalletLbtcMsat.collectAsState()
+    val have = lbtc ?: return // not loaded yet
+    if (have >= neededMsat) return
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 14.dp)
-            .background(if (empty) Tokens.Orange.copy(alpha = .06f) else Tokens.Field, RoundedCornerShape(14.dp))
-            .border(1.dp, if (empty) Tokens.Orange.copy(alpha = .3f) else Tokens.Border, RoundedCornerShape(14.dp))
+            .background(Tokens.Orange.copy(alpha = .06f), RoundedCornerShape(14.dp))
+            .border(1.dp, Tokens.Orange.copy(alpha = .3f), RoundedCornerShape(14.dp))
             .padding(horizontal = 15.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "On-chain L-BTC, for fees",
+                "Not enough on-chain L-BTC",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                 color = Tokens.Dim, modifier = Modifier.weight(1f),
             )
             Text(
-                "${formatAmount(fee, unit)} ${unit.label}",
+                "${formatAmount(have, unit)} ${unit.label}",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontFamily = MonoFont),
-                color = if (empty) Tokens.Orange else Tokens.TextMid,
+                color = Tokens.Orange,
             )
-            if (empty) {
-                Text(
-                    "Receive",
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                    color = Tokens.Accent,
-                    modifier = Modifier.padding(start = 12.dp).noRipple(onClick = onReceiveLbtc),
-                )
-            }
-        }
-        if (empty) {
             Text(
-                required?.second ?: "Liquid fees are paid in L-BTC, and there's none on-chain. Receive some before sending.",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-                color = Tokens.Orange, modifier = Modifier.padding(top = 6.dp),
+                "Receive",
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
+                color = Tokens.Accent,
+                modifier = Modifier.padding(start = 12.dp).noRipple(onClick = onReceiveLbtc),
             )
         }
+        Text(
+            why,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+            color = Tokens.Orange, modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 
@@ -1474,7 +1472,11 @@ private fun SendAssetSheet(
             modifier = Modifier.noRipple { amount = formatAssetUnits(available, precision).replace(" ", "") },
         )
     }
-    AssetFeesRow(repository) { onOpenSheet(WalletSheet.Receive()) }
+    LowLbtcNotice(
+        repository,
+        neededMsat = 1uL,
+        why = "Liquid fees are paid in L-BTC, and there's none on-chain. Receive some before sending.",
+    ) { onOpenSheet(WalletSheet.Receive()) }
     error?.let { Text(it, color = Tokens.Red, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
     PillButton(
         if (busy) "Broadcasting…" else "Send on-chain",
@@ -1612,10 +1614,10 @@ private fun OpenChannelSheet(
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), color = Tokens.Faint,
             modifier = Modifier.padding(top = 8.dp),
         )
-        AssetFeesRow(
+        LowLbtcNotice(
             repository,
-            required = ASSET_CHANNEL_MIN_LBTC_MSAT to
-                "Opening an asset channel needs at least 3 000 sats of on-chain L-BTC: 2 000 kept in the channel " +
+            neededMsat = ASSET_CHANNEL_MIN_LBTC_MSAT,
+            why = "Opening an asset channel needs at least 3 000 sats of on-chain L-BTC: 2 000 kept in the channel " +
                 "as its fee reserve, plus the funding transaction's fee (about 1 000). Receive some first.",
         ) { onOpenSheet(WalletSheet.Receive()) }
     } else {

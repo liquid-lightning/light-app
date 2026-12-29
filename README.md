@@ -40,8 +40,7 @@ ran the same UI on Blockstream Greenlight.
       <img src="docs/screenshots/assets.png" width="260" alt="Asset card on the Main tab"><br>
       <b>Assets</b><br>
       <sub>Page through every Liquid asset the node holds: on-chain and
-      Lightning balances with their price in sats, the asset ID, and the
-      node's on-chain L-BTC, which pays the fees.</sub>
+      Lightning balances with their price in sats, and the asset ID.</sub>
     </td>
   </tr>
   <tr>

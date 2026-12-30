@@ -103,7 +103,6 @@ export const lightningBalancesFixture: LightningBalances = {
       canReceive: '3500000000000',
     },
   ],
-  feeBalance: '25000000',
 }
 
 /**
@@ -167,7 +166,6 @@ export const nodeInfoFixture: LightningNodeInfo = {
 }
 
 export const confirmedUtxoFixture: LightningUtxo = {
-  wallet: 'lightning',
   txid: '9f1c2a7be04d3e8f61a5c0d2b7e9f4a3c6d8e1f0b2a4c6d8e0f1a3b5c7d9e1f3',
   vout: 0,
   assetId: lbtcAssetIdFixture,
@@ -180,7 +178,6 @@ export const confirmedUtxoFixture: LightningUtxo = {
 }
 
 export const unconfirmedUtxoFixture: LightningUtxo = {
-  wallet: 'lightning',
   txid: 'c3e5a7b9d1f3e5a7c9b1d3f5e7a9c1b3d5f7e9a1c3b5d7f9e1a3c5b7d9f1e3a5',
   vout: 0,
   assetId: lbtcAssetIdFixture,
@@ -254,7 +251,7 @@ export const nodeHistoryFixture: LightningNodeHistoryEntry[] = [
       },
     },
     at: FIXTURE_NOW - 26 * 3_600_000,
-    kind: 'fee-top-up',
+    kind: 'to-asset-wallet',
     lines: [{ assetId: lbtcAssetIdFixture, amount: '10000000', transfer: true }],
     fee: '33000',
     inputs: [],

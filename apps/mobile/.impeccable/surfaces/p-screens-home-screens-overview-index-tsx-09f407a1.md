@@ -23,7 +23,7 @@ related_targets: []
 - Channels: opened once per chain + asset at the start; closed in an emergency. Close channel must be findable, never loud on Home.
 - Money flows (Send, Receive, Lightning moves, Payment) open full screen without the tab bar (critique F11).
 - Avatars: DiceBear CC0 styles (`@dicebear/core` + per-style JSON, rendered with `react-native-svg` `SvgXml`); the user picks the style in Settings. For accounts, dapps, recipients, and issued assets without a logo; known assets keep real logos.
-- Fee balance (issued-asset Lightning): an allowance. When an action needs more than the fee balance holds, the app tops it up in the same flow from the node's Lightning wallet, shown and editable on the review (amount prefilled), never a separate chore.
+- Network fees of issued assets on the node: paid from its L-BTC. When an action needs more than the node has, the app brings it from the wallet in the same flow, shown on the review, never a separate chore.
 
 ## Signature move
 The liquidity groove: a channel and a balance split drawn as a groove pressed into the surface (The Deboss Rule), filled from the left: wallet vs Lightning on the balance, can send vs can receive on the channel. Charts only within one asset's unit.
@@ -66,11 +66,10 @@ The asset page's Lightning, the three-part split, Home's gauge legend words, the
 
 ## Build notes
 - Round 2 is built (23 Dec 2026): `/asset` with its tabs, `/transaction`, `/lightning/[chainId]/move` (Top up and Withdraw as one page with a direction), E2 on Home. The Lightning card and both sheets are gone.
-- Not built, needs wallet-core: a From/To counterparty on the transaction page (`ActivityEntry` carries no address); the automatic fee top-up allowance (only the fee balance row ships).
+- Not built, needs wallet-core: a From/To counterparty on the transaction page (`ActivityEntry` carries no address).
 - Round 3 (owner, 23 Dec 2026, sketches `g1`, `g1b`): no About tab. Everything it said was the head again (network, registry, decimals, ID, explorer). Tabs Activity | Lightning only with Lightning, none without. The full ID moves into an Unlisted chip's popover; a listed issued asset gets its issuer's domain as a chip. The head drops its "{symbol} on {network}" subtitle.
 - Doors (owner, D1, sketch `h-doors`): the gauge and the Activity card's head both open the asset's page. The page gets no Send / Receive of its own (K3 declined): Home's capsule is where money moves.
 - The header stays native iOS chrome (DESIGN.md); the account avatar waits for a raster the native menu can show.
 
 ## Open decisions
 - Test-network marker on Home (PRODUCT.md open decision).
-- Fee balance is not in the card total today; with the allowance model it stays out of the hero and shows only on issued-asset Lightning actions.

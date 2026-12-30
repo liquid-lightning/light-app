@@ -51,10 +51,9 @@ export function markOutcomeUnknown(error: unknown): void {
 
 /**
  * Whether a Lightning money move (`pay` of a BOLT12 request, `topUp`, `withdraw`, `openChannel`,
- * `advanced.nodeSend`, `advanced.topUpFeeBalance`) rejected with `error` after handing the move
- * over, so the money may have moved: its idempotency key stays bound and a retry with it rejects
- * the same way. False for a rejection before the hand-over (the node not running yet, a bad
- * input), which moved nothing.
+ * `advanced.nodeSend`) rejected with `error` after handing the move over, so the money may have
+ * moved: its idempotency key stays bound and a retry with it rejects the same way. False for a
+ * rejection before the hand-over (the node not running yet, a bad input), which moved nothing.
  */
 export function isLightningOutcomeUnknown(error: unknown): boolean {
   return typeof error === 'object' && error !== null && outcomeUnknown.has(error)

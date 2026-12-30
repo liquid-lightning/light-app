@@ -1,7 +1,17 @@
-import type { LightningOperation, LightningOperationStepKind } from '@repo/wallet-core'
+import type {
+  LightningOperation,
+  LightningOperationStep,
+  LightningOperationStepKind,
+} from '@repo/wallet-core'
 import { useTranslation } from 'react-i18next'
 
 import { useLightningErrorMessage } from '@/app-screens/app/hooks/use-lightning-error-message'
+
+/** Whether the step brings the node the coin that pays an issued asset's network fees. */
+export const isFeeTopUp = (
+  { assetId }: LightningOperation,
+  step: Pick<LightningOperationStep, 'kind' | 'assetId'>,
+) => step.kind === 'top-up' && step.assetId !== assetId
 
 /** The step an operation is at: the first one not done, or its last once all are. */
 function currentStepOf({ steps }: LightningOperation) {
@@ -17,7 +27,6 @@ export function useOperationText() {
 
   const destinations = {
     'top-up': t('to your node'),
-    'fee-balance': t('to the fee balance'),
     open: t('opening the channel'),
     close: t('closing the channel'),
     withdraw: t('to your wallet'),
@@ -25,7 +34,6 @@ export function useOperationText() {
 
   const failures = {
     'top-up': t("Couldn't send to your node"),
-    'fee-balance': t("Couldn't top up the fee balance"),
     open: t("Couldn't open the channel"),
     close: t("Couldn't close the channel"),
     withdraw: t("Couldn't move to your wallet"),
@@ -35,7 +43,8 @@ export function useOperationText() {
     /** How far a running operation of `amount` is: "0.0010 · step 1 of 2, to your node". */
     progress: (operation: LightningOperation, amount: string) => {
       const { index, step } = currentStepOf(operation)
-      const destination = step && destinations[step.kind]
+      const destination =
+        step && (isFeeTopUp(operation, step) ? t('fees to your node') : destinations[step.kind])
 
       if (operation.steps.length === 1) {
         return t('{{amount}} · {{destination}}', { amount, destination })

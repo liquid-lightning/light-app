@@ -109,7 +109,7 @@ function Details({ scopedChain: { chain, scope }, entry, nativeAssetId }: Detail
   const [main, ...others] = lines
   const nativeAsset = assetOf(nativeAssetId)
   const explorerUrl = explorerTxUrl(chain, transaction.txid)
-  const assetWalletOutputs = transaction.assets?.outputs ?? []
+  const assetOutputs = transaction.assets?.outputs ?? []
 
   const confirmations = (() => {
     if (transaction.blockHeight === null) return t('Unconfirmed')
@@ -168,8 +168,8 @@ function Details({ scopedChain: { chain, scope }, entry, nativeAssetId }: Detail
       </DetailList>
 
       <Amounts
-        title={t('Asset wallet')}
-        rows={assetWalletOutputs.map((output, index) => ({
+        title={t('Assets')}
+        rows={assetOutputs.map((output, index) => ({
           key: `${output.address}:${output.assetId}:${index}`,
           label: output.address || '—',
           value: signed({ amount: output.amount, transfer: false }, assetOf(output.assetId)),

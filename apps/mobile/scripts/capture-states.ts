@@ -478,7 +478,7 @@ export const CAPTURE_STATES: Record<string, CaptureState[]> = {
     { name: 'amount', steps: toNodeAmount },
     { name: 'review', steps: [...toNodeAmount, { fill: USDT_AMOUNT, text: '2' }, CONTINUE] },
   ],
-  'app-screens-home-screens-lightning-node-send--no-fee-balance': [
+  'app-screens-home-screens-lightning-node-send--fees-short': [
     { name: 'amount', steps: toNodeAmount },
   ],
   'app-screens-home-screens-lightning-node-send--refused': [

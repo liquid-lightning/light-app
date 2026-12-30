@@ -73,9 +73,9 @@ type FormProps = {
 /** What the plan takes from the wallet of an asset, its fees included. */
 function fromWalletOf({ fee, steps }: OpenChannelPlan, assetId: AssetId, isNative: boolean) {
   const sent = steps
-    .filter(step => step.assetId === assetId && (step.kind === 'top-up' || step.from === 'wallet'))
+    .filter(step => step.assetId === assetId && step.kind === 'top-up')
     .reduce((sum, { amount }) => sum + BigInt(amount ?? 0), 0n)
-  const isPaying = steps.some(({ from, kind }) => kind === 'top-up' || from === 'wallet')
+  const isPaying = steps.some(({ kind }) => kind === 'top-up')
 
   return isNative && isPaying ? sent + BigInt(fee ?? 0) : sent
 }
@@ -295,16 +295,13 @@ function Sources({
           },
         ]
       : []),
-    ...(plan.feeBalance
+    ...(plan.nativeTopUp
       ? [
           {
-            key: 'fee-balance',
-            title: t('To the fee balance'),
-            description:
-              plan.feeBalance.from === 'node'
-                ? t('From your node, to pay network fees')
-                : t('From your wallet, to pay network fees'),
-            value: format(plan.feeBalance.amount, native, { hideable: false }),
+            key: 'fees',
+            title: t('{{symbol}} for network fees', { symbol: native.symbol }),
+            description: t('From your wallet to your node'),
+            value: format(plan.nativeTopUp, native, { hideable: false }),
           },
         ]
       : []),
@@ -346,6 +343,11 @@ function Sources({
             send: bare(plan.canSend),
           })}
         </UiText>
+        {!asset.isNative && (
+          <UiText variant='body-small' className='text-muted'>
+            {t("This channel is private: other nodes don't see it.")}
+          </UiText>
+        )}
       </View>
     </View>
   )

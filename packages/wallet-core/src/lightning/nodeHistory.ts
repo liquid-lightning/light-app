@@ -6,6 +6,7 @@ import type {
   LightningNodeTransaction,
   LightningUtxo,
   NodeTransactionLine,
+  OldWalletMove,
   ProviderAssetTransaction,
   ProviderNodeTransaction,
   ProviderUtxo,
@@ -16,7 +17,7 @@ const outpointOf = (txid: string, index: number) => `${txid}:${index}`
 
 const sum = (values: bigint[]) => values.reduce((total, value) => total + value, 0n)
 
-/** The node's transactions of both wallets merged by txid, unconfirmed then newest block first. */
+/** The node's transactions, both sides merged by txid, unconfirmed then newest block first. */
 function mergeNodeTransactions(
   ids: LightningAssetIds,
   lightning: readonly ProviderNodeTransaction[],
@@ -64,16 +65,15 @@ function mergeNodeTransactions(
 }
 
 /**
- * The node's transactions of both wallets merged by txid, unconfirmed then newest block first,
- * and the Lightning wallet's outputs (spent ones too) by outpoint, which tell its own inputs and
- * outputs.
+ * The node's transactions, both sides merged by txid, unconfirmed then newest block first, and
+ * its native outputs (spent ones too) by outpoint, which tell its own inputs and outputs.
  */
 export type NodeHistory = {
   transactions: LightningNodeTransaction[]
   tracked: ReadonlyMap<string, LightningUtxo>
 }
 
-/** The Lightning wallet's own inputs and outputs of `transaction`. */
+/** The node's own native inputs and outputs of `transaction`. */
 function trackedIoOf(
   { lightning, txid }: LightningNodeTransaction,
   tracked: NodeHistory['tracked'],
@@ -92,11 +92,20 @@ function trackedIoOf(
   }
 }
 
+/** Which way native funds went between the node's wallet and its old asset wallet; null: neither. */
+function oldWalletMoveOf(lightningNet: bigint, oldWalletNet: bigint): OldWalletMove | null {
+  if (lightningNet < 0n && oldWalletNet > 0n && oldWalletNet <= -lightningNet) {
+    return 'to-asset-wallet'
+  }
+
+  return lightningNet > 0n && oldWalletNet < 0n ? 'from-asset-wallet' : null
+}
+
 /**
  * What a node transaction did, by light-app's Transactions tab (`TransactionsTab.kt:200-260`), for
- * Advanced › Node history: the issued assets the asset wallet moved, plus the Lightning wallet's
- * net native funds; a move from the Lightning wallet to the asset wallet (a fee top-up) and a
- * transaction that only regrouped the node's own outputs read as transfers.
+ * Advanced › Node history: the issued assets that moved, plus the node's net native funds; a move
+ * to or from the old asset wallet and a transaction that only regrouped the node's own outputs
+ * read as transfers.
  */
 export function historyEntryOf(
   transaction: LightningNodeTransaction,
@@ -117,25 +126,27 @@ export function historyEntryOf(
   const fee = (lightningFee + BigInt(assets?.fee ?? '0')).toString()
 
   const assetAmounts = assets?.amounts ?? []
-  const assetWalletNative = sum(
+  const oldWalletNet = sum(
     assetAmounts.filter(a => a.assetId === nativeAssetId).map(a => BigInt(a.amount)),
   )
   const assetLines = assetAmounts
     .filter(a => a.assetId !== nativeAssetId && BigInt(a.amount) !== 0n)
     .map(a => ({ amount: BigInt(a.amount), assetId: a.assetId, transfer: false }))
 
-  const isFeeTopUp = lightning !== null && lightningNet < 0n && assetWalletNative === -lightningNet
+  const oldWalletMove = oldWalletMoveOf(lightningNet, oldWalletNet)
 
   const lines = (() => {
-    if (isFeeTopUp) {
-      return [...assetLines, { amount: assetWalletNative, assetId: nativeAssetId, transfer: true }]
+    if (oldWalletMove) {
+      const amount = oldWalletMove === 'to-asset-wallet' ? oldWalletNet : lightningNet
+
+      return [...assetLines, { amount, assetId: nativeAssetId, transfer: true }]
     }
     if (lightning !== null && (lightningNet !== 0n || !assetLines.length)) {
       return [...assetLines, { amount: lightningNet, assetId: nativeAssetId, transfer: false }]
     }
     if (assetLines.length) return assetLines
 
-    return [{ amount: assetWalletNative, assetId: nativeAssetId, transfer: false }]
+    return [{ amount: oldWalletNet, assetId: nativeAssetId, transfer: false }]
   })()
   const entry = (kind: LightningNodeHistoryEntry['kind'], shown: typeof lines) => ({
     fee,
@@ -150,8 +161,7 @@ export function historyEntryOf(
     transaction,
   })
 
-  if (lines.some(line => line.amount !== 0n))
-    return entry(isFeeTopUp ? 'fee-top-up' : 'move', lines)
+  if (lines.some(line => line.amount !== 0n)) return entry(oldWalletMove ?? 'move', lines)
 
   // Nothing net, the fee aside: the node regrouped its own outputs. Show what moved.
   const lightningMoved = inputs.length ? sum(outputs.map(({ utxo }) => BigInt(utxo.amount))) : 0n
@@ -186,9 +196,10 @@ export function nodeActivityOf(
     sum(inputs.map(({ utxo }) => BigInt(utxo.amount)))
   const amounts = transaction.assets?.amounts ?? []
   const issued = amounts.find(a => a.assetId !== nativeAssetId && BigInt(a.amount) !== 0n)
-  const assetWalletNative = sum(
+  const oldWalletNet = sum(
     amounts.filter(a => a.assetId === nativeAssetId).map(a => BigInt(a.amount)),
   )
+  const oldWalletMove = oldWalletMoveOf(lightningNet, oldWalletNet)
   const activity = (kind: LightningNodeActivity['kind'], assetId: AssetId, amount: bigint) => ({
     amount: amount.toString(),
     assetId,
@@ -198,12 +209,12 @@ export function nodeActivityOf(
 
   if (issued) return activity('move', issued.assetId, BigInt(issued.amount))
 
-  if (lightningNet < 0n && assetWalletNative > 0n && assetWalletNative <= -lightningNet) {
-    return activity('fee-top-up', nativeAssetId, assetWalletNative)
+  if (oldWalletMove === 'to-asset-wallet') {
+    return activity(oldWalletMove, nativeAssetId, oldWalletNet)
   }
 
-  if (lightningNet !== 0n) return activity('move', nativeAssetId, lightningNet)
-  if (assetWalletNative !== 0n) return activity('move', nativeAssetId, assetWalletNative)
+  if (lightningNet !== 0n) return activity(oldWalletMove ?? 'move', nativeAssetId, lightningNet)
+  if (oldWalletNet !== 0n) return activity('move', nativeAssetId, oldWalletNet)
 
   return null
 }
@@ -224,7 +235,7 @@ export function readNodeHistory(
   return {
     tracked: new Map(
       utxos
-        .filter(utxo => utxo.wallet === 'lightning')
+        .filter(utxo => utxo.providerAssetId === ids.providerNative.id)
         .map(({ providerAssetId, ...utxo }) => [
           outpointOf(utxo.txid, utxo.vout),
           { ...utxo, assetId: ids.toWallet(providerAssetId) },

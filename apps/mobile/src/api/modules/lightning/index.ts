@@ -23,7 +23,6 @@ import {
   type AssetId,
   type CloseChannelInput,
   type CreateInvoiceInput,
-  type FeeBalanceTopUpInput,
   isLightningError,
   type LightningActivityItem,
   type LightningScope,
@@ -105,7 +104,6 @@ export const lightningKeys = {
   nodeReceiveAddress: (scope: LightningScope, assetId: AssetId) =>
     [...lightningKeys.scope(scope), 'node-receive-address', assetId] as const,
   nodeHistory: (scope: LightningScope) => [...lightningKeys.scope(scope), 'node-history'] as const,
-  feeBalance: (scope: LightningScope) => [...lightningKeys.scope(scope), 'fee-balance'] as const,
   faucet: (scope: LightningScope, assetId: AssetId) =>
     [...lightningKeys.scope(scope), 'faucet', assetId] as const,
   mutations: () => [...lightningKeys.all, 'mutation'] as const,
@@ -355,7 +353,7 @@ export const lightningQueries = {
       placeholderData: keepPreviousData,
     }),
   // What a withdrawal or a node send of the input can take: the node's
-  // confirmed funds, the reserve it keeps, the fee balance an asset needs.
+  // confirmed funds, the reserve it keeps, what an asset's fee lacks there.
   withdrawReview: (scope: LightningScope, input: NodeMoveInput) =>
     queryOptions({
       queryKey: lightningKeys.withdrawReview(scope, input),
@@ -378,16 +376,11 @@ export const lightningQueries = {
       staleTime: Infinity,
       gcTime: 0,
     }),
-  // Both node wallets merged by txid, unconfirmed then newest first.
+  // Unconfirmed then newest first.
   nodeHistory: (scope: LightningScope) =>
     queryOptions({
       queryKey: lightningKeys.nodeHistory(scope),
       queryFn: () => walletCore.lightning.advanced.nodeHistory(scope),
-    }),
-  feeBalance: (scope: LightningScope) =>
-    queryOptions({
-      queryKey: lightningKeys.feeBalance(scope),
-      queryFn: () => walletCore.lightning.advanced.feeBalance(scope),
     }),
   // Test networks only (`not-available` elsewhere).
   faucet: (scope: LightningScope, assetId: AssetId) =>
@@ -525,13 +518,6 @@ export const lightningMutations = {
       mutationKey: [...lightningKeys.mutations(), 'route-check'] as const,
       mutationFn: (input: RouteCheckInput) =>
         walletCore.lightning.advanced.routeCheck(scope, input),
-    }),
-  topUpFeeBalance: (scope: LightningScope) =>
-    mutationOptions({
-      mutationKey: [...lightningKeys.mutations(), 'top-up-fee-balance'] as const,
-      mutationFn: (input: FeeBalanceTopUpInput) =>
-        walletCore.lightning.operations.topUpFeeBalance(scope, input),
-      onError: () => invalidateNodeData(scope),
     }),
   // A claim emits `lightningChanged`; a refusal returns the faucet as read
   // after it, which the cache takes.

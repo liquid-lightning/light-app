@@ -44,7 +44,7 @@ Section numbers are those of the drawings.
 | `…/custom-payment`, `/custom-invoice` | 12, 13 | As redesigned on 23 Dec |
 | `…/route-check` | 14 | Destination, then the amount in `AmountEntry` with the defaults as facts, then the result |
 | `…/node` | 15 | Goes: its facts are the passport |
-| `…/history`, `/utxos` | 19, 20 | History names the move, as Home's activity does, not the transaction ID; outputs are grouped by token, each with its sum, the fee balance apart |
+| `…/history`, `/utxos` | 19, 20 | History names the move, as Home's activity does, not the transaction ID; outputs are grouped by token, each with its sum |
 | `…/node-wallet`, `/receive`, `/send` | 16–18 | Go. The token's node sheet (30) has Send and Receive, which first ask where: the wallet (today's Move to wallet and Top up) or another address, in `(home)/lightning/[chainId]/node/send` and `/node/receive` (36, 35), with the steps of the ordinary Send and Receive |
 | `settings/wallet/[walletId]` | 25 | Hidden words, passcode, words; removing the last phrase is the reset |
 | `settings/networks`, `/all`, `/[chainId]`, `/add` | 26–28 | Test networks switch, "Show on Home"; `/all` is the new list with the servers, where the protocol of a new network is chosen in a sheet |

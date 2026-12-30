@@ -123,14 +123,11 @@ function UtxosView() {
 
         return groupUtxos(shown, assetId => assetOf(assetId).isNative).map(group => {
           const asset = assetOf(group.assetId)
-          const symbol = group.isFeeBalance
-            ? t('Fee balance ({{symbol}})', { symbol: asset.symbol })
-            : asset.symbol
 
           return (
-            <View key={group.key} className='gap-3'>
+            <View key={group.assetId} className='gap-3'>
               <View className='flex-row items-center justify-between gap-3 px-1'>
-                <AssetLabel asset={{ assetId: group.assetId, symbol }} />
+                <AssetLabel asset={{ assetId: group.assetId, symbol: asset.symbol }} />
                 {/* What was spent adds up to nothing the node has. */}
                 {filter !== 'spent' && (
                   <UiText variant='title-small' className='tabular-nums'>

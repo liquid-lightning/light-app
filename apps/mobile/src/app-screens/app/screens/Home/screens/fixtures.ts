@@ -278,7 +278,6 @@ const step = (
   amount: '100000000',
   assetId: lbtcAssetIdFixture,
   fee: '299000',
-  from: null,
   txid:
     change.status === 'sent' || change.status === 'done'
       ? 'a1f3c6e2b7d84f0e9c5a2b1d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f'
@@ -329,6 +328,57 @@ export const closingOperationFixture: LightningOperation = {
   createdAt: FIXTURE_NOW - 10 * 60_000,
 }
 
+/** A USDt channel opening: the wallet brings the node its fees, then the USDt. */
+export const issuedOpeningOperationFixture: LightningOperation = {
+  ...openingOperationFixture,
+  id: 'operation-open-usdt',
+  assetId: usdtAssetIdFixture,
+  amount: '1000000000000',
+  steps: [
+    step({ kind: 'top-up', status: 'done', amount: '5000000' }),
+    step({
+      kind: 'top-up',
+      status: 'sent',
+      assetId: usdtAssetIdFixture,
+      amount: '500000000000',
+    }),
+    step({
+      kind: 'open',
+      status: 'waiting',
+      assetId: usdtAssetIdFixture,
+      amount: '1000000000000',
+      fee: '368000',
+    }),
+  ],
+}
+
+/** A closed USDt channel whose money stays on the node: the wallet could not bring the fees. */
+export const issuedClosingStoppedOperationFixture: LightningOperation = {
+  ...openingOperationFixture,
+  id: 'operation-close-usdt',
+  kind: 'close-channel',
+  assetId: usdtAssetIdFixture,
+  amount: '1000000000000',
+  steps: [
+    step({
+      kind: 'close',
+      status: 'done',
+      assetId: usdtAssetIdFixture,
+      amount: '1000000000000',
+    }),
+    step({ kind: 'top-up', status: 'failed', amount: '5000000' }),
+    step({
+      kind: 'withdraw',
+      status: 'waiting',
+      assetId: usdtAssetIdFixture,
+      amount: null,
+      fee: '368000',
+    }),
+  ],
+  status: 'stopped',
+  stopCode: 'provider',
+}
+
 /** The node's channels with the closing L-BTC one still listed. */
 export const closingLbtcChannelsFixture: LightningChannels = {
   ...lightningChannelsFixture,
@@ -369,8 +419,7 @@ export const lbtcNodeReviewFixture: WithdrawReview = {
   free: '24740000',
   fee: '260000',
   reserve: '25000000',
-  feeBalance: null,
-  feeBalanceTopUp: null,
+  nativeTopUp: null,
 }
 
 export const usdtNodeReviewFixture: WithdrawReview = {
@@ -379,8 +428,7 @@ export const usdtNodeReviewFixture: WithdrawReview = {
   free: '500000000000',
   fee: '368000',
   reserve: null,
-  feeBalance: '25000000',
-  feeBalanceTopUp: null,
+  nativeTopUp: null,
 }
 
 export function seedNodeReview(client: QueryClient, review: WithdrawReview) {

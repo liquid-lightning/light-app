@@ -83,12 +83,8 @@ export const ToWalletNothingFree = toWalletStory({
 
 export const ToWalletIssuedAsset = toWalletStory(usdtNodeReviewFixture)
 
-/** An issued asset whose fee balance is short: it is topped up first, one more step. */
-export const ToWalletFeeBalanceShort = toWalletStory({
-  ...usdtNodeReviewFixture,
-  feeBalance: '0',
-  feeBalanceTopUp: { amount: '5000000', from: 'node' },
-})
+/** An issued asset whose fee the node can't pay: the wallet sends it the coin first. */
+export const ToWalletFeesShort = toWalletStory({ ...usdtNodeReviewFixture, nativeTopUp: '5000000' })
 
 export const ToWalletLoadFailed = appStory({
   route: routeOf('out'),

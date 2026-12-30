@@ -312,7 +312,6 @@ describe('status', () => {
     const SETTLED_ASSET = 'cc'.repeat(32)
 
     node().funds = {
-      feeBalance: '3000000',
       outputs: [
         output(FAKE_PROVIDER_NATIVE, '5000'),
         // Being spent: what of it stays is another output.
@@ -367,7 +366,6 @@ describe('status', () => {
           onNodeConfirmed: '9000',
         },
       ],
-      feeBalance: '3000000',
     })
     expect(await service.status(SCOPE, 'active')).toEqual({
       assets: [
@@ -1237,7 +1235,7 @@ describe('money the app did not move', () => {
     const before = changes(emitted)
 
     // Someone pays the node's address; only the node sheet's read is about to see it.
-    node().funds = { feeBalance: '0', outputs: [output(FAKE_PROVIDER_NATIVE, SATS(99_739))] }
+    node().funds = { outputs: [output(FAKE_PROVIDER_NATIVE, SATS(99_739))] }
     expect((await review()).free).toBe(SATS(99_739))
     expect(changes(emitted)).toBe(before + 1)
 
@@ -1270,7 +1268,7 @@ describe('money the app did not move', () => {
   test('is not what a re-created node holds', async () => {
     const { emitted, fake, node, service } = await setupRunning()
 
-    node().funds = { feeBalance: '0', outputs: [output(FAKE_PROVIDER_NATIVE, SATS(5))] }
+    node().funds = { outputs: [output(FAKE_PROVIDER_NATIVE, SATS(5))] }
     await service.balances(SCOPE)
     node().phase = 'failed'
     await service.recreateNode(SCOPE)
@@ -1374,7 +1372,7 @@ describe('node sends', () => {
     expect(node().moves).toHaveLength(1)
   })
 
-  test('an asset needs a fee balance; "all" sends the confirmed asset funds in whole units', async () => {
+  test('an asset needs native funds for its fee; "all" sends its confirmed funds in whole units', async () => {
     const { node, service } = await setupRunning()
     const input = {
       address: 'ex1q-elsewhere',
@@ -1383,12 +1381,12 @@ describe('node sends', () => {
       assetId: FAKE_ISSUED_ASSET_ID,
     }
 
-    node().funds = { feeBalance: '0', outputs: [output(FAKE_ISSUED_ASSET_ID, SATS(4))] }
+    node().funds = { outputs: [output(FAKE_ISSUED_ASSET_ID, SATS(4))] }
     expect(
       isLightningError(await rejectionOf(service.advanced.nodeSend(SCOPE, input)), 'invalid-state'),
     ).toBe(true)
 
-    node().funds.feeBalance = SATS(1)
+    node().funds.outputs.push(output(FAKE_PROVIDER_NATIVE, SATS(1)))
     await service.advanced.nodeSend(SCOPE, input)
 
     expect(node().moves).toEqual([
@@ -1468,7 +1466,6 @@ describe('advanced', () => {
         status: 'confirmed',
         txid: 't1',
         vout: 0,
-        wallet: 'lightning',
       },
     ]
     expect((await service.advanced.utxos(SCOPE))[0]?.assetId).toBe(FAKE_NATIVE_ASSET_ID)
@@ -1502,12 +1499,12 @@ describe('advanced', () => {
       lightning: { outputs: [{ amount: SATS(1) }] },
       time: 5_000,
     })
-    // The asset wallet's own date, else back from now by depth: 5 blocks of 60 s.
+    // The provider's date, else back from now by depth: 5 blocks of 60 s.
     expect(history[2]?.at).toBe(5_000)
     expect(history[0]!.at - history[1]!.at).toBe(5 * 60_000)
   })
 
-  test('a move from the Lightning wallet to the asset wallet reads as a fee top-up', async () => {
+  test('an old move to the asset wallet and the one back read as transfers', async () => {
     const { node, service } = await setupRunning()
 
     node().utxos = [
@@ -1521,7 +1518,6 @@ describe('advanced', () => {
         status: 'spent',
         txid: 'funding',
         vout: 0,
-        wallet: 'lightning',
       },
       {
         address: null,
@@ -1533,10 +1529,29 @@ describe('advanced', () => {
         status: 'confirmed',
         txid: 'top-up',
         vout: 1,
-        wallet: 'lightning',
       },
     ]
+    node().utxos.push({
+      address: null,
+      amount: SATS(2),
+      blockHeight: 95,
+      confirmations: null,
+      providerAssetId: FAKE_PROVIDER_NATIVE,
+      reserved: false,
+      status: 'confirmed',
+      txid: 'back',
+      vout: 0,
+    })
     node().transactions = [
+      {
+        blockHeight: 95,
+        inputs: [{ index: 0, txid: 'top-up' }],
+        outputs: [
+          { amount: SATS(2), index: 0, isFee: false },
+          { amount: SATS(1), index: 1, isFee: true },
+        ],
+        txid: 'back',
+      },
       {
         blockHeight: 90,
         inputs: [{ index: 0, txid: 'funding' }],
@@ -1550,6 +1565,14 @@ describe('advanced', () => {
     ]
     node().assetTransactions = [
       {
+        amounts: [{ amount: `-${SATS(2)}`, providerAssetId: FAKE_PROVIDER_NATIVE }],
+        blockHeight: 95,
+        fee: SATS(1),
+        outputs: [],
+        time: null,
+        txid: 'back',
+      },
+      {
         amounts: [{ amount: SATS(3), providerAssetId: FAKE_PROVIDER_NATIVE }],
         blockHeight: 90,
         fee: '0',
@@ -1562,20 +1585,29 @@ describe('advanced', () => {
     expect(await service.advanced.nodeHistory(SCOPE)).toEqual([
       expect.objectContaining({
         fee: SATS(1),
-        kind: 'fee-top-up',
+        kind: 'from-asset-wallet',
+        lines: [{ amount: SATS(2), assetId: FAKE_NATIVE_ASSET_ID, transfer: true }],
+      }),
+      expect.objectContaining({
+        fee: SATS(1),
+        kind: 'to-asset-wallet',
         lines: [{ amount: SATS(3), assetId: FAKE_NATIVE_ASSET_ID, transfer: true }],
       }),
     ])
-  })
 
-  test('the fee balance shows its asset-channel minimum', async () => {
-    const { node, service } = await setupRunning()
+    // Home lists them the same way.
+    const { items } = await service.activity(SCOPE, null)
 
-    node().funds.feeBalance = SATS(10)
-    expect(await service.advanced.feeBalance(SCOPE)).toEqual({
-      assetChannelMinimum: SATS(3_000),
-      balance: SATS(10),
-    })
+    expect(
+      items.flatMap(entry =>
+        entry.source === 'lightning' && entry.item.kind === 'node-transaction'
+          ? [[entry.item.activity.kind, entry.item.activity.amount]]
+          : [],
+      ),
+    ).toEqual([
+      ['from-asset-wallet', SATS(2)],
+      ['to-asset-wallet', SATS(3)],
+    ])
   })
 
   test('a node send goes to the given address under the withdraw rules', async () => {
@@ -1673,7 +1705,6 @@ describe('activity', () => {
         status: 'confirmed',
         txid: 'received',
         vout: 0,
-        wallet: 'lightning',
       },
     ]
     node().transactions = [
@@ -1788,7 +1819,6 @@ describe('activity', () => {
         status: 'confirmed',
         txid: 'sent',
         vout: 0,
-        wallet: 'lightning',
       },
     ]
     // One block deep: the node dates it a minute ago, well before the wallet's page reaches it.
@@ -1828,7 +1858,6 @@ describe('activity', () => {
       status,
       txid,
       vout: 0,
-      wallet: 'lightning' as const,
     })
 
     node().utxos = [utxo(topUp, SATS(5), 'spent')]

@@ -7,7 +7,6 @@ import type { ScopeContext } from '../chainLightning'
 import type {
   CloseChannelInput,
   CloseChannelReview,
-  FeeBalanceTopUpInput,
   LightningNode,
   LightningOperation,
   LightningScope,
@@ -22,7 +21,9 @@ import type {
 import { isLightningError, LightningError, type LightningErrorCode } from '../errors'
 import {
   baseUnitsOf,
+  type Committed,
   isProviderOutcomeUnknown,
+  nativeForIssued,
   type NodeMoney,
   onNodeOf,
   readNodeMoney,
@@ -43,12 +44,7 @@ import {
   sendStep,
   type StepRun,
 } from './operationSteps'
-import {
-  planOpenChannel,
-  type PlannedStep,
-  planSendFeeBalance,
-  planWithdraw,
-} from './planOperations'
+import { planOpenChannel, type PlannedStep, planWithdraw } from './planOperations'
 
 /**
  * Moves of money between the wallet, the node and its channels, each kept with its steps in the
@@ -77,11 +73,6 @@ export type LightningOperations = {
   inspectWithdraw: (scope: LightningScope, input: NodeMoveInput) => Promise<WithdrawReview>
   /** Node → wallet. */
   withdraw: (scope: LightningScope, input: MoveOperationInput) => Promise<LightningOperation>
-  /** The node's native money → its fee balance. */
-  topUpFeeBalance: (
-    scope: LightningScope,
-    input: FeeBalanceTopUpInput,
-  ) => Promise<LightningOperation>
   /** Tries a stopped operation's failed step again, once nothing shows it went out before. */
   retry: (scope: LightningScope, operationId: string) => Promise<LightningOperation>
   /** Gives up a stopped opening: its money goes from the node back to the wallet. */
@@ -162,32 +153,41 @@ const codeOf = (error: unknown): LightningErrorCode =>
   isLightningError(error) ? error.code : 'provider'
 
 /**
- * What running operations are about to take from the node, per provider asset, less what they
- * have still to bring there.
+ * What running operations are about to take from the node, fees included, less what they have
+ * still to bring there. An issued asset's fees are native funds; a native opening also needs the
+ * node's reserve, which all of them share.
  */
 function committedOf(
   records: readonly OperationRecord[],
   ids: LightningAssetIds,
   funds: NodeFunds,
-): ReadonlyMap<string, bigint> {
+): Committed {
   const landed = new Set(funds.outputs.map(({ txid }) => txid))
   const committed = new Map<string, bigint>()
+  let needsReserve = false
 
   for (const { amount: operationAmount, steps } of records) {
     const perAsset = new Map<string, bigint>()
 
-    for (const { amount, assetId, from, kind, status, txid } of steps) {
-      const providerAssetId = ids.toProvider(assetId)
+    for (const { amount, assetId, fee, kind, status, txid } of steps) {
       const value = BigInt(amount ?? operationAmount)
-      const add = (change: bigint) =>
+      const add = (change: bigint, providerAssetId = ids.toProvider(assetId)) =>
         perAsset.set(providerAssetId, (perAsset.get(providerAssetId) ?? 0n) + change)
 
       if (kind === 'top-up' || kind === 'close') {
         const isOnItsWay = status === 'waiting' || (status === 'sent' && !landed.has(txid ?? ''))
 
         if (isOnItsWay) add(-value)
-      } else if (from !== 'wallet' && status === 'waiting') {
+      } else if (status === 'waiting') {
         add(value)
+
+        if (assetId !== ids.native) {
+          add(nativeForIssued(kind, fee), ids.providerNative.id)
+        } else if (amount !== null) {
+          // Not known yet, the amount is what comes back, its fee included.
+          add(BigInt(fee ?? '0'))
+        }
+        if (kind === 'open' && assetId === ids.native) needsReserve = true
       }
     }
 
@@ -198,7 +198,7 @@ function committedOf(
     }
   }
 
-  return committed
+  return { amounts: committed, needsReserve }
 }
 
 export function createLightningOperations({
@@ -615,11 +615,9 @@ export function createLightningOperations({
       withNode(scope, async (node, context) => {
         const plan = await planOpening(scope, node, context, input)
         const steps = await Promise.all(
-          plan.steps.map(async step => {
-            const isFromWallet = step.kind === 'top-up' || step.from === 'wallet'
-
-            return isFromWallet ? { ...step, fee: await walletFee(context, step) } : step
-          }),
+          plan.steps.map(async step =>
+            step.kind === 'top-up' ? { ...step, fee: await walletFee(context, step) } : step,
+          ),
         )
         const fees = steps.map(({ fee }) => fee)
 
@@ -629,7 +627,7 @@ export function createLightningOperations({
           fee: fees.includes(null)
             ? null
             : fees.reduce((total, fee) => total + BigInt(fee!), 0n).toString(),
-          feeBalance: plan.feeBalance,
+          nativeTopUp: plan.nativeTopUp,
           free: plan.free.toString(),
           fromNode: plan.fromNode.toString(),
           fromWallet: plan.fromWallet.toString(),
@@ -667,14 +665,12 @@ export function createLightningOperations({
 
         if (!channel) throw new LightningError('not-found', 'No such channel.')
 
-        const assetId = ids.toWallet(channel.providerAssetId)
-        const steps = planWithdraw(ids, money, { amount: null, assetId })
+        const { fee, nativeTopUp } = planWithdraw(ids, money, {
+          amount: null,
+          assetId: ids.toWallet(channel.providerAssetId),
+        })
 
-        return {
-          fee: money.native.fees?.close ?? null,
-          feeBalanceTopUp: planSendFeeBalance(ids, money, assetId),
-          withdrawFee: steps.at(-1)!.fee,
-        }
+        return { fee: money.native.fees?.close ?? null, nativeTopUp, withdrawFee: fee }
       }),
 
     closeChannel: (scope, { channelId, operationId, toWallet }) =>
@@ -694,7 +690,6 @@ export function createLightningOperations({
           amount: channel.ours,
           assetId,
           fee: money.native.fees?.close ?? null,
-          from: null,
           kind: 'close',
         }
 
@@ -705,7 +700,7 @@ export function createLightningOperations({
           kind: 'close-channel',
           steps: [
             close,
-            ...(toWallet ? planWithdraw(ids, money, { amount: null, assetId }) : []),
+            ...(toWallet ? planWithdraw(ids, money, { amount: null, assetId }).steps : []),
           ].map(step => recordStep(step)),
         }
       }),
@@ -727,9 +722,7 @@ export function createLightningOperations({
           assetId,
           channelId: null,
           kind: 'top-up',
-          steps: [
-            recordStep({ amount: moved, assetId, fee: null, from: null, kind: 'top-up' }, takesAll),
-          ],
+          steps: [recordStep({ amount: moved, assetId, fee: null, kind: 'top-up' }, takesAll)],
         }
       }),
 
@@ -741,15 +734,18 @@ export function createLightningOperations({
         const isNative = assetId === ids.native
         const money = await readMoney(scope, node, ids)
         const providerAssetId = ids.toProvider(assetId)
-        const steps = planWithdraw(ids, money, { amount: null, assetId })
+        const free = (isNative ? money.nativeFree : money.uncommitted(providerAssetId)).toString()
+        const { fee, nativeTopUp } = planWithdraw(ids, money, {
+          amount: typeof amount === 'string' ? amount : free,
+          assetId,
+        })
 
         return {
           assetId,
           available: onNodeOf(money.funds, providerAssetId).confirmed.toString(),
-          fee: steps.at(-1)!.fee,
-          feeBalance: isNative ? null : money.funds.feeBalance,
-          feeBalanceTopUp: planSendFeeBalance(ids, money, assetId),
-          free: (isNative ? money.nativeFree : money.uncommitted(providerAssetId)).toString(),
+          fee,
+          nativeTopUp,
+          free,
           reserve: isNative && money.native.held > 0n ? money.native.held.toString() : null,
         }
       }),
@@ -773,7 +769,7 @@ export function createLightningOperations({
           assetId,
           channelId: null,
           kind: 'withdraw',
-          steps: planWithdraw(ids, money, { amount: moved, assetId }).map(step =>
+          steps: planWithdraw(ids, money, { amount: moved, assetId }).steps.map(step =>
             // All of it leaves exactly the reserve, whatever the fee turns out to be, unless
             // another operation counts on a part.
             recordStep(
@@ -784,34 +780,6 @@ export function createLightningOperations({
                   onNodeOf(money.funds, ids.toProvider(assetId)).all,
             ),
           ),
-        }
-      }),
-
-    topUpFeeBalance: (scope, { amount, operationId }) =>
-      start(scope, operationId, async (node, context) => {
-        baseUnitsOf(context, amount)
-
-        const ids = context.assetIds()
-        const { nativeFree, native, sendFee } = await readMoney(scope, node, ids)
-
-        if (BigInt(amount) > nativeFree) {
-          throw new LightningError('invalid-state', 'The node has less than this to move.')
-        }
-
-        return {
-          amount,
-          assetId: ids.native,
-          channelId: null,
-          kind: 'fee-balance',
-          steps: [
-            recordStep({
-              amount,
-              assetId: ids.native,
-              fee: native.fees && sendFee.toString(),
-              from: 'node',
-              kind: 'fee-balance',
-            }),
-          ],
         }
       }),
 
@@ -843,7 +811,9 @@ export function createLightningOperations({
             ...record.steps
               .slice(0, failed + 1)
               .map((step, at) => (at === failed ? { ...step, status: 'failed' as const } : step)),
-            ...planWithdraw(ids, money, { amount: back, assetId }).map(step => recordStep(step)),
+            ...planWithdraw(ids, money, { amount: back, assetId }).steps.map(step =>
+              recordStep(step),
+            ),
           ],
         }
       }),

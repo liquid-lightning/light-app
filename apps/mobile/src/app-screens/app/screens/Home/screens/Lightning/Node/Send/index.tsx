@@ -87,7 +87,7 @@ function NodeSendView({ asset, native, isToAddress, step, onStep }: ViewProps) {
   const { t } = useTranslation()
   const { scope } = useLightningRouteChain()
   const errorMessage = useLightningErrorMessage()
-  // What the node can send of the asset, and the fee balance an issued one needs.
+  // What the node can send of the asset, and whether it can pay the fee.
   const review = useQuery(
     lightningQueries.withdrawReview(scope, { assetId: asset.assetId, amount: { all: true } }),
   )

@@ -66,16 +66,14 @@ export function NodeFunds({ utxos }: { utxos: UseQueryResult<LightningUtxo[]> })
                 const asset = assetOf(group.assetId)
 
                 return (
-                  <Fragment key={group.key}>
+                  <Fragment key={group.assetId}>
                     {index > 0 && <Separator />}
                     <ListGroup.Item>
                       <ListGroup.ItemPrefix>
                         <AssetIcon assetId={group.assetId} size={32} />
                       </ListGroup.ItemPrefix>
                       <ListGroup.ItemContent>
-                        <ListGroup.ItemTitle numberOfLines={1}>
-                          {group.isFeeBalance ? t('Fee balance') : asset.symbol}
-                        </ListGroup.ItemTitle>
+                        <ListGroup.ItemTitle numberOfLines={1}>{asset.symbol}</ListGroup.ItemTitle>
                         <ListGroup.ItemDescription>
                           {t('{{count}} UTXO', { count: group.utxos.length })}
                         </ListGroup.ItemDescription>

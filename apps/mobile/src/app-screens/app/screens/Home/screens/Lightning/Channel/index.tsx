@@ -257,8 +257,7 @@ function StoppedActions({
   const error = retry.error ?? returnToWallet.error
   const failed = operation.steps.find(({ status }) => status === 'failed')
   // Only an opening that got its money to the node has any to bring back.
-  const canReturn =
-    operation.kind === 'open-channel' && (failed?.kind === 'open' || failed?.kind === 'fee-balance')
+  const canReturn = operation.kind === 'open-channel' && failed?.kind === 'open'
 
   return (
     <>
@@ -322,7 +321,10 @@ function Facts({
       ]
     }
     if (operation && channel?.state !== 'normal') {
-      const topUp = operation.steps.find(({ kind }) => kind === 'top-up')
+      // The channel's own money, not the coin that pays an issued asset's fees.
+      const topUp = operation.steps.find(
+        ({ assetId, kind }) => kind === 'top-up' && assetId === operation.assetId,
+      )
 
       return [
         <DetailRow key='started' label={t('Started')} value={dates.time(operation.createdAt)} />,

@@ -7,17 +7,16 @@ import {
 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
-/** Which way a transaction of the node's own wallets went: in, out, or between the two. */
+/** Which way a transaction of the node went: in, out, or between its own wallets. */
 export function nodeTransactionIconOf({
-  kind,
   lines: [main],
-}: Pick<LightningNodeHistoryEntry, 'kind' | 'lines'>): LucideIcon {
-  if (kind === 'fee-top-up' || main?.transfer) return RefreshCwIcon
+}: Pick<LightningNodeHistoryEntry, 'lines'>): LucideIcon {
+  if (main?.transfer) return RefreshCwIcon
 
   return main?.amount.startsWith('-') ? ArrowUpRightIcon : ArrowDownLeftIcon
 }
 
-/** What a transaction of the node's own wallets did, seen from one of its amounts. */
+/** What a transaction of the node did, seen from one of its amounts. */
 export function useNodeTransactionTitle() {
   const { t } = useTranslation()
 
@@ -26,7 +25,8 @@ export function useNodeTransactionTitle() {
     amount,
     symbol,
   }: Pick<LightningNodeHistoryEntry, 'kind'> & { amount: string; symbol: string }) => {
-    if (kind === 'fee-top-up') return t('Fee balance top-up')
+    if (kind === 'to-asset-wallet') return t('Moved to the asset wallet')
+    if (kind === 'from-asset-wallet') return t('Moved from the asset wallet')
     if (kind === 'regroup') return t('Moved within your node')
 
     return amount.startsWith('-')

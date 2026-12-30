@@ -18,7 +18,7 @@ const output = (txid: string, amount = '1000') => ({
   reserved: false,
   txid,
 })
-const funds = (...outputs: NodeFunds['outputs']): NodeFunds => ({ feeBalance: '0', outputs })
+const funds = (...outputs: NodeFunds['outputs']): NodeFunds => ({ outputs })
 const invoice = (paymentHash: string, status: LightningInvoiceStatus) =>
   ({ paymentHash, status }) as ProviderInvoice
 

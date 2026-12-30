@@ -93,7 +93,7 @@ function CloseChannelForm({
   const feeOf = (msat: string | null | undefined) =>
     msat && native ? format(msat, native, { hideable: false }) : null
   const withdrawFee = feeOf(review?.withdrawFee)
-  const feeBalanceTopUp = feeOf(review?.feeBalanceTopUp?.amount)
+  const nativeTopUp = feeOf(review?.nativeTopUp)
 
   const run = () => {
     onBusyChange(true)
@@ -130,10 +130,10 @@ function CloseChannelForm({
               ? t('A second step')
               : t('A second step, network fee about {{fee}}', { fee: withdrawFee })}
           </Description>
-          {toWallet && feeBalanceTopUp !== null && (
+          {toWallet && nativeTopUp !== null && (
             <Description>
-              {t('{{amount}} goes to the fee balance first, to pay for it.', {
-                amount: feeBalanceTopUp,
+              {t('First {{amount}} goes from your wallet to your node to pay network fees.', {
+                amount: nativeTopUp,
               })}
             </Description>
           )}

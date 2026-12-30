@@ -14,14 +14,8 @@ import { UiPage } from '@/ui/UiPage'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
-type Props = {
-  asset: LightningDisplayAsset
-  /** What pays the node's fees. */
-  native: LightningDisplayAsset
-}
-
 /** A fresh on-chain address of the node for the asset (light-app `ReceiveSheet`). */
-export function NodeAddress({ asset, native }: Props) {
+export function NodeAddress({ asset }: { asset: LightningDisplayAsset }) {
   const { t } = useTranslation()
   const { chain, scope } = useLightningRouteChain()
   const errorMessage = useLightningErrorMessage()
@@ -76,10 +70,7 @@ export function NodeAddress({ asset, native }: Props) {
               network: chain.name,
               symbol: asset.symbol,
             })
-          : t(
-              'Only send assets on {{network}} to this address. {{native}} sent here goes to the fee balance.',
-              { native: native.symbol, network: chain.name },
-            )}
+          : t('Only send assets on {{network}} to this address.', { network: chain.name })}
       </UiText>
       <UiLinkButtonAccent
         size='sm'

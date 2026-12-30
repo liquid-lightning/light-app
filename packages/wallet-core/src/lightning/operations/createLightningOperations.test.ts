@@ -48,9 +48,11 @@ const FEES = {
   close: SATS(290),
   open: SATS(300),
   openIssued: SATS(2_900),
+  openIssuedPerInput: SATS(100),
   perInput: SATS(0),
   send: SATS(260),
   sendIssued: SATS(370),
+  sendIssuedPerInput: SATS(70),
 }
 const lost = () => new LightningError('transport', 'Connection reset.')
 
@@ -134,7 +136,7 @@ async function setup() {
   await app.service.status(SCOPE, 'active')
   await app.service.resume()
 
-  const setFunds = (native: number, { feeBalance = 0, issued = 0 } = {}) => {
+  const setFunds = (native: number, { issued = 0 } = {}) => {
     const output = (providerAssetId: string, sats: number) => ({
       amount: SATS(sats),
       confirmed: true,
@@ -144,7 +146,6 @@ async function setup() {
     })
 
     node.funds = {
-      feeBalance: SATS(feeBalance),
       outputs: [
         ...(native ? [output(FAKE_PROVIDER_NATIVE, native)] : []),
         ...(issued ? [output(ISSUED, issued)] : []),
@@ -162,7 +163,6 @@ async function setup() {
             status: 'confirmed',
             txid: `funds-${native}`,
             vout: 0,
-            wallet: 'lightning',
           },
         ]
       : []
@@ -238,26 +238,85 @@ describe('planning an opening', () => {
     ).toMatchObject({ fee: SATS(300), fromWallet: '0', steps: [{ kind: 'open' }] })
   })
 
-  test('an asset needs no reserve but a fee balance, from the node or else the wallet', async () => {
+  test('an asset pays its fees from the node’s native funds; too little of them comes from the wallet, first', async () => {
     const { service, setFunds } = await setup()
-
-    setFunds(10_000, { feeBalance: 1_000, issued: 40 })
-
     const plan = () =>
       service.operations.planOpenChannel(SCOPE, { amount: SATS(50), assetId: ISSUED })
 
+    // Just enough: the reserve is not held back from an asset's fees.
+    setFunds(3_000, { issued: 50 })
+    expect(await plan()).toMatchObject({ nativeTopUp: null, steps: [{ kind: 'open' }] })
+
+    setFunds(2_999, { issued: 40 })
     expect(await plan()).toMatchObject({
-      feeBalance: { amount: SATS(4_000), from: 'node' },
       fromNode: SATS(40),
       fromWallet: SATS(10),
-      steps: [{ kind: 'top-up' }, { from: 'node', kind: 'fee-balance' }, { kind: 'open' }],
+      nativeTopUp: SATS(2_001),
+      steps: [
+        { amount: SATS(2_001), assetId: NATIVE, kind: 'top-up' },
+        { amount: SATS(10), assetId: ISSUED, kind: 'top-up' },
+        { assetId: ISSUED, kind: 'open' },
+      ],
+    })
+  })
+
+  test('the native funds an asset’s waiting opening counts on are nobody else’s', async () => {
+    const { node, service, setFunds } = await setup()
+
+    setFunds(4_000, { issued: 50 })
+    // Still confirming, so the opening waits with its fees unpaid.
+    for (const output of node.funds.outputs) output.confirmed = false
+    await service.operations.openChannel(SCOPE, {
+      amount: SATS(50),
+      assetId: ISSUED,
+      operationId: 'open-1',
     })
 
-    setFunds(0, { feeBalance: 1_000, issued: 50 })
-    expect(await plan()).toMatchObject({
-      feeBalance: { amount: SATS(4_000), from: 'wallet' },
-      steps: [{ from: 'wallet', kind: 'fee-balance' }, { kind: 'open' }],
+    expect(
+      await service.operations.inspectWithdraw(SCOPE, { amount: { all: true }, assetId: NATIVE }),
+    ).toMatchObject({ free: SATS(4_000 - 3_000 - 260) })
+  })
+
+  test('the reserve and the fee a waiting native opening counts on are nobody else’s', async () => {
+    const { node, service, setFunds } = await setup()
+
+    setFunds(100_000 + RESERVE + 300, { issued: 50 })
+    for (const output of node.funds.outputs) output.confirmed = false
+    await service.operations.openChannel(SCOPE, {
+      amount: SATS(100_000),
+      assetId: NATIVE,
+      operationId: 'open-1',
     })
+
+    expect(
+      await service.operations.planOpenChannel(SCOPE, { amount: SATS(50), assetId: ISSUED }),
+    ).toMatchObject({ nativeTopUp: SATS(5_000) })
+    expect(
+      await service.operations.inspectWithdraw(SCOPE, { amount: { all: true }, assetId: NATIVE }),
+    ).toMatchObject({ free: '0' })
+  })
+
+  test('money in many small outputs costs more to move, which the node is topped up for', async () => {
+    const { node, service, setFunds } = await setup()
+
+    setFunds(3_100, { issued: 10 })
+    node.funds.outputs.push(
+      ...[1, 2, 3, 4].map(at => ({ ...node.funds.outputs[1]!, txid: `small-${at}` })),
+    )
+
+    const plan = (sats: number) =>
+      service.operations.planOpenChannel(SCOPE, { amount: SATS(sats), assetId: ISSUED })
+
+    // Two of the five outputs: 3,000 is still enough.
+    expect(await plan(20)).toMatchObject({ nativeTopUp: null })
+    // All five and the top-up's own: 2,900 and five more inputs.
+    expect(await plan(50)).toMatchObject({
+      nativeTopUp: SATS(1_900),
+      steps: [{ kind: 'top-up' }, { fee: SATS(3_400), kind: 'open' }],
+    })
+    expect(
+      await service.operations.inspectWithdraw(SCOPE, { amount: { all: true }, assetId: ISSUED }),
+    ).toMatchObject({ fee: SATS(370 + 4 * 70), nativeTopUp: null })
   })
 })
 
@@ -303,6 +362,35 @@ describe('opening a channel', () => {
     })
   })
 
+  test('an asset’s channel is private; its fees reach the node before the asset does', async () => {
+    const { fake, mine, node, service, setFunds, tick } = await setup()
+    const started = await service.operations.openChannel(SCOPE, {
+      amount: SATS(50),
+      assetId: ISSUED,
+      operationId: 'open-1',
+    })
+
+    expect(stepsOf(started)).toEqual(['top-up sent', 'top-up waiting', 'open waiting'])
+
+    mine(started.steps[0]!.txid)
+    setFunds(5_000)
+
+    const second = await tick()
+
+    expect(stepsOf(second)).toEqual(['top-up done', 'top-up sent', 'open waiting'])
+    expect(fake.walletSends()).toEqual([
+      expect.objectContaining({ amount: '5000', assetId: NATIVE }),
+      expect.objectContaining({ amount: '50', assetId: ISSUED }),
+    ])
+
+    mine(second!.steps[1]!.txid)
+    setFunds(5_000, { issued: 50 })
+    expect(stepsOf(await tick())).toEqual(['top-up done', 'top-up done', 'open sent'])
+    expect(node.moves).toEqual([
+      expect.objectContaining({ announce: false, kind: 'open-channel', providerAssetId: ISSUED }),
+    ])
+  })
+
   test('a repeated id opens once', async () => {
     const { node, service, setFunds } = await setup()
     const input = { amount: SATS(20_000), assetId: NATIVE, operationId: 'open-1' }
@@ -346,10 +434,10 @@ describe('opening a channel', () => {
     })
     expect(stepsOf(await operation())).toEqual(['open waiting'])
 
-    // Its 20,000 are spoken for while it waits.
+    // Its 20,000 and its fee are spoken for while it waits; the reserve serves both.
     expect(
       await service.operations.planOpenChannel(SCOPE, { amount: SATS(1_000), assetId: NATIVE }),
-    ).toMatchObject({ free: SATS(100_000 - 20_000 - RESERVE - 300) })
+    ).toMatchObject({ free: SATS(100_000 - 20_000 - 300 - RESERVE - 300) })
 
     setFunds(100_000)
     expect(stepsOf(await tick())).toEqual(['open sent'])
@@ -551,7 +639,6 @@ describe('closing a channel', () => {
     sats: number,
     providerAssetId = FAKE_PROVIDER_NATIVE,
   ) => {
-    const isNative = providerAssetId === FAKE_PROVIDER_NATIVE
     const output: NodeFunds['outputs'][number] = {
       amount: SATS(sats),
       confirmed: true,
@@ -572,7 +659,6 @@ describe('closing a channel', () => {
       status: 'confirmed',
       txid,
       vout: 0,
-      wallet: isNative ? 'lightning' : 'assets',
     })
   }
 
@@ -618,11 +704,15 @@ describe('closing a channel', () => {
     expect((await relaunched.operation())?.status).toBe('done')
   })
 
-  test('an asset’s money goes to the wallet with the fee balance topped up first', async () => {
+  test('an asset’s money goes to the wallet, which first sends the node what its fee lacks', async () => {
     const context = await withChannel(ISSUED)
-    const { mine, node, service, setFunds, tick } = context
+    const { fake, mine, node, service, setFunds, tick } = context
 
-    setFunds(60_000)
+    expect(await service.operations.inspectClose(SCOPE, 'c1')).toMatchObject({ nativeTopUp: null })
+    setFunds(369)
+    expect(await service.operations.inspectClose(SCOPE, 'c1')).toMatchObject({
+      nativeTopUp: SATS(4_631),
+    })
 
     const closing = await service.operations.closeChannel(SCOPE, {
       channelId: 'c1',
@@ -630,14 +720,22 @@ describe('closing a channel', () => {
       toWallet: true,
     })
 
-    expect(stepsOf(closing)).toEqual(['close sent', 'fee-balance waiting', 'withdraw waiting'])
+    expect(stepsOf(closing)).toEqual(['close sent', 'top-up waiting', 'withdraw waiting'])
     settleClose(context, closing.steps[0]!.txid!, 30_000, ISSUED)
-    expect(stepsOf(await tick())).toEqual(['close done', 'fee-balance sent', 'withdraw waiting'])
 
-    mine()
-    node.funds.feeBalance = SATS(5_000)
-    expect(stepsOf(await tick())).toEqual(['close done', 'fee-balance done', 'withdraw sent'])
-    expect(node.moves.at(-1)).toMatchObject({ amount: SATS(30_000), kind: 'send-asset' })
+    const topped = await tick()
+
+    expect(stepsOf(topped)).toEqual(['close done', 'top-up sent', 'withdraw waiting'])
+    expect(fake.walletSends()).toEqual([
+      expect.objectContaining({ amount: '4631', assetId: NATIVE }),
+    ])
+
+    mine(topped!.steps[1]!.txid)
+    setFunds(5_000, { issued: 30_000 })
+    expect(stepsOf(await tick())).toEqual(['close done', 'top-up done', 'withdraw sent'])
+    expect(node.moves).toEqual([
+      expect.objectContaining({ amount: SATS(30_000), kind: 'send-asset' }),
+    ])
   })
 
   test('a channel closing already cannot be closed again', async () => {
@@ -671,8 +769,7 @@ describe('single moves', () => {
       assetId: NATIVE,
       available: SATS(50_000),
       fee: SATS(260),
-      feeBalance: null,
-      feeBalanceTopUp: null,
+      nativeTopUp: null,
       free: SATS(50_000 - RESERVE - 260),
       reserve: SATS(RESERVE),
     })

@@ -22,7 +22,7 @@ People who hold Liquid and Bitcoin assets themselves and want to pay and get pai
 
 A self-custodial multi-chain wallet with a hosted Lightning node per account and network, plus a WalletConnect bridge for dapps. Intro claim: "A full core Lightning node in your pocket."
 
-Success: a user sends, receives, and pays over Lightning without needing to understand channels, node state, or fee balances, and never loses money through a confusing step. _(inferred)_
+Success: a user sends, receives, and pays over Lightning without needing to understand channels, node state, or who pays the network fees, and never loses money through a confusing step. _(inferred)_
 
 ## Positioning
 
@@ -46,7 +46,7 @@ Success: a user sends, receives, and pays over Lightning without needing to unde
 **Zones.**
 
 - Home (tabs: Home, Settings): asset carousel, Send, Receive, activity, and the asset sheet with Lightning actions.
-- Lightning: top up, withdraw, open or close a channel, fee balance, invoice, payment.
+- Lightning: top up, withdraw, open or close a channel, invoice, payment.
 - Settings: accounts and wallets, networks, authentication, auto-lock, appearance, language, display unit, diagnostics.
 - Lightning node: status, channels, and Advanced tools.
 - Local auth: passcode, biometrics, lockscreen.

@@ -174,9 +174,9 @@ function Bolt12Row({ payment, scope }: { payment: LightningBolt12Payment; scope:
 }
 
 /**
- * A transaction of the node's own wallets, as light-app's recent activity
- * (`MainTab.kt:150-190`): a fee balance top-up as a move between the node's own
- * wallets, else what it received or sent. Pressing it opens its details in a sheet.
+ * An on-chain transaction of the node, as light-app's recent activity (`MainTab.kt:150-190`): one
+ * with its old asset wallet as a move between its own, else what it received or sent. Pressing it
+ * opens its details in a sheet.
  */
 function NodeTransactionRow({
   activity,
@@ -207,7 +207,7 @@ function NodeTransactionRow({
             ? t('Node on-chain · Confirming…')
             : t('Node on-chain · {{when}}', { when: dates.time(at) })
         }
-        amount={signed({ amount, transfer: kind === 'fee-top-up' }, asset)}
+        amount={signed({ amount, transfer: kind !== 'move' }, asset)}
         onPress={() => setIsOpen(true)}
       />
       {chain && (

@@ -1,16 +1,13 @@
 import type { AssetId } from '../../wallet/types'
 import type { LightningAssetIds } from '../chainAdapter'
-import type { FeeBalanceSource, LightningOperationStep, Msat } from '../contract'
-import { ASSET_CHANNEL_MIN_FEE_BALANCE, type NodeMoney, wholeUnits } from '../nodeFunds'
+import type { LightningOperationStep, Msat } from '../contract'
+import { nativeForIssued, type NodeMoney, wholeUnits } from '../nodeFunds'
 
 /** A step before it runs. */
-export type PlannedStep = Pick<
-  LightningOperationStep,
-  'kind' | 'assetId' | 'amount' | 'fee' | 'from'
->
+export type PlannedStep = Pick<LightningOperationStep, 'kind' | 'assetId' | 'amount' | 'fee'>
 
-/** What a short fee balance is topped up to: one channel's need and a few sends. */
-const FEE_BALANCE_TARGET = 5_000_000n
+/** What the node's native funds are topped up to for fees: one channel's need and a few sends. */
+const NATIVE_TARGET = 5_000_000n
 /** The least worth a wallet transaction; a smaller shortfall is rounded up to it. */
 const MIN_WALLET_SEND = 1_000_000n
 
@@ -18,44 +15,35 @@ const max = (a: bigint, b: bigint) => (a > b ? a : b)
 const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const msat = (value: bigint): Msat => value.toString()
 
-/** The fee-balance top-up a move of an issued asset needs first; null when it holds enough. */
-export function planFeeBalance(
-  { funds, nativeFree }: NodeMoney,
-  needed: bigint,
-): FeeBalanceSource | null {
-  const balance = BigInt(funds.feeBalance)
-
+/** The native funds the wallet has to add for the node to hold `needed`; null when it does. */
+function planNativeTopUp({ nativeForFees: balance }: NodeMoney, needed: bigint): Msat | null {
   if (balance >= needed) return null
 
-  const amount = FEE_BALANCE_TARGET - balance
+  const short = max(NATIVE_TARGET, needed) - balance
 
-  return { amount: msat(amount), from: nativeFree >= amount ? 'node' : 'wallet' }
+  return msat(max(MIN_WALLET_SEND, wholeUnits(short + 999n)))
 }
 
-const feeBalanceStep = (
-  ids: LightningAssetIds,
-  money: NodeMoney,
-  { amount, from }: FeeBalanceSource,
-): PlannedStep => ({
+/** Wallet steps carry no fee here: the wallet quotes them. */
+const topUpStep = (assetId: AssetId, amount: Msat): PlannedStep => ({
   amount,
-  assetId: ids.native,
-  fee: from === 'node' && money.native.fees ? msat(money.sendFee) : null,
-  from,
-  kind: 'fee-balance',
+  assetId,
+  fee: null,
+  kind: 'top-up',
 })
 
 /**
  * Opening a channel of `amount`: the node's own free money first, the rest from the wallet. A
  * native opening also needs the reserve and its fee on the node, so an empty node takes them from
- * the wallet too. An issued asset's opening pays from the fee balance, topped up when short.
- * Wallet steps carry no fee here: the wallet quotes them.
+ * the wallet too. An issued asset's opening pays its fees from the node's native funds; when those
+ * are short they come from the wallet first, so a failed top-up never leaves the asset behind.
  */
 export function planOpenChannel(
   ids: LightningAssetIds,
   money: NodeMoney,
   { amount, assetId }: { amount: Msat; assetId: AssetId },
 ): {
-  feeBalance: FeeBalanceSource | null
+  nativeTopUp: Msat | null
   free: bigint
   fromNode: bigint
   fromWallet: bigint
@@ -68,13 +56,10 @@ export function planOpenChannel(
     amount,
     assetId,
     fee,
-    from: null,
     kind: 'open',
   })
   const topUp = (fromWallet: bigint): PlannedStep[] =>
-    fromWallet > 0n
-      ? [{ amount: msat(fromWallet), assetId, fee: null, from: null, kind: 'top-up' }]
-      : []
+    fromWallet > 0n ? [topUpStep(assetId, msat(fromWallet))] : []
 
   if (assetId === ids.native) {
     const { reserve } = money.native
@@ -86,7 +71,7 @@ export function planOpenChannel(
     const fromWallet = short > 0n ? max(MIN_WALLET_SEND, wholeUnits(short + 999n)) : 0n
 
     return {
-      feeBalance: null,
+      nativeTopUp: null,
       free,
       fromNode: min(free, wanted),
       fromWallet,
@@ -95,49 +80,54 @@ export function planOpenChannel(
     }
   }
 
-  const free = money.uncommitted(ids.toProvider(assetId))
+  const providerAssetId = ids.toProvider(assetId)
+  const free = money.uncommitted(providerAssetId)
   const fromNode = min(free, wanted)
   const fromWallet = wanted - fromNode
-  const feeBalance = planFeeBalance(money, BigInt(ASSET_CHANNEL_MIN_FEE_BALANCE))
+  const fee = money.issuedFee('open', providerAssetId, wanted)
+  const nativeTopUp = planNativeTopUp(money, nativeForIssued('open', fee))
 
   return {
-    feeBalance,
+    nativeTopUp,
     free,
     fromNode,
     fromWallet,
     reserve: 0n,
     steps: [
+      ...(nativeTopUp ? [topUpStep(ids.native, nativeTopUp)] : []),
       ...topUp(fromWallet),
-      ...(feeBalance ? [feeBalanceStep(ids, money, feeBalance)] : []),
-      open(fees?.openIssued ?? null),
+      open(fee),
     ],
   }
 }
 
-/** The fee-balance top-up a send of `assetId` from the node needs; null for the native asset. */
-export function planSendFeeBalance(
-  ids: LightningAssetIds,
-  money: NodeMoney,
-  assetId: AssetId,
-): FeeBalanceSource | null {
-  if (assetId === ids.native) return null
-
-  // Without a rate, any fee balance may do: the node decides.
-  return planFeeBalance(money, BigInt(money.native.fees?.sendIssued ?? '1'))
-}
-
-/** Moving `amount` (null: what the step before brings) from the node to the wallet. */
+/**
+ * Moving `amount` (null: what the step before brings) from the node to the wallet, and the
+ * native funds the node lacks for an issued asset's fee; null when it has enough.
+ */
 export function planWithdraw(
   ids: LightningAssetIds,
   money: NodeMoney,
   { amount, assetId }: { amount: Msat | null; assetId: AssetId },
-): PlannedStep[] {
-  const { fees } = money.native
-  const feeBalance = planSendFeeBalance(ids, money, assetId)
-  const fee = assetId === ids.native ? msat(money.sendFee) : fees?.sendIssued
+): { fee: Msat | null; nativeTopUp: Msat | null; steps: PlannedStep[] } {
+  const withdraw = (fee: Msat | null): PlannedStep => ({ amount, assetId, fee, kind: 'withdraw' })
 
-  return [
-    ...(feeBalance ? [feeBalanceStep(ids, money, feeBalance)] : []),
-    { amount, assetId, fee: fees && fee ? fee : null, from: null, kind: 'withdraw' },
-  ]
+  if (assetId === ids.native) {
+    const fee = money.native.fees ? msat(money.sendFee) : null
+
+    return { fee, nativeTopUp: null, steps: [withdraw(fee)] }
+  }
+
+  const fee = money.issuedFee(
+    'withdraw',
+    ids.toProvider(assetId),
+    amount === null ? null : BigInt(amount),
+  )
+  const nativeTopUp = planNativeTopUp(money, nativeForIssued('withdraw', fee))
+
+  return {
+    fee,
+    nativeTopUp,
+    steps: [...(nativeTopUp ? [topUpStep(ids.native, nativeTopUp)] : []), withdraw(fee)],
+  }
 }

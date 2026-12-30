@@ -120,8 +120,12 @@ const OPEN_VBYTES = 269
 const CLOSE_VBYTES = 285
 const SEND_VBYTES = 257
 const INPUT_VBYTES = 70
+// An issued asset's, as the assets plugin counts them (`v2_fee`, `tx_fee`): an input of the asset
+// and a native one, change of both, and for a send an address that is not confidential.
 const ISSUED_OPEN_VBYTES = 938
-const ISSUED_SEND_VBYTES = 364
+const ISSUED_OPEN_INPUT_VBYTES = 137
+const ISSUED_SEND_VBYTES = 440
+const ISSUED_SEND_INPUT_VBYTES = 70
 /** What the assets plugin puts into an issued asset's channel for its closing fee. */
 const ISSUED_CLOSE_RESERVE_MSAT = 2_000_000n
 
@@ -589,15 +593,12 @@ function createEmberNode(
 
     funds: () =>
       call(async () => {
-        const [funds, assetUtxos, balances] = await Promise.all([
+        const [funds, assetUtxos] = await Promise.all([
           node.listFunds(false),
           node.listAssetUtxos(),
-          node.assetBalances(),
         ])
 
         return {
-          // The asset wallet's own native funds are its fee balance, not node funds.
-          feeBalance: msat(balances.assetWalletLbtcMsat),
           outputs: [
             ...funds.outputs
               .filter(output => output.status !== native.OutputStatus.Spent)
@@ -608,21 +609,13 @@ function createEmberNode(
                 reserved: output.reserved,
                 txid: output.txid,
               })),
-            ...assetUtxos.flatMap(utxo => {
-              const providerAssetId = assetIdOf(utxo.asset)
-
-              return providerAssetId === nativeAsset.id
-                ? []
-                : [
-                    {
-                      amount: msat(utxo.amountMsat),
-                      confirmed: utxo.confirmations > 0,
-                      providerAssetId,
-                      reserved: false,
-                      txid: utxo.txid,
-                    },
-                  ]
-            }),
+            ...assetUtxos.map(utxo => ({
+              amount: msat(utxo.amountMsat),
+              confirmed: utxo.confirmations > 0,
+              providerAssetId: assetIdOf(utxo.asset),
+              reserved: false,
+              txid: utxo.txid,
+            })),
           ],
         }
       }),
@@ -729,9 +722,11 @@ function createEmberNode(
           close: feeOf(perkb.mutualClose ?? perkb.floor, CLOSE_VBYTES),
           open: feeOf(opening, OPEN_VBYTES),
           openIssued: msat(BigInt(feeOf(opening, ISSUED_OPEN_VBYTES)) + ISSUED_CLOSE_RESERVE_MSAT),
+          openIssuedPerInput: feeOf(opening, ISSUED_OPEN_INPUT_VBYTES),
           perInput: feeOf(opening, INPUT_VBYTES),
           send: feeOf(opening, SEND_VBYTES),
           sendIssued: feeOf(opening, ISSUED_SEND_VBYTES),
+          sendIssuedPerInput: feeOf(opening, ISSUED_SEND_INPUT_VBYTES),
         }
       }),
 
@@ -934,7 +929,6 @@ function createEmberNode(
             status: utxoStatusOf(native, output.status),
             txid: output.txid,
             vout: output.output,
-            wallet: 'lightning' as const,
           })),
           ...assetUtxos.map(utxo => ({
             address: utxo.address,
@@ -946,7 +940,6 @@ function createEmberNode(
             status: utxo.confirmations > 0 ? ('confirmed' as const) : ('unconfirmed' as const),
             txid: utxo.txid,
             vout: utxo.vout,
-            wallet: 'assets' as const,
           })),
         ]
       }),

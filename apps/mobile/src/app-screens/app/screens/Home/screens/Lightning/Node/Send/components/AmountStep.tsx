@@ -13,7 +13,6 @@ import {
 import { ADDRESS_EDGE } from '@/common/AddressText'
 import { familyUi } from '@/common/chain-families'
 import type { LightningDisplayAsset } from '@/common/lightning/use-lightning-assets'
-import { useMsatFormat } from '@/common/lightning/use-msat-format'
 import { shortId } from '@/helpers/formatters'
 import { UiText } from '@/ui/UiText'
 
@@ -42,10 +41,9 @@ export function AmountStep({
 }: Props) {
   const { t } = useTranslation()
   const { chain } = useLightningRouteChain()
-  const { format } = useMsatFormat()
   const family = familyUi(chain.family)
-  // An issued asset pays its fee from the fee balance, which must be above zero.
-  const lacksFeeBalance = review.feeBalance === '0'
+  // An issued asset's fee is paid in the native coin, which the node has too little of.
+  const lacksFees = review.nativeTopUp !== null
 
   useStepBack({ onBack })
 
@@ -68,26 +66,26 @@ export function AmountStep({
         takesAll={asset.isNative}
         defaultAmount={amount}
         renderReview={() => {
-          if (lacksFeeBalance) {
+          if (lacksFees) {
             return (
               <Alert status='warning'>
                 <Alert.Indicator />
                 <Alert.Content>
                   <Alert.Title>
                     {t(
-                      'Network fees are paid in {{symbol}} from the fee balance. Top it up before sending.',
+                      'Your node needs {{symbol}} to pay the network fee. Top it up before sending.',
                       { symbol: native.symbol },
                     )}
                   </Alert.Title>
                   <Link
                     href={{
-                      pathname: '/lightning/[chainId]/fee-balance',
-                      params: { chainId: chain.id },
+                      pathname: '/lightning/[chainId]/move',
+                      params: { chainId: chain.id, assetId: native.assetId, direction: 'in' },
                     }}
                     asChild
                   >
                     <Button size='sm' className='mt-2 self-start'>
-                      {t('Top up')}
+                      {t('Top up your node')}
                     </Button>
                   </Link>
                 </Alert.Content>
@@ -95,26 +93,16 @@ export function AmountStep({
             )
           }
 
-          const note = (() => {
-            if (review.feeBalance !== null) {
-              return t('The network fee comes from the fee balance, which has {{amount}}.', {
-                amount: format(review.feeBalance, native),
-              })
-            }
-
-            return review.reserve === null ? null : t('The reserve stays on your node.')
-          })()
-
           return (
-            note !== null && (
+            review.reserve !== null && (
               <UiText variant='body-small' className='text-muted'>
-                {note}
+                {t('The reserve stays on your node.')}
               </UiText>
             )
           )
         }}
         submitLabel={t('Continue')}
-        isBlocked={lacksFeeBalance}
+        isBlocked={lacksFees}
         onSubmit={onSubmit}
         isPending={false}
         failure={null}

@@ -23,7 +23,6 @@ import {
   type LightningBalances,
   type LightningChannels,
   type LightningFaucet,
-  type LightningFeeBalance,
   type LightningInvoice,
   type LightningNode,
   type LightningNodeHistoryEntry,
@@ -58,13 +57,7 @@ import {
 import { isLightningError, LightningError } from './errors'
 import { createKeyedMoves } from './keyedMoves'
 import { readMsat } from './msat'
-import {
-  ASSET_CHANNEL_MIN_FEE_BALANCE,
-  type HandOver,
-  isProviderOutcomeUnknown,
-  nodeAddressFor,
-  sendFromNode,
-} from './nodeFunds'
+import { type HandOver, isProviderOutcomeUnknown, nodeAddressFor, sendFromNode } from './nodeFunds'
 import { historyEntryOf, nodeActivityOf, readNodeHistory } from './nodeHistory'
 import type { LightningNodeRecord, LightningNodeRecords } from './nodeRecords'
 import { createNodeSessions } from './nodeSessions'
@@ -158,22 +151,20 @@ export type LightningService = {
     node: (scope: LightningScope) => Promise<LightningNodeInfo>
     /** The provider's node every channel opens with; null when the service has none. */
     swapService: (scope: LightningScope) => Promise<SwapService | null>
-    /** A fresh node address for the asset: the Lightning wallet's or the asset wallet's. */
+    /** A fresh node address for the asset. */
     nodeReceiveAddress: (scope: LightningScope, assetId: string) => Promise<string>
     /**
      * Sends node funds to any address. A key returns its first send; one of unknown outcome
-     * rejects again rather than sending twice. An issued asset needs a fee balance above zero
-     * (`invalid-state`). Emits `lightningChanged`.
+     * rejects again rather than sending twice. An issued asset needs native funds on the node for
+     * its fee (`invalid-state`). Emits `lightningChanged`.
      */
     nodeSend: (scope: LightningScope, input: NodeSendInput) => Promise<OnChainMoveResult>
     utxos: (scope: LightningScope) => Promise<LightningUtxo[]>
     /**
-     * The node's on-chain transactions, both wallets merged by txid, unconfirmed then newest
-     * first, each with what it did.
+     * The node's on-chain transactions, unconfirmed then newest first, each with what it did.
      */
     nodeHistory: (scope: LightningScope) => Promise<LightningNodeHistoryEntry[]>
     routeCheck: (scope: LightningScope, input: RouteCheckInput) => Promise<RouteCheck>
-    feeBalance: (scope: LightningScope) => Promise<LightningFeeBalance>
     /** Test networks only (`not-available` elsewhere). */
     faucet: (scope: LightningScope, assetId: string) => Promise<LightningFaucet>
     /**
@@ -622,11 +613,11 @@ export function createLightningService({
     return readNodeHistory(ids, { assetTransactions, transactions, utxos })
   }
 
-  /** Per scope and txid: the time first estimated for a node transaction the asset wallet does not date. */
+  /** Per scope and txid: the time first estimated for a node transaction the provider does not date. */
   const estimatedAt = new Map<string, number>()
 
   /**
-   * When each node transaction happened. As light-app dates one the asset wallet does not: back
+   * When each node transaction happened. As light-app dates one the provider does not: back
    * from now by its depth. Kept from the first read, so pages and polls see one time.
    */
   const transactionDates = (scope: LightningScope, blockIntervalSecs: number, tip: number) => {
@@ -888,7 +879,6 @@ export function createLightningService({
             onNodeConfirmed: row.onNodeConfirmed.toString(),
             assetId: ids.toWallet(row.providerAssetId),
           })),
-          feeBalance: funds.feeBalance,
         }
       }),
 
@@ -1264,12 +1254,6 @@ export function createLightningService({
 
         return withNode(scope, node => node.routes(input))
       },
-
-      feeBalance: scope =>
-        withNode(scope, async node => ({
-          assetChannelMinimum: ASSET_CHANNEL_MIN_FEE_BALANCE,
-          balance: (await node.funds()).feeBalance,
-        })),
 
       async faucet(scope, assetId) {
         await requireTestNetwork(scope)

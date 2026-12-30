@@ -117,7 +117,6 @@ function createNode() {
         balance(UNLISTED, { inChannels: '7000' }),
         balance(LBTC, { inChannels: '2000000', moving: '500000', onNode: '1000000' }),
       ],
-      feeBalance: '0',
     } as LightningBalances,
     channels: [channel(LBTC, 'normal'), channel(NODE_ONLY, 'closed')],
     enabledChains: new Set([LIQUID]),
@@ -567,7 +566,6 @@ describe('kept holdings', () => {
     node.status = () => status.promise
     node.balances = {
       assets: [balance(LBTC, { inChannels: '9000000' })],
-      feeBalance: '0',
     } as LightningBalances
 
     const context = setup(node, items, async chainId => {

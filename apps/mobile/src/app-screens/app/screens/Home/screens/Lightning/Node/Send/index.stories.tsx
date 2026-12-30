@@ -60,11 +60,11 @@ export const NothingFree = appStory({
 /** The network's coin: a fee speed to pick, the reserve stays. */
 export const ToAddress = toAddress(lbtcNodeReviewFixture, async () => ({ txid: sentTxid }))
 
-/** An issued asset: its fee comes from the fee balance. */
+/** An issued asset: the node's coin pays its fee. */
 export const IssuedAsset = toAddress(usdtNodeReviewFixture)
 
-/** An issued asset with an empty fee balance: it is topped up first. */
-export const NoFeeBalance = toAddress({ ...usdtNodeReviewFixture, feeBalance: '0' })
+/** An issued asset whose fee the node can't pay: it is topped up first. */
+export const FeesShort = toAddress({ ...usdtNodeReviewFixture, nativeTopUp: '5000000' })
 
 /** The node refused: nothing was sent. */
 export const Refused = toAddress(lbtcNodeReviewFixture, async () => {

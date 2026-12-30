@@ -2,8 +2,8 @@ import type { ScopeContext } from '../chainLightning'
 import type { LightningNode, ProviderChannel } from '../contract'
 import { LightningError } from '../errors'
 import {
-  ASSET_CHANNEL_MIN_FEE_BALANCE,
   isProviderOutcomeUnknown,
+  nativeForIssued,
   nodeAddressFor,
   onNodeOf,
   readNodeMoney,
@@ -22,10 +22,6 @@ export type SentStep = { txid: string | null; channelId?: string }
 /** Keeps the attempt before the money call; a rejection means nothing was sent. */
 export type KeepAttempt = (attempt: Partial<Omit<StepAttempt, 'at'>>) => Promise<void>
 
-/** Whether the money of the step comes from the account's wallet, which signs it here. */
-const isFromWallet = (step: OperationStepRecord) =>
-  step.kind === 'top-up' || (step.kind === 'fee-balance' && step.from === 'wallet')
-
 const amountOf = (step: OperationStepRecord): string => {
   if (step.amount === null) throw new LightningError('invalid-state', 'The amount is not known.')
 
@@ -43,7 +39,7 @@ export async function hasFunds(
   { context, node }: StepRun,
   step: OperationStepRecord,
 ): Promise<boolean> {
-  if (isFromWallet(step) || step.kind === 'close') return true
+  if (step.kind === 'top-up' || step.kind === 'close') return true
 
   const ids = context.assetIds()
   const { funds, native, sendFee } = await readNodeMoney(node, ids)
@@ -60,11 +56,9 @@ export async function hasFunds(
   }
 
   const { all, confirmed } = onNodeOf(funds, ids.toProvider(step.assetId))
-  const feeBalance = BigInt(funds.feeBalance)
-  const hasFees = isOpening ? feeBalance >= BigInt(ASSET_CHANNEL_MIN_FEE_BALANCE) : feeBalance > 0n
 
   return (
-    hasFees &&
+    native.confirmed >= nativeForIssued(step.kind, step.fee) &&
     (step.takesAll ? confirmed > 0n && confirmed === all : confirmed >= BigInt(amountOf(step)))
   )
 }
@@ -76,10 +70,7 @@ async function sendFromWallet(
 ): Promise<SentStep> {
   const amount = step.takesAll ? { all: true as const } : amountOf(step)
   const transfer = walletTransferOf(context, { amount, assetId: step.assetId })
-  const recipientAddress =
-    step.kind === 'fee-balance'
-      ? await node.newAssetAddress()
-      : await nodeAddressFor(node, context.assetIds(), step.assetId)
+  const recipientAddress = await nodeAddressFor(node, context.assetIds(), step.assetId)
 
   return context.wallet.send({ ...transfer, recipientAddress }, signed => keep({ signed }))
 }
@@ -96,25 +87,15 @@ async function openChannel(
   await node.connectPeer({ address: swap.address, nodeId: swap.nodeId })
   await keep({ before: (await node.channels()).map(({ id }) => id) })
 
-  // Announced, as light-app opens them.
+  const ids = context.assetIds()
+
   return node.openChannel({
     amount: amountOf(step),
-    announce: true,
+    // The node refuses to announce an issued asset's: gossip can't say which asset it is in.
+    announce: step.assetId === ids.native,
     peerId: swap.nodeId,
-    providerAssetId: context.assetIds().toProvider(step.assetId),
+    providerAssetId: ids.toProvider(step.assetId),
   })
-}
-
-async function moveToFeeBalance(
-  { node }: StepRun,
-  step: OperationStepRecord,
-  keep: KeepAttempt,
-): Promise<SentStep> {
-  const address = await node.newAssetAddress()
-
-  await keep({ address })
-
-  return node.withdraw({ address, amount: amountOf(step) })
 }
 
 async function sendToWallet(
@@ -143,10 +124,6 @@ export async function sendStep(
   switch (step.kind) {
     case 'top-up':
       return sendFromWallet(run, step, keep)
-    case 'fee-balance':
-      return isFromWallet(step)
-        ? sendFromWallet(run, step, keep)
-        : moveToFeeBalance(run, step, keep)
     case 'open':
       return openChannel(run, step, keep)
     case 'close': {
@@ -167,7 +144,7 @@ export function mayHaveSent(
   step: OperationStepRecord,
   error: unknown,
 ): boolean {
-  return isFromWallet(step)
+  return step.kind === 'top-up'
     ? context.wallet.sendMayHaveBroadcast(error)
     : isProviderOutcomeUnknown(error)
 }
@@ -190,10 +167,10 @@ async function findNodeSend(
   step: OperationStepRecord,
   { address, before }: StepAttempt,
 ): Promise<SentStep | null> {
-  const isNativeToWallet = step.kind === 'withdraw' && step.assetId === context.assetIds().native
+  const ids = context.assetIds()
 
-  // The asset wallet names the addresses its transactions pay, the Lightning wallet does not.
-  if (!isNativeToWallet) {
+  // The node names the addresses its issued assets go to, not its native funds'.
+  if (step.assetId !== ids.native) {
     const paid = (await node.assetTransactions()).find(({ outputs }) =>
       outputs.some(output => output.address === address),
     )
@@ -203,7 +180,9 @@ async function findNodeSend(
 
   const [transactions, utxos] = await Promise.all([node.transactions(), node.utxos()])
   const ours = new Set(
-    utxos.filter(({ wallet }) => wallet === 'lightning').map(({ txid, vout }) => `${txid}:${vout}`),
+    utxos
+      .filter(({ providerAssetId }) => providerAssetId === ids.providerNative.id)
+      .map(({ txid, vout }) => `${txid}:${vout}`),
   )
   const known = new Set(before)
   const sent = transactions.find(
@@ -253,13 +232,12 @@ export async function findSent(
     case 'top-up':
       // Never signed, so never sent.
       return null
-    case 'fee-balance':
     case 'withdraw':
       return findNodeSend(run, step, attempt)
   }
 }
 
-/** Whether the node has the transaction in a block, in either of its wallets. */
+/** Whether the node has the transaction in a block. */
 async function isConfirmed(node: LightningNode, txid: string): Promise<boolean> {
   const [transactions, assetTransactions] = await Promise.all([
     node.transactions(),

@@ -5,7 +5,10 @@ import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
-import { useOperationText } from '@/app-screens/app/screens/Home/hooks/use-operation-text'
+import {
+  isFeeTopUp,
+  useOperationText,
+} from '@/app-screens/app/screens/Home/hooks/use-operation-text'
 import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
 import { shortId } from '@/helpers/formatters'
 import { UiDeboss } from '@/ui/UiDeboss'
@@ -60,10 +63,10 @@ function StepRow({
       sent: t('Sending to your Lightning node'),
       done: t('Sent to your Lightning node'),
     },
-    'fee-balance': {
-      waiting: t('Top up the fee balance'),
-      sent: t('Topping up the fee balance'),
-      done: t('Topped up the fee balance'),
+    'fee-top-up': {
+      waiting: t('Send network fees to your node'),
+      sent: t('Sending network fees to your node'),
+      done: t('Sent network fees to your node'),
     },
     open: {
       waiting: t('Open the channel'),
@@ -80,7 +83,7 @@ function StepRow({
       sent: t('Moving to your wallet'),
       done: t('Moved to your wallet'),
     },
-  }[step.kind]
+  }[isFeeTopUp(operation, step) ? 'fee-top-up' : step.kind]
 
   const isFailed = step.status === 'failed'
   const title = step.status === 'failed' ? text.failure(step.kind) : titles[step.status]
@@ -101,8 +104,12 @@ function StepRow({
           : t('Next')
       case 'failed': {
         const reason = text.failureReason(operation)
-        // Every step but the first ones of an opening and a closing takes its money from the node.
-        const isOnNode = step.kind !== 'top-up' && step.kind !== 'close'
+        // An opening tops the node up before the money is all there; a closing or a move to the
+        // wallet only sends the fees, its money being on the node already.
+        const isOnNode =
+          step.kind === 'open' ||
+          step.kind === 'withdraw' ||
+          (operation.kind !== 'open-channel' && isFeeTopUp(operation, step))
 
         return isOnNode
           ? t('{{reason}} Your {{amount}} is on your node.', {

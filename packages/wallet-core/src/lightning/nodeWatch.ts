@@ -170,12 +170,12 @@ export function createNodeWatch(changed: (scope: LightningScope) => void): NodeW
           following(
             'funds',
             () => node.funds(),
-            ({ feeBalance, outputs }) =>
+            ({ outputs }) =>
               factsOf(
                 outputs,
                 ({ providerAssetId, txid }) => `${txid}:${providerAssetId}`,
                 ({ amount, confirmed, reserved }) => [amount, confirmed, reserved].join(' '),
-              ).set('fee-balance', feeBalance),
+              ),
           ),
         invoices: input =>
           following(
@@ -214,7 +214,7 @@ export function createNodeWatch(changed: (scope: LightningScope) => void): NodeW
             utxos =>
               factsOf(
                 utxos,
-                ({ txid, vout, wallet }) => `${wallet}:${txid}:${vout}`,
+                ({ txid, vout }) => `${txid}:${vout}`,
                 ({ reserved, status }) => `${status} ${reserved}`,
               ),
           ),

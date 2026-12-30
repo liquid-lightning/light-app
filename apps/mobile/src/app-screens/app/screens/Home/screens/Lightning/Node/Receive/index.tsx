@@ -18,8 +18,8 @@ export default function NodeReceive() {
   return (
     <LightningScreen title={t('Receive on the node')}>
       <NodeAssetLoader>
-        {({ asset, native }) => {
-          if (via === 'address') return <NodeAddress asset={asset} native={native} />
+        {({ asset }) => {
+          if (via === 'address') return <NodeAddress asset={asset} />
 
           return <ReceiveWays asset={asset} />
         }}

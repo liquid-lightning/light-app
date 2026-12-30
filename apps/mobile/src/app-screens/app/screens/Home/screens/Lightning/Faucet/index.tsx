@@ -14,8 +14,8 @@ import { UiSkeleton } from '@/ui/UiSkeleton'
 import { FaucetPanel, FaucetPanelSkeleton } from './components/FaucetPanel'
 
 /**
- * Test coins from the provider's faucet, per asset: the native asset to the node's Lightning
- * wallet, issued assets to its asset wallet (light-app `FaucetSheet`). Test networks only.
+ * Test coins from the provider's faucet, per asset, to the node's on-chain wallet (light-app
+ * `FaucetSheet`). Test networks only.
  */
 export default function Faucet() {
   const { t } = useTranslation()

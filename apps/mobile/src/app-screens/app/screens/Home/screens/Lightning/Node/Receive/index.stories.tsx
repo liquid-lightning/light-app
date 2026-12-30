@@ -53,13 +53,13 @@ export const WalletEmpty = appStory({
   },
 })
 
-/** The native asset's address on the node's Lightning wallet. */
+/** The node's address for the native asset. */
 export const Address = appStory({
   route: routeOf(lbtcAssetIdFixture, 'address'),
   cache: client => seedAddress(client, lbtcAssetIdFixture, nativeAddress),
 })
 
-/** An issued asset's address on the node's asset wallet. */
+/** The node's address for an issued asset. */
 export const AddressIssuedAsset = appStory({
   route: routeOf(usdtAssetIdFixture, 'address'),
   cache: client => seedAddress(client, usdtAssetIdFixture, assetAddress),

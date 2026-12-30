@@ -254,7 +254,7 @@ export function createFakeLightning({
     const providerNodeId = `node-${nextNode++}`
     const node: FakeNodeState = {
       channels: [],
-      funds: { feeBalance: '0', outputs: [] },
+      funds: { outputs: [] },
       aliases: {},
       assetTransactions: [],
       blockHeight: 100,

@@ -14,6 +14,8 @@ import {
 import {
   closingLbtcChannelsFixture,
   closingOperationFixture,
+  issuedClosingStoppedOperationFixture,
+  issuedOpeningOperationFixture,
   lightningChannelsFixture,
   openingOperationFixture,
   stoppedOperationFixture,
@@ -42,7 +44,7 @@ const channelStory = (
       client.setQueryData(lightningQueries.channels(liquidScopeFixture).queryKey, channels)
       client.setQueryData(
         lightningQueries.closeReview(liquidScopeFixture, lbtcChannelFixture.id).queryKey,
-        { fee: '289000', withdrawFee: '261000', feeBalanceTopUp: null },
+        { fee: '289000', withdrawFee: '261000', nativeTopUp: null },
       )
     },
   })
@@ -65,6 +67,16 @@ export const PeerOffline = channelStory(
 
 /** Its money still on its way to the node: the operation's steps are the page. */
 export const Opening = channelStory(openingOperationFixture.id, [openingOperationFixture])
+
+/** An issued asset's: the wallet sends the node its network fees, then the asset. */
+export const OpeningIssuedAsset = channelStory(issuedOpeningOperationFixture.id, [
+  issuedOpeningOperationFixture,
+])
+
+/** An issued asset's, closed: the network fees did not reach the node, its money is there. */
+export const ClosingFeesFailed = channelStory(issuedClosingStoppedOperationFixture.id, [
+  issuedClosingStoppedOperationFixture,
+])
 
 /** The service turned it down: what failed, where the money is, what to do. */
 export const Stopped = channelStory(stoppedOperationFixture.id, [stoppedOperationFixture])

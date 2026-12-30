@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { type Href, router } from 'expo-router'
 import { BottomSheet, Button, ListGroup, Separator } from 'heroui-native'
 import { ArrowDownLeftIcon, ArrowUpRightIcon, ServerIcon } from 'lucide-react-native'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 
@@ -12,11 +12,9 @@ import { splitOf } from '@/app-screens/app/screens/Home/asset-lightning'
 import { positionOf } from '@/app-screens/app/screens/Home/holdings'
 import { useChannelRows } from '@/app-screens/app/screens/Home/hooks/use-channel-rows'
 import type { HeldPlace } from '@/app-screens/app/screens/Home/tokens'
-import { useLightningAssets } from '@/common/lightning/use-lightning-assets'
 import { type MsatDisplayAsset, useMsatFormat } from '@/common/lightning/use-msat-format'
 import { UiDebossIcon } from '@/ui/UiDebossIcon'
 import { UiLucideIcon } from '@/ui/UiIcons/UiLucideIcon'
-import UiLinkButtonAccent from '@/ui/UiLinkButton/accent'
 import { UiSkeleton } from '@/ui/UiSkeleton'
 import { UiText } from '@/ui/UiText'
 
@@ -41,7 +39,7 @@ export function NodeSheet({ onClosed, ...money }: Props) {
   )
 }
 
-type Row = { key: string; title: string; description: string; value: string; action?: ReactNode }
+type Row = { key: string; title: string; description: string; value: string }
 
 function NodeMoney({
   place: {
@@ -55,7 +53,6 @@ function NodeMoney({
   const onLeave = (href: Href) => leave(() => router.push(href))
   const { format } = useMsatFormat()
   const isRunning = useLightningNodeStatus(scope).status?.state === 'on'
-  const { native } = useLightningAssets(scope, isRunning)
   const { rows: channels } = useChannelRows(scope, holding.assetId, isRunning)
   const review = useQuery({
     ...lightningQueries.withdrawReview(scope, {
@@ -114,32 +111,6 @@ function NodeMoney({
           },
         ]
       : []),
-    ...(review.data?.feeBalance && native
-      ? [
-          {
-            key: 'fee-balance',
-            title: t('Fee balance'),
-            description: t("{{native}} that pays {{symbol}} channels' network fees", {
-              native: native.symbol,
-              symbol: holding.symbol,
-            }),
-            value: format(review.data.feeBalance, native),
-            action: (
-              <UiLinkButtonAccent
-                size='sm'
-                onPress={() =>
-                  onLeave({
-                    pathname: '/lightning/[chainId]/fee-balance',
-                    params: { chainId: chain.id },
-                  })
-                }
-              >
-                {t('Top up')}
-              </UiLinkButtonAccent>
-            ),
-          },
-        ]
-      : []),
   ]
 
   return (
@@ -188,17 +159,15 @@ function NodeMoney({
             {rows.map((row, index) => (
               <Fragment key={row.key}>
                 {index > 0 && <Separator />}
-                {/* As one element, the row would hide its button from VoiceOver. */}
-                <ListGroup.Item accessible={row.action === undefined}>
+                <ListGroup.Item>
                   <ListGroup.ItemContent>
                     <ListGroup.ItemTitle>{row.title}</ListGroup.ItemTitle>
                     <ListGroup.ItemDescription>{row.description}</ListGroup.ItemDescription>
                   </ListGroup.ItemContent>
-                  <ListGroup.ItemSuffix className='items-end gap-1'>
+                  <ListGroup.ItemSuffix>
                     <UiText variant='title-small' className='tabular-nums'>
                       {row.value}
                     </UiText>
-                    {row.action}
                   </ListGroup.ItemSuffix>
                 </ListGroup.Item>
               </Fragment>

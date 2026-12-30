@@ -436,28 +436,10 @@ describe('ember nodes', () => {
     expect(xpaid).toMatchObject([{ amountMsat: 5_000n, invstring: 'lno1offer' }])
   })
 
-  test('funds: unspent node outputs and asset-wallet assets; its native funds, by name or id, are the fee balance', async () => {
+  test('funds: the node’s unspent outputs, native and issued', async () => {
     const { node } = await connect({
-      assetBalances: async () => ({ assetWalletLbtcMsat: 4_000_000n, balances: [] }),
       listAssetUtxos: async () => [
-        {
-          address: 'a',
-          amountMsat: 4_000_000n,
-          asset: 'native',
-          confirmations: 3,
-          txid: 't1',
-          vout: 0,
-        },
         { address: 'b', amountMsat: 9000n, asset: ASSET, confirmations: 0, txid: 't2', vout: 1 },
-        // Older asset plugin builds report the native asset by its own id.
-        {
-          address: 'c',
-          amountMsat: 5000n,
-          asset: NATIVE_OWN_ID.toUpperCase(),
-          confirmations: 1,
-          txid: 't3',
-          vout: 0,
-        },
       ],
       listFunds: async () => ({
         channels: [],
@@ -488,7 +470,6 @@ describe('ember nodes', () => {
     })
 
     expect(await node.funds()).toEqual({
-      feeBalance: '4000000',
       outputs: [
         { amount: '1000', confirmed: true, providerAssetId: 'native', reserved: false, txid: 'o1' },
         { amount: '2000', confirmed: false, providerAssetId: 'native', reserved: true, txid: 'o2' },

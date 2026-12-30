@@ -52,9 +52,9 @@ export function MoveToWallet({ asset, native }: Props) {
 
   const extra = (() => {
     if (data?.reserve) return t('The reserve stays on your node.')
-    if (data?.feeBalanceTopUp) {
-      return t('{{amount}} goes to the fee balance first, to pay for it.', {
-        amount: format(data.feeBalanceTopUp.amount, native, { hideable: false }),
+    if (data?.nativeTopUp) {
+      return t('First {{amount}} goes from your wallet to your node to pay network fees.', {
+        amount: format(data.nativeTopUp, native, { hideable: false }),
       })
     }
 
@@ -70,7 +70,7 @@ export function MoveToWallet({ asset, native }: Props) {
       renderReview={() => (
         <MoveNote
           text={t('From your node to your wallet')}
-          steps={data?.feeBalanceTopUp ? 2 : 1}
+          steps={data?.nativeTopUp ? 2 : 1}
           fee={data?.fee ?? null}
           feeAsset={native}
           extra={extra}

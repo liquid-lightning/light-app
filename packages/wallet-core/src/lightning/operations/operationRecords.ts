@@ -68,8 +68,7 @@ const stepSchema = z.object({
     })
     .nullable(),
   fee: z.string().nullable(),
-  from: z.enum(['node', 'wallet']).nullable(),
-  kind: z.enum(['top-up', 'fee-balance', 'open', 'close', 'withdraw']),
+  kind: z.enum(['top-up', 'open', 'close', 'withdraw']),
   status: z.enum(['waiting', 'sent', 'done', 'failed']),
   takesAll: z.boolean(),
   txid: z.string().nullable(),
@@ -83,7 +82,7 @@ const operationSchema = z.object({
   channelId: z.string().nullable(),
   createdAt: z.number(),
   id: z.string(),
-  kind: z.enum(['open-channel', 'close-channel', 'top-up', 'withdraw', 'fee-balance']),
+  kind: z.enum(['open-channel', 'close-channel', 'top-up', 'withdraw']),
   providerNodeId: z.string(),
   status: z.enum(['running', 'stopped', 'done']),
   steps: z.array(stepSchema),

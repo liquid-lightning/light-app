@@ -324,8 +324,7 @@ export function seedTokenNetworks(
       free: '500000000000',
       fee: '368000',
       reserve: null,
-      feeBalance: '25000000',
-      feeBalanceTopUp: null,
+      nativeTopUp: null,
     },
   )
 }

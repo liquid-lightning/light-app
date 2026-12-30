@@ -150,10 +150,7 @@ function EnabledFaucet({
           label={t('Claims')}
           value={faucet.unlimited ? t('unlimited for this node') : intervalText}
         />
-        <DetailRow
-          label={t('Sent to')}
-          value={asset.isNative ? t('Lightning wallet') : t('Asset wallet')}
-        />
+        <DetailRow label={t('Sent to')} value={t("Your node's on-chain wallet")} />
       </DetailList>
 
       {claimed && (

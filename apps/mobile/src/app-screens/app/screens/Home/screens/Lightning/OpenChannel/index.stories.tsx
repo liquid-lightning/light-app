@@ -31,10 +31,10 @@ const fromWalletPlan: OpenChannelPlan = {
   fromNode: '0',
   fromWallet: '125344000',
   reserve: '25000000',
-  feeBalance: null,
+  nativeTopUp: null,
   steps: [
-    { kind: 'top-up', assetId: lbtcAssetIdFixture, amount: '125344000', fee: '26000', from: null },
-    { kind: 'open', assetId: lbtcAssetIdFixture, amount: '100000000', fee: '273000', from: null },
+    { kind: 'top-up', assetId: lbtcAssetIdFixture, amount: '125344000', fee: '26000' },
+    { kind: 'open', assetId: lbtcAssetIdFixture, amount: '100000000', fee: '273000' },
   ],
   fee: '299000',
   canSend: '91160000',
@@ -55,7 +55,7 @@ const fromNodePlan: OpenChannelPlan = {
   canReceive: '19454000',
 }
 
-/** A USDt channel of 10: half on the node, half in the wallet, its fee balance short. */
+/** A USDt channel of 10: half on the node, half in the wallet, which also brings the fees. */
 const issuedPlan: OpenChannelPlan = {
   assetId: usdtAssetIdFixture,
   amount: '1000000000000',
@@ -63,31 +63,13 @@ const issuedPlan: OpenChannelPlan = {
   fromNode: '500000000000',
   fromWallet: '500000000000',
   reserve: '0',
-  feeBalance: { amount: '5000000', from: 'node' },
+  nativeTopUp: '5000000',
   steps: [
-    {
-      kind: 'top-up',
-      assetId: usdtAssetIdFixture,
-      amount: '500000000000',
-      fee: '37000',
-      from: null,
-    },
-    {
-      kind: 'fee-balance',
-      assetId: lbtcAssetIdFixture,
-      amount: '5000000',
-      fee: '260000',
-      from: 'node',
-    },
-    {
-      kind: 'open',
-      assetId: usdtAssetIdFixture,
-      amount: '1000000000000',
-      fee: '368000',
-      from: null,
-    },
+    { kind: 'top-up', assetId: lbtcAssetIdFixture, amount: '5000000', fee: '26000' },
+    { kind: 'top-up', assetId: usdtAssetIdFixture, amount: '500000000000', fee: '37000' },
+    { kind: 'open', assetId: usdtAssetIdFixture, amount: '1000000000000', fee: '368000' },
   ],
-  fee: '665000',
+  fee: '431000',
   canSend: '980000000000',
   canReceive: '980000000000',
 }
